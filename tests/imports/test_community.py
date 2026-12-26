@@ -335,6 +335,33 @@ def test_a_formula_in_the_profile_gives_no_sample(shape: str, text: str, tmp_pat
         assert info.value.reasons == ("formula",), key
 
 
+@pytest.mark.parametrize("quote", ["'", "none", '"'])
+@pytest.mark.parametrize("delimiter", [";", ",", "\t", "|"])
+def test_a_formula_inside_double_quotes_gives_no_sample(
+    quote: str, delimiter: str, tmp_path: Path
+) -> None:
+    # With another quote (or none) the double quotes reach the file, and a spreadsheet drops them.
+    data = SHAPES["csv"]
+    file = {"type": "csv", "delimiter": delimiter, "quote": quote}
+    match = {"headers": [*data["match"]["headers"], '"=1+1"']}
+    with pytest.raises(ManualSample) as info:
+        _prepare({**data, "file": file, "match": match}, tmp_path)
+    assert info.value.reasons == ("formula",)
+
+
+@pytest.mark.parametrize("quote", ["'", "none"])
+@pytest.mark.parametrize("cells", [('"-1', '2*A1"'), ('x";"-1', '2*A1";"x')])
+def test_a_formula_split_over_two_cells_gives_no_sample(
+    quote: str, cells: tuple[str, str], tmp_path: Path
+) -> None:
+    data = SHAPES["csv"]
+    file = {"type": "csv", "delimiter": ",", "quote": quote}
+    match = {"headers": [*data["match"]["headers"], *cells]}
+    with pytest.raises(ManualSample) as info:
+        _prepare({**data, "file": file, "match": match}, tmp_path)
+    assert info.value.reasons == ("formula",)
+
+
 def test_a_formula_as_sheet_name_gives_no_sample(tmp_path: Path) -> None:
     with pytest.raises(ManualSample) as info:
         _prepare({**SHAPES["xlsx"], "file": {"type": "xlsx", "sheets": {"name": "=1+1"}}}, tmp_path)

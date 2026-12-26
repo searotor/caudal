@@ -100,7 +100,10 @@ _ALLOWED_CONTROLS: Final = frozenset("\t\n\r")
 _SIGNED_NUMBER: Final = re.compile(
     "[+-](?:[€$£] ?)?[.,]?[0-9](?:[0-9.,' \u00a0\u202f]*[0-9.,])?-?(?: ?(?:[€$£%]|[A-Z]{3}))?"
 )
-_CELL_SEPARATORS: Final = re.compile(r"[;,\t]")
+_CELL_SEPARATORS: Final = ";,|\t"
+_HTML_CELL_EDGES: Final = frozenset({"td", "th", "tr", "table"})
+# Every Unicode space (the last one is U+3000) and both quotes.
+_CELL_WRAPPING: Final = "\"'" + "".join(ch for ch in map(chr, range(0x3001)) if ch.isspace())
 _YAML_VALUE_START: Final = frozenset(":-,[{?")  # a quote after one of these opens a scalar
 
 BinaryWriter = Callable[[SampleSpec], bytes]
@@ -226,32 +229,74 @@ def is_formula_cell(cell: str) -> bool:
 
     True if it starts with TAB or CR, or with ``=`` or ``@``, or with ``+`` or ``-`` and is not
     a signed figure (a lone ``-``, the usual "no value" mark, is allowed). The same is asked of
-    what follows each ``;``, ``,`` or TAB inside the cell: a spreadsheet whose list separator is
-    another one splits an unquoted cell there. A sample cannot be neutralised with a leading
+    what follows each ``;``, ``,``, ``|``, TAB or line break inside the cell: a spreadsheet with
+    another separator or quote splits the cell there. Spaces and quotes around the text do not
+    count: a profile whose quote is ``'`` or none writes ``"=1+1"`` as it is, and a spreadsheet
+    takes the double quotes for its own. A sample cannot be neutralised with a leading
     apostrophe (it would stop matching its profile), so such a cell is refused instead.
     """
     if cell.startswith(("\t", "\r")):
         return True
-    for segment in _CELL_SEPARATORS.split(cell):
-        text = segment.strip(" \u00a0")
-        if text.startswith(("=", "@")):
-            return True
-        if text.startswith(("+", "-")) and text != "-" and not _SIGNED_NUMBER.fullmatch(text):
-            return True
-    return False
+    # A spreadsheet splits at one separator, so each is tried by itself: in "a;-1,2*A1" the piece
+    # after ";" is a formula, while its own pieces look harmless.
+    pieces = [cell]
+    for text in (cell, *re.split(r"[\r\n]", cell)):  # a line break may be kept or start a row
+        for separator in _CELL_SEPARATORS:
+            pieces += text.split(separator)
+    return any(_starts_a_formula(piece) for piece in pieces)
+
+
+def _starts_a_formula(text: str) -> bool:
+    text = text.strip(_CELL_WRAPPING)
+    first = unicodedata.normalize("NFKC", text[:1])  # full-width signs count as the plain ones
+    if first in ("+", "-"):
+        return text != "-" and not _SIGNED_NUMBER.fullmatch(text)
+    return first in ("=", "@")
+
+
+def has_loose_quote(cell: str, quote: str | None) -> bool:
+    """In a CSV whose quote is not ``"``, a ``"`` that does not simply wrap the cell can make a
+    spreadsheet join it with its neighbours into a formula that no cell holds by itself."""
+    if (quote or '"') == '"' or '"' not in cell:
+        return False
+    return len(cell) < 2 or cell[0] != '"' or cell[-1] != '"' or cell.count('"') != 2
 
 
 class _HtmlText(HTMLParser):
-    """Every run of visible text with its line: a spreadsheet may turn any of them into a cell."""
+    """Every run of visible text with its line: a spreadsheet may turn any of them into a cell.
+    Also the whole text of each table cell, which tags or comments may split into several runs."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.chunks: list[tuple[int, str]] = []
+        self._cell: list[str] = []
+        self._line = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_CELL_EDGES:
+            self._end_cell()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _HTML_CELL_EDGES:
+            self._end_cell()
 
     def handle_data(self, data: str) -> None:
+        if not self._cell:
+            self._line = self.getpos()[0]
+        self._cell.append(data)
         text = data.strip()
         if text:
             self.chunks.append((self.getpos()[0], text))
+
+    def close(self) -> None:
+        super().close()
+        self._end_cell()
+
+    def _end_cell(self) -> None:
+        text = "".join(self._cell).strip()
+        if len(self._cell) > 1 and text:
+            self.chunks.append((self._line, text))
+        self._cell = []
 
 
 def _sample_cells(text: str, name: str, profile: ImportProfile | None) -> Iterator[tuple[int, str]]:
@@ -289,7 +334,12 @@ def _sample_cells(text: str, name: str, profile: ImportProfile | None) -> Iterat
 
 def _scan_formulas(text: str, name: str, profile: ImportProfile | None, res: FolderResult) -> None:
     try:
-        lines = [n for n, cell in _sample_cells(text, name, profile) if is_formula_cell(cell)]
+        quote = profile.file.quote if profile is not None and name == "sample.csv" else None
+        lines = [
+            n
+            for n, cell in _sample_cells(text, name, profile)
+            if is_formula_cell(cell) or has_loose_quote(cell, quote)
+        ]
     except (csv.Error, ValueError, TypeError, AssertionError):  # unreadable: refuse, not skip
         res.add("E_COM_SAMPLE_FORMULA", name)
         return
@@ -734,6 +784,7 @@ __all__ = [
     "check_folder",
     "compare_expected",
     "discover",
+    "has_loose_quote",
     "has_yaml_comment",
     "is_formula_cell",
     "proposes",

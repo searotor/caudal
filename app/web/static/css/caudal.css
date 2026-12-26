@@ -363,7 +363,7 @@ details > summary { cursor: pointer; font-weight: 600; padding: 0.25rem 0; }
    digits) and they shrink with the width of the box, only when it is too narrow for them.
    `cqi` is 1% of the box; browsers without it keep the normal size. */
 .stat { container-type: inline-size; }
-.stat-value .num-long { font-size: min(1em, 9.8cqi); }
+.stat-value .num-long { font-size: min(1em, 8.9cqi); }
 
 /* Tablets and small windows: fewer, wider boxes than the desktop grid would fit. */
 @media (min-width: 40rem) and (max-width: 75rem) {

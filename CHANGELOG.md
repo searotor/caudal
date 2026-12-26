@@ -16,6 +16,15 @@ First public release.
   same charges are matched as before.
 - Export screen: the card that downloads the import profiles was titled «Import profiles»; it is now «Export
   profiles» («Exportar perfiles»).
+- Large amounts in the boxes of figures no longer leave their box with a wide system font (DejaVu, on some Linux
+  desktops) in a tablet or a narrow window.
+
+### Security
+
+- «Prepare for the community» and the checks of the catalog refuse a sample with a formula inside double quotes
+  (`"=1+1"`), after `|` or a line break, or after any Unicode space. With a profile whose quote is `'` or none,
+  a spreadsheet could have run it. The same for a formula that starts with a figure (`-1,2*A1`), has full-width
+  signs or is split over two cells by a loose double quote.
 
 ## [1.0.0rc7] - 2026-12-25
 
