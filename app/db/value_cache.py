@@ -50,6 +50,31 @@ MAX_ROWS_PER_REQUEST = 100_000  # rows computed by one request; the daily job fi
 MAX_REFRESH_ATTEMPTS = 3
 
 
+# How the cached rows are computed. A version that values a stored movement in another way raises
+# it, and the rows of the previous one are thrown away at the first start (`discard_old_values`).
+# 2 (1.0.1): cash movements count on their value date.
+CACHE_VERSION = 2
+_VERSION_KEY = "daily_values_version"
+
+
+def discard_old_values(factory: sessionmaker[Session]) -> bool:
+    """At start: empty the derived cache if another version computed it. Only derived rows go;
+    they are computed again from the movements, which are not touched."""
+    with factory() as session:
+        stored = session.get(m.Setting, _VERSION_KEY)
+        if stored is not None and stored.value == str(CACHE_VERSION):
+            return False
+    SqlLedgerRepository(factory).clear_cache()
+    with factory.begin() as session:
+        stored = session.get(m.Setting, _VERSION_KEY)
+        if stored is None:
+            session.add(m.Setting(key=_VERSION_KEY, value=str(CACHE_VERSION)))
+        else:
+            stored.value = str(CACHE_VERSION)
+    log_event(_log, logging.INFO, "cache.discard_old", version=CACHE_VERSION)
+    return True
+
+
 @dataclass(frozen=True)
 class _Coverage:
     first: date
@@ -350,5 +375,6 @@ def _flow_dict(f: FlowRow) -> dict[str, object]:
 __all__ = [
     "DailyValueCache",
     "RefreshPlan",
+    "discard_old_values",
     "plan_refresh",
 ]

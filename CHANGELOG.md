@@ -5,6 +5,44 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-26
+
+### Added
+
+- «Already received» and «Already paid»: choose the movement of a planned date, so that the forecast stops counting
+  it. The projection also says when a movement looks like a planned date and is not linked yet.
+- Own categories created by mistake can be deleted if nothing uses them.
+- Pending movements: filters «Doubtful suggestions», «A rule fits» and «Without suggestion», each with its number, instead of
+  «The others».
+
+### Changed
+
+- **Value date.** The balance, the net worth, the charts, the interest and the Budget count a movement on its value date
+  when the institution gives one; the order of the list, the reconciliation and the duplicates keep the movement date.
+  A movement at the end of a month may count in another month in the Budget. No stored date changes.
+- Category lists show the full name («Housing › Other»).
+- The categories that Caudal uses itself are marked and cannot be archived, and creating one with the original name of
+  a renamed category asks first.
+- A planned item that repeats a loan payment: the notice appears only in the forecast, says which item and which loan,
+  and has two buttons to settle it.
+- «Planned against actual» explains what it compares and shows no deviation for what is still pending.
+- The warnings of the Summary name what they are about (the first three, and how many more) and link to where each one
+  is solved.
+- The page of the add-on in Home Assistant presents Caudal, in English and Spanish. Sharper logo on GitHub.
+
+### Fixed
+
+- Moving a category inside another was always refused (`E_VALIDATION`).
+- A planned income or expense, or a loan payment, received or paid before its date counted twice in the forecast: in
+  the balance and as planned.
+- The Spanish title of the import profiles.
+
+### Security
+
+- HTML samples of the community catalog: only a plain table is accepted (`E_COM_SAMPLE_HTML`), and a formula split over
+  the lines of a cell is refused.
+- The tools of the tests use fixed versions of `mcp` and `wcmatch`. They are not part of Caudal.
+
 ## [1.0.0] - 2026-12-26
 
 First public release.

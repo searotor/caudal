@@ -23,6 +23,30 @@ Cada partida se compara con lo real solo a partir del día en que se creó (**co
 vienen de la antigua lista de gastos previstos se comparan desde el día de la actualización: no tienen pasado en
 **Previsto frente a real**, aunque su primera fecha sea anterior.
 
+### Lo que Caudal ya añade solo
+
+No crees partidas para las **cuotas de tus préstamos** ni para los **vencimientos de tus depósitos**: Caudal ya los
+añade a la previsión, y contarían dos veces. Si una partida se parece a la cuota de un préstamo, **Previsión** avisa: «En
+la previsión, la cuota de … aparece dos veces». Solo atañe a la previsión: tus saldos y tus gastos reales no cambian.
+Tienes dos botones:
+
+- **Desactivar la partida**, si es la misma cuota.
+- **Son gastos distintos**, si no lo es: Caudal deja de avisar de esa pareja. En **Partidas** puedes pulsar **Volver a
+  avisar**.
+
+### Ya cobrado o ya pagado
+
+Si algo previsto llega **antes de su fecha** (la nómina del 31 ingresada el 26), el dinero ya está en tu saldo. Para que
+la previsión no lo cuente otra vez, tiene que saber qué movimiento es:
+
+- Si se parece en importe y está a 7 días o menos, Caudal lo propone y la **Proyección** te lo recuerda con el enlace
+  **Enlazar**.
+- Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, **Previsto frente a real** o **Calendario**, y elige el
+  movimiento. Caudal muestra los que están a 62 días o menos de la fecha, primero los de importe más parecido.
+
+Lo mismo vale para una cuota de préstamo pagada antes de tiempo: al enlazarla con su movimiento en los
+[enlaces de cuotas](20-loans.md), deja de estar prevista.
+
 ## Propuestas de partidas recurrentes
 
 Caudal revisa tu historial y propone los ingresos y gastos que parecen repetirse, con los movimientos que
@@ -70,7 +94,12 @@ La pestaña **Proyección** dibuja tres líneas, mes a mes:
 
 ## Previsto frente a real
 
-Elige un mes para ver, por partida, lo previsto, lo real y la desviación. Caudal propone enlazar cada fecha
+Elige un mes para ver, por partida, lo previsto, lo real y la desviación (lo real menos lo previsto). Cada fecha se
+compara con **un solo movimiento**, el que enlazas, no con todo lo que gastas en su categoría: una partida «Gastos
+familiares» de 1.700,00 al mes no se compara con la suma de tus compras. Lo que está **Pendiente** no tiene desviación
+hasta que lo enlazas o pasa su fecha sin movimiento (**Vencida**), y los totales tampoco la cuentan.
+
+Caudal propone enlazar cada fecha
 prevista con un movimiento que encaje por fecha, importe, divisa y, si los indicaste, cuenta, categoría y
 contraparte. Nada se enlaza sin que lo aceptes; si hay varios candidatos, eliges tú. Puedes deshacer un
 enlace o descartar una pareja. Enlazar no modifica ningún movimiento.
@@ -83,5 +112,6 @@ meses con datos aparece «sin historial suficiente».
 
 ## Calendario
 
-Los próximos 60 días, día a día, con los ingresos y gastos previstos. Las cuotas de préstamo aparecen como gasto;
+Los próximos 60 días, día a día, con los ingresos y gastos previstos. Lo que ya has cobrado o pagado lleva su marca y no suma. Las
+cuotas de préstamo aparecen como gasto;
 los vencimientos de depósitos se totalizan aparte, porque son dinero tuyo. Arriba figuran las fechas anteriores sin movimiento enlazado.

@@ -46,7 +46,7 @@ from app.core.types import (
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.models import AccountType, Pricing
-from app.db.repository import SqlLedgerRepository
+from app.db.repository import SqlLedgerRepository, balance_date
 from app.db.types import utc_now_text
 from app.i18n import translations
 from app.imports.cells import valid_isin
@@ -525,6 +525,7 @@ async def account_detail(request: Request) -> Response:
                     "id": r.id,
                     "type": r.type.value,
                     "trade_date": r.trade_date,
+                    "value_date": r.value_date,
                     "amount": r.amount,
                     "currency": r.currency,
                     "instrument_id": r.instrument_id,
@@ -554,7 +555,7 @@ async def account_detail(request: Request) -> Response:
             holdings = engine.calc.holdings(scope, today)
             with services.factory() as session:
                 first = session.scalar(
-                    select(func.min(m.Movement.trade_date)).where(m.Movement.account_id == rid)
+                    select(func.min(balance_date())).where(m.Movement.account_id == rid)
                 )
             # The same starts as the ranges of the chart above (`period_start`).
             periods = {
@@ -576,7 +577,7 @@ async def account_detail(request: Request) -> Response:
         ):
             with services.factory() as session:
                 first_group = session.scalar(
-                    select(func.min(m.Movement.trade_date)).where(m.Movement.account_id.in_(group))
+                    select(func.min(balance_date())).where(m.Movement.account_id.in_(group))
                 )
             group_scope = accounts_scope(group)
             group_periods = {

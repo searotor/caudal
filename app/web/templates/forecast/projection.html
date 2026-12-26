@@ -8,6 +8,8 @@
 {% call ui.page_header(_("Forecast"), _("The money you can use now and how it may evolve with what you expect to receive and spend.")) %}{% endcall %}
 {{ fp.tabs("/forecast") }}
 {{ fp.warnings(data.warnings) }}
+{{ fp.loan_duplicates(data.get("loan_duplicates")) }}
+{% if data.get("to_link") %}<div class="alert alert-info" role="status">{{ ngettext("%(n)s planned date has a movement that looks like it. Until you link them, it counts twice: in your balance and as planned.", "%(n)s planned dates have a movement that looks like them. Until you link them, they count twice: in your balance and as planned.", data.to_link) % {"n": data.to_link} }} <a href="{{ base_path }}/forecast/actual#links">{{ _("Link them") }}</a></div>{% endif %}
 <div class="stats">
   {% call ui.stat(_("Liquidity now")) %}{{ ui.money(data.liquidity, data.currency) }}{% endcall %}
   {% call ui.stat(_("Planned expenses in the horizon"), ngettext("%(n)s month", "%(n)s months", data.horizon_months) % {"n": data.horizon_months}) %}{{ ui.money(data.planned_expenses_horizon, data.currency) }}{% endcall %}

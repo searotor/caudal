@@ -11,7 +11,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.access import A, V
-from app.api.body import Model, parse, parse_query, read_body
+from app.api.body import Body, Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.render import json_response, respond, wants_json
 from app.api.routes.common import actor_of, created, me, ok, parse_month, path_id, run, sv
@@ -126,19 +126,29 @@ class CategoryQuery(Model):
 @route("GET", "/categories", V)
 async def categories_tree(request: Request) -> Response:
     query = parse_query(CategoryQuery, request)
-    tree = await run(
-        sv(request).categories.tree,
-        actor_of(request),
-        me(request).locale,
-        include_archived=query.archived,
-    )
-    return respond(request, {"categories": tree}, page="categories/index.html")
+    actor, locale = actor_of(request), me(request).locale
+    service = sv(request).categories
+
+    def load() -> dict[str, Any]:
+        full = service.tree(actor, locale, include_archived=True)
+        data: dict[str, Any] = {
+            "categories": [c for c in full if query.archived or not c.archived],
+            # used by Caudal itself and archived with a version that allowed it
+            "archived_in_use": [c for c in full if c.in_use_by_caudal and c.archived],
+        }
+        if actor.role is Role.ADMIN:
+            data["uses"] = service.uses(actor)
+        return data
+
+    return respond(request, await run(load), page="categories/index.html")
 
 
 class CategoryCreate(Model):
     name: PlainText = Field(min_length=1, max_length=200)
     parent_id: int | None = Field(default=None, ge=1)
     kind: CategoryKind | None = None
+    # the name is the original one of a category that was renamed, and it is wanted anyway
+    allow_factory_name: bool = False
 
 
 @route("POST", "/categories", A)
@@ -150,6 +160,7 @@ async def category_create(request: Request) -> Response:
         actor_of(request),
         parent_id=body.parent_id,
         kind=body.kind,
+        allow_factory_name=body.allow_factory_name,
     )
     return created(id=cid)
 
@@ -162,8 +173,10 @@ async def category_update(request: Request) -> Response:
         value = raw.fields["parent_id"]
         parent = None if value in (None, "", "null") else value
         if parent is not None:
-            parent = parse(_ParentBody, raw).parent_id
-    body = parse(_CategoryPatch, _without(raw, "parent_id"))
+            # only this field: the model refuses the rest of the form (name, order)
+            parent = parse(_ParentBody, Body(fields={"parent_id": value})).parent_id
+    rest = {k: v for k, v in raw.fields.items() if k != "parent_id"}
+    body = parse(_CategoryPatch, Body(fields=rest))
     await run(
         sv(request).categories.update_category,
         path_id(request),
@@ -171,6 +184,7 @@ async def category_update(request: Request) -> Response:
         name=body.name,
         parent_id=parent,
         sort_order=body.sort_order,
+        allow_factory_name=body.allow_factory_name,
     )
     return ok()
 
@@ -178,16 +192,11 @@ async def category_update(request: Request) -> Response:
 class _CategoryPatch(Model):
     name: PlainText | None = Field(default=None, min_length=1, max_length=200)
     sort_order: int | None = Field(default=None, ge=0, le=100_000)
+    allow_factory_name: bool = False
 
 
 class _ParentBody(Model):
     parent_id: int | None = Field(default=None, ge=1)
-
-
-def _without(raw: Any, key: str) -> Any:
-    from app.api.body import Body
-
-    return Body(fields={k: v for k, v in raw.fields.items() if k != key})
 
 
 class ArchiveBody(Model):
@@ -203,6 +212,13 @@ async def category_archive(request: Request) -> Response:
         actor_of(request),
         archived=body.archived,
     )
+    return ok()
+
+
+@route("POST", "/categories/{id:int}/delete", A)
+async def category_delete(request: Request) -> Response:
+    await read_body(request)
+    await run(sv(request).categories.delete_category, path_id(request), actor_of(request))
     return ok()
 
 

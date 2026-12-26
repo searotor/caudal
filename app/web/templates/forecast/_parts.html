@@ -33,7 +33,27 @@
 {%- endmacro -%}
 
 {%- macro warnings(list) -%}
-{%- for code in list %}{{ ui.alert("warning", ERROR_TEXTS.get(code, code)) }}{% endfor -%}
+{%- for code in list if code != "W_LOAN_PLANNED_DUPLICATE" %}{% if code == "W_PLANNED_FX_MISSING" and is_admin %}{{ ui.alert("warning", ERROR_TEXTS.get(code, code), base_path ~ "/settings/providers", _("Open the price providers")) }}{% else %}{{ ui.alert("warning", ERROR_TEXTS.get(code, code)) }}{% endif %}{% endfor -%}
+{%- endmacro -%}
+
+{#- A planned item that repeats the payment that the loan already adds: which one, what it changes
+    and how to solve it. -#}
+{%- macro loan_duplicates(list) -%}
+{%- for d in list or [] %}
+<div class="alert alert-warning" role="status" data-loan-duplicate>
+  <p>{{ _("In the forecast, the payment of %(loan)s appears twice: the loan adds it, and so does your planned item %(item)s. Your balances and real expenses do not change.") % {"loan": d.loan_name, "item": d.item_name} }}
+    <a href="{{ base_path }}/forecast/items#planned-{{ d.item_id }}">{{ _("See the planned item") }}</a></p>
+  {% if is_admin %}<div class="row row-actions">
+    {{ ui.action_button("/forecast/items/" ~ d.item_id ~ "/deactivate", _("Deactivate the planned item"), "primary") }}
+    {{ ui.action_button("/forecast/loan-duplicates/distinct", _("They are different expenses"), body={"loan_id": d.loan_id, "item_id": d.item_id}) }}
+  </div>{% endif %}
+</div>
+{%- endfor -%}
+{%- endmacro -%}
+
+{#- «Already received / paid»: choose the movement of a planned date. -#}
+{%- macro settle_link(item_id, due, direction) -%}
+<a class="btn btn-secondary btn-sm" href="{{ base_path }}/forecast/settle?{{ {"item_id": item_id, "due": due | string} | urlencode }}">{{ _("Already received") if direction == "income" else _("Already paid") }}</a>
 {%- endmacro -%}
 
 {#- The add and edit form of a planned item. `v` holds the values (all optional);
@@ -56,7 +76,7 @@
     <div class="field"><label for="{{ fid }}-category_id">{{ _("Category") }}</label>
       <select id="{{ fid }}-category_id" name="category_id">
         <option value="">{{ _("None") }}</option>
-        {% for c in lookups.categories if c.kind in ["income", "expense"] and (not c.archived or c.id == v.get("category_id")) %}<option value="{{ c.id }}" data-kind="{{ c.kind }}"{% if c.id == v.get("category_id") %} selected{% endif %}>{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endfor %}
+        {% for c in lookups.categories if c.kind in ["income", "expense"] and (not c.archived or c.id == v.get("category_id")) %}<option value="{{ c.id }}" data-kind="{{ c.kind }}"{% if c.id == v.get("category_id") %} selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
       </select></div>
     <div class="field"><label for="{{ fid }}-account_id">{{ _("Account") }}</label>
       <select id="{{ fid }}-account_id" name="account_id">

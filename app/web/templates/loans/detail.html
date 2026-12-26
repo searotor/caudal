@@ -13,7 +13,7 @@
 {% call ui.page_header(data.name, wp.name_of(wp.PURPOSE_NAMES, data.purpose) | string) %}
 <a class="btn btn-secondary" href="{{ base_path }}/loans">{{ _("All loans") }}</a>
 {% endcall %}
-{{ wp.warnings(data.get("warnings")) }}
+{{ wp.warnings(data.get("warnings"), loan=true) }}
 <nav class="tabs tabs-scroll" data-tabs aria-label="{{ _('Loan sections') }}">
   <a href="#tab-summary">{{ _("Summary") }}</a>
   <a href="#tab-schedule">{{ _("Schedule") }}</a>

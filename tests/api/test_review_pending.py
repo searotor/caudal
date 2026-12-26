@@ -43,8 +43,8 @@ def test_only_pending_movements_with_the_confidence_filter(harness: Harness) -> 
     assert shown["id"] == sure and shown["suggestion"]["category_id"] == category
     assert shown["suggestion"]["evidence"]["count"] == 3
     assert shown["suggestion"]["evidence"]["amount"] is True
-    assert [i["id"] for i in _pending(harness, "admin", "?show=other")["items"]] == [unknown]
-    for bad in ("?show=none", "?page=0", "?x=1"):
+    assert [i["id"] for i in _pending(harness, "admin", "?show=none")["items"]] == [unknown]
+    for bad in ("?show=other", "?page=0", "?x=1"):
         assert harness.call("admin", "GET", f"/movements/review{bad}").status_code == 400, bad
 
 

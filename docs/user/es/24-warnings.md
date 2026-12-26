@@ -2,7 +2,7 @@
 
 Caudal avisa cuando un dato falta, no cuadra o necesita que lo mires. Este capítulo reúne los avisos de la
 interfaz, con su texto exacto, y explica dónde sale cada uno, qué significa y qué puedes hacer. Describe la versión
-`1.0.0`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
+`1.0.1`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
 
 Un aviso no cambia tus datos: Caudal te lo muestra y decides tú. Hay tres clases:
 
@@ -29,6 +29,8 @@ Si aparecen varios a la vez, este orden evita trabajo, porque unos arreglan otro
 ## Resumen: el recuadro «Avisos»
 
 Solo aparece cuando hay algo que decir. El Resumen se recalcula al cambiar los datos, así que el aviso desaparece cuando se resuelve la causa.
+
+Cada aviso enlaza con la pantalla donde se resuelve. Si trata de instrumentos, préstamos, bienes o índices concretos, nombra los tres primeros y dice cuántos más hay.
 
 | Aviso | Dónde sale | Qué significa | Qué hacer |
 | --- | --- | --- | --- |
@@ -168,7 +170,6 @@ Caudal localiza las retenciones que aplicó la entidad. No calcula lo que te toc
 | --- | --- | --- | --- |
 | «Difiere del cuadro»<br>«El cargo difiere de la cuota prevista.» (`W_LOAN_PAYMENT_DIFFERS`) | Ficha del préstamo y **Enlaces de cuotas** | El banco cobró una cuota distinta de la calculada en más de un céntimo. Suele indicar una revisión de tipo o una amortización sin anotar. | **Revisar.** Anota la revisión o el evento que falta. |
 | «No se pudo reducir el plazo, así que se ha recalculado la cuota.» (`W_LOAN_TERM_NOT_REDUCED`) | Ficha del préstamo | La amortización anticipada pedía acortar el plazo y no era posible. | **Revisar.** Compara la cuota nueva con la que te comunique la entidad. |
-| «Una partida prevista coincide con la cuota de un préstamo: puede contarse dos veces.» (`W_LOAN_PLANNED_DUPLICATE`) | Préstamo y **Previsión** | La cuota ya entra sola en la previsión y además la tienes apuntada como partida. | **Hay que actuar.** Desactiva la partida, o saca el préstamo de la previsión. |
 | «Hay demasiados movimientos para proponer enlaces. Elige un periodo más corto.» (`W_LOAN_LINK_TRUNCATED`) | **Enlaces de cuotas** | El periodo tiene demasiados movimientos. | **Hay que actuar.** Acorta las fechas. |
 | «Deuda mayor que el valor» | **Patrimonio neto** y ficha del bien | El bien tiene más deuda que valor estimado. | **Revisar.** Actualiza la valoración si es antigua. |
 | «No hay valor para esta fecha: añade una valoración o un precio de adquisición.» (`W_ASSET_NO_VALUE`) | Ficha del bien | El bien no suma en el patrimonio neto en esa fecha. | **Hay que actuar.** Añade una valoración o el precio de adquisición. Ver [Bienes](19-assets-net-worth.md#bienes). |
@@ -181,6 +182,9 @@ Caudal localiza las retenciones que aplicó la entidad. No calcula lo que te toc
 | --- | --- | --- | --- |
 | «Sin categorizar» | **Movimientos** | El movimiento no tiene categoría. | **Revisar.** Asígnala en la propia fila. |
 | «Revisar» | **Movimientos** y movimientos pendientes | La categoría sugerida tiene poca seguridad. | **Revisar.** Compruébala antes de aceptarla. Ver [Sugerencias](09-categories-rules.md#sugerencias-de-categoría). |
+| «En la previsión, la cuota de … aparece dos veces: la añade el préstamo y también tu partida …. Tus saldos y gastos reales no cambian.» (`W_LOAN_PLANNED_DUPLICATE`) | **Previsión**, Proyección y Partidas | La cuota ya entra sola en la previsión y además la tienes apuntada como partida. No afecta a tus saldos, a tus gastos ni al préstamo. | **Hay que actuar.** Pulsa **Desactivar la partida**, o **Son gastos distintos** si no es la misma cuota. |
+| «N fechas previstas tienen un movimiento que parece el suyo. Hasta que los enlaces, cuentan dos veces: en tu saldo y como previstas.» | **Previsión**, Proyección | Algo previsto ha llegado antes de su fecha o en su día, y Caudal aún no sabe que es ese movimiento. | **Hay que actuar.** Pulsa **Enlazar** y acepta la propuesta. |
+| «Caudal usa por dentro la categoría «…» (intereses, retenciones, préstamos o dinero entre tus cuentas) y está archivada: no puedes elegirla en movimientos nuevos.» | **Categorías y reglas** | La archivaste con una versión anterior a la 1.0.1. Desde entonces no se pueden archivar. | **Revisar.** Pulsa **Restaurar**. |
 | «Vencida» | **Previsión** | Una partida prevista ya debía haber llegado y no hay un movimiento enlazado. | **Revisar.** Importa el extracto, enlaza el movimiento o corrige la partida. |
 | «Fuera de calendario» | **Previsión**, enlaces aplicados | El enlace es de una fecha que ya no está en el calendario de la partida, porque la cambiaste. | **Revisar.** Deshaz el enlace si ya no corresponde. |
 | «Algunas partidas están en una divisa sin tipo de cambio y quedan fuera.» (`W_PLANNED_FX_MISSING`) | **Previsión** | Esas partidas no suman en las cifras previstas. | **Hay que actuar.** Activa el Banco Central Europeo en **Sistema > Proveedores de precios**, o espera a la siguiente descarga. Ver [Precios](07-prices.md). |

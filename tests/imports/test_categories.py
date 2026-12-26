@@ -133,7 +133,7 @@ def test_seeded_categories_are_not_moved_or_deleted(svc: Categories, cats: dict[
         code_of(svc.update_category, cats["expense.food.groceries"], ADMIN, parent_id=None)
         == "E_CATEGORY_SYSTEM"
     )
-    assert not hasattr(svc, "delete_category")  # nothing is deleted: archive
+    assert code_of(svc.delete_category, salary, ADMIN) == "E_CATEGORY_INITIAL"
     svc.update_category(salary, ADMIN, sort_order=3)  # order and archive are allowed
     svc.archive_category(salary, ADMIN)
     with pytest.raises(PermissionError):

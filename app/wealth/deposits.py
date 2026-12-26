@@ -42,7 +42,12 @@ from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.clock import local_today_factory
 from app.db.generation_cache import GenerationCache, read_only
-from app.db.repository import SqlLedgerRepository, categorizable_condition, deposit_withholding_pct
+from app.db.repository import (
+    SqlLedgerRepository,
+    balance_date,
+    categorizable_condition,
+    deposit_withholding_pct,
+)
 from app.forecast.present import money
 from app.reports.export import ReportTable, export_table
 from app.wealth.errors import WealthError
@@ -478,10 +483,10 @@ class DepositsService:
                 i: a
                 for i, a in session.execute(select(m.Account.id, m.Account.interest_withholding))
             }
-            first = session.scalar(select(func.min(m.Movement.trade_date)))
+            first = session.scalar(select(func.min(balance_date())))
         months = [Decimal(0)] * 12
         months_deposits = [Decimal(0)] * 12
-        deposit_moves = {mv.id for _, mv in closed}
+        deposit_moves = {mv.id for _, mv, _on in closed}
         sums: dict[int, _AccountInterest] = {}
         with calc_context():
             for r in earned:
@@ -503,7 +508,7 @@ class DepositsService:
             deposits = []
             withheld = Decimal(0)
             values = {r.movement_id: r for r in earned}
-            for d, mv in closed:
+            for d, mv, on in closed:
                 f = _figures(d, mv)
                 withheld += f.withholding
                 row = values.get(mv.id)
@@ -517,7 +522,7 @@ class DepositsService:
                         "id": d.id,
                         "account_id": d.account_id,
                         "opened_on": d.opened_on,
-                        "closed_on": mv.trade_date,
+                        "closed_on": on,
                         "currency": d.currency,
                         "principal": money(d.principal),
                         "gross": money(f.gross),
@@ -662,7 +667,7 @@ class DepositsService:
             eligible = set(
                 session.scalars(
                     select(m.Movement.id).where(
-                        m.Movement.trade_date.between(
+                        balance_date().between(
                             start - timedelta(days=PICK_DAYS), end + timedelta(days=PICK_DAYS)
                         ),
                         m.Movement.type.in_(CHARGE_TYPES),
@@ -672,7 +677,7 @@ class DepositsService:
                 )
             )
             closed = _closed_deposits(session, start, end)
-            first = session.scalar(select(func.min(m.Movement.trade_date)))
+            first = session.scalar(select(func.min(balance_date())))
             checks = _interest_checks(session, found, year)
         rows_by_id = {r.movement_id: r for r in counted.rows}
         pools = _ChargePools(counted.rows, eligible - busy)
@@ -698,7 +703,7 @@ class DepositsService:
                     )
                 )
             deposits = [
-                _deposit_entry(d, mv, found.rules) for d, mv in closed
+                _deposit_entry(d, mv, on, found.rules) for d, mv, on in closed
             ]  # fmt: skip
         entries.sort(key=lambda e: (e["on"], e["id"]), reverse=True)
         years = list(range(first.year if first else year, today.year + 1))
@@ -944,7 +949,9 @@ def _analyse(session: Session, secret: bytes | None, year: int) -> _Analysis:
     )
     rules = load_rules(session)
     closing = set(session.scalars(_taken_closes()))
-    deposit_gross = {mv.id: _figures(d, mv) for d, mv in _closed_deposits(session, since, until)}
+    deposit_gross = {
+        mv.id: _figures(d, mv) for d, mv, _on in _closed_deposits(session, since, until)
+    }
     embedded, chargeable, loose = _withholding_sources(session, since, until)
     decided = {
         i: c
@@ -1073,11 +1080,11 @@ def cash_results(
     years: builtins.list[int] = []
     if interest_id is not None:
         dates = session.scalars(
-            select(m.Movement.trade_date).where(
+            select(balance_date()).where(
                 m.Movement.account_id == account_id,
                 m.Movement.instrument_id.is_(None),
                 m.Movement.category_id == interest_id,
-                m.Movement.trade_date.between(since, until),
+                balance_date().between(since, until),
             )
         )
         years = sorted({d.year for d in dates})
@@ -1124,7 +1131,7 @@ def cash_results(
         charge_types = {
             i: (kind, on)
             for i, kind, on in session.execute(
-                select(m.Movement.id, m.Movement.type, m.Movement.trade_date).where(
+                select(m.Movement.id, m.Movement.type, balance_date()).where(
                     m.Movement.id.in_(charge_ids)
                 )
             )
@@ -1147,7 +1154,7 @@ def cash_results(
                     select(m.Movement.id).where(
                         *flows,
                         m.Movement.category_id.in_(fee_ids),
-                        m.Movement.trade_date.between(since, until),
+                        balance_date().between(since, until),
                     )
                 )
                 if i not in charged
@@ -1212,17 +1219,20 @@ def cash_period(
 
 def _closed_deposits(
     session: Session, start: date, end: date
-) -> list[tuple[m.Deposit, m.Movement]]:
+) -> list[tuple[m.Deposit, m.Movement, date]]:
+    """The deposits closed in [start, end] with the closing entry and the date its interest
+    counts on. Their days run between the movement dates, as `opened_on` was stored."""
+    day = balance_date()
     return [
-        (d, mv)
-        for d, mv in session.execute(
-            select(m.Deposit, m.Movement)
+        (d, mv, on)
+        for d, mv, on in session.execute(
+            select(m.Deposit, m.Movement, day)
             .join(m.Movement, m.Movement.id == m.Deposit.close_movement_id)
             .where(
-                m.Movement.trade_date.between(start, end),
+                day.between(start, end),
                 m.Movement.type == MovementType.CONTRIBUTION,
             )
-            .order_by(m.Movement.trade_date, m.Deposit.id)
+            .order_by(day, m.Deposit.id)
         )
     ]
 
@@ -1566,15 +1576,15 @@ def _charge_entry(r: CountedRow, answer: str, looks_withheld: bool = False) -> d
     }
 
 
-def _deposit_entry(d: m.Deposit, mv: m.Movement, rules: Rules) -> dict[str, Any]:
+def _deposit_entry(d: m.Deposit, mv: m.Movement, on: date, rules: Rules) -> dict[str, Any]:
     f = _figures(d, mv)
     known = d.gross_interest is not None or d.withholding_pct is not None
-    schedule, _status = rules.schedule(d.account_id, "interest", mv.trade_date)
+    schedule, _status = rules.schedule(d.account_id, "interest", on)
     expected = None if schedule is None else expected_tax(schedule, f.gross)
     return {
         "id": d.id,
         "account_id": d.account_id,
-        "on": mv.trade_date,
+        "on": on,
         "currency": d.currency,
         "gross": money(f.gross),
         "withholding": money(f.withholding),
@@ -1591,7 +1601,7 @@ def _withholding_sources(
     a category). The marked ones are of type tax or of the «taxes» category or one under it; the
     others are only taken when their amount is the usual withholding. None has an instrument or
     is already explained by a loan payment, a planned item or a match."""
-    period = m.Movement.trade_date.between(since, until)
+    period = balance_date().between(since, until)
     carried = session.execute(
         select(m.Movement.id, m.Movement.tax).where(
             period, m.Movement.tax.is_not(None), m.Movement.instrument_id.is_(None)
@@ -1685,7 +1695,7 @@ def _deposit_view(
         "figures": None,
     }
     if closed is not None:
-        entry = _deposit_entry(d, closed, rules)
+        entry = _deposit_entry(d, closed, closed.trade_date, rules)
         f = _figures(d, closed)
         view["figures"] = {
             "net": entry["net"],

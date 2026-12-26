@@ -84,7 +84,8 @@ En **Movimientos** aparece la etiqueta «cuota de préstamo».
 ## Previsión y sensores
 
 Las cuotas futuras entran en la **Previsión** si el préstamo está incluido; si además tienes una partida prevista
-para la misma cuota, aparece un aviso para que no se cuente dos veces. Los vencimientos de depósitos se muestran en
+para la misma cuota, **Previsión** avisa para que no se cuente dos veces, y te deja desactivarla o decir que es otro gasto. Una cuota
+pagada antes de su fecha deja de estar prevista cuando la enlazas con su movimiento. Los vencimientos de depósitos se muestran en
 su mes como dinero propio.
 
 Los sensores MQTT de patrimonio neto, deuda pendiente y días hasta la próxima revisión están desactivados (ver

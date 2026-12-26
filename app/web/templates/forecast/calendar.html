@@ -15,9 +15,9 @@
 </div>
 {% if data.past %}
 {% call ui.card(_("Earlier dates without a movement"), id="calendar-past") %}
-{% call ui.table(_("Earlier dates without a movement"), [(_("Date"), false), (_("Name"), false), (_("Type"), false), (_("Amount"), true), (_("Status"), false)]) %}
+{% call ui.table(_("Earlier dates without a movement"), [(_("Date"), false), (_("Name"), false), (_("Type"), false), (_("Amount"), true), (_("Status"), false)] + ([(_("Actions"), false)] if is_admin else [])) %}
 {% for e in data.past %}
-<tr><td>{{ ui.fdate(e.date) }}</td><th scope="row">{{ e.name }}</th><td>{{ fp.kind(e.kind) }}</td><td class="num">{{ ui.money(e.expected) }}</td><td>{{ fp.status(e.status) }}</td></tr>
+<tr><td>{{ ui.fdate(e.date) }}</td><th scope="row">{{ e.name }}</th><td>{{ fp.kind(e.kind) }}</td><td class="num">{{ ui.money(e.expected) }}</td><td>{{ fp.status(e.status) }}</td>{% if is_admin %}<td>{{ fp.settle_link(e.ref, e.date, e.kind) }}</td>{% endif %}</tr>
 {% endfor %}
 {% endcall %}
 {% endcall %}
@@ -32,7 +32,8 @@
     {% for e in d.events %}
     <li class="match-item"><strong>{{ e.name }}</strong> &middot; {{ fp.kind(e.kind) }} &middot; {{ ui.money(e.expected, data.currency) }}
       {% if e.low != e.high %}<span class="muted">({{ ui.money(e.low) }} {{ _("to") }} {{ ui.money(e.high) }})</span>{% endif %}
-      {% if e.account_id in amap %}<span class="muted">&middot; {{ amap[e.account_id] }}</span>{% endif %}</li>
+      {% if e.account_id in amap %}<span class="muted">&middot; {{ amap[e.account_id] }}</span>{% endif %}
+      {% if e.get("settled") %}{{ ui.badge(_("Already received") if e.kind == "income" else _("Already paid"), "ok") }}{% elif is_admin and e.source == "planned" %}{{ fp.settle_link(e.ref, d.date, e.kind) }}{% endif %}</li>
     {% endfor %}
   </ul>
 </div>

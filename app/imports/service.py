@@ -48,7 +48,7 @@ from app.db.models import (
     ProfileStatus,
     RowStatus,
 )
-from app.db.repository import SqlLedgerRepository
+from app.db.repository import SqlLedgerRepository, first_day
 from app.db.types import utc_now_text
 from app.imports.adapt import (
     ADAPT_CANDIDATES_MAX,
@@ -996,14 +996,16 @@ class Importer:
             )
             if originated:  # adjustments / opening written from this batch's snapshots (F4-M2)
                 raise ImportError_("E_BATCH_HAS_RECONCILIATION")
-            for account_id, first, instrument_id, cash_id in session.execute(
+            for account_id, traded, valued, instrument_id, cash_id in session.execute(
                 select(
                     m.Movement.account_id,
                     m.Movement.trade_date,
+                    m.Movement.value_date,
                     m.Movement.instrument_id,
                     m.Movement.cash_account_id,
                 ).where(m.Movement.import_batch_id == batch_id)
             ):
+                first = first_day(traded, valued)
                 # The cash account too: once the movements are gone, nothing links it any more.
                 for touched in (account_id, cash_id):
                     if touched is not None and (touched not in dates or first < dates[touched]):
@@ -1033,14 +1035,14 @@ class Importer:
             price_days = rolled.first_day
             # The deleted rows may have replaced provider prices: ask the providers again from
             # the first deleted date at their next run (as the price CSV does).
-            for ins_id, first_day in price_days.items():
+            for ins_id, reload_day in price_days.items():
                 for src in session.scalars(
                     select(m.InstrumentPriceSource).where(
                         m.InstrumentPriceSource.instrument_id == ins_id
                     )
                 ):
-                    if src.reload_from is None or first_day < src.reload_from:
-                        src.reload_from = first_day
+                    if src.reload_from is None or reload_day < src.reload_from:
+                        src.reload_from = reload_day
                     src.last_attempt_on = None
             accounts_by_price = _accounts_of_instruments(session, price_days)
             session.execute(

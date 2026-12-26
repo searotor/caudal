@@ -31,7 +31,9 @@ LIST = "movements/_review_results.html"
 
 
 class ReviewQuery(Model):
-    show: Literal["all", "confident", "other"] = "all"
+    # confident and doubtful: with a suggestion, of 90 % or more and of less; rule: one that is
+    # not applied yet fits; none: neither a rule nor a suggestion
+    show: Literal["all", "confident", "doubtful", "rule", "none"] = "all"
     page: int = Field(default=1, ge=1, le=100_000)
 
 
@@ -44,22 +46,27 @@ async def review_list(request: Request) -> Response:
     def load() -> dict[str, Any]:
         require_viewer(actor)
         proposed = services.suggestions.pending(actor)
-        confident = sorted(i for i, s in proposed.items() if s.confident)
+        fits = services.suggestions.rule_fits(actor)
+        groups = {
+            "confident": sorted(i for i, s in proposed.items() if s.confident),
+            "doubtful": sorted(i for i, s in proposed.items() if not s.confident),
+            "rule": sorted(fits),
+        }
+        known = sorted(proposed.keys() | fits.keys())
         conditions = [pending_condition()]
-        if query.show == "confident":
-            conditions.append(m.Movement.id.in_(confident))
-        elif query.show == "other":
-            conditions.append(m.Movement.id.not_in(confident))
+        if query.show == "none":
+            conditions.append(m.Movement.id.not_in(known))
+        elif query.show != "all":
+            conditions.append(m.Movement.id.in_(groups[query.show]))
         count = select(func.count()).select_from(m.Movement)
         with services.factory() as session:
             total = session.scalar(count.where(*conditions)) or 0
             pending = session.scalar(count.where(pending_condition())) or 0
-            sure = 0
-            if confident:
-                sure = (
-                    session.scalar(count.where(pending_condition(), m.Movement.id.in_(confident)))
-                    or 0
-                )
+            counts = {
+                name: session.scalar(count.where(pending_condition(), m.Movement.id.in_(ids))) or 0
+                for name, ids in groups.items()
+            }
+            counts["none"] = pending - sum(counts.values())
             rows = session.scalars(
                 select(m.Movement)
                 .where(*conditions)
@@ -96,7 +103,8 @@ async def review_list(request: Request) -> Response:
             "page_size": PAGE_SIZE,
             "show": query.show,
             "pending": pending,
-            "confident": sure,
+            "confident": counts["confident"],
+            "counts": {"all": pending, **counts},
             "suggestions_on": suggestions_on,
             "lookups": reference_names(services, actor, locale, with_categories=True),
         }

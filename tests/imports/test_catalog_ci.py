@@ -154,6 +154,8 @@ def test_a_formula_in_a_spec_sample_is_rejected(cell: str, tmp_path: Path) -> No
         ('<td>-1<!-- x -->*HYPERLINK("x")</td>', True),
         ("<td>-<b>1+A1</b></td>", True),
         ("<td>-1</td>\n<td>*A1</td>", False),
+        ("<td>a<br><b>-</b>1*A1</td>", True),  # a line of a cell may become a cell
+        ("<td>a<p><i>-</i>1*A1</p></td>", True),
         ("<td><b>-25,50</b> EUR</td><td>Memo</td>", False),
     ],
 )
@@ -172,6 +174,47 @@ def test_a_formula_in_an_html_sample_is_rejected(cell: str, tmp_path: Path) -> N
     (folder / "meta.yaml").write_text(fx.META, "utf-8")
     found = check_folder(folder, "es/bank-h/ledger").findings
     assert "E_COM_SAMPLE_FORMULA" in codes(found)
+
+
+def _html_markup(cell: str, tmp_path: Path, start: str = "") -> bool:
+    folder = tmp_path / "es" / "bank-h" / "ledger"
+    folder.mkdir(parents=True)
+    text = f"{start}<table><tr>\n{cell}</tr></table>\n"
+    (folder / "sample.html").write_text(text, "utf-8")
+    (folder / "meta.yaml").write_text(fx.META, "utf-8")
+    return "E_COM_SAMPLE_HTML" in codes(check_folder(folder, "es/bank-h/ledger").findings)
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [
+        "<script>x</script>", "<td onclick='x'>a</td>", "<td style='display:none'>a</td>",
+        "<a href='https://example.org'>a</a>", "<img src=x>", "<!-- hidden -->", "<td>a</td><!x>",
+        "<?php x ?>", "<![CDATA[x]]>", "<td>a&#8203;b</td>", "<td>a&#x202e;b</td>", "<td>&#0;</td>",
+        "<td colspan='2;x'>a</td>", "<svg></svg>", "<iframe></iframe>", "<title>x</title>",
+        "<td>&#0;=1+1</td>", "<meta charset='utf-7'><td>a</td>", "<td charset='utf-8'>a</td>",
+        "<td colspan='x'>a</td>", "<td>a</td onclick=x hidden>", "<td>a&#1;</td>",
+        "<td>a&#99999999999;</td>",
+    ],
+)  # fmt: skip
+def test_an_html_sample_is_only_a_plain_table(cell: str, tmp_path: Path) -> None:
+    assert _html_markup(cell, tmp_path)
+
+
+@pytest.mark.parametrize("end", ["<img src=x onerror=x", '<img alt="> onerror=x', "<b"])
+def test_an_html_sample_does_not_end_in_an_open_tag(end: str, tmp_path: Path) -> None:
+    folder = tmp_path / "es" / "bank-h" / "ledger"
+    folder.mkdir(parents=True)
+    text = "<table><tr><td>a</td></tr></table>" + end
+    (folder / "sample.html").write_text(text, "utf-8")
+    (folder / "meta.yaml").write_text(fx.META, "utf-8")
+    assert "E_COM_SAMPLE_HTML" in codes(check_folder(folder, "es/bank-h/ledger").findings)
+
+
+def test_the_html_that_banks_and_caudal_write_is_a_plain_table(tmp_path: Path) -> None:
+    start = '<!DOCTYPE html>\n<html><head><meta charset="utf-8"></head><body><p>Movements</p>'
+    cell = '<td colspan="2"><b>Memo</b> <i>x</i><br><span>a&nbsp;&amp; b</span></td>'
+    assert not _html_markup(cell, tmp_path, start)
 
 
 def test_profile_with_iban_is_rejected(tmp_path: Path) -> None:

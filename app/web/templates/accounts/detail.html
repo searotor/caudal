@@ -151,7 +151,7 @@
 {% call ui.table(_("Latest movements"), [(_("Date"), false), (_("Type"), false), (_("Instrument"), false), (_("Description"), false), (_("Amount"), true)], rows=data.recent_movements | length) %}
   {% for r in data.recent_movements %}
   <tr>
-    <td>{{ ui.fdate(r.trade_date) }}</td>
+    <td>{{ ui.fdate(r.trade_date) }}{% if r.value_date and r.value_date != r.trade_date %}<br><span class="muted nowrap">{{ _("value") }} {{ ui.fdate(r.value_date) }}</span>{% endif %}</td>
     <td>{{ ui.movement_type(r.type) }}</td>
     <td>{% if r.instrument_id is not none %}{{ imap[r.instrument_id].name if r.instrument_id in imap else r.instrument_id }}{% else %}-{% endif %}</td>
     <td>{{ (r.description or "") | free_text }}</td>

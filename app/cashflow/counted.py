@@ -5,7 +5,7 @@ no counterparty keys (the savings estimate does not need them)."""
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
@@ -21,11 +21,13 @@ from app.core.calc.model import (
     FxMissing,
     FxSeries,
     MovementRow,
+    PlannedItemInfo,
 )
 from app.core.textnorm import normalize_text
 from app.db import models as m
 from app.db.repository import (
     SqlLedgerRepository,
+    balance_date,
     base_currency,
     categorizable_condition,
     load_fx_series,
@@ -73,6 +75,22 @@ def live_links_condition() -> ColumnElement[bool]:
     )
 
 
+def with_settled(
+    session: Session, items: Sequence[PlannedItemInfo], today: date
+) -> list[PlannedItemInfo]:
+    """The items with the dates already received or paid: those linked to a movement that is in
+    the balance of `today`. Without them, what comes in or goes out before its date would count
+    twice, in the balance and as planned (1.0.1)."""
+    settled: dict[int, set[date]] = {}
+    for item, due in session.execute(
+        select(m.PlannedLink.item_id, m.PlannedLink.due_on)
+        .join(m.Movement, m.Movement.id == m.PlannedLink.movement_id)
+        .where(live_links_condition(), m.PlannedLink.due_on >= today, balance_date() <= today)
+    ):
+        settled.setdefault(item, set()).add(due)
+    return [replace(p, settled=frozenset(settled.get(p.id, ()))) for p in items]
+
+
 def load_counted(
     session: Session,
     secret: bytes | None,
@@ -88,12 +106,13 @@ def load_counted(
     base = base_currency(session)
     fx = load_fx_series(session, base)
     categories = SqlLedgerRepository._load_categories(session)
-    first = session.scalar(select(func.min(m.Movement.trade_date)).where(counted_condition()))
+    day = balance_date()  # a movement counts in the month its money takes effect (5.10)
+    first = session.scalar(select(func.min(day)).where(counted_condition()))
     stmt = select(m.Movement).where(categorizable_condition())
     if since is not None:
-        stmt = stmt.where(m.Movement.trade_date >= since)
+        stmt = stmt.where(day >= since)
     if until is not None:
-        stmt = stmt.where(m.Movement.trade_date <= until)
+        stmt = stmt.where(day <= until)
     if ids is not None:
         stmt = stmt.where(m.Movement.id.in_(list(ids)))
     if limit is not None:  # the cap is applied by the query, so nothing beyond it is read
@@ -102,14 +121,14 @@ def load_counted(
         m.Movement.id,
         m.Movement.account_id,
         m.Movement.type,
-        m.Movement.trade_date,
+        day,
         m.Movement.amount,
         m.Movement.currency,
         m.Movement.amount_base,
         m.Movement.category_id,
         m.Movement.counterparty,
         m.Movement.description,
-    ).order_by(m.Movement.trade_date, m.Movement.id)
+    ).order_by(day, m.Movement.id)
 
     keys: dict[tuple[str, str], str] = {}
 

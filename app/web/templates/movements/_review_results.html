@@ -6,13 +6,16 @@
 {% set cmap = {} %}{% for c in L.categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
 <div id="review-results" aria-live="polite">
 <nav class="tabs" aria-label="{{ _('Which pending movements') }}">
-  {% for key, label in [("all", _("All")), ("confident", _("High confidence")), ("other", _("The others"))] %}
+  {% for key, label in [("all", _("All")), ("confident", _("High confidence")), ("doubtful", _("Doubtful suggestions")), ("rule", _("A rule fits")), ("none", _("Without suggestion"))] if key != "rule" or data.counts.rule or data.show == "rule" %}
   {% set url = base_path ~ "/movements/review?show=" ~ key %}
-  <a href="{{ url }}" hx-get="{{ url }}" hx-target="#review-results" hx-swap="outerHTML" hx-push-url="true"{% if data.show == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  <a href="{{ url }}" hx-get="{{ url }}" hx-target="#review-results" hx-swap="outerHTML" hx-push-url="true"{% if data.show == key %} aria-current="page"{% endif %}>{{ label }} ({{ data.counts[key] }})</a>
   {% endfor %}
 </nav>
 <p class="muted">{{ ngettext("%(n)s movement pending.", "%(n)s movements pending.", data.pending) % {"n": data.pending} }}
-  {% if data.suggestions_on %}{{ ngettext("%(n)s with high confidence.", "%(n)s with high confidence.", data.confident) % {"n": data.confident} }}{% else %}{{ _("Category suggestions are turned off.") }}{% endif %}</p>
+  {% if not data.suggestions_on %}{{ _("Category suggestions are turned off.") }}{% endif %}</p>
+{% if data.show == "doubtful" %}<p class="muted">{{ _("Movements with a suggestion below 90 %: check each one before you assign it.") }}</p>
+{% elif data.show == "none" %}<p class="muted">{{ _("Movements unlike the ones you have already categorised: choose their category.") }}</p>
+{% elif data.show == "rule" %}<p class="muted">{{ _("A rule already fits these movements, but it has not been applied to them.") }} <a href="{{ base_path }}/categories/rules#bulk-card">{{ _("Apply the rules") }}</a></p>{% endif %}
 {% if is_admin and data["items"] %}
 <div class="review-bar card">
   <form id="review-bulk" method="post" action="{{ base_path }}/movements/category" class="review-bar-form" data-json-form data-redirect="reload" aria-label="{{ _('Assign a category to the selected movements') }}">
@@ -20,7 +23,7 @@
     <label for="review-bulk-category">{{ _("Category for the selected movements") }}</label>
     <select id="review-bulk-category" name="category_id" required>
       <option value="">{{ _("Choose a category") }}</option>
-      {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endif %}{% endfor %}
+      {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endif %}{% endfor %}
     </select>
     <button type="submit" class="btn btn-primary">{{ _("Apply to the selected") }}</button>
     {{ ui.error_box() }}
@@ -54,7 +57,7 @@
           <option value="">{{ _("Choose a category") }}</option>
           {% for kind, label in kinds %}
           <optgroup label="{{ label }}">
-            {% for c in L.categories %}{% if c.kind == kind and not c.archived %}<option value="{{ c.id }}"{% if c.id == preset %} selected{% endif %}>{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endif %}{% endfor %}
+            {% for c in L.categories %}{% if c.kind == kind and not c.archived %}<option value="{{ c.id }}"{% if c.id == preset %} selected{% endif %}>{{ c.full_name }}</option>{% endif %}{% endfor %}
           </optgroup>
           {% endfor %}
         </select>
@@ -62,12 +65,12 @@
       </form>
       {% endif %}
       {% if r.rule_category_id is not none and r.rule_category_id in cmap %}
-      <span class="muted">{{ _("A rule fits: %(category)s") % {"category": cmap[r.rule_category_id].name} }}</span>
+      <span class="muted">{{ _("A rule fits: %(category)s") % {"category": cmap[r.rule_category_id].full_name} }}</span>
       {% elif proposed is not none %}
       <div class="suggestion">
-        <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[proposed].name, "percent": sg.percent} }}</span>
+        <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[proposed].full_name, "percent": sg.percent} }}</span>
         {% if not sg.confident %} {{ ui.badge(_("To check"), "warn") }}{% endif %}
-        <br>{{ explain.why(sg, cmap[proposed].name) }}
+        <br>{{ explain.why(sg, cmap[proposed].full_name) }}
       </div>
       {% elif not is_admin %}-{% endif %}
     </td>

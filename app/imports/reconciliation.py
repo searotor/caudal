@@ -206,6 +206,7 @@ class Reconciler:
             frozenset({declared.account_id}),
             session=session,
             extra_instruments=extra,
+            dates="movement",
         )
 
     # ------------------------------------------------------------------ reading

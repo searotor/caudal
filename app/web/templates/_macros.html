@@ -195,8 +195,8 @@
 </div>
 {%- endmacro -%}
 
-{%- macro alert(kind, text) -%}
-<div class="alert alert-{{ kind }}" role="{{ 'alert' if kind in ['error', 'warning'] else 'status' }}">{{ text }}</div>
+{%- macro alert(kind, text, href=none, link=none) -%}
+<div class="alert alert-{{ kind }}" role="{{ 'alert' if kind in ['error', 'warning'] else 'status' }}">{{ text }}{% if href %} <a href="{{ href }}">{{ link }}</a>{% endif %}</div>
 {%- endmacro -%}
 
 {%- macro badge(text, kind="neutral") -%}

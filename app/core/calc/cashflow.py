@@ -154,6 +154,12 @@ def planned_occurrences(p: PlannedItemInfo, start: date, end: date) -> list[date
         k += 1
 
 
+def pending_occurrences(p: PlannedItemInfo, start: date, end: date) -> list[date]:
+    """The occurrences that have not been received or paid yet. One linked to a movement that is
+    already in the balance, maybe before its date, must not move the money again (SPEC 5.8.1)."""
+    return [due for due in planned_occurrences(p, start, end) if due not in p.settled]
+
+
 @in_calc_context
 def planned_in_base(
     planned: Iterable[PlannedItemInfo], base_currency: str, fx: FxSeries, on: date

@@ -4,9 +4,10 @@
 phase 5 (the HTTP layer only maps its closed codes to statuses):
 
 * the category tree (two levels at most, the same kind as the parent, one own name per parent);
-  the initial categories (``system_key``) keep their translated name, parent and kind, and can be
-  archived and reordered but never renamed, moved or deleted; nothing is deleted (a category may be
-  referenced by movements, rules and planned expenses), it is archived;
+  the initial categories (``system_key``) keep their parent and kind, can be archived (except
+  those Caudal itself uses, ``KEYS_IN_USE``) and reordered, but never moved or deleted; an own
+  category is deleted only while nothing uses it (movements, rules, planned items or
+  subcategories): otherwise it is archived;
 * rules (literal ``equals`` / ``starts_with`` / ``contains``, value normalized and <= 100
   characters, at most 500 per installation, priority 1..100 000, account and sign filters);
 * manual assignment of a category to categorizable movements (``manual`` source, batches of at
@@ -35,11 +36,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
-from sqlalchemy import ColumnElement, and_, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker
 
 from app.cashflow.errors import CashflowDomainError
 from app.core.categorize import (
@@ -66,9 +67,11 @@ from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.category_catalog import (
     CATALOG_LOCALES,
+    KEYS_IN_USE,
     CatalogLocale,
     category_display_name,
-    seed_name,
+    category_full_name,
+    seed_names,
 )
 from app.db.repository import SqlLedgerRepository, uncategorized_condition
 from app.imports.personal import iban_spans
@@ -97,6 +100,10 @@ E_CATEGORY_SYSTEM: Final = "E_CATEGORY_SYSTEM"
 E_CATEGORY_ARCHIVED: Final = "E_CATEGORY_ARCHIVED"
 E_CATEGORY_PARENT_ARCHIVED: Final = "E_CATEGORY_PARENT_ARCHIVED"
 E_CATEGORY_HAS_RULES: Final = "E_CATEGORY_HAS_RULES"
+E_CATEGORY_FACTORY_NAME: Final = "E_CATEGORY_FACTORY_NAME"  # of a renamed one: ask first
+E_CATEGORY_IN_USE_BY_CAUDAL: Final = "E_CATEGORY_IN_USE_BY_CAUDAL"
+E_CATEGORY_INITIAL: Final = "E_CATEGORY_INITIAL"  # an initial category is never deleted
+E_CATEGORY_USED: Final = "E_CATEGORY_USED"
 E_CATEGORIES_LIMIT: Final = "E_CATEGORIES_LIMIT"
 E_RULE_NOT_FOUND: Final = "E_RULE_NOT_FOUND"
 E_RULE_NO_TEXT: Final = "E_RULE_NO_TEXT"
@@ -141,10 +148,27 @@ class CategoryView:
     name: str
     sort_order: int
     archived: bool
+    full_name: str  # with its parent, «Housing › Other» (`category_full_name`)
+    in_use_by_caudal: bool = False  # one of `KEYS_IN_USE`: cannot be archived
+    factory_names: tuple[str, ...] = ()  # of a renamed initial category
 
     @property
     def seeded(self) -> bool:
         return self.system_key is not None
+
+
+@dataclass(frozen=True, slots=True)
+class CategoryUses:
+    """What keeps a category from being deleted: counts, never ids or texts."""
+
+    movements: int = 0
+    rules: int = 0
+    planned_items: int = 0
+    subcategories: int = 0
+
+    @property
+    def total(self) -> int:
+        return self.movements + self.rules + self.planned_items + self.subcategories
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,15 +274,20 @@ def _folded(text: str) -> str:
     return normalize_text(text)
 
 
-def _view(c: m.Category, locale: CatalogLocale) -> CategoryView:
+def _view(c: m.Category, locale: CatalogLocale, parent: m.Category | None) -> CategoryView:
+    name = category_display_name(c.system_key, c.name, locale)
+    over = None if parent is None else category_display_name(parent.system_key, parent.name, locale)
     return CategoryView(
         id=c.id,
         parent_id=c.parent_id,
         kind=c.kind.value,
         system_key=c.system_key,
-        name=category_display_name(c.system_key, c.name, locale),
+        name=name,
         sort_order=c.sort_order,
         archived=c.archived_at is not None,
+        full_name=category_full_name(name, over),
+        in_use_by_caudal=c.system_key in KEYS_IN_USE,
+        factory_names=() if c.name is None else tuple(sorted(seed_names(c.system_key))),
     )
 
 
@@ -324,7 +353,12 @@ class Categories:
             rows = list(
                 session.scalars(select(m.Category).order_by(m.Category.sort_order, m.Category.id))
             )
-        views = [_view(c, loc) for c in rows if include_archived or c.archived_at is None]
+        by_id = {c.id: c for c in rows}
+        views = [
+            _view(c, loc, None if c.parent_id is None else by_id.get(c.parent_id))
+            for c in rows
+            if include_archived or c.archived_at is None
+        ]
         children: dict[int | None, list[CategoryView]] = {}
         for v in views:
             children.setdefault(v.parent_id, []).append(v)
@@ -344,11 +378,19 @@ class Categories:
     # ------------------------------------------------------------------ categories (A)
 
     @staticmethod
-    def _sibling_clash(
-        session: Session, parent_id: int | None, name: str, *, exclude: int | None
-    ) -> bool:
-        """True if a sibling has this name (own or the translated name of an initial category)."""
-        wanted = _folded(name)
+    def _check_name(
+        session: Session,
+        parent_id: int | None,
+        names: Iterable[str],
+        *,
+        exclude: int | None,
+        allow_factory_name: bool,
+    ) -> None:
+        """No sibling has one of these names, own or translated (``E_CATEGORY_NAME_EXISTS``).
+        The original name of a sibling that was renamed is most likely that same category under
+        another name: ``E_CATEGORY_FACTORY_NAME``, unless the user insists."""
+        wanted = {_folded(n) for n in names}
+        factory = False
         stmt = select(m.Category).where(
             m.Category.parent_id.is_(None)
             if parent_id is None
@@ -357,14 +399,27 @@ class Categories:
         for sib in session.scalars(stmt):
             if sib.id == exclude:
                 continue
-            names = (
-                [sib.name]
-                if sib.name is not None
-                else [seed_name(sib.system_key or "", loc) for loc in CATALOG_LOCALES]
+            originals = {_folded(n) for n in seed_names(sib.system_key)}
+            current = originals if sib.name is None else {_folded(sib.name)}
+            if current & wanted:
+                raise CategoryError(E_CATEGORY_NAME_EXISTS)
+            factory = factory or bool(originals & wanted)
+        if factory and not allow_factory_name:
+            raise CategoryError(E_CATEGORY_FACTORY_NAME)
+
+    @staticmethod
+    def _fresh_id(session: Session) -> int:
+        """An id no category had before. The table has no AUTOINCREMENT, so SQLite would give the
+        id of a deleted category to the next one, and a page or an import preview opened before
+        the deletion would then classify movements in a category nobody chose."""
+        last = session.scalar(select(func.max(m.Category.id))) or 0
+        deleted = session.scalar(
+            select(func.max(m.AuditLog.object_id)).where(
+                m.AuditLog.object_type == "category",
+                m.AuditLog.action == AuditAction.CATEGORY_DELETE.value,
             )
-            if any(n is not None and _folded(n) == wanted for n in names):
-                return True
-        return False
+        )
+        return max(last, deleted or 0) + 1
 
     def create_category(
         self,
@@ -373,6 +428,7 @@ class Categories:
         *,
         parent_id: int | None = None,
         kind: CategoryKind | None = None,
+        allow_factory_name: bool = False,
     ) -> int:
         """A new own category. With a parent it takes the parent's kind (``kind`` must agree or
         be None) and the parent must be a first-level, active category; without a parent,
@@ -398,8 +454,9 @@ class Categories:
                 if kind is not None and kind != parent.kind.value:
                     raise CategoryError(E_CATEGORY_KIND)
                 final_kind = parent.kind.value
-            if self._sibling_clash(session, parent_id, clean, exclude=None):
-                raise CategoryError(E_CATEGORY_NAME_EXISTS)
+            self._check_name(
+                session, parent_id, [clean], exclude=None, allow_factory_name=allow_factory_name
+            )
             order = (
                 session.scalar(
                     select(func.max(m.Category.sort_order)).where(
@@ -411,6 +468,7 @@ class Categories:
                 or 0
             )
             row = m.Category(
+                id=self._fresh_id(session),
                 parent_id=parent_id,
                 kind=m.CategoryKindEnum(final_kind),
                 name=clean,
@@ -433,6 +491,7 @@ class Categories:
         name: str | None = None,
         parent_id: int | _Unset | None = UNSET,
         sort_order: int | None = None,
+        allow_factory_name: bool = False,
     ) -> None:
         """Rename, move (an own category only; a category with children cannot get a parent)
         and reorder.
@@ -454,10 +513,7 @@ class Categories:
             if cat.system_key is not None:
                 if new_parent != cat.parent_id:
                     raise CategoryError(E_CATEGORY_SYSTEM)
-                try:
-                    seeds = {seed_name(cat.system_key, loc) for loc in CATALOG_LOCALES}
-                except KeyError:
-                    seeds = set()
+                seeds = seed_names(cat.system_key)
                 if new_name is not None and new_name in seeds:
                     new_name = None  # back to the translated name
                 if new_name != cat.name and cat.kind is m.CategoryKindEnum.INTERNAL:
@@ -465,12 +521,15 @@ class Categories:
             if new_parent != cat.parent_id:
                 self._check_move(session, cat, new_parent)
             moved = new_name != cat.name or new_parent != cat.parent_id
-            if (
-                moved
-                and new_name is not None
-                and self._sibling_clash(session, new_parent, new_name, exclude=cat.id)
-            ):
-                raise CategoryError(E_CATEGORY_NAME_EXISTS)
+            if moved:
+                self._check_name(
+                    session,
+                    new_parent,
+                    # back to the translated name: free in every language
+                    seed_names(cat.system_key) if new_name is None else [new_name],
+                    exclude=cat.id,
+                    allow_factory_name=allow_factory_name,
+                )
             cat.name = new_name
             cat.parent_id = new_parent
             if sort_order is not None:
@@ -502,7 +561,8 @@ class Categories:
 
     def archive_category(self, category_id: int, actor: Actor, *, archived: bool = True) -> None:
         """Archive (or restore) a category. Archiving also archives its children and is refused
-        while a rule points at the category or one of its children (``E_CATEGORY_HAS_RULES``).
+        while a rule points at the category or one of its children (``E_CATEGORY_HAS_RULES``) and
+        for those Caudal uses (``E_CATEGORY_IN_USE_BY_CAUDAL``; restoring one is always allowed).
         Archived categories stay on the movements they already classify; they cannot be assigned
         again. Restoring a child needs its parent restored first."""
         require_admin(actor)
@@ -515,6 +575,8 @@ class Categories:
                 *session.scalars(select(m.Category).where(m.Category.parent_id == cat.id)),
             ]
             if archived:
+                if any(c.system_key in KEYS_IN_USE for c in family):
+                    raise CategoryError(E_CATEGORY_IN_USE_BY_CAUDAL)
                 ids = [c.id for c in family]
                 used = session.scalar(
                     select(func.count())
@@ -535,6 +597,55 @@ class Categories:
                 cat.archived_at = None
             session.flush()
         log_event(_log, logging.INFO, "category.archive", category_id=category_id)
+
+    @staticmethod
+    def _uses(session: Session, category_id: int | None = None) -> dict[int, CategoryUses]:
+        """Uses by category, of all of them or of one; one without uses may be missing."""
+
+        def count(column: InstrumentedAttribute[Any]) -> dict[int, int]:
+            stmt = select(column, func.count()).where(column.is_not(None)).group_by(column)
+            if category_id is not None:
+                stmt = stmt.where(column == category_id)
+            return {cid: n for cid, n in session.execute(stmt)}
+
+        movements = count(m.Movement.category_id)
+        rules = count(m.CategoryRule.category_id)
+        planned = count(m.PlannedItem.category_id)
+        children = count(m.Category.parent_id)
+        return {
+            i: CategoryUses(
+                movements.get(i, 0), rules.get(i, 0), planned.get(i, 0), children.get(i, 0)
+            )
+            for i in movements.keys() | rules.keys() | planned.keys() | children.keys()
+        }
+
+    def uses(self, actor: Actor) -> dict[int, CategoryUses]:
+        """What each category is used in (those without uses are missing)."""
+        require_admin(actor)
+        with self._factory() as session:
+            return self._uses(session)
+
+    def delete_category(self, category_id: int, actor: Actor) -> None:
+        """Delete an own category that nothing uses, archived or not. An initial one is refused
+        (``E_CATEGORY_INITIAL``), and one with movements, rules, planned items or subcategories
+        too (``E_CATEGORY_USED``): the check and the deletion are one write transaction."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            cat = session.get(m.Category, category_id)
+            if cat is None:
+                raise CategoryError(E_CATEGORY_NOT_FOUND)
+            if cat.system_key is not None:
+                raise CategoryError(E_CATEGORY_INITIAL)
+            if self._uses(session, category_id):
+                raise CategoryError(E_CATEGORY_USED)
+            session.execute(
+                delete(m.ForecastDismissal).where(
+                    m.ForecastDismissal.group_kind == m.GroupKind.CATEGORY,
+                    m.ForecastDismissal.group_key == str(category_id),
+                )
+            )
+            session.delete(cat)
+        log_event(_log, logging.INFO, "category.delete", category_id=category_id)
 
     # ------------------------------------------------------------------ rules (A)
 

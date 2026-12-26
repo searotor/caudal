@@ -15,7 +15,7 @@
 
 {% set acc_opts = [] %}{% for a in L.accounts %}{% set _a = acc_opts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endfor %}
 {% set ins_opts = [] %}{% for i in L.instruments %}{% set _i = ins_opts.append((i.id, i.name)) %}{% endfor %}
-{% set cat_opts = [] %}{% for c in L.categories %}{% set _c = cat_opts.append((c.id, ("- " if c.parent_id else "") ~ c.name)) %}{% endfor %}
+{% set cat_opts = [] %}{% for c in L.categories %}{% set _c = cat_opts.append((c.id, c.full_name)) %}{% endfor %}
 <form method="get" action="{{ base_path }}/movements" class="filters card" data-clean-get aria-label="{{ _('Filters') }}"
       hx-get="{{ base_path }}/movements" hx-target="#movements-results" hx-swap="outerHTML" hx-push-url="true">
   {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept or the counterparty, without minding capitals or accents, or an amount.")) }}
@@ -85,7 +85,7 @@
       {{ ui.field("split_to", _("New units (split to)"), id="mv-split-to", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+|[1-9][0-9]{0,2}([.,][0-9]{3})+)"}) }}
     </div>
     <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
-      {{ ui.field("value_date", _("Value date"), type="date", id="mv-value-date") }}
+      {{ ui.field("value_date", _("Value date"), type="date", id="mv-value-date", help=_("The day the money takes effect: the balance, the interest and the Budget use it. Empty, the date of the movement.")) }}
     </div>
     <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
       {{ ui.select("cash_account_id", _("Cash account (if it is another)"), cash_accounts, blank=_("The account's own"), id="mv-cash-account") }}

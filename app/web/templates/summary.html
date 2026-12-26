@@ -8,20 +8,20 @@
 {{ ui.page_header(_("Summary"), _("Situation on %(date)s") % {"date": ui.fdate(data.as_of)|striptags}) }}
 
 {% set notices = [] %}
-{% if w.stale_prices %}{% set _n = notices.append(_("Some prices are out of date. Values use the last known price.")) %}{% endif %}
-{% if w.stale_fx %}{% set _n = notices.append(_("Some exchange rates are out of date or missing.")) %}{% endif %}
-{% if w.unpriced %}{% set _n = notices.append(_("Some positions have no price and are valued at cost or left out.")) %}{% endif %}
-{% if w.unpaired_transfers %}{% set _n = notices.append(_("There are transfers without a counterpart.")) %}{% endif %}
-{% if w.prices_in_review %}{% set _n = notices.append(ngettext("%(n)s price is waiting for review.", "%(n)s prices are waiting for review.", w.prices_in_review) % {"n": w.prices_in_review}) %}{% endif %}
-{% if w.imports_in_preview %}{% set _n = notices.append(ngettext("%(n)s import is waiting in preview.", "%(n)s imports are waiting in preview.", w.imports_in_preview) % {"n": w.imports_in_preview}) %}{% endif %}
-{% if w.failing_sources %}{% set _n = notices.append(ngettext("%(n)s price source is failing.", "%(n)s price sources are failing.", w.failing_sources) % {"n": w.failing_sources}) %}{% endif %}
-{% if w.pending_reconciliations %}{% set _n = notices.append(ngettext("%(n)s reconciliation has differences pending.", "%(n)s reconciliations have differences pending.", w.pending_reconciliations) % {"n": w.pending_reconciliations}) %}{% endif %}
-{% if w.get("loan_review_soon") %}{% set _n = notices.append(_("A rate review is coming soon.")) %}{% endif %}
-{% if w.get("loan_review_missing") %}{% set _n = notices.append(_("A rate review has passed without its index value; the previous rate is kept.")) %}{% endif %}
-{% if w.get("asset_debt_over_value") %}{% set _n = notices.append(_("The debt on an asset is higher than its value.")) %}{% endif %}
-{% if w.get("loan_payments_unlinked") %}{% set _n = notices.append(ngettext("%(n)s loan payment of the last 60 days is not linked to its charge.", "%(n)s loan payments of the last 60 days are not linked to their charges.", w.loan_payments_unlinked) % {"n": w.loan_payments_unlinked}) %}{% endif %}
-{% if w.get("index_points_in_review") %}{% set _n = notices.append(ngettext("%(n)s index point is waiting for review.", "%(n)s index points are waiting for review.", w.index_points_in_review) % {"n": w.index_points_in_review}) %}{% endif %}
-{% for g in w.get("invalid_transfer_groups", []) %}{% set _n = notices.append(ERROR_TEXTS["W_TRANSFER_GROUP_INVALID"] ~ " (#" ~ g.movement_ids | join(", #") ~ ")") %}{% endfor %}
+{% if w.stale_prices %}{% set _n = notices.append((_("Some prices are out of date. Values use the last known price."), "stale_prices", "/instruments")) %}{% endif %}
+{% if w.stale_fx %}{% set _n = notices.append((_("Some exchange rates are out of date or missing."), "stale_fx", "/settings/providers" if is_admin else none)) %}{% endif %}
+{% if w.unpriced %}{% set _n = notices.append((_("Some positions have no price and are valued at cost or left out."), "unpriced", "/instruments")) %}{% endif %}
+{% if w.unpaired_transfers %}{% set _n = notices.append((_("There are transfers without a counterpart."), "unpaired_transfers", "/transfers/candidates")) %}{% endif %}
+{% if w.prices_in_review %}{% set _n = notices.append((ngettext("%(n)s price is waiting for review.", "%(n)s prices are waiting for review.", w.prices_in_review) % {"n": w.prices_in_review}, "prices_in_review", "/instruments")) %}{% endif %}
+{% if w.imports_in_preview %}{% set _n = notices.append((ngettext("%(n)s import is waiting in preview.", "%(n)s imports are waiting in preview.", w.imports_in_preview) % {"n": w.imports_in_preview}, "imports_in_preview", "/import" if is_admin else none)) %}{% endif %}
+{% if w.failing_sources %}{% set _n = notices.append((ngettext("%(n)s price source is failing.", "%(n)s price sources are failing.", w.failing_sources) % {"n": w.failing_sources}, "failing_sources", "/instruments?view=list&price=failing")) %}{% endif %}
+{% if w.pending_reconciliations %}{% set _n = notices.append((ngettext("%(n)s reconciliation has differences pending.", "%(n)s reconciliations have differences pending.", w.pending_reconciliations) % {"n": w.pending_reconciliations}, "pending_reconciliations", "/reconciliation")) %}{% endif %}
+{% if w.get("loan_review_soon") %}{% set _n = notices.append((_("A rate review is coming soon."), "loan_review_soon", "/loans")) %}{% endif %}
+{% if w.get("loan_review_missing") %}{% set _n = notices.append((_("A rate review has passed without its index value; the previous rate is kept."), "loan_review_missing", "/loans")) %}{% endif %}
+{% if w.get("asset_debt_over_value") %}{% set _n = notices.append((_("The debt on an asset is higher than its value."), "asset_debt_over_value", "/assets")) %}{% endif %}
+{% if w.get("loan_payments_unlinked") %}{% set _n = notices.append((ngettext("%(n)s loan payment of the last 60 days is not linked to its charge.", "%(n)s loan payments of the last 60 days are not linked to their charges.", w.loan_payments_unlinked) % {"n": w.loan_payments_unlinked}, "loan_payments_unlinked", "/loans/links")) %}{% endif %}
+{% if w.get("index_points_in_review") %}{% set _n = notices.append((ngettext("%(n)s index point is waiting for review.", "%(n)s index points are waiting for review.", w.index_points_in_review) % {"n": w.index_points_in_review}, "index_points_in_review", "/indices")) %}{% endif %}
+{% for g in w.get("invalid_transfer_groups", []) %}{% set _n = notices.append((ERROR_TEXTS["W_TRANSFER_GROUP_INVALID"] ~ " (#" ~ g.movement_ids | join(", #") ~ ")", "invalid_transfer_groups", "/transfers/candidates?section=applied")) %}{% endfor %}
 {% set empty_install = data.get("empty") %}
 {% if empty_install %}
 {% call ui.card(_("There is no data yet"), id="empty-start") %}
@@ -37,12 +37,16 @@
 <section class="alert alert-warning" aria-labelledby="warnings-title">
   <h2 id="warnings-title">{{ _("Warnings") }}</h2>
   <ul class="warning-list">
-    {% for n in notices %}<li>{{ n }}</li>{% endfor %}
+    {% for text, code, href in notices %}
+    {% set about = (data.get("about") or {}).get(code) %}
+    <li>{% if href and not about %}<a href="{{ base_path }}{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}
+      {% if about %}{% for x in about["items"] %}<a href="{{ base_path }}{{ x.path }}">{{ x.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if about.more %} <a href="{{ base_path }}{{ href }}">{{ ngettext("and %(n)s more", "and %(n)s more", about.more) % {"n": about.more} }}</a>{% endif %}{% endif %}</li>
+    {% endfor %}
   </ul>
 </section>
 {% endif %}
 
-{% if data.fx_missing %}{{ ui.alert("error", _("An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. Enable the exchange rate source or wait for the next download.") % {"c": data.fx_missing | join(", ")}) }}{% endif %}
+{% if data.fx_missing %}{{ ui.alert("error", _("An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. Enable the exchange rate source or wait for the next download.") % {"c": data.fx_missing | join(", ")}, (base_path ~ "/settings/providers") if is_admin else none, _("Open the price providers")) }}{% endif %}
 {% set nt = data.notices if data.notices is defined else none %}
 {% if nt and nt.previous_failed_logins %}
 <div class="alert alert-warning" role="status" id="failed-logins-notice">{{ ngettext("There was %(n)s failed sign-in attempt since your last successful sign-in.", "There were %(n)s failed sign-in attempts since your last successful sign-in.", nt.previous_failed_logins) % {"n": nt.previous_failed_logins} }}</div>
@@ -101,7 +105,7 @@
 {%- endmacro -%}
 {%- macro caveat_links(c) -%}
   <span class="stat-hint">{{ _("Not reliable yet:") }}
-  {% if c.uncategorized %}<a href="{{ base_path }}/movements?uncategorized=true&amp;date_from={{ c.month }}&amp;date_to={{ c.end }}">{{ ngettext("%(n)s movement without category", "%(n)s movements without category", c.uncategorized) % {"n": c.uncategorized} }}</a>{% endif %}
+  {% if c.uncategorized %}<a href="{{ base_path }}/movements?uncategorized=true&amp;from={{ c.month }}&amp;to={{ c.end }}">{{ ngettext("%(n)s movement without category", "%(n)s movements without category", c.uncategorized) % {"n": c.uncategorized} }}</a>{% endif %}
   {% if c.uncategorized and c.transfers %};{% endif %}
   {% if c.transfers %}<a href="{{ base_path }}/transfers/candidates?from={{ c.month }}&amp;to={{ c.end }}">{{ ngettext("%(n)s possible transfer not matched", "%(n)s possible transfers not matched", c.transfers) % {"n": c.transfers} }}</a>{% endif %}
   </span>

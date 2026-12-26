@@ -183,7 +183,7 @@ class BankCheck:
         until the next write."""
 
         def build() -> tuple[Ledger, Calculator]:
-            ledger = self._repo.load(as_of, frozenset({account_id}))
+            ledger = self._repo.load(as_of, frozenset({account_id}), dates="movement")
             with self._factory() as session:
                 stale = stale_price_days(session)
             return ledger, Calculator(ledger, stale_price_days=stale)

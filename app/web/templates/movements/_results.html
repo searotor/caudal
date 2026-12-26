@@ -13,7 +13,7 @@
 <div id="movements-results" aria-live="polite">
 {% if extra %}
 <div class="alert alert-info" role="status">{{ _("The list is filtered as the figure you came from.") }}
-  {% if q.get("from") and q.get("to") %}{{ ui.fdate(q.get("from")) }} - {{ ui.fdate(q.get("to")) }}.{% endif %}
+  {% if q.get("from") and q.get("to") %}{{ ui.fdate(q.get("from")) }} - {{ ui.fdate(q.get("to")) }}, {{ _("by value date") }}.{% endif %}
   {% if q.get("holder") %}<strong>{{ _("The report applies the ownership percentage of each account; the list shows the full amounts.") }}</strong>{% endif %}
   <a href="{{ base_path }}/movements">{{ _("Show all the movements") }}</a></div>
 {% endif %}
@@ -32,7 +32,7 @@
       <label for="bulk-category">{{ _("Category for the selected movements") }}</label>
       <select id="bulk-category" name="category_id">
         <option value="">{{ _("No category") }}</option>
-        {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endif %}{% endfor %}
+        {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endif %}{% endfor %}
       </select>
     </div>
     <button type="submit" class="btn btn-primary">{{ _("Apply to the selected") }}</button>
@@ -73,15 +73,15 @@
   {% set loan = r.get("loan_link") %}
   <tr>
     <td>{% if is_admin %}<input type="checkbox" name="ids[]" value="{{ r.id }}" form="bulk-form" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}">{% endif %}</td>
-    <td>{{ ui.fdate(r.trade_date) }}</td>
+    <td>{{ ui.fdate(r.trade_date) }}{% if r.value_date and r.value_date != r.trade_date %}<br><span class="muted nowrap">{{ _("value") }} {{ ui.fdate(r.value_date) }}</span>{% endif %}</td>
     <td>{% if acc %}<a href="{{ base_path }}/accounts/{{ acc.id }}">{{ acc.name }}</a>{% else %}{{ r.account_id }}{% endif %}</td>
     <td>{{ ui.movement_type(r.type) }}{% if r.transfer_peer_id %} {{ ui.badge(_("Paired"), "info") }}{% endif %}{% if r.edited_row is defined and r.edited_row %}{% set why = _("It comes from a row corrected in the preview of import %(n)s.") % {"n": r.import_batch_id | default("-")} %} <span class="edited-mark" title="{{ why }}">{{ ui.badge(_("Edited"), "info") }}<span class="sr-only"> {{ why }}</span></span>{% endif %}{% if linked %} <a href="{{ base_path }}/transfers/candidates?section=applied" class="badge-link" title="{{ _('This movement belongs to an applied match. See Possible transfers, Applied.') }}">{{ ui.badge(_("Linked"), "info") }}</a>{% endif %}{% if r.get("deposit") %} <a href="{{ base_path }}/deposits#deposit-{{ r.deposit.id }}" class="badge-link">{{ ui.badge(_("Deposit maturity") if r.deposit.role == "close" else _("Deposit"), "info") }}</a>{% elif is_admin and r.type == "withdrawal" and r.instrument_id is none and r.amount | float < 0 and not r.get("not_deposit") %} <a href="{{ base_path }}/deposits/candidates?account={{ r.account_id }}&amp;from={{ r.trade_date }}&amp;to={{ r.trade_date }}" class="badge-link muted">{{ _("Is it a deposit?") }}</a>{% endif %}{% if loan %} <a href="{{ base_path }}/loans/{{ loan.loan_id }}#tab-links" class="badge-link">{{ ui.badge(_("Loan payment"), "info") }}</a><br><span class="muted">{{ _("principal") }} {{ ui.money(loan.principal) }}, {{ _("interest") }} {{ ui.money(loan.interest) }}{% if loan.get("fee") and loan.fee not in ["0", "0.00"] %}, {{ _("fees") }} {{ ui.money(loan.fee) }}{% endif %}</span>{% endif %}</td>
     <td class="movement-text">{% if ins %}<a href="{{ base_path }}/instruments/{{ ins.id }}">{{ ins.name }}</a>{% if r.description %}<br>{% endif %}{% endif %}{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}</td>
-    <td>{% if cat %}{{ cat.name }}{% if r.category_source == "manual" %} <span class="muted">({{ _("accepted suggestion") if r.get("category_suggested") else _("manual") }})</span>{% endif %}{% elif r.categorizable is defined and r.categorizable %}{{ ui.badge(_("Uncategorized"), "warn") }}{% set sg = r.get("suggestion") %}{% if sg and sg.category_id in cmap %}{% set pick = r.id ~ ":" ~ sg.category_id %}
+    <td>{% if cat %}{{ cat.full_name }}{% if r.category_source == "manual" %} <span class="muted">({{ _("accepted suggestion") if r.get("category_suggested") else _("manual") }})</span>{% endif %}{% elif r.categorizable is defined and r.categorizable %}{{ ui.badge(_("Uncategorized"), "warn") }}{% set sg = r.get("suggestion") %}{% if sg and sg.category_id in cmap %}{% set pick = r.id ~ ":" ~ sg.category_id %}
       <div class="suggestion">
-        <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[sg.category_id].name, "percent": sg.percent} }}</span>
+        <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[sg.category_id].full_name, "percent": sg.percent} }}</span>
         {% if not sg.confident %} {{ ui.badge(_("To check"), "warn") }}{% endif %}
-        <br>{{ explain.why(sg, cmap[sg.category_id].name) }}
+        <br>{{ explain.why(sg, cmap[sg.category_id].full_name) }}
         {% if is_admin %}
         <span class="field field-check"><input type="checkbox" id="pick-{{ r.id }}" name="picks[]" value="{{ pick }}" form="suggest-form"><label for="pick-{{ r.id }}">{{ _("Mark") }}<span class="sr-only"> {{ _("movement %(id)s") % {"id": r.id} }}</span></label></span>
         {{ ui.action_button("/movements/suggestions/accept", _("Accept"), "secondary", none, "reload", {"picks[]": pick}) }}

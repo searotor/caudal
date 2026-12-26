@@ -45,7 +45,7 @@ cada pantalla.
 ### Cómo leer las imágenes
 
 El recuadro **magenta de línea continua** señala dónde hacer clic. El **naranja de línea discontinua**, dónde
-escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.0.0rc7.
+escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.0.1.
 
 ### Cómo escribir las cifras
 
@@ -561,7 +561,7 @@ mano.
 ![Botón Hacer siempre así](img/guided-manual/18-siempre-asi.png)
 
 Con algo de historia, Caudal también sugiere categorías a partir de las que ya has asignado. El cálculo se
-hace en tu equipo. Empieza por el filtro **Confianza alta** y revisa después **Los demás**.
+hace en tu equipo. Empieza por el filtro **Confianza alta**, revisa después **Dudosas** y termina con **Sin sugerencia**.
 
 En el ejemplo quedan cuatro movimientos por categorizar:
 

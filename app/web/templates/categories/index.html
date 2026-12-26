@@ -10,7 +10,8 @@
 </nav>
 {% endmacro %}
 {% macro category_row(c) %}
-<span class="cat-name">{{ c.name }}</span>
+<span class="cat-name"{% if c.factory_names %} data-factory-names='{{ c.factory_names | tojson }}'{% endif %}>{{ c.name }}</span>
+{% if c.in_use_by_caudal %}{{ ui.badge(_("Used by Caudal"), "neutral") }}{% endif %}
 {% if c.archived %}{{ ui.badge(_("Archived"), "neutral") }}{% endif %}
 {% if is_admin %}
 <details class="inline-edit">
@@ -18,6 +19,7 @@
   <form class="form form-inline" data-submit="category-save" data-id="{{ c.id }}">
     <div class="field"><label for="cn-{{ c.id }}">{{ _("Name") }}</label><input type="text" id="cn-{{ c.id }}" data-role="name" maxlength="200" value="{{ c.name }}" required></div>
     {% if c.system_key %}<p class="muted">{{ _("An initial category: you can rename it (its rules and movements stay), but not move it. Type its original name to go back to it, translated.") }}</p>{% endif %}
+    {% if c.in_use_by_caudal %}<p class="muted">{{ _("Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You can add subcategories to it.") }}</p>{% endif %}
     {% if not c.system_key and (c.parent_id is not none or not (data.categories | selectattr("parent_id", "equalto", c.id) | list)) %}
     <div class="field">
       <label for="cp-{{ c.id }}">{{ _("Inside") }}</label>
@@ -32,9 +34,22 @@
     <div class="field"><label for="co-{{ c.id }}">{{ _("Order") }}</label><input type="number" id="co-{{ c.id }}" data-role="sort_order" min="0" max="100000" value="{{ c.sort_order }}"></div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary btn-sm">{{ _("Save") }}</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-action="archive-category" data-id="{{ c.id }}" data-archived="{{ 'false' if c.archived else 'true' }}">{{ _("Restore") if c.archived else _("Archive") }}</button>
+      {% if c.archived or not c.in_use_by_caudal %}<button type="button" class="btn btn-secondary btn-sm" data-action="archive-category" data-id="{{ c.id }}" data-archived="{{ 'false' if c.archived else 'true' }}">{{ _("Restore") if c.archived else _("Archive") }}</button>{% endif %}
     </div>
   </form>
+  {% if not c.system_key %}
+  {% set u = data.uses.get(c.id | string) if data.uses is defined else none %}
+  {% if u %}
+  {% set parts = [] %}
+  {% if u.movements %}{% set _p = parts.append(ngettext("%(n)s movement", "%(n)s movements", u.movements) % {"n": u.movements}) %}{% endif %}
+  {% if u.rules %}{% set _p = parts.append(ngettext("%(n)s rule", "%(n)s rules", u.rules) % {"n": u.rules}) %}{% endif %}
+  {% if u.planned_items %}{% set _p = parts.append(ngettext("%(n)s planned item", "%(n)s planned items", u.planned_items) % {"n": u.planned_items}) %}{% endif %}
+  {% if u.subcategories %}{% set _p = parts.append(ngettext("%(n)s subcategory", "%(n)s subcategories", u.subcategories) % {"n": u.subcategories}) %}{% endif %}
+  <p class="muted">{{ _("It cannot be deleted because it has: %(uses)s.") % {"uses": parts | join(", ")} }}{% if not c.archived %} {{ _("You can archive it: it will no longer be offered, and what it has stays as it is.") }}{% endif %}</p>
+  {% else %}
+  {{ ui.action_button("/categories/" ~ c.id ~ "/delete", _("Delete"), "danger", _("Delete the category «%(name)s»? Nothing uses it. This cannot be undone.") % {"name": c.full_name}) }}
+  {% endif %}
+  {% endif %}
 </details>
 {% endif %}
 {% endmacro %}
@@ -47,6 +62,12 @@
 <a class="btn btn-secondary" href="{{ base_path }}/categories{% if not show_archived %}?archived=true{% endif %}">{{ _("Hide archived") if show_archived else _("Show archived") }}</a>
 {% endcall %}
 {{ tabs("tree") }}
+{% for c in data.archived_in_use %}
+<div class="alert alert-warning" role="status">
+  <p>{{ _("Caudal uses the category «%(name)s» itself (interest, withholdings, loans or money between your accounts), and it is archived: you cannot choose it for new movements.") % {"name": c.full_name} }}</p>
+  {% if is_admin %}<button type="button" class="btn btn-secondary btn-sm" data-action="archive-category" data-id="{{ c.id }}" data-archived="false">{{ _("Restore") }}</button>{% endif %}
+</div>
+{% endfor %}
 
 {% for kind, kind_label in [("income", _("Income")), ("expense", _("Expenses"))] %}
 {% call ui.card(kind_label, id="cats-" ~ kind) %}
@@ -86,6 +107,9 @@
 </form>
 {% endcall %}
 {% endcall %}
+<template id="tpl-category-msgs">
+  <span data-k="factory_name">{{ _("«%(name)s» is the original name of the category you renamed «%(current)s». Use that one, or press the button again if you want another category called «%(name)s».") }}</span>
+</template>
 {% endif %}
 </div>
 {% endblock %}

@@ -50,7 +50,7 @@
         <legend>{{ _("Categories") }}</legend>
         <div class="check-list">
           {% for c in categories if c.kind != "internal" %}
-          <div class="field field-check{{ ' child' if c.parent_id }}"><input type="checkbox" id="rf-c-{{ c.id }}" name="category" value="{{ c.id }}"{% if (c.id | string) in chosen_categories %} checked{% endif %}><label for="rf-c-{{ c.id }}">{{ c.name }}</label></div>
+          <div class="field field-check{{ ' child' if c.parent_id }}"><input type="checkbox" id="rf-c-{{ c.id }}" name="category" value="{{ c.id }}"{% if (c.id | string) in chosen_categories %} checked{% endif %}><label for="rf-c-{{ c.id }}">{{ c.full_name }}</label></div>
           {% endfor %}
           <div class="field field-check"><input type="checkbox" id="rf-uncat" name="uncat" value="1"{% if q.get("uncat") == "1" %} checked{% endif %}><label for="rf-uncat">{{ _("Uncategorized, when categories are ticked") }}</label></div>
         </div>

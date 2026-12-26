@@ -28,7 +28,7 @@ Las imágenes están firmadas con cosign, y su procedencia, atestada por GitHub.
 fork, por ejemplo) `release.yml` no firma ni atesta: quedan los resúmenes (`*.digest`) y `SHA256SUMS`.
 
 ```sh
-IMAGE=ghcr.io/searotor/caudal:1.0.0   # o ghcr.io/searotor/caudal-addon:1.0.0
+IMAGE=ghcr.io/searotor/caudal:1.0.1   # o ghcr.io/searotor/caudal-addon:1.0.1
 cosign verify "$IMAGE" \
   --certificate-identity-regexp '^https://github.com/searotor/caudal/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com

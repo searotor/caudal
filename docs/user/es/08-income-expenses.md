@@ -19,6 +19,25 @@ de flujos y los movimientos en la categoría **interna** (por ejemplo, un traspa
 fondos). La liquidación mensual de una tarjeta desde tu cuenta corriente es una transferencia emparejada:
 no cuenta como gasto; cuentan las compras con la tarjeta.
 
+## Fecha del movimiento y fecha valor
+
+Algunas entidades dan dos fechas: la del movimiento (la contable, cuando lo anotan) y la fecha valor (cuando el dinero
+surte efecto). Un pago con tarjeta de un sábado puede llegar con fecha valor del sábado y fecha del lunes. Caudal guarda
+las dos y usa cada una para lo suyo:
+
+| Para | Qué fecha usa |
+| --- | --- |
+| Saldo, patrimonio, gráficas y punto de partida de la previsión | Fecha valor |
+| Intereses y depósitos | Fecha valor |
+| Presupuesto e informes: el mes en que cuenta un ingreso o un gasto | Fecha valor |
+| Orden de la lista de movimientos y sus filtros **Desde** y **Hasta** | Fecha del movimiento |
+| Conciliar con el extracto, detectar duplicados y comprobar con el banco | Fecha del movimiento |
+| Compras y ventas de fondos, ETF y acciones | Fecha del movimiento |
+
+Sin fecha valor, o si dista más de un año, cuenta la del movimiento. Si son distintas, la lista de movimientos muestra las dos. Un movimiento de
+fin de mes puede contar así en un mes distinto del de su fecha. La fecha valor cuenta también si es posterior: hasta
+ese día, el movimiento no entra en el saldo.
+
 ## Traspasos y cargos internos aceptados
 
 Los traspasos entre tus cuentas que aceptas en [Importar ficheros](04-importing-files.md#traspasos-y-cargos-internos-en-la-vista-previa)
@@ -53,7 +72,7 @@ sin categoría suma a gastos, pero aparece en el aviso de movimientos sin catego
 
 ## La pantalla Ingresos y gastos
 
-- **Selector de mes**: el mes natural de la fecha del movimiento, en la zona horaria de tu configuración.
+- **Selector de mes**: el mes natural de la fecha valor (o de la fecha del movimiento, si no la tiene), en la zona horaria de tu configuración.
 - **Tarjetas**: ingresos, gastos, ahorro y tasa de ahorro, con la comparativa frente al mes anterior, el mismo
   mes del año anterior y la media de los últimos 12 meses.
 - **Gráfico de 12 meses**: barras de ingresos, gastos y ahorro, con medias móviles de 3 y 12 meses.

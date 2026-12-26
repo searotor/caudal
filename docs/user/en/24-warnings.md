@@ -2,7 +2,7 @@
 
 Caudal warns you when a piece of data is missing, does not match or needs a look. This chapter gathers the warnings
 of the interface, with their exact text, and explains where each one appears, what it means and what you can do. It
-describes version `1.0.0`. "N" and "…" stand for a number, a name or a date.
+describes version `1.0.1`. "N" and "…" stand for a number, a name or a date.
 
 A warning does not change your data: Caudal shows it and you decide. There are three kinds:
 
@@ -29,6 +29,8 @@ If several appear at once, this order saves work, because some of them solve oth
 ## Summary: the "Warnings" box
 
 It only appears when there is something to say. The Summary is recalculated when the data change, so a warning goes away when its cause is solved.
+
+Each warning links to the screen where it is solved. If it is about particular instruments, loans, assets or indices, it names the first three and says how many more there are.
 
 | Warning | Where | What it means | What to do |
 | --- | --- | --- | --- |
@@ -168,7 +170,6 @@ Caudal locates what the institution withheld. It does not work out what you owe 
 | --- | --- | --- | --- |
 | "Differs from the schedule"<br>"The charge differs from the scheduled payment." (`W_LOAN_PAYMENT_DIFFERS`) | Loan page and **Payment links** | The bank charged a payment more than one cent away from the calculated one. It usually means a rate review or an early repayment not recorded. | **Check.** Record the missing review or event. |
 | "The term could not be reduced, so the payment was recalculated." (`W_LOAN_TERM_NOT_REDUCED`) | Loan page | The early repayment asked for a shorter term and it was not possible. | **Check.** Compare the new payment with the one your lender tells you. |
-| "A planned item looks like a loan payment: it may be counted twice." (`W_LOAN_PLANNED_DUPLICATE`) | Loan and **Forecast** | The payment is already in the forecast and you also have it as a planned item. | **Action needed.** Deactivate the item, or take the loan out of the forecast. |
 | "There are too many movements to propose links. Choose a shorter period." (`W_LOAN_LINK_TRUNCATED`) | **Payment links** | The period has too many movements. | **Action needed.** Shorten the dates. |
 | "Debt above value" | **Net worth** and asset page | The asset has more debt than estimated value. | **Check.** Update the valuation if it is old. |
 | "There is no value for this date: add a valuation or a purchase price." (`W_ASSET_NO_VALUE`) | Asset page | The asset adds nothing to the net worth on that date. | **Action needed.** Add a valuation or the purchase price. See [Assets](19-assets-net-worth.md#assets). |
@@ -181,6 +182,9 @@ Caudal locates what the institution withheld. It does not work out what you owe 
 | --- | --- | --- | --- |
 | "Uncategorized" | **Movements** | The movement has no category. | **Check.** Assign it in the row itself. |
 | "To check" | **Movements** and pending movements | The suggested category has low confidence. | **Check.** Check it before accepting it. See [Suggestions](09-categories-rules.md#category-suggestions). |
+| "In the forecast, the payment of … appears twice: the loan adds it, and so does your planned item …. Your balances and real expenses do not change." (`W_LOAN_PLANNED_DUPLICATE`) | **Forecast**, Projection and Planned items | The payment is already in the forecast and you also have it as a planned item. It does not affect your balances, your expenses or the loan. | **Action needed.** Press **Deactivate the planned item**, or **They are different expenses** if it is not the same payment. |
+| "N planned dates have a movement that looks like them. Until you link them, they count twice: in your balance and as planned." | **Forecast**, Projection | Something planned has arrived before its date or on the day, and Caudal does not know yet that it is that movement. | **Action needed.** Press **Link them** and accept the proposal. |
+| "Caudal uses the category «…» itself (interest, withholdings, loans or money between your accounts), and it is archived: you cannot choose it for new movements." | **Categories and rules** | You archived it with a version before 1.0.1. They can no longer be archived. | **Check.** Press **Restore**. |
 | "Overdue" | **Forecast** | A planned item should have arrived and no movement is linked to it. | **Check.** Import the statement, link the movement or correct the item. |
 | "Off schedule" | **Forecast**, applied links | The link belongs to a date no longer in the schedule of the item, because you changed it. | **Check.** Undo the link if it no longer applies. |
 | "Some planned items have a currency without an exchange rate and are left out." (`W_PLANNED_FX_MISSING`) | **Forecast** | Those items are not part of the planned figures. | **Action needed.** Enable the European Central Bank in **System > Price providers**, or wait for the next download. See [Prices](07-prices.md). |

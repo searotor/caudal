@@ -10,7 +10,7 @@ rows only ids and counts.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.categories import Categories
-from app.cashflow.counted import Counted, live_links_condition, load_counted
+from app.cashflow.counted import Counted, live_links_condition, load_counted, with_settled
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.suggestions import Suggestions, Trained
 from app.core.calc.cashflow import (
@@ -81,7 +81,12 @@ from app.db.repository import (
     planned_item_info,
 )
 from app.forecast.present import money, month_text, percent
-from app.wealth.forecast import forecast_loans, liquidity_with_loans
+from app.wealth.distinct import distinct_pairs, forget_distinct, set_distinct
+from app.wealth.forecast import (
+    ForecastLoans,
+    forecast_loans,
+    liquidity_with_loans,
+)
 from app.wealth.loans import W_LOAN_PLANNED_DUPLICATE
 from app.wealth.splits import load_splits
 
@@ -90,6 +95,9 @@ MAX_LINKS_PER_REQUEST: Final = 500
 LINKS_PAGE_SIZE: Final = 50
 ACTUAL_MONTHS_BACK: Final = 12
 PAST_DAYS: Final = 31
+# «Already received / paid»: how far from its date the movement can be, and how many are offered
+SETTLE_MAX_DAYS: Final = 62
+SETTLE_SHOWN: Final = 50
 MAX_DATE_YEARS: Final = 50
 ZERO = Decimal(0)
 
@@ -181,8 +189,9 @@ class ForecastService:
     # ------------------------------------------------------------------ shared reads
 
     def _category_names(self, actor: Actor, locale: str) -> dict[int, str]:
+        """Full names («Housing › Other»): here a category is always named out of its tree."""
         tree = self._categories.tree(actor, locale, include_archived=True)
-        return {c.id: c.name for c in tree}
+        return {c.id: c.full_name for c in tree}
 
     def _items(self, session: Session) -> list[PlannedItemInfo]:
         return self._repo.load_planned_items(session=session)
@@ -211,6 +220,13 @@ class ForecastService:
             holders = {i: n for i, n in session.execute(select(m.Holder.id, m.Holder.display_name))}
             rows = list(session.scalars(select(m.PlannedItem).order_by(m.PlannedItem.id)))
             currency = base_currency(session)
+            loans = forecast_loans(session, today)
+            distinct: dict[int, list[dict[str, Any]]] = {}
+            for loan_id, item_id in sorted(distinct_pairs(session)):
+                if loan_id in loans.rows:
+                    distinct.setdefault(item_id, []).append(
+                        {"loan_id": loan_id, "loan_name": loans.rows[loan_id].name}
+                    )
         out = []
         for row in rows:
             info = planned_item_info(row)
@@ -239,9 +255,11 @@ class ForecastService:
                     "origin": row.origin.value,
                     "tracked_from": row.tracked_from,
                     "active": row.active,
+                    # loans whose payment the user said is another expense
+                    "distinct_loans": distinct.get(row.id, []),
                 }
             )
-        return {"currency": currency, "items": out}
+        return {"currency": currency, "items": out, "loan_duplicates": _duplicates(loans)}
 
     # ------------------------------------------------------------------ scenarios
 
@@ -264,6 +282,8 @@ class ForecastService:
             )
             linked = self._applied(session)
             loans = forecast_loans(session, today)
+            items = with_settled(session, items, today)
+            to_link = self._received_early(session, today)
             paid = load_splits(session).loans
             found = liquidity_with_loans(
                 session, ledger, tolerant_calculator(ledger)[1], items, loans, today, horizon
@@ -330,7 +350,19 @@ class ForecastService:
             ],
             "band": band,
             "warnings": warnings,
+            "loan_duplicates": _duplicates(loans),
+            "to_link": to_link,
         }
+
+    def _received_early(self, session: Session, today: date) -> int:
+        """Dates of today and the next days with a movement that looks like theirs and is not
+        linked yet: until it is, the money counts in the balance and as planned."""
+        end = today + timedelta(days=LINK_MAX_DAYS)
+        _items, _occurrences, counted, result = self._link_data(session, today, end)
+        arrived = {r.movement_id for r in counted.rows if r.on <= today}
+        return sum(1 for p in result.proposals if p.movement_id in arrived) + sum(
+            1 for a in result.ambiguous if any(c.movement_id in arrived for c in a.candidates)
+        )
 
     # ------------------------------------------------------------------ calendar
 
@@ -363,6 +395,7 @@ class ForecastService:
                 )
             }
             loans = forecast_loans(session, today)
+            items = with_settled(session, items, today)
         days: dict[date, list[dict[str, Any]]] = {}
         past: list[dict[str, Any]] = []
         totals: dict[str, Decimal] = {"income": ZERO, "expense": ZERO, "deposits": ZERO}
@@ -385,8 +418,11 @@ class ForecastService:
 
             for p in converted:
                 for due in planned_occurrences(p, today, end):
-                    days.setdefault(due, []).append(event(p))
-                    totals[p.direction] += p.amount
+                    # already in the balance: shown, but it is not money to come
+                    settled = due in p.settled
+                    days.setdefault(due, []).append({**event(p), "settled": settled})
+                    if not settled:
+                        totals[p.direction] += p.amount
                 before = today - timedelta(days=1)
                 for due in planned_occurrences(p, today - timedelta(days=PAST_DAYS), before):
                     if due >= p.tracked_from and (p.id, due) not in links:
@@ -397,7 +433,7 @@ class ForecastService:
                                 "status": occurrence_status(due, today, False),
                             }
                         )
-            source = LoanSource(loans.schedules, ledger.base_currency, ledger.fx, today)
+            source = LoanSource(loans.schedules, ledger.base_currency, ledger.fx, today, loans.paid)
             for o in source.occurrences(today, end):
                 row = loans.rows[o.ref]
                 totals["expense"] += o.expected
@@ -523,7 +559,8 @@ class ForecastService:
                     name = (
                         _group_name(key, rows[-1], counted)
                         if kind == "counterparty"
-                        else names.get(int(key), "")
+                        # it becomes the name of the item: at most 80 characters
+                        else names.get(int(key), "")[-80:]
                     )
                     shown.append(
                         {
@@ -705,6 +742,22 @@ class ForecastService:
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             session.delete(self._item(session, item_id))
+            forget_distinct(session)
+
+    def deactivate_item(self, item_id: int, actor: Actor) -> None:
+        """Out of the forecast, keeping the item and its links."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            self._item(session, item_id).active = False
+
+    def set_loan_distinct(self, loan_id: int, item_id: int, distinct: bool, actor: Actor) -> None:
+        """«They are different expenses»: stop warning that the item repeats the payment."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            self._item(session, item_id)
+            if session.get(m.Loan, loan_id) is None:
+                raise ForecastError("E_LOAN_NOT_FOUND")
+            set_distinct(session, loan_id, item_id, distinct)
 
     def accept_proposal(self, group: Group, rule: str, data: PlannedItemInput, actor: Actor) -> int:
         """`rule` is that of the proposal the administrator saw (`rule_text`)."""
@@ -990,18 +1043,21 @@ class ForecastService:
             )
             error = forecast_error(lines, today)
             shown = [x for x in lines if month_start(x.occurrence.due) == month]
+            parts = ("planned", "actual", "diff")
             totals: dict[str, dict[str, Decimal]] = {
-                k: {"planned": ZERO, "actual": ZERO} for k in ("income", "expense")
+                k: dict.fromkeys(parts, ZERO) for k in ("income", "expense")
             }
             for x in shown:
                 totals[x.direction]["planned"] += x.planned
                 totals[x.direction]["actual"] += x.actual
-            net = {k: totals["income"][k] - totals["expense"][k] for k in ("planned", "actual")}
+                if x.status != "pending":  # what has not come yet is not a deviation
+                    totals[x.direction]["diff"] += x.actual - x.planned
+            net = {k: totals["income"][k] - totals["expense"][k] for k in parts}
             out_totals = {
                 name: {
                     "planned": money(v["planned"]),
                     "actual": money(v["actual"]),
-                    "diff": money(v["actual"] - v["planned"]),
+                    "diff": money(v["diff"]),
                 }
                 for name, v in [*totals.items(), ("net", net)]
             }
@@ -1017,7 +1073,7 @@ class ForecastService:
                     "due": x.occurrence.due,
                     "planned": money(x.planned),
                     "actual": money(x.actual),
-                    "diff": money(x.actual - x.planned),
+                    "diff": None if x.status == "pending" else money(x.actual - x.planned),
                     "status": x.status,
                     "link_id": links.get(x.occurrence, (None, None))[0],
                     "movement_id": links.get(x.occurrence, (None, None))[1],
@@ -1025,6 +1081,7 @@ class ForecastService:
                 for x in shown
             ],
             "totals": out_totals,
+            "pending": sum(1 for x in shown if x.status == "pending"),
             "error_pct": percent(error),
             "warnings": [W_PLANNED_FX_MISSING] if missing else [],
         }
@@ -1045,14 +1102,22 @@ class ForecastService:
         session: Session,
         key: LinkKey,
         loaded: tuple[Counted, dict[int, CountedRow]],
+        chosen: bool = False,
     ) -> None:
-        """The item, the occurrence and the movement still hold the relation of 5.8.4."""
+        """The item, the occurrence and the movement still hold the relation of 5.8.4. A movement
+        `chosen` by hand only needs the right direction and a date within SETTLE_MAX_DAYS."""
         occurrence, movement_id = key
         counted, rows = loaded
         item = planned_item_info(self._item(session, occurrence.item_id))
         row = rows.get(movement_id)
         if row is None:
             raise ForecastError("E_LINK_STALE")
+        if chosen:
+            if occurrence.due not in planned_occurrences(
+                item, occurrence.due, occurrence.due
+            ) or not _can_settle(item, occurrence.due, row):
+                raise ForecastError("E_LINK_NOT_ELIGIBLE")
+            return
         if (
             occurrence.due > self._today() + timedelta(days=LINK_MAX_DAYS)
             or occurrence.due not in planned_occurrences(item, occurrence.due, occurrence.due)
@@ -1073,7 +1138,9 @@ class ForecastService:
             )
         )
 
-    def _apply(self, session: Session, keys: Sequence[LinkKey], actor: Actor) -> int:
+    def _apply(
+        self, session: Session, keys: Sequence[LinkKey], actor: Actor, *, chosen: bool = False
+    ) -> int:
         loaded = self._load_movements(session, keys)
         for key in keys:
             occurrence, movement_id = key
@@ -1098,7 +1165,7 @@ class ForecastService:
                 )
             ):
                 raise ForecastError("E_LINK_NOT_ELIGIBLE")
-            self._check_link(session, key, loaded)
+            self._check_link(session, key, loaded, chosen)
             previous = self._stored(session, occurrence, movement_id, m.PlannedLinkStatus.DISMISSED)
             if previous is not None:
                 session.delete(previous)
@@ -1127,6 +1194,67 @@ class ForecastService:
             raise ForecastError("E_LINK_NOT_ELIGIBLE")
         with acting_as(actor), self._factory.begin() as session:
             return self._apply(session, keys, actor)
+
+    def settle_options(self, item_id: int, due: date, actor: Actor) -> dict[str, Any]:
+        """The movements that may be the planned date `due`, already received or paid, for the
+        administrator to choose one: the closest amounts first."""
+        require_admin(actor)
+        window = timedelta(days=SETTLE_MAX_DAYS)
+        with self._factory() as session:
+            row = self._item(session, item_id)
+            item = planned_item_info(row)
+            self._check_window(due, due)
+            if not planned_occurrences(item, due, due):
+                raise ForecastError("E_LINK_NOT_ELIGIBLE")
+            current = session.scalar(
+                select(m.PlannedLink.movement_id).where(
+                    live_links_condition(),
+                    m.PlannedLink.item_id == item_id,
+                    m.PlannedLink.due_on == due,
+                )
+            )
+            counted = load_counted(
+                session,
+                self._secret,
+                text_keys=True,
+                since=due - window,
+                until=min(due + window, self._today()),
+                limit=LINK_SCAN_MAX,
+            )
+            taken = set(self._applied(session)) | set(load_splits(session).loans)
+            found = [
+                r for r in counted.rows if r.movement_id not in taken and _can_settle(item, due, r)
+            ]
+            with calc_context():
+                found.sort(
+                    key=lambda r: (
+                        r.currency != item.currency,
+                        abs(abs(r.amount) - item.amount),
+                        abs((r.on - due).days),
+                        r.movement_id,
+                    )
+                )
+            shown = [r.movement_id for r in found[:SETTLE_SHOWN]]
+            views = self._movement_views(session, [*shown, *([current] if current else [])])
+        return {
+            "item_id": item_id,
+            "name": row.name,
+            "direction": item.direction,
+            "due": due,
+            "expected": money(item.amount),
+            "currency": item.currency,
+            "days": SETTLE_MAX_DAYS,
+            "linked": views[current] if current else None,
+            "movements": [views[i] for i in shown],
+            "more": len(found) > SETTLE_SHOWN,
+            "warnings": [W_LINK_TRUNCATED] if counted.truncated else [],
+        }
+
+    def settle(self, key: LinkKey, actor: Actor) -> int:
+        """«Already received / paid»: link the movement the administrator chose."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            return self._apply(session, [key], actor, chosen=True)
 
     def apply_all(self, start: date, end: date, actor: Actor) -> int:
         """The unambiguous proposals of the window (at most 500), computed inside the write."""
@@ -1208,6 +1336,20 @@ class ForecastService:
                 object_id=link_id,
                 actor=actor,
             )
+
+
+def _can_settle(item: PlannedItemInfo, due: date, row: CountedRow) -> bool:
+    """Whether a movement chosen by hand can be that planned date."""
+    direction = "income" if row.amount > 0 else "expense"
+    return (
+        row.amount != 0
+        and direction == item.direction
+        and abs((row.on - due).days) <= SETTLE_MAX_DAYS
+    )
+
+
+def _duplicates(loans: ForecastLoans) -> list[dict[str, Any]]:
+    return [asdict(x) for x in loans.duplicates]
 
 
 def _group_name(key: str, row: CountedRow, counted: Counted) -> str:

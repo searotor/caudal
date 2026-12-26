@@ -17,7 +17,7 @@ from app.cashflow.errors import CashflowDomainError
 from app.core.calc.cashflow import month_end, month_start
 from app.core.types import SYSTEM_ACTOR
 from app.db import models as m
-from app.db.repository import uncategorized_condition
+from app.db.repository import balance_date, uncategorized_condition
 from app.imports.matches import MatchService
 from app.wealth.bank_check import MATCH_WINDOW_DAYS, is_overdue, reminder_months
 from app.wealth.deposits import DepositsService
@@ -67,12 +67,13 @@ class AttentionService:
         since = today - timedelta(days=MATCH_WINDOW_DAYS)
         pending = self._matches.pending_items(SYSTEM_ACTOR, start=since, end=today)
         with self._factory() as session:
-            period = func.strftime("%Y-%m", m.Movement.trade_date)
+            day = balance_date()  # the month of the Budget
+            period = func.strftime("%Y-%m", day)
             by_month = {
                 key: int(n)
                 for key, n in session.execute(
                     select(period, func.count())
-                    .where(uncategorized_condition(), m.Movement.trade_date <= today)
+                    .where(uncategorized_condition(), day <= today)
                     .group_by(period)
                 )
             }

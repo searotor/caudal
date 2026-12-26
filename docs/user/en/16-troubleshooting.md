@@ -201,7 +201,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_SELF_ROLE_CHANGE` | You cannot change your own level. |
 | `E_LAST_ADMIN` | At least one administrator must remain. |
 | `E_ADMIN_FIXED` | This administrator comes from the add-on options and cannot be demoted here. |
-| `E_VALIDATION` | Some fields are not valid. Check the highlighted values. |
+| `E_VALIDATION` | Some values are not valid. Check what you entered. |
 | `E_BODY_INVALID` | The request is not valid. |
 | `E_NOT_FOUND` | The item does not exist. |
 | `E_NAME_CONFLICT` | An item with that name already exists. |
@@ -417,6 +417,10 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_CATEGORY_SYSTEM` | An initial category cannot be moved, and an internal one cannot be renamed. Those of income and expenses can be renamed. |
 | `E_CATEGORY_PARENT_ARCHIVED` | The parent category is archived. |
 | `E_CATEGORY_ID` | The category is not valid. |
+| `E_CATEGORY_FACTORY_NAME` | That is the original name of a category you renamed. Use that one, or confirm that you want another. |
+| `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You can add subcategories to it. |
+| `E_CATEGORY_INITIAL` | An initial category cannot be deleted. You can archive it. |
+| `E_CATEGORY_USED` | The category has movements, rules, planned items or subcategories, so it cannot be deleted. You can archive it. |
 | `E_CATEGORIES_LIMIT` | There are too many categories. |
 | `E_UNKNOWN_CATEGORY` | The category does not exist. |
 | `E_UNKNOWN_ACCOUNT` | The account does not exist. |
@@ -567,7 +571,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `W_LOAN_TERM_NOT_REDUCED` | The term could not be reduced, so the payment was recalculated. |
 | `W_LOAN_PAYMENT_DIFFERS` | The charge differs from the scheduled payment. |
 | `W_LOAN_LINK_TRUNCATED` | There are too many movements to propose links. Choose a shorter period. |
-| `W_LOAN_PLANNED_DUPLICATE` | A planned item looks like a loan payment: it may be counted twice. |
+| `W_LOAN_PLANNED_DUPLICATE` | In the forecast, a loan payment appears twice: the loan adds it, and so does one of your planned items. Your balances and real expenses do not change. |
 | `W_LOAN_REVIEW_SOON` | A rate review is coming soon. |
 | `E_CSV` | The CSV file could not be read. |
 | `E_CSV_COLUMNS` | The columns of the CSV file are not the expected ones. |

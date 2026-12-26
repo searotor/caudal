@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from app.core.calc.cashflow import add_months, planned_in_base_lenient, planned_occurrences
+from app.core.calc.cashflow import add_months, pending_occurrences, planned_in_base_lenient
 from app.core.calc.engine import Calculator
 from app.core.calc.model import DepositLink, FxMissing, Ledger, PlannedItemInfo
 from app.core.types import Money, Scope, ScopeKind
@@ -94,13 +94,13 @@ def open_deposits(
 def planned_total(
     planned: Iterable[PlannedItemInfo], ledger: Ledger, today: date, horizon_end: date
 ) -> tuple[Money, bool]:
-    """Occurrences of the active planned **expenses** in [today, horizon_end], in the base
+    """Occurrences still to pay of the active planned **expenses** in [today, horizon_end], in base
     currency at the latest rate; an expense without a rate is left out and reported. Planned
     income never changes this figure (SPEC 5.8)."""
     expenses = [p for p in planned if p.direction == "expense"]
     converted, skipped = planned_in_base_lenient(expenses, ledger.base_currency, ledger.fx, today)
     total = sum(
-        (p.amount * len(planned_occurrences(p, today, horizon_end)) for p in converted), ZERO
+        (p.amount * len(pending_occurrences(p, today, horizon_end)) for p in converted), ZERO
     )
     return total, skipped > 0
 
