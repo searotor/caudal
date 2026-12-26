@@ -101,6 +101,7 @@ _SIGNED_NUMBER: Final = re.compile(
     "[+-](?:[€$£] ?)?[.,]?[0-9](?:[0-9.,' \u00a0\u202f]*[0-9.,])?-?(?: ?(?:[€$£%]|[A-Z]{3}))?"
 )
 _CELL_SEPARATORS: Final = ";,|\t"
+_HTML_CELL_EDGES: Final = frozenset({"td", "th", "tr", "table"})
 # Every Unicode space (the last one is U+3000) and both quotes.
 _CELL_WRAPPING: Final = "\"'" + "".join(ch for ch in map(chr, range(0x3001)) if ch.isspace())
 _YAML_VALUE_START: Final = frozenset(":-,[{?")  # a quote after one of these opens a scalar
@@ -262,16 +263,40 @@ def has_loose_quote(cell: str, quote: str | None) -> bool:
 
 
 class _HtmlText(HTMLParser):
-    """Every run of visible text with its line: a spreadsheet may turn any of them into a cell."""
+    """Every run of visible text with its line: a spreadsheet may turn any of them into a cell.
+    Also the whole text of each table cell, which tags or comments may split into several runs."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.chunks: list[tuple[int, str]] = []
+        self._cell: list[str] = []
+        self._line = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_CELL_EDGES:
+            self._end_cell()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _HTML_CELL_EDGES:
+            self._end_cell()
 
     def handle_data(self, data: str) -> None:
+        if not self._cell:
+            self._line = self.getpos()[0]
+        self._cell.append(data)
         text = data.strip()
         if text:
             self.chunks.append((self.getpos()[0], text))
+
+    def close(self) -> None:
+        super().close()
+        self._end_cell()
+
+    def _end_cell(self) -> None:
+        text = "".join(self._cell).strip()
+        if len(self._cell) > 1 and text:
+            self.chunks.append((self._line, text))
+        self._cell = []
 
 
 def _sample_cells(text: str, name: str, profile: ImportProfile | None) -> Iterator[tuple[int, str]]:

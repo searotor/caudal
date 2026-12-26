@@ -10,6 +10,7 @@ import pytest
 
 from app.imports.catalog_ci import (
     Finding,
+    _HtmlText,
     check_catalog,
     check_folder,
     has_loose_quote,
@@ -144,6 +145,23 @@ def test_a_formula_in_a_spec_sample_is_rejected(cell: str, tmp_path: Path) -> No
     folder = fx.write_b(tmp_path)
     mutate(folder, "sample.txt", lambda t: t.replace("Invented Fund Two", cell))
     assert "E_COM_SAMPLE_FORMULA" in codes(run(tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("cells", "refused"),
+    [
+        ("<td>-1<i>*cmd|'/c calc'!A0</i></td>", True),
+        ('<td>-1<!-- x -->*HYPERLINK("x")</td>', True),
+        ("<td>-<b>1+A1</b></td>", True),
+        ("<td>-1</td>\n<td>*A1</td>", False),
+        ("<td><b>-25,50</b> EUR</td><td>Memo</td>", False),
+    ],
+)
+def test_the_whole_html_cell_is_checked(cells: str, refused: bool) -> None:
+    parser = _HtmlText()
+    parser.feed(f"<table><tr>{cells}</tr></table>")
+    parser.close()
+    assert any(is_formula_cell(text) for _, text in parser.chunks) is refused
 
 
 @pytest.mark.parametrize("cell", ["<td>=1+1</td>", "<td><b></b>&#64;x</td>", "<p>+a</p>"])
