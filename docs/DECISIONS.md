@@ -1484,5 +1484,5 @@ antes de la fase 1.
 ## 2026-12-26 - 1.0.1: semgrep con dependencias propias
 
 - semgrep 1.190 fija `mcp` 1.29.0 y `wcmatch` 8.x, con avisos de seguridad publicados. Se sustituyen con
-  `.github/tools/overrides-semgrep.txt` (`mcp` 1.30, `wcmatch` 13). Solo es una herramienta de las pruebas: no va en
+  `.github/tools/overrides-semgrep.in` (`mcp` 1.30, `wcmatch` 13). Solo es una herramienta de las pruebas: no va en
   Caudal. Quitar el fichero cuando semgrep los actualice.
