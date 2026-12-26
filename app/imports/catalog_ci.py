@@ -100,7 +100,7 @@ _ALLOWED_CONTROLS: Final = frozenset("\t\n\r")
 _SIGNED_NUMBER: Final = re.compile(
     "[+-](?:[€$£] ?)?[.,]?[0-9](?:[0-9.,' \u00a0\u202f]*[0-9.,])?-?(?: ?(?:[€$£%]|[A-Z]{3}))?"
 )
-_CELL_SEPARATORS: Final = re.compile(r"[;,|\t\r\n]")
+_CELL_SEPARATORS: Final = ";,|\t"
 # Every Unicode space (the last one is U+3000) and both quotes.
 _CELL_WRAPPING: Final = "\"'" + "".join(ch for ch in map(chr, range(0x3001)) if ch.isspace())
 _YAML_VALUE_START: Final = frozenset(":-,[{?")  # a quote after one of these opens a scalar
@@ -236,8 +236,13 @@ def is_formula_cell(cell: str) -> bool:
     """
     if cell.startswith(("\t", "\r")):
         return True
-    # The whole cell too: "-1,2*A1" starts with a figure and its pieces look harmless.
-    return any(_starts_a_formula(text) for text in (cell, *_CELL_SEPARATORS.split(cell)))
+    # A spreadsheet splits at one separator, so each is tried by itself: in "a;-1,2*A1" the piece
+    # after ";" is a formula, while its own pieces look harmless.
+    pieces = [cell]
+    for text in (cell, *re.split(r"[\r\n]", cell)):  # a line break may be kept or start a row
+        for separator in _CELL_SEPARATORS:
+            pieces += text.split(separator)
+    return any(_starts_a_formula(piece) for piece in pieces)
 
 
 def _starts_a_formula(text: str) -> bool:
@@ -248,10 +253,12 @@ def _starts_a_formula(text: str) -> bool:
     return first in ("=", "@")
 
 
-def leaves_quote_open(cell: str, quote: str | None) -> bool:
-    """In a CSV whose quote is not ``"``, an unpaired ``"`` makes a spreadsheet join this cell
-    with the next ones, and the joined text may be a formula that no cell holds by itself."""
-    return (quote or '"') != '"' and cell.count('"') % 2 == 1
+def has_loose_quote(cell: str, quote: str | None) -> bool:
+    """In a CSV whose quote is not ``"``, a ``"`` that does not simply wrap the cell can make a
+    spreadsheet join it with its neighbours into a formula that no cell holds by itself."""
+    if (quote or '"') == '"' or '"' not in cell:
+        return False
+    return len(cell) < 2 or cell[0] != '"' or cell[-1] != '"' or cell.count('"') != 2
 
 
 class _HtmlText(HTMLParser):
@@ -306,7 +313,7 @@ def _scan_formulas(text: str, name: str, profile: ImportProfile | None, res: Fol
         lines = [
             n
             for n, cell in _sample_cells(text, name, profile)
-            if is_formula_cell(cell) or leaves_quote_open(cell, quote)
+            if is_formula_cell(cell) or has_loose_quote(cell, quote)
         ]
     except (csv.Error, ValueError, TypeError, AssertionError):  # unreadable: refuse, not skip
         res.add("E_COM_SAMPLE_FORMULA", name)
@@ -752,9 +759,9 @@ __all__ = [
     "check_folder",
     "compare_expected",
     "discover",
+    "has_loose_quote",
     "has_yaml_comment",
     "is_formula_cell",
-    "leaves_quote_open",
     "proposes",
     "read_sample",
     "sample_of",

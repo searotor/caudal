@@ -350,10 +350,13 @@ def test_a_formula_inside_double_quotes_gives_no_sample(
 
 
 @pytest.mark.parametrize("quote", ["'", "none"])
-def test_a_formula_split_over_two_cells_gives_no_sample(quote: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("cells", [('"-1', '2*A1"'), ('x";"-1', '2*A1";"x')])
+def test_a_formula_split_over_two_cells_gives_no_sample(
+    quote: str, cells: tuple[str, str], tmp_path: Path
+) -> None:
     data = SHAPES["csv"]
     file = {"type": "csv", "delimiter": ",", "quote": quote}
-    match = {"headers": [*data["match"]["headers"], '"-1', '2*A1"']}
+    match = {"headers": [*data["match"]["headers"], *cells]}
     with pytest.raises(ManualSample) as info:
         _prepare({**data, "file": file, "match": match}, tmp_path)
     assert info.value.reasons == ("formula",)

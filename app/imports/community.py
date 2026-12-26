@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Final
 
 from app.imports import binfmt
-from app.imports.catalog_ci import MAX_SAMPLE_ROWS, check_folder, is_formula_cell, leaves_quote_open
+from app.imports.catalog_ci import MAX_SAMPLE_ROWS, check_folder, has_loose_quote, is_formula_cell
 from app.imports.cells import cell_text
 from app.imports.extract import AMOUNT_INDICATOR, UNITS_INDICATOR, make_getter
 from app.imports.personal import scan_personal_data, scan_text
@@ -630,7 +630,7 @@ def build_sample(profile: ImportProfile) -> tuple[str, str]:
     if any(is_formula_cell(c) for row in (names, *table) for c in row):
         raise ManualSample("formula")
     if profile.file.type == "csv":
-        if any(leaves_quote_open(c, profile.file.quote) for row in table for c in row):
+        if any(has_loose_quote(c, profile.file.quote) for row in table for c in row):
             raise ManualSample("formula")
         return "sample.csv", _csv_text(profile, table)
     if profile.file.type == "html_table":

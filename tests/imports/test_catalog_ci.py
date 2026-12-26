@@ -12,9 +12,9 @@ from app.imports.catalog_ci import (
     Finding,
     check_catalog,
     check_folder,
+    has_loose_quote,
     has_yaml_comment,
     is_formula_cell,
-    leaves_quote_open,
 )
 from app.imports.sample_spec import SampleSpecError, parse_sample_spec
 from scripts.check_community_profiles import build_binary, main
@@ -104,16 +104,18 @@ def test_formula_like_cells(cell: str) -> None:
 @pytest.mark.parametrize(
     "cell",
     ['-1,2*HYPERLINK("x")', "+1|A1", "-|A1", "-1\n*A1", "+1\n*cmd|'/c calc'!A0", "\uff1d1+1",
-     "\uff0b1*A1", "\uff201"],
+     "\uff0b1*A1", "\uff201", "a;-1|A1", "a;-1\n*A1", "a;+1\n*cmd|'/c calc'!A0", "a;-1,2*A1"],
 )  # fmt: skip
 def test_a_figure_or_a_wide_sign_does_not_hide_a_formula(cell: str) -> None:
     assert is_formula_cell(cell)
 
 
-def test_an_unpaired_double_quote_joins_cells_only_with_another_quote() -> None:
+def test_a_loose_double_quote_can_join_cells_only_with_another_quote() -> None:
     for quote in ("'", "none"):
-        assert leaves_quote_open('"-1', quote) and not leaves_quote_open('"Memo"', quote)
-    assert not leaves_quote_open('5" pipe', '"') and not leaves_quote_open('5" pipe', None)
+        for cell in ('"-1', 'x";"-1', '"', '"a""b"', '5" pipe'):
+            assert has_loose_quote(cell, quote), cell
+        assert not has_loose_quote('"Memo"', quote) and not has_loose_quote("Memo", quote)
+    assert not has_loose_quote('5" pipe', '"') and not has_loose_quote('5" pipe', None)
 
 
 @pytest.mark.parametrize(
