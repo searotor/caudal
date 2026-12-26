@@ -309,7 +309,8 @@ async def interest_list(request: Request) -> Response:
 
     def load() -> dict[str, Any]:
         data = services.deposits.interest_entries(actor, services.secret, year)
-        return {**data, "lookups": _lookups(request)}
+        names = reference_names(services, actor, me(request).locale, with_categories=True)
+        return {**data, "lookups": names}
 
     return respond(request, await run(load), page="interest/list.html")
 

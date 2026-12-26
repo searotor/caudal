@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 from sqlalchemy import func, select
@@ -100,6 +100,9 @@ class OverrideM(Model):
     category_id: int | None = Field(default=None, ge=1)
 
 
+PairKey = Annotated[str, Field(pattern=r"^[0-9a-f]{64}:[0-9a-f]{64}$")]
+
+
 class DecisionsBody(Model):
     account_aliases: dict[str, int] = Field(default_factory=dict, max_length=200)
     instrument_aliases: list[InstrumentAliasM] = Field(default_factory=list, max_length=500)
@@ -109,6 +112,9 @@ class DecisionsBody(Model):
     discard_instruments: list[InstrumentKeyM] = Field(default_factory=list, max_length=500)
     acknowledge_dedupe: bool = False
     move_opening: bool | None = None
+    same_rows: list[PairKey] = Field(default_factory=list, max_length=500)
+    distinct_rows: list[PairKey] = Field(default_factory=list, max_length=500)
+    reset_rows: list[PairKey] = Field(default_factory=list, max_length=500)
     accept_match: list[str] = Field(default_factory=list, max_length=500)
     dismiss_match: list[str] = Field(default_factory=list, max_length=500)
     revoke_match: list[str] = Field(default_factory=list, max_length=500)
@@ -141,6 +147,9 @@ class DecisionsBody(Model):
             ],
             acknowledge_dedupe=self.acknowledge_dedupe,
             move_opening=self.move_opening,
+            same_rows=self.same_rows,
+            distinct_rows=self.distinct_rows,
+            reset_rows=self.reset_rows,
             accept_matches=[parse_match_key(k) for k in self.accept_match],
             dismiss_matches=[parse_match_key(k) for k in self.dismiss_match],
             revoke_matches=[parse_match_key(k) for k in self.revoke_match],

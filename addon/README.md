@@ -117,6 +117,8 @@ restore](https://github.com/searotor/caudal/blob/main/docs/user/en/13-backup-res
 - **Security flaws:** do not open a public issue. Follow [SECURITY.md](https://github.com/searotor/caudal/blob/main/SECURITY.md).
 - [Source code](https://github.com/searotor/caudal), under the [AGPL-3.0](https://github.com/searotor/caudal/blob/main/LICENSE) license.
 
+This product includes software developed by David Giffin <david@giffin.org>.
+
 ## Español
 
 **Las finanzas de tu hogar, en tu propio equipo.** Lo que tienes, lo que debes, lo que ganas y lo que gastas, en un solo
@@ -231,3 +233,5 @@ seguridad](https://github.com/searotor/caudal/blob/main/docs/user/es/13-backup-r
 - **Errores e ideas:** abre una [incidencia](https://github.com/searotor/caudal/issues). No adjuntes nunca extractos ni capturas con datos reales.
 - **Fallos de seguridad:** no abras una incidencia pública. Sigue [SECURITY.md](https://github.com/searotor/caudal/blob/main/SECURITY.md).
 - [Código fuente](https://github.com/searotor/caudal), con licencia [AGPL-3.0](https://github.com/searotor/caudal/blob/main/LICENSE).
+
+La licencia de xlrd, la biblioteca que lee los ficheros `.xls`, pide este reconocimiento: «This product includes software developed by David Giffin <david@giffin.org>.»

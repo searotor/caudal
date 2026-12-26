@@ -43,6 +43,11 @@ code.sha { font-size: 0.85rem; }
 .match-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; background: var(--surface); }
 .match-pair { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .match-side { display: flex; flex-direction: column; gap: 0.15rem; overflow-wrap: anywhere; }
+#import-possible .form-actions { margin-bottom: 0.75rem; }
+.possible-texts { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.possible-texts dt { color: var(--muted); font-size: 0.85rem; }
+.possible-texts dd { margin: 0 0 0.4rem; white-space: pre-wrap; }
+.text-change { background: var(--warn-bg); color: var(--warn-text); border-bottom: 2px solid var(--warn-text); }
 .match-side-label { color: var(--muted); font-size: 0.85rem; }
 .match-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-top: 0.5rem; }
 .match-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }

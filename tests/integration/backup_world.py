@@ -295,6 +295,9 @@ def fill_features(data: Path) -> None:
                     m.ImportEditTombstone(
                         batch_id=batch, kind="cash", fp="a" * 64, reason="deleted"
                     ),
+                    m.ImportSameRow(
+                        batch_id=batch, account_id=account, dedupe_key="b" * 64, kept_key="c" * 64
+                    ),
                     m.DailyAccountValue(
                         account_id=account, on_date=DAY, value_base=Decimal(1),
                         cost_base=Decimal(1), flags=0,

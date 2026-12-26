@@ -636,7 +636,9 @@ Avisos: `W_AMOUNT_COMPUTED`, `W_TEXT_TRUNCATED`, `W_FORMULA_NO_VALUE`, `W_DEDUPE
 `W_PRICE_JUMP`, `W_OPENING_SKIPPED`, `W_GRID_UNAVAILABLE` (el fichero es demasiado grande para
 editarlo en la vista previa: más de 50 000 filas, 200 columnas o 32 MiB; se importa igual),
 `W_ROW_EDITED_EARLIER` (la fila se corrigió o eliminó a mano en una importación anterior de este
-fichero y cuenta como duplicada), `W_DECISION_DROPPED` (una edición cambió filas y se descartaron
+fichero y cuenta como duplicada), `W_POSSIBLE_DUPLICATE` (puede ser un movimiento ya importado con
+otra puntuación; SPEC 6.6.9), `W_POSSIBLE_TRUNCATED` (hay demasiados movimientos parecidos para
+buscarlos), `W_DECISION_DROPPED` (una edición cambió filas y se descartaron
 decisiones de la vista previa sobre ellas).
 
 Edición en la vista previa (SPEC 6.7): `E_GRID_LIMIT`, `E_GRID_CELL_CHARS`, `E_GRID_ROW_INVALID`,

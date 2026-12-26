@@ -106,7 +106,8 @@ esperada, la localizada, la diferencia y los intereses que la causan, y el recua
 línea para este año y otra para el anterior. Se resuelve en **Revisar este interés**:
 
 - **Usar este cargo**, si la retención está pero Caudal no la encontró.
-- **Poner el cargo en «Impuestos»**, si está en otra categoría.
+- **Poner el cargo en «Impuestos»**, si está en otra categoría. Si «Impuestos» tiene subcategorías, eliges a cuál va; la
+  última que usaste viene elegida.
 - **Este cargo es correcto**, si el importe es distinto del habitual pero es el real.
 - **No llevó retención**.
 

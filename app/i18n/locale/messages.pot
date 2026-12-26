@@ -272,6 +272,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s row is skipped because you already said in an earlier import that it is a movement you have."
+msgid_plural ""
+"%(n)s rows are skipped because you already said in an earlier import that they are movements you "
+"have."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s row to decide before confirming."
+msgid_plural "%(n)s rows to decide before confirming."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s rule"
 msgid_plural "%(n)s rules"
 msgstr[0] ""
@@ -1521,6 +1535,10 @@ msgstr ""
 msgid "By month"
 msgstr ""
 
+#, python-format
+msgid "By movement date, %(v)s: some movements have another value date. Either of the two is right."
+msgstr ""
+
 msgid "By the order of the file"
 msgstr ""
 
@@ -1632,6 +1650,9 @@ msgid "Category of movement %(id)s"
 msgstr ""
 
 msgid "Category of the report"
+msgstr ""
+
+msgid "Category of the withholding"
 msgstr ""
 
 msgid "Category proposed for each row"
@@ -2456,6 +2477,9 @@ msgstr ""
 
 #, python-format
 msgid "Different from the payment of %(loan)s"
+msgstr ""
+
+msgid "Different, it will be imported"
 msgstr ""
 
 msgid "Differs"
@@ -3369,6 +3393,16 @@ msgid ""
 "Possible transfers, Applied."
 msgstr ""
 
+msgid ""
+"If it is not this movement, undo the link: the forecast counts the date again and you can choose "
+"another one."
+msgstr ""
+
+msgid ""
+"If one is a different movement, say so here: it is imported and Caudal forgets that answer when "
+"you confirm."
+msgstr ""
+
 msgid "If the interest movement carries the tax, that is its withholding."
 msgstr ""
 
@@ -3775,6 +3809,9 @@ msgid "It is not the maturity"
 msgstr ""
 
 msgid "It is right: mark as verified"
+msgstr ""
+
+msgid "It is the same: skip it"
 msgstr ""
 
 msgid "It is this one"
@@ -4432,6 +4469,9 @@ msgstr ""
 msgid "New user"
 msgstr ""
 
+msgid "New, in this file"
+msgstr ""
+
 #, python-format
 msgid "New: %(n)s"
 msgstr ""
@@ -4491,6 +4531,9 @@ msgid "No deposit matured this year."
 msgstr ""
 
 msgid "No deposits yet. Find the withdrawal that opened one and mark it."
+msgstr ""
+
+msgid "No description"
 msgstr ""
 
 msgid "No earlier deposit"
@@ -4965,6 +5008,11 @@ msgstr ""
 msgid "Paired"
 msgstr ""
 
+msgid ""
+"Pairs you dismissed or whose link you undid: they are not proposed again, and the projection does"
+" not remind you of them, until you press «Propose it again»."
+msgstr ""
+
 msgid "Parentheses ((12.5))"
 msgstr ""
 
@@ -5097,6 +5145,9 @@ msgid "Possible counterparts"
 msgstr ""
 
 msgid "Possible duplicate movements from different imports"
+msgstr ""
+
+msgid "Possible duplicates"
 msgstr ""
 
 msgid "Possible personal data (a name, a number, an e-mail address)."
@@ -5325,6 +5376,9 @@ msgid "Purchase price (optional)"
 msgstr ""
 
 msgid "Purpose"
+msgstr ""
+
+msgid "Put the charge in this category"
 msgstr ""
 
 msgid "Put the charge under «Taxes»"
@@ -6051,6 +6105,9 @@ msgstr ""
 msgid "Show the resulting rate"
 msgstr ""
 
+msgid "Show the rows"
+msgstr ""
+
 msgid "Side"
 msgstr ""
 
@@ -6091,6 +6148,12 @@ msgid "Skip to content"
 msgstr ""
 
 msgid "Skipped"
+msgstr ""
+
+msgid "Skipped because you already said they are the same"
+msgstr ""
+
+msgid "Skipped, it is the same"
 msgstr ""
 
 msgid "Sold"
@@ -6827,6 +6890,10 @@ msgstr ""
 msgid "The file was downloaded."
 msgstr ""
 
+#, python-format
+msgid "The first %(n)s are shown."
+msgstr ""
+
 msgid "The first payment must be after the signing date and within two periods of it."
 msgstr ""
 
@@ -7490,6 +7557,9 @@ msgstr ""
 msgid "There are more movements in these days; only the closest amounts are shown."
 msgstr ""
 
+msgid "There are more: they appear here once you decide these."
+msgstr ""
+
 msgid "There are no assets yet."
 msgstr ""
 
@@ -7566,6 +7636,9 @@ msgid_plural "There are %(n)s more undecided proposals before %(date)s, outside 
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "There is already a category with almost that name. Use that one, or confirm that you want another."
+msgstr ""
+
 msgid "There is no data to chart yet."
 msgstr ""
 
@@ -7631,6 +7704,13 @@ msgid ""
 msgstr ""
 
 msgid ""
+"These rows have the same account, dates and amount as a movement you already have, and the text "
+"only changes in punctuation, spaces or capitals. Some banks write the same movement in another "
+"way in a later statement. Caudal does not decide it: say whether each one is the same or a "
+"different one."
+msgstr ""
+
+msgid ""
 "These rows of the file look like a transfer between your accounts, or like the charge of an "
 "investment that is already recorded. Nothing changes unless you accept a proposal; accepted "
 "proposals are written when you confirm the import and can be undone later."
@@ -7641,7 +7721,18 @@ msgid ""
 " again."
 msgstr ""
 
+#, python-format
+msgid "They are all different: import the %(n)s shown"
+msgstr ""
+
+#, python-format
+msgid "They are all the same: skip the %(n)s shown"
+msgstr ""
+
 msgid "They are different expenses"
+msgstr ""
+
+msgid "They are different: import it"
 msgstr ""
 
 msgid ""
@@ -7808,6 +7899,11 @@ msgid "This row is identical to another one of the file and was kept as a separa
 msgstr ""
 
 msgid ""
+"This row looks like a movement you already have, written in another way. Say in Possible "
+"duplicates whether it is the same one."
+msgstr ""
+
+msgid ""
 "This row was corrected or deleted by hand in an earlier import of this file, so it is not "
 "imported again."
 msgstr ""
@@ -7853,9 +7949,6 @@ msgid "To"
 msgstr ""
 
 msgid "To account"
-msgstr ""
-
-msgid "To change it, undo the link in Planned against actual, Applied."
 msgstr ""
 
 msgid "To check"
@@ -8431,6 +8524,11 @@ msgstr ""
 msgid "When the text"
 msgstr ""
 
+msgid ""
+"When you confirm, Caudal remembers the rows you skip here, so the same text does not ask again in"
+" another statement. Reverting this import forgets them."
+msgstr ""
+
 msgid "Where"
 msgstr ""
 
@@ -8583,6 +8681,15 @@ msgstr ""
 msgid "You"
 msgstr ""
 
+msgid "You already have"
+msgstr ""
+
+#, python-format
+msgid ""
+"You already have «%(current)s», with almost the same name. Use that one, or press the button "
+"again if you want another category called «%(name)s»."
+msgstr ""
+
 msgid "You can archive it: it will no longer be offered, and what it has stays as it is."
 msgstr ""
 
@@ -8590,6 +8697,12 @@ msgid "You cannot change your own level."
 msgstr ""
 
 msgid "You do not have permission to do this."
+msgstr ""
+
+msgid ""
+"You have too many movements with the same dates and amounts as the rows of this file, so Caudal "
+"does not look for possible duplicates here. Check yourself whether the file overlaps another "
+"import."
 msgstr ""
 
 msgid "You must change your password first."
@@ -9010,6 +9123,9 @@ msgid "usual:"
 msgstr ""
 
 msgid "value"
+msgstr ""
+
+msgid "value date"
 msgstr ""
 
 msgid "vs 12-month average"

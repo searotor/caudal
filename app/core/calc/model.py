@@ -227,6 +227,7 @@ class ReconciliationLine:
     computed_cash: Money | None
     status: Literal["ok", "diff", "missing_in_ledger", "missing_in_file"]
     value_warning: bool
+    by_value_date: bool = False  # cash typed by hand that matches the balance by value date
 
 
 @dataclass(frozen=True)

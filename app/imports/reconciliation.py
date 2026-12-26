@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Final, Literal
@@ -49,6 +49,7 @@ from app.core.calc.model import (
     DeclaredSnapshot,
     FxMissing,
     Ledger,
+    ReconciliationLine,
     ReconciliationReport,
     Tolerances,
 )
@@ -58,7 +59,7 @@ from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.generation_cache import GenerationCache
 from app.db.models import MovementOrigin
-from app.db.repository import SqlLedgerRepository
+from app.db.repository import DateBasis, SqlLedgerRepository
 from app.db.types import utc_now_text
 from app.imports.types import ImportError_
 from app.logging import log_event
@@ -176,6 +177,14 @@ def run_reconcile(
     return reconcile(declared, Calculator(ledger), tolerances, currencies)
 
 
+def _cash_differs(line: ReconciliationLine) -> bool:
+    return (
+        line.instrument_id is None
+        and line.declared_cash is not None
+        and line.status in ("diff", "missing_in_ledger")
+    )
+
+
 def _own_cash(ledger: Ledger, account_id: int) -> bool:
     """True if the cash of the account's own movements lands in the account's own pocket."""
     info = ledger.accounts.get(account_id)
@@ -194,10 +203,10 @@ class Reconciler:
             GenerationCache()
         )
         self._reports: GenerationCache[int, ReconciliationReport] = GenerationCache()
-        # (account, date) -> its ledger and calculator, for the page that checks a portfolio
-        self.calculators: GenerationCache[tuple[int, date], tuple[Ledger, Calculator]] = (
-            GenerationCache(4)
-        )
+        # (account, date, dates) -> its ledger and calculator, for the page that checks a portfolio
+        self.calculators: GenerationCache[
+            tuple[int, date, DateBasis], tuple[Ledger, Calculator]
+        ] = GenerationCache(6)
 
     def _load_ledger(self, session: Session, declared: DeclaredSnapshot) -> Ledger:
         extra = frozenset(x.instrument_id for x in declared.lines if x.instrument_id is not None)
@@ -209,6 +218,30 @@ class Reconciler:
             dates="movement",
         )
 
+    def _typed_cash(
+        self,
+        session: Session,
+        declared: DeclaredSnapshot,
+        snap: m.PositionSnapshot,
+        report: ReconciliationReport,
+    ) -> ReconciliationReport:
+        """A balance typed by hand is right by either date: the bank's screen may already count a
+        charge that it books later. A statement follows the movement dates only."""
+        if snap.import_batch_id is not None or not any(_cash_differs(x) for x in report.lines):
+            return report
+        calc = Calculator(
+            self._repo.load(declared.as_of, frozenset({declared.account_id}), session=session)
+        )
+        tolerance = reconciliation_tolerances(session).cash
+        lines = []
+        for line in report.lines:
+            if _cash_differs(line) and calc.has_cash_pocket(declared.account_id, line.currency):
+                balance = calc.cash_balance(declared.account_id, line.currency, declared.as_of)
+                if abs((line.declared_cash or ZERO) - balance) <= tolerance:
+                    line = replace(line, computed_cash=balance, status="ok", by_value_date=True)
+            lines.append(line)
+        return replace(report, lines=lines, ok=all(x.status == "ok" for x in lines))
+
     # ------------------------------------------------------------------ reading
 
     def report(self, snapshot_id: int) -> ReconciliationReport:
@@ -217,11 +250,12 @@ class Reconciler:
 
     def _report(self, snapshot_id: int) -> ReconciliationReport:
         with self._factory() as session:
-            declared, _ = load_declared(session, snapshot_id)
+            declared, snap = load_declared(session, snapshot_id)
             # a missing rate propagates: the application answers 409 E_FX_MISSING with a page
-            return run_reconcile(
+            report = run_reconcile(
                 self._load_ledger(session, declared), declared, reconciliation_tolerances(session)
             )
+            return self._typed_cash(session, declared, snap, report)
 
     def overview(self, account_ids: Sequence[int] | None = None) -> list[SnapshotStatus]:
         """The latest snapshot of each account (by ``as_of``, then id) with its status."""
@@ -252,6 +286,7 @@ class Reconciler:
                 status: Literal["ok", "reviewed", "diff", "fx_missing"]
                 try:
                     report = self._reconcile_shared(session, declared, built, scopes)
+                    report = self._typed_cash(session, declared, snap, report)
                 except FxMissing:
                     # An account linked to this one (settlement, transfers) has a movement in a
                     # currency without a rate: this snapshot cannot be checked, the rest can.
@@ -327,9 +362,10 @@ class Reconciler:
         """
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
-            declared, _snap = load_declared(session, snapshot_id)
+            declared, snap = load_declared(session, snapshot_id)
             ledger = self._load_ledger(session, declared)
             report = run_reconcile(ledger, declared, reconciliation_tolerances(session))
+            report = self._typed_cash(session, declared, snap, report)
             if report.ok:
                 raise ReconciliationError(E_NOTHING_TO_ADJUST)
             drafts = self._settle(declared, report, ledger)

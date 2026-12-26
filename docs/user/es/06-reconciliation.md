@@ -40,6 +40,10 @@ resultado (**Cuadra**, o la diferencia), o **Todavía no**. En una cuenta de val
    las que calcula y guarda la comprobación con su fecha. Lo que dejes vacío no se compara. Si vuelves a guardar
    el mismo día, se sustituyen las cifras. Solo un `admin` puede guardar.
 
+El saldo que escribes vale si coincide con cualquiera de estos dos: el que resulta por la **fecha valor**, que es el que
+muestra la cuenta, o el que resulta por la **fecha del movimiento**. Cada banco enseña uno u otro. Si hoy son distintos,
+la pantalla muestra los dos. Los extractos importados se comparan solo por la fecha del movimiento.
+
 En una cuenta de valores el recuadro se llama **Comparar con tu banco o broker**. Junto a cada campo aparece, en
 grande, la cifra que calcula Caudal.
 

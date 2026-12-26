@@ -45,7 +45,7 @@ cada pantalla.
 ### Cómo leer las imágenes
 
 El recuadro **magenta de línea continua** señala dónde hacer clic. El **naranja de línea discontinua**, dónde
-escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.0.1.
+escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.0.2.
 
 ### Cómo escribir las cifras
 
@@ -715,6 +715,11 @@ Al importar, el aviso más habitual es el de **Muchos duplicados**. Es normal si
 anterior. Mira cuántas filas son nuevas, marca la casilla y confirma: las repetidas no se guardan otra vez.
 
 ![Aviso de muchos duplicados en la vista previa, con la casilla para continuar marcada](img/guided-manual/53-aviso-duplicados.png)
+
+Si una fila parece un movimiento que ya tienes, pero escrito de otra forma, sale en **Posibles duplicados** con los dos
+textos y lo que cambia resaltado. Di si es el mismo o si son distintos.
+
+![Posibles duplicados en la vista previa, con el texto nuevo y el que ya tienes](img/guided-manual/58-posibles-duplicados.png)
 
 Para revisar una cuenta entera, ábrela y pulsa **Comprobar**. La **Revisión interna** pasa ocho comprobaciones
 y dice **Correcto** o **Revisar** en cada una. Pulsa el enlace de las que digan **Revisar**.

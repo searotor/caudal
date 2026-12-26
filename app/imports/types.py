@@ -17,9 +17,10 @@ from typing import TYPE_CHECKING, Literal
 from app.core.calc.model import ReconciliationReport
 from app.core.types import AssetClass, InstrumentKind, Money, MovementType, Pct, Price, Units
 
-if TYPE_CHECKING:  # app.imports.matching and app.imports.grid import this module
+if TYPE_CHECKING:  # these modules import this one
     from app.imports.grid import EditCounts
     from app.imports.matching import AmbiguousLeg, MatchKey, MatchProposal
+    from app.imports.possible import PossibleDuplicate
     from app.imports.transfer_groups import AmbiguousSingle, GroupKey, GroupProposal
 
 CellValue = str | Decimal | date | datetime | bool | None
@@ -431,6 +432,12 @@ class ImportPreview:
     # Buys and sells of the file whose cash a settlement account pays (SPEC 6.6.3): their bank
     # charges, if already imported there, count twice until they are decided.
     settled_cash: Sequence[SettledCash] = ()
+    # Rows that may be a stored movement (SPEC 6.6.9): undecided, decided and remembered, at
+    # most 200 of each kind; ``possible_undecided`` counts them all and ``same_known`` those already
+    # answered in an earlier import.
+    possible_duplicates: Sequence[PossibleDuplicate] = ()
+    possible_undecided: int = 0
+    same_known: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -456,6 +463,9 @@ class PreviewDecisions:
     revoked_transfer_pairs: Sequence[tuple[SourceRef | int, SourceRef | int]] = ()
     acknowledge_dedupe: bool = False
     move_opening: bool | None = None
+    same_rows: Sequence[str] = ()  # possible duplicates (SPEC 6.6.9), by their key
+    distinct_rows: Sequence[str] = ()
+    reset_rows: Sequence[str] = ()
     accept_matches: Sequence[MatchKey] = ()  # phase 7 (SPEC 6.6.3); at most 500 per call
     dismiss_matches: Sequence[MatchKey] = ()
     revoke_matches: Sequence[MatchKey] = ()  # withdraws an earlier acceptance or dismissal

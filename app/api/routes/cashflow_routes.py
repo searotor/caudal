@@ -149,6 +149,8 @@ class CategoryCreate(Model):
     kind: CategoryKind | None = None
     # the name is the original one of a category that was renamed, and it is wanted anyway
     allow_factory_name: bool = False
+    # there is another one with almost this name, and this one is wanted anyway
+    allow_similar: bool = False
 
 
 @route("POST", "/categories", A)
@@ -161,6 +163,7 @@ async def category_create(request: Request) -> Response:
         parent_id=body.parent_id,
         kind=body.kind,
         allow_factory_name=body.allow_factory_name,
+        allow_similar=body.allow_similar,
     )
     return created(id=cid)
 

@@ -246,6 +246,29 @@
     matchDecision(button, "", true);
   };
 
+  // Possible duplicates (SPEC 6.6.9). "All" sends only the pairs this page shows undecided.
+  function possibleDecision(button, keys) {
+    C.guarded(button, async function () {
+      const body = collect();
+      body[button.dataset.field] = keys;
+      await C.api("/import/" + page.dataset.batchId + "/resolve", { json: body });
+      window.location.reload();
+    });
+  }
+
+  C.actions.possible = function (button) {
+    possibleDecision(button, [button.dataset.key]);
+  };
+  C.actions["possible-all"] = function (button) {
+    const items = document.querySelectorAll("#import-possible [data-undecided]");
+    possibleDecision(
+      button,
+      Array.from(items, function (li) {
+        return li.dataset.possible;
+      }),
+    );
+  };
+
   C.actions["apply-decisions"] = function (button) {
     C.guarded(button, async function () {
       await C.api("/import/" + page.dataset.batchId + "/resolve", { json: collect() });

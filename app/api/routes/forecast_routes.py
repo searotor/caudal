@@ -20,9 +20,8 @@ from app.api.render import respond
 from app.api.routes.common import actor_of, created, me, ok, parse_month, path_id, run, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
-from app.core.calc.forecast import LINK_MAX_DAYS
 from app.core.calc.planned_links import OccurrenceRef
-from app.forecast.service import Group, LinkKey, PlannedItemInput
+from app.forecast.service import SETTLE_MAX_DAYS, Group, LinkKey, PlannedItemInput
 
 LINKS_DEFAULT_DAYS = 90
 _GROUP_KEY = r"^([0-9a-f]{64}|[0-9]{1,20})$"
@@ -233,7 +232,8 @@ async def forecast_actual(request: Request) -> Response:
         today = svc.today()
         month = parse_month(query.month) if query.month else today.replace(day=1)
         start = query.from_ or today - timedelta(days=LINKS_DEFAULT_DAYS)
-        end = query.to or today + timedelta(days=LINK_MAX_DAYS)
+        # up to the furthest date that «Already received» can link: a link is never out of sight
+        end = query.to or today + timedelta(days=SETTLE_MAX_DAYS)
         data = svc.forecast.actual(actor, month)
         data["links"] = svc.forecast.links(actor, start, end, query.section, query.page)
         return _lookups(request, data)

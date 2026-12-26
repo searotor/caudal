@@ -77,21 +77,27 @@
   }
 
   // ------------------------------------------------------------------ category tree
-  // Sends the form. The original name of a renamed category is refused once, saying which one
-  // it is; pressing again with the same name goes ahead.
+  // Sends the form. The original name of a renamed category, or almost the name of another one, is
+  // refused once, saying which one it is; pressing again with the same name goes ahead.
   async function sendCategory(form, path, body, nameField) {
-    if (form.dataset.factoryName === body.name) {
+    const chosen = JSON.stringify([body.name, body.parent_id || null, body.kind || null]);
+    if (form.dataset.confirmedName === chosen) {
       body.allow_factory_name = true;
+      if (path === "/categories") {
+        body.allow_similar = true;
+      }
     }
     try {
       await C.api(path, { json: body });
     } catch (err) {
-      if (err.code !== "E_CATEGORY_FACTORY_NAME") {
+      const similar = err.code === "E_CATEGORY_SIMILAR";
+      if (!similar && err.code !== "E_CATEGORY_FACTORY_NAME") {
         throw err;
       }
-      form.dataset.factoryName = body.name;
+      const current = similar ? await labelOf(err.data.detail.category_id) : renamedAs(body.name);
+      form.dataset.confirmedName = chosen;
       nameField.setAttribute("aria-invalid", "true");
-      C.notify(fmt(categoryMsg.factory_name, { name: body.name, current: renamedAs(body.name) }), "warning");
+      C.notify(fmt(similar ? categoryMsg.similar : categoryMsg.factory_name, { name: body.name, current: current }), "warning");
       return;
     }
     window.location.reload();
@@ -106,6 +112,13 @@
 
   function folded(text) {
     return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  async function labelOf(id) {
+    const found = (await C.categories()).find(function (c) {
+      return c.id === id;
+    });
+    return found ? found.label : "";
   }
 
   function renamedAs(name) {

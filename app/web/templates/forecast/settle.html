@@ -12,7 +12,8 @@
 {% call ui.card(data.name, id="settle-item") %}
 <p>{{ fp.kind(data.direction) }} &middot; {{ ui.fdate(data.due) }} &middot; {{ ui.money(data.expected, data.currency) }}</p>
 {% if data.linked %}<p>{{ ui.badge(_("Linked"), "ok") }} {{ ui.fdate(data.linked.date) }} &middot; {{ ui.money(data.linked.amount, data.linked.currency, signed=true) }} &middot; {{ (data.linked.description or "") | free_text }}</p>
-<p><a href="{{ base_path }}/forecast/actual?section=applied#links">{{ _("To change it, undo the link in Planned against actual, Applied.") }}</a></p>{% endif %}
+<p class="muted">{{ _("If it is not this movement, undo the link: the forecast counts the date again and you can choose another one.") }}</p>
+{{ ui.action_button("/forecast/links/" ~ data.link_id ~ "/undo", _("Undo"), "secondary", _("Undo this link?")) }}{% endif %}
 {% endcall %}
 {% if not data.linked %}
 {% call ui.card(_("Movements"), id="settle-movements") %}

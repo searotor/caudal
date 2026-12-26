@@ -8,6 +8,13 @@
 {% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
 {% set sources = {"carried": _("Written in the movement"), "auto": _("Charge found automatically"), "manual": _("Charge chosen by hand"), "removed": _("No charge, by your choice"), "none": _("No charge found"), "charge": _("Interest returned or corrected")} %}
 {% set gaps = {} %}{% for g in data.gaps %}{% for x in g.entries %}{% set _g = gaps.update({x.id: x}) %}{% endfor %}{% endfor %}
+{#- where a withholding can go: «Taxes» or one of its subcategories; the one last used comes chosen -#}
+{% set under = [] %}{% for c in data.lookups.categories if not c.archived and data.taxes_category_id and data.taxes_category_id in (c.id, c.parent_id) %}{% set _u = under.append((c.id, c.full_name)) %}{% endfor %}
+{% set used = [] %}{% for e in data.entries if e.charge and e.charge.category_id in (under | map(attribute=0) | list) %}{% set _u = used.append(e.charge.category_id) %}{% endfor %}
+{%- macro put_under_taxes(charge, where) -%}
+{%- if under | length < 2 %}{{ ui.action_button("/movements/" ~ charge ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}
+{%- else %}{% call ui.form("/movements/" ~ charge ~ "/category", id="tax-" ~ where ~ "-" ~ charge, submit=_("Put the charge in this category"), cls="form-inline") %}{{ ui.select("category_id", _("Category of the withholding"), under, selected=used | first if used else none, required=true, blank=_("Choose one"), id="tax-" ~ where ~ "-" ~ charge ~ "-category") }}{% endcall %}{% endif -%}
+{%- endmacro -%}
 <div data-page="interest-list">
 {% call ui.page_header(_("Interest"), _("Each interest of your accounts with what was withheld from it.")) %}{% endcall %}
 {{ it.tabs("/interest/list", data.year) }}
@@ -42,11 +49,11 @@
     <td class="num">{{ ui.pct(e.pct, points=true) }}</td>
     <td>{{ sources[e.source] }}
       {% if e.source in ["none", "removed"] and e.gross is none %}<br><span class="muted">{{ _("Received:") }} {{ ui.money(e.received, data.base) }}</span>{% endif %}
-      {% if e.looks_withheld %}<br>{{ _("It looks like the withholding of an interest, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ ui.action_button("/movements/" ~ e.id ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}{% endif %}
+      {% if e.looks_withheld %}<br>{{ _("It looks like the withholding of an interest, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ put_under_taxes(e.id, "own") }}{% endif %}{% endif %}
       {% if e.charge %}<br><span class="muted">{{ ui.fdate(e.charge.on) }} &middot; {{ (e.charge.concept or "") | free_text }}</span>{% endif %}
       {% if e.warning and e.id not in gaps %}<br>{{ ui.badge(_("Unusual withholding"), "warn") }}{% if e.expected is not none %} <span class="muted">{{ _("usual:") }} {{ ui.money(e.expected, data.base) }}</span>{% endif %}{% endif %}
       {% if e.id in gaps %}<br>{{ ui.badge(_("Does not match the usual withholding"), "warn") }} <span class="muted">{{ _("expected:") }} {{ ui.money(gaps[e.id].expected, data.base) }}, {{ _("found:") }} {{ ui.money(gaps[e.id].located, data.base) }}</span>
-      {% if gaps[e.id].elsewhere %}<br>{{ _("A charge looks like its withholding, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ ui.action_button("/movements/" ~ gaps[e.id].elsewhere ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}{% endif %}{% endif %}
+      {% if gaps[e.id].elsewhere %}<br>{{ _("A charge looks like its withholding, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ put_under_taxes(gaps[e.id].elsewhere, "gap") }}{% endif %}{% endif %}{% endif %}
       {% if e.no_rule == "foreign" %}<br><span class="muted">{{ _("Foreign institution: its usual percentage is not known. Add a rule for this account in Settings.") }}</span>{% endif %}
     </td>
   </tr>
@@ -64,7 +71,7 @@
     {% if e.charge %}{{ ui.action_button("/interest/links/" ~ e.id, _("It has no charge"), "secondary", body={}) }}
     {% elif e.id in gaps %}{{ ui.action_button("/interest/links/" ~ e.id, _("It had no withholding"), "secondary", body={}) }}{% endif %}
     {% if e.decided %}{{ ui.action_button("/interest/links/" ~ e.id ~ "/reset", _("Back to automatic"), "secondary", body={}) }}{% endif %}
-    {% if e.charge and e.charge.uncategorized and data.taxes_category_id %}{{ ui.action_button("/movements/" ~ e.charge.id ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}
+    {% if e.charge and e.charge.uncategorized and data.taxes_category_id %}{{ put_under_taxes(e.charge.id, "charge") }}{% endif %}
     </div>
     </details>
   </td></tr>

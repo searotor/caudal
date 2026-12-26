@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from app.api.denials import DENIALS
+from app.cashflow.errors import SimilarCategoryError
 from app.core.calc.model import AssetError, LoanError
 from app.logging import correlation_id
 from app.wealth.errors import WealthError
@@ -29,6 +30,7 @@ _CONFLICT: Final = frozenset(
         "E_CATEGORY_NAME_EXISTS",
         "E_CATEGORY_HAS_RULES",
         "E_CATEGORY_FACTORY_NAME",
+        "E_CATEGORY_SIMILAR",
         "E_CATEGORY_INITIAL",
         "E_CATEGORY_IN_USE_BY_CAUDAL",
         "E_CATEGORY_USED",
@@ -146,7 +148,7 @@ class Denied(ApiError):
 
 
 # The only exceptions whose `detail`, `links` or `errors` reach the answer.
-_WITH_DETAILS = (WealthError, LoanError, AssetError)
+_WITH_DETAILS = (WealthError, LoanError, AssetError, SimilarCategoryError)
 
 
 def domain_error(exc: BaseException) -> ApiError | None:

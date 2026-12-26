@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2
+
+- Importing: if a row looks like a movement you already have, written in another way, Caudal shows both and you decide
+  whether it is the same one. It remembers your answer.
+- Checking an account no longer warns by mistake when a movement has another value date, and the balance you type is right
+  by either of the two dates.
+- Links of future dates are listed in «Planned against actual», and can be undone in «Already received».
+- Larger figures in the boxes of Net worth.
+- Withholdings can go to a subcategory of «Taxes», and Caudal tells you when a new category is almost the same as another.
+- Update without uninstalling: uninstalling deletes your data.
+
 ## 1.0.1
 
 - The balance, the interest and the Budget use the value date when your bank gives one. A movement at the end of a month

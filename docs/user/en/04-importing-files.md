@@ -54,6 +54,8 @@ The preview is mandatory. It shows:
   pick an existing one or create the new one.
 - **Transfers and internal charges** between accounts, or between a charge and a purchase or sale already
   recorded, to accept or dismiss them (see [Transfers and internal charges in the preview](#transfers-and-internal-charges-in-the-preview)).
+- **Possible duplicates**: rows that may be a movement you already have, written in another way (see
+  [Possible duplicates](#possible-duplicates)).
 - **Early reconciliation**, if the file carries positions.
 - **A warning** if deduplication discards more than 1% of the rows: it usually means an unexpected
   overlap or a badly configured profile.
@@ -62,6 +64,28 @@ The preview is mandatory. It shows:
 
 Previews expire after 24 hours. If the data changes while you review, `E_PREVIEW_STALE` appears: load
 the preview again.
+
+### Possible duplicates
+
+Some banks change the punctuation, the spaces or the capitals of the text of a movement from one statement to the next. If
+you import two statements that overlap, that movement is not identical to the one you have. When the account, the date, the
+value date and the amount are the same, and only that changes in the text, the preview shows both together and highlights
+what changes:
+
+- **It is the same: skip it**. The row counts as a duplicate and is not imported. When you confirm, Caudal remembers it, and
+  that text does not ask again in another statement.
+- **They are different: import it**. It is imported as one more movement.
+
+If there are several, one button answers for all those shown. Until you confirm, **Undo the decision** takes it back. Caudal
+does not choose for you, and nothing can be confirmed while one is undecided. Reverting the import forgets what was
+remembered. Rows are compared with imported movements, not with those you typed by hand.
+
+The rows skipped because you already answered in another import are listed in **Skipped because you already said they are
+the same**. If that was a mistake, open it and press **They are different: import it**: when you confirm, the row is imported
+and Caudal forgets the earlier answer.
+
+If you have a huge number of movements with the same dates and amounts, Caudal does not look for possible duplicates in that
+file and says so (`W_POSSIBLE_TRUNCATED`).
 
 ## The "File" tab: fix rows without touching the file
 

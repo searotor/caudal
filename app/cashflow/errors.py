@@ -10,4 +10,12 @@ class CashflowDomainError(Exception):
     def __init__(self, code: str, detail: str | None = None) -> None:
         super().__init__(code if detail is None else f"{code}: {detail}")
         self.code = code
-        self.detail = detail
+        self.detail: str | dict[str, int] | None = detail
+
+
+class SimilarCategoryError(CashflowDomainError):
+    """``E_CATEGORY_SIMILAR`` with the id of the category that already has almost that name."""
+
+    def __init__(self, category_id: int) -> None:
+        super().__init__("E_CATEGORY_SIMILAR")
+        self.detail = {"category_id": category_id}

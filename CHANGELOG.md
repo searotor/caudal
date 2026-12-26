@@ -5,6 +5,32 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-26
+
+### Added
+
+- Import preview: «Possible duplicates». A row with the account, dates and amount of a movement already imported, whose text
+  only changes in punctuation, spaces or case, is shown next to it, and the user says whether it is the same one
+  (skipped, and remembered) or a different one (imported). Nothing is confirmed with one undecided. Migration 0022: one
+  new table that keeps keys, never texts. No stored fingerprint changes. The rows skipped by an earlier answer are listed,
+  and the answer can be corrected there.
+- Interest: when «Taxes» has subcategories, a withholding can be put in one of them.
+- Creating a category with almost the name of an existing one says which one it is and asks first.
+- «Already received» and «Already paid»: the link can be undone in the same screen.
+
+### Changed
+
+- Net worth and Summary: fewer boxes in each row, and all the figures of a group the same size, so that long amounts can
+  be read on a computer.
+- The front page and the page of the add-on carry the acknowledgement that the license of xlrd asks for.
+
+### Fixed
+
+- Checking an account: «Stored daily values that do not agree with the movements» appeared when a movement had another
+  value date, although nothing was wrong.
+- A balance typed by hand is right if it agrees by value date or by movement date.
+- «Planned against actual» did not list the links of dates more than 7 days ahead.
+
 ## [1.0.1] - 2026-12-26
 
 ### Added

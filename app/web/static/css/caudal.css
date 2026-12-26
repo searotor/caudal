@@ -364,6 +364,9 @@ details > summary { cursor: pointer; font-weight: 600; padding: 0.25rem 0; }
    `cqi` is 1% of the box; browsers without it keep the normal size. */
 .stat { container-type: inline-size; }
 .stat-value .num-long { font-size: min(1em, 8.9cqi); }
+/* With a large amount, fewer and wider boxes, and one size for every figure of the group. */
+.content .stats:has(.num-long) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.stats:has(.num-long) .stat-value .num { font-size: min(1em, 8.9cqi); }
 
 /* Tablets and small windows: fewer, wider boxes than the desktop grid would fit. */
 @media (min-width: 40rem) and (max-width: 75rem) {

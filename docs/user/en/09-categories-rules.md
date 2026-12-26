@@ -24,6 +24,8 @@ movement. Both are managed in **Categories and rules**, and only an `admin` chan
   it has any, the screen says which, and you can archive it.
 - If you are about to create a category with the original name of one you renamed, Caudal asks first, so that you do not
   end up with two by accident.
+- If you already have a category with almost the same name ("Restaurant" and "Restaurants", or "Taxes" and "Taxes and fees"),
+  Caudal tells you which one before creating another. If you do want both, press the button again.
 - In the lists to choose from, a subcategory always has its main category in front: "Housing › Other".
 
 ## Rules

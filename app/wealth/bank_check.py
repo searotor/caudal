@@ -30,7 +30,7 @@ from app.core.roles import require_admin, require_viewer
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
-from app.db.repository import SqlLedgerRepository
+from app.db.repository import DateBasis, SqlLedgerRepository
 from app.imports.matches import MatchService
 from app.imports.reconciliation import Reconciler, ReconciliationError, SnapshotStatus
 from app.logging import log_event
@@ -178,17 +178,19 @@ class BankCheck:
 
     # ------------------------------------------------------------------ internal review
 
-    def _calculator(self, account_id: int, as_of: date) -> tuple[Ledger, Calculator]:
-        """The ledger of the account and its calculator, one for the review and the form, kept
-        until the next write."""
+    def _calculator(
+        self, account_id: int, as_of: date, dates: DateBasis = "movement"
+    ) -> tuple[Ledger, Calculator]:
+        """The ledger of the account and its calculator, shared by the review and the form, kept
+        until the next write. ``dates="value"`` gives the balance that the account shows."""
 
         def build() -> tuple[Ledger, Calculator]:
-            ledger = self._repo.load(as_of, frozenset({account_id}), dates="movement")
+            ledger = self._repo.load(as_of, frozenset({account_id}), dates=dates)
             with self._factory() as session:
                 stale = stale_price_days(session)
             return ledger, Calculator(ledger, stale_price_days=stale)
 
-        return self._reconciler.calculators.get((account_id, as_of), build)
+        return self._reconciler.calculators.get((account_id, as_of, dates), build)
 
     def review(self, account_id: int, actor: Actor) -> list[Finding] | None:
         """The checks that need nothing from the bank. None: an exchange rate is missing."""
@@ -208,7 +210,9 @@ class BankCheck:
                     )
                 )
                 duplicates = _duplicates(session, account_id)
-                stored = _stored_values(session, account_id, calc)
+                # the stored daily values count each movement on its value date
+                _by_value, valued = self._calculator(account_id, today, "value")
+                stored = _stored_values(session, account_id, valued)
             mine = [x for x in pending if own.intersection(x.movement_ids)]
             checked = self._reconciler.overview([account_id])
         except FxMissing:
@@ -241,8 +245,18 @@ class BankCheck:
         own_cash = info is not None and info.cash_tracking and info.settlement_account_id is None
         units = self._positions(account_id, today)
         # in the currency of the account: what ``record`` stores and the comparison reads
-        cash = calc.cash_balance(account_id, info.currency, today) if info and own_cash else ZERO
-        return {"date": today, "positions": units, "own_cash": own_cash, "cash": cash}
+        cash = booked = ZERO
+        if info and own_cash:
+            _by_value, valued = self._calculator(account_id, today, "value")
+            cash = valued.cash_balance(account_id, info.currency, today)
+            booked = calc.cash_balance(account_id, info.currency, today)
+        return {
+            "date": today,
+            "positions": units,
+            "own_cash": own_cash,
+            "cash": cash,  # the balance that the account shows, by value date
+            "cash_booked": booked,  # by movement date; a typed balance may be either
+        }
 
     def _positions(self, account_id: int, as_of: date) -> list[dict[str, Any]]:
         _ledger, calc = self._calculator(account_id, as_of)

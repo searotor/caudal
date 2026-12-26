@@ -42,6 +42,9 @@ balance. For the forecast not to count it again, it needs to know which movement
   them**.
 - If not, press **Already received** or **Already paid** in **Planned items**, **Planned against actual** or
   **Calendar**, and choose the movement. Caudal shows those within 62 days of the date, the closest amounts first.
+- If you make a mistake, press **Already received** or **Already paid** again on that date and choose **Undo**. You can also do
+  it in **Planned against actual**, **Applied** tab, which includes the dates of the next 62 days. The pair you undo stays in
+  **Dismissed**: the Projection does not remind you of it until you press **Propose it again**.
 
 The same goes for a loan payment made ahead of time: once you link it with its movement in the
 [payment links](20-loans.md), it is no longer planned.

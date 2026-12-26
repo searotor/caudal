@@ -32,6 +32,7 @@
 {% if is_admin and L.section == "proposals" and L.counts.proposals %}
 <p>{{ ui.action_button("/forecast/links/apply", _("Accept all unambiguous proposals"), "primary", _("Accept all the proposals of this period?"), body={"all": "1", "from": L["from"], "to": L["to"]}) }}</p>
 {% endif %}
+{% if L.section == "dismissed" and L.rows %}<p class="muted">{{ _("Pairs you dismissed or whose link you undid: they are not proposed again, and the projection does not remind you of them, until you press «Propose it again».") }}</p>{% endif %}
 {% if not L.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
 <ul class="match-list">
   {% for r in L.rows %}
