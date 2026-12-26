@@ -1341,6 +1341,7 @@ def _entry_view(
             "amount": money(-c.amount_base),
             "concept": concept or party or "",
             "uncategorized": c.category_id is None,
+            "category_id": c.category_id,
         }
 
     matched = None if charge is None else rows.get(charge.id)

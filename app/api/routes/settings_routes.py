@@ -312,6 +312,7 @@ _WIPE_ORDER: Final = (
     m.ImportGridRow,
     m.ImportRow,
     m.ImportEditTombstone,
+    m.ImportSameRow,
     m.ImportBatch,
     m.PriceReplaced,
     m.Price,

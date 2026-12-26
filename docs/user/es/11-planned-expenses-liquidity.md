@@ -43,6 +43,9 @@ la previsión no lo cuente otra vez, tiene que saber qué movimiento es:
   **Enlazar**.
 - Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, **Previsto frente a real** o **Calendario**, y elige el
   movimiento. Caudal muestra los que están a 62 días o menos de la fecha, primero los de importe más parecido.
+- Si te equivocas, vuelve a pulsar **Ya cobrado** o **Ya pagado** en esa fecha y elige **Deshacer**. También puedes hacerlo en
+  **Previsto frente a real**, pestaña **Aplicadas**, que incluye las fechas de los próximos 62 días. La pareja deshecha
+  queda en **Descartadas**: la Proyección no te la vuelve a recordar hasta que pulses **Volver a proponer**.
 
 Lo mismo vale para una cuota de préstamo pagada antes de tiempo: al enlazarla con su movimiento en los
 [enlaces de cuotas](20-loans.md), deja de estar prevista.

@@ -42,7 +42,8 @@ from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker
 
-from app.cashflow.errors import CashflowDomainError
+from app.cashflow.errors import CashflowDomainError, SimilarCategoryError
+from app.cashflow.similar_names import is_generic, similar_names
 from app.core.categorize import (
     CATEGORIZABLE_TYPES,
     MAX_RULE_VALUE_CHARS,
@@ -408,6 +409,23 @@ class Categories:
             raise CategoryError(E_CATEGORY_FACTORY_NAME)
 
     @staticmethod
+    def _check_similar(session: Session, parent_id: int | None, kind: str, name: str) -> None:
+        """An active category of the same kind with almost this name is most likely the one the
+        user wants: ``E_CATEGORY_SIMILAR``. A subcategory is compared with those of its own
+        category; a first-level one, with all of them, except for names like «Other»."""
+        stmt = (
+            select(m.Category)
+            .where(m.Category.kind == m.CategoryKindEnum(kind), m.Category.archived_at.is_(None))
+            .order_by(m.Category.parent_id.is_not(None), m.Category.sort_order, m.Category.id)
+        )
+        for other in session.scalars(stmt):
+            if other.parent_id != parent_id and (parent_id is not None or is_generic(name)):
+                continue
+            names = seed_names(other.system_key) if other.name is None else (other.name,)
+            if any(similar_names(name, n) for n in names):
+                raise SimilarCategoryError(other.id)
+
+    @staticmethod
     def _fresh_id(session: Session) -> int:
         """An id no category had before. The table has no AUTOINCREMENT, so SQLite would give the
         id of a deleted category to the next one, and a page or an import preview opened before
@@ -429,6 +447,7 @@ class Categories:
         parent_id: int | None = None,
         kind: CategoryKind | None = None,
         allow_factory_name: bool = False,
+        allow_similar: bool = False,
     ) -> int:
         """A new own category. With a parent it takes the parent's kind (``kind`` must agree or
         be None) and the parent must be a first-level, active category; without a parent,
@@ -457,6 +476,8 @@ class Categories:
             self._check_name(
                 session, parent_id, [clean], exclude=None, allow_factory_name=allow_factory_name
             )
+            if not allow_similar:
+                self._check_similar(session, parent_id, final_kind, clean)
             order = (
                 session.scalar(
                     select(func.max(m.Category.sort_order)).where(

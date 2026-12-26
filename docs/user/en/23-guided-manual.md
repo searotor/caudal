@@ -45,7 +45,7 @@ screen.
 ### How to read the pictures
 
 The box with a **solid magenta line** shows where to click. The one with a **dashed orange line** shows where to
-type or choose. The numbers follow the order of the steps. The screenshots are from version 1.0.1.
+type or choose. The numbers follow the order of the steps. The screenshots are from version 1.0.2.
 
 ### How to type figures
 
@@ -710,6 +710,11 @@ When importing, the most common warning is **Many duplicates**. It is normal if 
 Look at how many rows are new, tick the box and confirm: the repeated ones are not saved again.
 
 ![Many duplicates warning in the preview, with the box to continue marked](img/guided-manual/53-aviso-duplicados.png)
+
+If a row looks like a movement you already have, but written in another way, it is listed in **Possible duplicates** with both
+texts and what changes highlighted. Say whether it is the same one or they are different.
+
+![Possible duplicates in the preview, with the new text and the one you already have](img/guided-manual/58-posibles-duplicados.png)
 
 To review a whole account, open it and press **Check**. The **Internal review** makes eight checks and says **Fine** or
 **Review** for each one. Use the link of those that say **Review**.

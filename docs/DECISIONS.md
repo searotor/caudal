@@ -1486,3 +1486,23 @@ antes de la fase 1.
 - semgrep 1.190 fija `mcp` 1.29.0 y `wcmatch` 8.x, con avisos de seguridad publicados. Se sustituyen con
   `.github/tools/overrides-semgrep.in` (`mcp` 1.30, `wcmatch` 13). Solo es una herramienta de las pruebas: no va en
   Caudal. Quitar el fichero cuando semgrep los actualice.
+
+## 2026-12-26 - 1.0.2: posibles duplicados
+
+- **Preguntar, no decidir.** Un banco puede cambiar la puntuación del texto entre dos extractos. Quitarla de la huella
+  cambiaría las guardadas y uniría sin avisar movimientos que son distintos. Se compara aparte y decide el usuario.
+- **Memoria por huellas, no por textos** (`import_same_row`): no añade datos personales en reposo. Remite a la huella del
+  movimiento y no a su id, porque una correspondencia puede retirarlo y devolverlo con otro. Si el movimiento ya no está, la
+  memoria no cuenta: nunca se pierde una fila nueva por una respuesta antigua.
+- **Fuera:** los movimientos escritos a mano no tienen huella, y tampoco los detectan los duplicados exactos.
+
+## 2026-12-26 - 1.0.2: comprobar una cuenta con dos fechas
+
+- El saldo escrito vale por fecha valor o por fecha del movimiento, porque cada banco enseña uno. Un extracto importado
+  sigue solo por la fecha del movimiento, que es el criterio de la conciliación.
+
+## 2026-12-26 - 1.0.2: nombres de categoría parecidos
+
+- Solo al crear, y solo pregunta. Se compara sin acentos, plurales ni palabras pequeñas, con una errata (dos en nombres
+  largos), o cuando un nombre es el principio del otro y sigue «y». Las cifras distintas son nombres distintos. Una
+  subcategoría se compara con sus hermanas, porque «Otros» se repite en cada categoría.

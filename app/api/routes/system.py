@@ -229,6 +229,7 @@ _EXPORT_TABLES: tuple[type[m.Base], ...] = (
     m.MovementMatchLeg,
     m.ImportProfile,
     m.ImportEditTombstone,
+    m.ImportSameRow,
     m.ValueSeries,
     m.ValueIndex,
     m.Asset,

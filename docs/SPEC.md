@@ -584,6 +584,20 @@ reimportación del fichero original reconozca esas filas como ya importadas.
 lápidas en la misma transacción. Entra en la exportación completa (solo huellas) y en el borrado
 total.
 
+#### `import_same_row` (filas que son un movimiento ya guardado; 1.0.2, migración 0022)
+
+| Columna | Tipo | Restricciones |
+| --- | --- | --- |
+| id | INTEGER | PK |
+| batch_id | INTEGER | NOT NULL, FK → import_batch ON DELETE CASCADE (lote confirmado que la creó) |
+| account_id | INTEGER | NOT NULL, FK → account ON DELETE CASCADE |
+| dedupe_key | TEXT | NOT NULL, 64 hex: huella final de la fila omitida |
+| kept_key | TEXT | NOT NULL, 64 hex, distinta de `dedupe_key`: huella del movimiento que es |
+| created_at | TEXT | NOT NULL (UTC) |
+
+Índices: `ux_same_row_key (dedupe_key, account_id)` único, `ix_same_row_batch (batch_id)`. No guarda textos ni importes.
+Revertir el lote borra las suyas. Entra en la exportación completa y en el borrado total (6.6.9).
+
 #### `planned_item` (partida prevista; fase 8a, migración 0009)
 
 Sustituye a `planned_expense` (gasto_previsto), que hasta la 0.1.0.dev2 tenía las columnas `id`,
@@ -3409,6 +3423,29 @@ lista las mismas tres propuestas (ahora entre movimientos guardados) y las misma
   fichero de operaciones importado después del extracto se revisa en la pantalla.
 - Las constantes de 6.6.1 no son configurables; si el uso muestra que hace falta otra ventana, se
   propondrá un ajuste acotado.
+
+#### 6.6.9 Posibles duplicados (1.0.2)
+
+La huella de una fila incluye su texto, así que el mismo movimiento escrito de otra forma por el banco no es un duplicado
+exacto. En `transactions` y `cash`, una fila `ok` y un movimiento importado forman una pareja si coinciden cuenta, fecha,
+fecha valor, importe (cuatro decimales), divisa, instrumento y participaciones, y sus textos son distintos pero tienen las mismas letras y
+cifras en el mismo orden, sin contar mayúsculas (los acentos sí cuentan). No la forman si los dos llevan `external_id` y es
+distinto. También se compara con las líneas que conserva una correspondencia aplicada (6.6.5).
+
+- **Uno a uno.** Un movimiento que ya es otra fila del fichero, exacta, no se empareja: dos filas de un extracto son dos
+  movimientos para el banco. Si una fila no es ese movimiento (`distinct`), se pregunta por otra fila del fichero sin pareja.
+- **Decide el usuario**, sin nada preseleccionado: `same_rows` (la fila pasa a `duplicate`), `distinct_rows` (sigue `ok`) o
+  `reset_rows`, con claves `<huella de la fila>:<huella del movimiento>` (≤ 500 por petición). Una pareja que la vista
+  previa no muestra es 409 `E_PREVIEW_STALE`. Cada pareja sin decidir da `W_POSSIBLE_DUPLICATE` e impide confirmar
+  (`E_BATCH_NOT_READY`). Lo que decide el usuario no cuenta para `W_DEDUPE_HIGH`.
+- **Memoria.** Al confirmar, cada «es el mismo» deja una fila en `import_same_row`. En otra importación esa huella es
+  `duplicate` sin preguntar, solo mientras exista el movimiento al que remite y ninguna otra fila del fichero lo sea; si
+  no, la fila es nueva o se vuelve a preguntar. «Son distintos» no necesita memoria: el movimiento tiene su propia huella.
+  La vista previa lista esas filas (`remembered`) y admite `distinct_rows`: la fila se importa y la memoria se borra al
+  confirmar. Lo respondido en una vista previa manda sobre lo recordado, aunque se haya recordado después en otra.
+- **Límites** (SUB-D6). Coste lineal: cada movimiento sale una vez de su casilla. Se leen como mucho 200 000 movimientos y
+  20 000 que coincidan en todo menos en el texto; por encima no se busca y sale `W_POSSIBLE_TRUNCATED`. La página recibe
+  hasta 200 parejas sin decidir, 200 decididas y 200 recordadas.
 
 ### 6.7 Edición del fichero en la vista previa (fase 8b, versión 0.1.0.dev4)
 
@@ -7191,7 +7228,7 @@ Autenticación y modo:
 | GET | `/cashflow/series.json` · `/cashflow/bridge.json` | Series para Chart.js: ingresos, gastos y ahorro por mes; puente ΔV = S + R + X. Sin nombres de categorías propias en la URL | V |
 | GET | `/cashflow/projection` · `/cashflow/projection.json` | Proyección (parámetros `r`, `s_window`, `months` solo numéricos y acotados; no se guardan) | V |
 | GET | `/categories` | Árbol de categorías | V |
-| POST | `/categories` · `/categories/{id}` · `/categories/{id}/archive` | Alta, edición (nombre, padre, orden) y archivo. Las que Caudal usa no se archivan (409 `E_CATEGORY_IN_USE_BY_CAUDAL`); el nombre de fábrica de una renombrada pide `allow_factory_name` (409 `E_CATEGORY_FACTORY_NAME`) | A |
+| POST | `/categories` · `/categories/{id}` · `/categories/{id}/archive` | Alta, edición (nombre, padre, orden) y archivo. Las que Caudal usa no se archivan (409 `E_CATEGORY_IN_USE_BY_CAUDAL`); el nombre de fábrica de una renombrada pide `allow_factory_name` (409 `E_CATEGORY_FACTORY_NAME`); en el alta, un nombre casi igual al de otra pide `allow_similar` (409 `E_CATEGORY_SIMILAR` con `detail.category_id`) | A |
 | POST | `/categories/{id}/delete` | Borrar una categoría propia sin movimientos, reglas, partidas ni subcategorías (409 `E_CATEGORY_USED`, `E_CATEGORY_INITIAL`). Su id no se reutiliza | A |
 | GET | `/categories/rules` | Reglas ordenadas por prioridad | V |
 | POST | `/categories/rules` · `/categories/rules/{id}` · `/categories/rules/{id}/delete` · `/categories/rules/reorder` | Alta, edición, borrado y reordenación | A |
@@ -7210,7 +7247,7 @@ Autenticación y modo:
 | POST | `/import/upload` | Sube un fichero con perfil y destino → vista previa | A |
 | POST | `/import/pp/upload` | Sube un XML de Portfolio Performance → vista previa. Límite de cuerpo propio de 50 MiB (6.1) | A |
 | GET | `/import/{batch_id}` | Vista previa o resultado | A |
-| POST | `/import/{batch_id}/resolve` · `/confirm` · `/discard` · `/rollback` | Decisiones, confirmación, descarte y reversión. Desde la fase 7, `resolve` admite `accept_match`, `dismiss_match` y `revoke_match` (listas de `MatchKey`, ≤ 500) y `accept_all_matches`; `confirm` puede dar 409 `E_MATCH_STALE` y `rollback` 409 `E_BATCH_HAS_MATCHES` (6.6). Desde la fase 8b, `confirm` lleva `grid_version` (entero; obligatorio si el lote tiene ediciones) y puede dar 409 `E_GRID_STALE` | A |
+| POST | `/import/{batch_id}/resolve` · `/confirm` · `/discard` · `/rollback` | Decisiones, confirmación, descarte y reversión. Desde la fase 7, `resolve` admite `accept_match`, `dismiss_match` y `revoke_match` (listas de `MatchKey`, ≤ 500) y `accept_all_matches`; desde la 1.0.2, `same_rows`, `distinct_rows` y `reset_rows` (6.6.9); `confirm` puede dar 409 `E_MATCH_STALE` y `rollback` 409 `E_BATCH_HAS_MATCHES` (6.6). Desde la fase 8b, `confirm` lleva `grid_version` (entero; obligatorio si el lote tiene ediciones) y puede dar 409 `E_GRID_STALE` | A |
 | GET | `/import/{batch_id}/grid` | Pestaña «Fichero» de la vista previa (6.7, 10.2): barra de herramientas y rejilla vacía con su configuración en un `<script type="application/json">` (`tojson`: id del lote, versión, hojas, límites, textos traducidos de los códigos); con `HX-Request`, solo la pestaña. Si el lote no admite edición, la pestaña dice por qué sin rejilla, con `grid.reason`: `W_GRID_UNAVAILABLE` (rejilla de más de 50 000 filas o 32 MiB), `E_GRID_SOURCE` (el lote no viene de un perfil, como Portfolio Performance o el CSV de precios), `E_GRID_CLOSED` (ya no está en vista previa), `E_GRID_TRIAL` (prueba de perfil) o `E_GRID_LEGACY` (sin rejilla guardada, como las vistas previas anteriores a la 0.1.0.dev4); `grid.json` y `grid/edits` responden 409 `E_GRID_NOT_EDITABLE` a todos ellos. La pestaña se abre con una carga de página completa: htmx elimina el `<script>` de configuración del contenido que intercambia (`allowScriptTags: false`) | A |
 | GET | `/import/{batch_id}/grid.json` | Una página de filas (`GridPage`, 8.2). Consulta: `sheet` (1–50), `offset` (≥ 0), `limit` (1–200), `problems` ∈ {0, 1} (solo filas con error o aviso), `around` (opcional, `row_key` de 1 a 10 000 000: devuelve la página que contiene esa fila y su `offset`; si la fila no está en la hoja o el filtro, se usa `offset`). Respuesta `{batch_id, version, sheet, sheets: [{index, name, rows, columns}], field_columns: {"<hoja>": {campo: [columnas]}}, offset, total, rows: [{key, label, ordinal, origin, edited, status, last_diff, cells: [{t, k, e, b}], issues: [{code, field, severity, columns, message}]}], counts: {errors, warnings, edited, inserted, deleted}, profile_hint: {code, field, message} \| null}`; `t` es el texto de la celda (se pinta con `textContent`) | A |
 | POST | `/import/{batch_id}/grid/edits` | Petición de edición (`GridEditRequest`, 8.2): cuerpo JSON `{version, ops}` (`Content-Type: application/json` obligatorio; ≤ 4 MiB en streaming; CSRF en la cabecera). Aplica, revalida y responde `{version, changed, created: [[sheet, key]], diff: {fixed, persisting, new, removed, omitted}, counts, can_commit, undo, redo, decisions_dropped}`; cada entrada del diff `{sheet, key, label, code, field, columns, changed, new_code, new_field, message}`, sin valores de celdas. Errores: 400 `E_GRID_LIMIT`, `E_GRID_CELL_CHARS`, `E_GRID_ROW_INVALID` (con `op_index`), y 400 `E_GRID_LIMIT` (`body`) si las operaciones de deshacer o rehacer no caben en una petición; 400 `E_BODY_INVALID` si el `Content-Type` no es JSON o el cuerpo no es válido; 409 `E_GRID_STALE`, `E_GRID_BUSY`, `E_GRID_NOT_EDITABLE`, `E_PREVIEW_STALE`; 413 `E_GRID_LIMIT` (`body`) **solo** cuando el cuerpo HTTP recibido pasa de 4 MiB; 422 `E_FILE_READER_KILLED`; 503 `E_READER_BUSY` | A |

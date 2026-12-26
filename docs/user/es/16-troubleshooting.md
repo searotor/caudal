@@ -52,7 +52,8 @@ Si has olvidado la contraseña, ver [Usuarios y niveles](02-users-and-levels.md#
 
 La vista previa tiene filas con error (`E_BATCH_HAS_ERRORS`). Revisa los errores por fila y campo, corrige el
 perfil o excluye las filas, y vuelve a generar la vista previa. Si el fichero no es el que previsualizaste, sube el
-fichero otra vez (`E_FILE_HASH_MISMATCH`). Ver [Importar ficheros](04-importing-files.md).
+fichero otra vez (`E_FILE_HASH_MISMATCH`). Si no hay errores, mira si queda algo por decidir, como los **Posibles
+duplicados**. Ver [Importar ficheros](04-importing-files.md).
 
 ### Al confirmar o deshacer aparece «Los movimientos han cambiado desde que se hizo la propuesta»
 
@@ -420,6 +421,7 @@ repórtalo.
 | `E_CATEGORY_PARENT_ARCHIVED` | La categoría superior está archivada. |
 | `E_CATEGORY_ID` | La categoría no es válida. |
 | `E_CATEGORY_FACTORY_NAME` | Ese es el nombre original de una categoría a la que cambiaste el nombre. Usa esa, o confirma que quieres otra. |
+| `E_CATEGORY_SIMILAR` | Ya hay una categoría con un nombre casi igual. Usa esa, o confirma que quieres otra. |
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal usa por dentro esta categoría (intereses, retenciones, préstamos), así que no se puede archivar. Puedes añadirle subcategorías. |
 | `E_CATEGORY_INITIAL` | Una categoría inicial no se puede eliminar. Puedes archivarla. |
 | `E_CATEGORY_USED` | La categoría tiene movimientos, reglas, partidas previstas o subcategorías, así que no se puede eliminar. Puedes archivarla. |

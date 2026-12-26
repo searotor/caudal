@@ -104,6 +104,71 @@
 {% endif %}
 {% endcall %}
 
+{# ------------------------------------------------------------- possible duplicates (SPEC 6.6.9) #}
+{% set possible = pv.possible_duplicates | default([]) %}
+{% macro compared(parts) %}<bdi>{% for text, changed in parts %}{% if changed %}<mark class="text-change">{{ text | free_text }}</mark>{% else %}{{ text | free_text }}{% endif %}{% else %}<span class="muted">{{ _("No description") }}</span>{% endfor %}</bdi>{% endmacro %}
+{% macro possible_item(p) %}
+  <li class="match-item" data-possible="{{ p.key }}"{% if p.answer is none %} data-undecided{% endif %}>
+    <p><strong>{{ ui.fdate(p.trade_date) }}</strong>{% if p.value_date and p.value_date != p.trade_date %} <span class="muted">({{ _("value date") }}: {{ ui.fdate(p.value_date) }})</span>{% endif %} &middot; {{ ui.money(p.amount, p.currency, signed=true) }} &middot; <span data-account-id="{{ p.account_id }}">#{{ p.account_id }}</span></p>
+    <dl class="possible-texts">
+      <dt>{{ _("New, in this file") }} <small class="muted">{{ _("row %(n)s") % {"n": p.ref.row | int} }}</small></dt>
+      <dd>{{ compared(p.new_text) }}</dd>
+      <dt>{{ _("You already have") }}{% if p.movement_id %} <small class="muted">{{ _("movement #%(n)s") % {"n": p.movement_id} }}</small>{% endif %}</dt>
+      <dd>{{ compared(p.old_text) }}</dd>
+    </dl>
+    <div class="match-actions">
+      {% if p.answer is none %}
+      <button type="button" class="btn btn-secondary btn-sm" data-action="possible" data-field="same_rows" data-key="{{ p.key }}">{{ _("It is the same: skip it") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="possible" data-field="distinct_rows" data-key="{{ p.key }}">{{ _("They are different: import it") }}</button>
+      {% elif p.remembered %}
+      {{ ui.badge(_("Skipped, it is the same"), "neutral") }}
+      <button type="button" class="btn btn-secondary btn-sm" data-action="possible" data-field="distinct_rows" data-key="{{ p.key }}">{{ _("They are different: import it") }}</button>
+      {% else %}
+      {{ ui.badge(_("Skipped, it is the same"), "neutral") if p.answer == "same" else ui.badge(_("Different, it will be imported"), "ok") }}
+      <button type="button" class="btn btn-secondary btn-sm" data-action="possible" data-field="reset_rows" data-key="{{ p.key }}">{{ _("Undo the decision") }}</button>
+      {% endif %}
+    </div>
+  </li>
+{% endmacro %}
+{% set remembered = possible | selectattr("remembered") | list %}
+{% set possible = possible | rejectattr("remembered") | list %}
+{% if possible %}
+{% set undecided = possible | selectattr("answer", "none") | list %}
+{% call ui.card(_("Possible duplicates"), id="import-possible") %}
+<p>{{ _("These rows have the same account, dates and amount as a movement you already have, and the text only changes in punctuation, spaces or capitals. Some banks write the same movement in another way in a later statement. Caudal does not decide it: say whether each one is the same or a different one.") }}</p>
+{% if undecided %}
+{{ ui.alert("warning", ngettext("%(n)s row to decide before confirming.", "%(n)s rows to decide before confirming.", pv.possible_undecided) % {"n": pv.possible_undecided}) }}
+{% if undecided | length > 1 %}
+<div class="form-actions">
+  <button type="button" class="btn btn-secondary" data-action="possible-all" data-field="same_rows">{{ _("They are all the same: skip the %(n)s shown") % {"n": undecided | length} }}</button>
+  <button type="button" class="btn btn-secondary" data-action="possible-all" data-field="distinct_rows">{{ _("They are all different: import the %(n)s shown") % {"n": undecided | length} }}</button>
+</div>
+{% endif %}
+{% endif %}
+<ul class="match-list">
+  {% for p in possible %}
+  {{ possible_item(p) }}
+  {% endfor %}
+</ul>
+{% if pv.possible_undecided > undecided | length %}<p class="muted">{{ _("There are more: they appear here once you decide these.") }}</p>{% endif %}
+<p class="muted">{{ _("When you confirm, Caudal remembers the rows you skip here, so the same text does not ask again in another statement. Reverting this import forgets them.") }}</p>
+{% endcall %}
+{% endif %}
+{% if remembered %}
+{% call ui.card(_("Skipped because you already said they are the same"), id="import-same-known") %}
+<p>{{ ngettext("%(n)s row is skipped because you already said in an earlier import that it is a movement you have.", "%(n)s rows are skipped because you already said in an earlier import that they are movements you have.", pv.same_known) % {"n": pv.same_known} }} {{ _("If one is a different movement, say so here: it is imported and Caudal forgets that answer when you confirm.") }}</p>
+<details>
+<summary>{{ _("Show the rows") }}</summary>
+<ul class="match-list">
+  {% for p in remembered %}
+  {{ possible_item(p) }}
+  {% endfor %}
+</ul>
+{% if pv.same_known > remembered | length %}<p class="muted">{{ _("The first %(n)s are shown.") % {"n": remembered | length} }}</p>{% endif %}
+</details>
+{% endcall %}
+{% endif %}
+
 {# ------------------------------------------------------------- dedupe acknowledgement #}
 {% if pv.needs_dedupe_ack %}
 {% call ui.card(_("Many duplicates"), id="import-dedupe") %}
@@ -185,7 +250,7 @@
   {% endif %}
   {% set _r = ns.groups[key]["rows"].append(i.ref.row) %}
 {% endfor %}
-{% set file_wide = ["W_DEDUPE_HIGH", "W_BALANCE_CHECK_SKIPPED", "W_OPENING_MOVABLE", "W_MATCH_TRUNCATED"] %}
+{% set file_wide = ["W_DEDUPE_HIGH", "W_BALANCE_CHECK_SKIPPED", "W_OPENING_MOVABLE", "W_MATCH_TRUNCATED", "W_POSSIBLE_TRUNCATED"] %}
 {% macro row_ranges(rows) -%}
   {%- set ns2 = namespace(out=[], start=none, prev=none) -%}
   {%- for r in rows | unique | sort -%}

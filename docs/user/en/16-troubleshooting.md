@@ -52,7 +52,8 @@ forgotten it, see [Users and levels](02-users-and-levels.md#recovering-access).
 
 The preview has rows with errors (`E_BATCH_HAS_ERRORS`). Review the errors by row and field, fix the profile or
 exclude the rows, and generate the preview again. If the file is not the one you previewed, upload it again
-(`E_FILE_HASH_MISMATCH`). See [Importing files](04-importing-files.md).
+(`E_FILE_HASH_MISMATCH`). If there are no errors, look for something still to decide, such as the **Possible duplicates**.
+See [Importing files](04-importing-files.md).
 
 ### "The movements changed since the proposal was made" appears when confirming or undoing
 
@@ -418,6 +419,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_CATEGORY_PARENT_ARCHIVED` | The parent category is archived. |
 | `E_CATEGORY_ID` | The category is not valid. |
 | `E_CATEGORY_FACTORY_NAME` | That is the original name of a category you renamed. Use that one, or confirm that you want another. |
+| `E_CATEGORY_SIMILAR` | There is already a category with almost that name. Use that one, or confirm that you want another. |
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You can add subcategories to it. |
 | `E_CATEGORY_INITIAL` | An initial category cannot be deleted. You can archive it. |
 | `E_CATEGORY_USED` | The category has movements, rules, planned items or subcategories, so it cannot be deleted. You can archive it. |

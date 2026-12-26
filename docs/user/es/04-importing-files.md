@@ -54,6 +54,8 @@ La vista previa es obligatoria. Muestra:
   instrumentos, eliges uno existente o das de alta el nuevo.
 - **Traspasos y cargos internos** entre cuentas, o entre un cargo y una compra o venta ya registrada,
   para aceptarlos o descartarlos (ver [Traspasos y cargos internos en la vista previa](#traspasos-y-cargos-internos-en-la-vista-previa)).
+- **Posibles duplicados**: filas que pueden ser un movimiento que ya tienes, escrito de otra forma (ver
+  [Posibles duplicados](#posibles-duplicados)).
 - **Conciliación anticipada**, si el fichero trae posiciones.
 - **Aviso** si la deduplicación descarta más del 1 % de las filas: suele indicar un solapamiento
   inesperado o un perfil mal configurado.
@@ -62,6 +64,28 @@ La vista previa es obligatoria. Muestra:
 
 Las vistas previas caducan a las 24 horas. Si cambian los datos mientras la revisas, aparece
 `E_PREVIEW_STALE`: vuelve a cargar la vista previa.
+
+### Posibles duplicados
+
+Algunos bancos cambian la puntuación, los espacios o las mayúsculas del texto de un movimiento de un extracto a otro. Si
+importas dos extractos que se solapan, ese movimiento no es idéntico al que ya tienes. Cuando coinciden la cuenta, la
+fecha, la fecha valor y el importe, y solo cambia eso en el texto, la vista previa muestra los dos juntos y resalta lo
+que cambia:
+
+- **Es el mismo: omitirlo**. La fila cuenta como duplicada y no se importa. Al confirmar, Caudal lo recuerda, y ese texto
+  no vuelve a preguntar en otro extracto.
+- **Son distintos: importarlo**. Se importa como un movimiento más.
+
+Si hay varios, puedes responder a todos los que se ven con un solo botón. Hasta que confirmes, **Deshacer la decisión** la
+retira. Caudal no elige por ti, y no se puede confirmar mientras quede alguno sin decidir. Al revertir la importación, lo
+recordado se borra. Se compara con los movimientos importados, no con los que escribiste a mano.
+
+Las filas que se omiten porque ya respondiste en otra importación salen en **Omitidos porque ya dijiste que son el mismo**.
+Si te equivocaste, ábrelo y pulsa **Son distintos: importarlo**: al confirmar, la fila se importa y Caudal olvida la
+respuesta anterior.
+
+Si tienes muchísimos movimientos con las mismas fechas y los mismos importes, Caudal no busca posibles duplicados en ese
+fichero y lo dice (`W_POSSIBLE_TRUNCATED`).
 
 ## La pestaña «Fichero»: corregir sin tocar el fichero
 

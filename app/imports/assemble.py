@@ -43,6 +43,7 @@ from app.imports.batch import (
 from app.imports.grid import tombstone_fp
 from app.imports.matching import MatchKey, parse_match_key
 from app.imports.parse import fingerprint
+from app.imports.possible import Answer, NewRow, PossiblePlan, plan_possible
 from app.imports.profile import TransfersSpec
 from app.imports.resolve import (
     TRIAL_ACCOUNT_ID,
@@ -120,6 +121,8 @@ class BatchState:
     pairs: list[Pair] = field(default_factory=list)
     ack_dedupe: bool = False
     move_opening: bool = False  # the admin accepts moving the existing opening (W_OPENING_MOVABLE)
+    # possible duplicates (SPEC 6.6.9): "<key of the row>:<key of the movement>" -> answer
+    possible: dict[str, Answer] = field(default_factory=dict)
     categories: list[list[Any]] = field(default_factory=list)
     # Fingerprint of the categories the user saw at the last preview ("" = none recorded yet).
     category_fp: str = ""
@@ -160,6 +163,10 @@ class BatchState:
             pairs=[(side_from_json(a), side_from_json(b)) for a, b in data.get("pairs", [])],
             ack_dedupe=bool(data.get("ack_dedupe", False)),
             move_opening=bool(data.get("move_opening", False)),
+            possible={
+                str(k): "same" if v == "same" else "distinct"
+                for k, v in data.get("possible", {}).items()
+            },
             categories=[list(x) for x in data.get("categories", [])],
             category_fp=str(data.get("category_fp", "")),
             warnings=[list(x) for x in data.get("warnings", [])],
@@ -190,6 +197,7 @@ class BatchState:
                 "pairs": [[side_to_json(a), side_to_json(b)] for a, b in self.pairs],
                 "ack_dedupe": self.ack_dedupe,
                 "move_opening": self.move_opening,
+                "possible": self.possible,
                 "categories": self.categories,
                 "category_fp": self.category_fp,
                 "warnings": self.warnings,
@@ -231,6 +239,7 @@ class Item:
     record_ord: int | None = None
     # derived
     tombstoned: bool = False  # the row was imported edited before (SPEC 6.7.5)
+    same: bool = False  # the user said it is a stored movement (SPEC 6.6.9)
     status: str = "ok"
     error: tuple[str, str | None] | None = None
     account_id: int | None = None
@@ -348,6 +357,7 @@ class Assembly:
     broken: bool = False  # the edited file no longer fits the profile (batch_errors)
     matches: Any = None  # app.imports.match_preview.MatchPlan, set after the categories
     groups: Any = None  # app.imports.group_preview.GroupPlan (SPEC 6.8)
+    possible: PossiblePlan = field(default_factory=PossiblePlan)  # SPEC 6.6.9
 
     @property
     def can_commit(self) -> bool:
@@ -360,6 +370,7 @@ class Assembly:
             or self.over_limit
             or self.opening_refused
             or self.broken
+            or self.possible.undecided
         )
 
 
@@ -389,7 +400,7 @@ def assemble(
         it.status, it.error = _base_status(it)
         it.account_id = it.instrument_id = it.final_key = None
         it.category = None
-        it.new_instrument = it.tombstoned = False
+        it.new_instrument = it.tombstoned = it.same = False
     if kind in ("transactions", "cash"):
         _edit_tombstones(session, batch, asm, items)
     live = [it for it in items if it.status == "ok" and it.parsed is not None]
@@ -568,8 +579,53 @@ def _movements(
     for it in candidates:
         if (it.account_id, it.final_key) in existing:
             it.status = "duplicate"
+    _possible(session, state, asm, candidates, existing)
     _transfers(session, state, asm, candidates, accounts)
     movement_totals(asm, candidates)
+
+
+def _possible(
+    session: Session,
+    state: BatchState,
+    asm: Assembly,
+    candidates: list[Item],
+    existing: set[tuple[int, str]],
+) -> None:
+    """Rows that may be a stored movement written in another way (SPEC 6.6.9)."""
+    new: list[NewRow] = []
+    items: dict[tuple[int, int], Item] = {}
+    for it in candidates:
+        if it.status != "ok" or it.synthetic or it.new_instrument:
+            continue
+        if it.account_id is None or it.account_id == TRIAL_ACCOUNT_ID or it.final_key is None:
+            continue
+        row = _movement_rows(it)
+        items[it.key] = it
+        new.append(
+            NewRow(
+                it.ref, it.account_id, it.final_key, row.trade_date, row.value_date, row.amount,
+                it.currency, it.instrument_id,
+                row.units if isinstance(row, ParsedMovement) else None, row.description,
+                row.external_id,
+            )
+        )  # fmt: skip
+    asm.possible = plan = plan_possible(
+        session,
+        new,
+        existing,
+        lambda keys: _existing_keys(session, keys) | tombstone_keys(session, keys),
+        state.possible,
+    )
+    if plan.truncated:
+        asm.warnings.append(RowIssue(_NOREF, "W_POSSIBLE_TRUNCATED", None, "warning"))
+    omitted = {pair.at for pair in plan.known}
+    for pair in plan.pairs:
+        if pair.answer == "same":
+            omitted.add(pair.at)
+        elif pair.answer is None:
+            asm.warnings.append(RowIssue(pair.row.ref, "W_POSSIBLE_DUPLICATE", None, "warning"))
+    for key in omitted:
+        items[key].status, items[key].same = "duplicate", True
 
 
 def _cash_balances(
@@ -1279,6 +1335,7 @@ def _counts(asm: Assembly, state: BatchState) -> None:
         if it.tombstoned
         or (
             it.status in ("ok", "duplicate")
+            and not it.same  # the user decided it: nothing to acknowledge
             and isinstance(it.parsed, ParsedMovement | ParsedCashLine | ParsedPosition)
         )
     ]

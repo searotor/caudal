@@ -132,7 +132,7 @@ Home Assistant llama ahora «aplicaciones» a lo que antes eran complementos o *
 
 ```sh
 mkdir caudal && cd caudal
-curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.0.1/docker/compose.example.yaml
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.0.2/docker/compose.example.yaml
 docker compose up -d
 docker compose logs caudal
 ```
@@ -221,3 +221,5 @@ distribuirlo junto con xlrd, la biblioteca que lee los ficheros `.xls`.
 
 Caudal incluye componentes de terceros, cada uno con su propia licencia. Están en los [avisos de
 terceros](THIRD_PARTY_NOTICES.md), y los textos completos, en [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+La licencia de xlrd pide este reconocimiento: «This product includes software developed by David Giffin <david@giffin.org>.»

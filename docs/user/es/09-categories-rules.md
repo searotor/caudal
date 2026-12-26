@@ -25,6 +25,8 @@ movimiento. Ambas se gestionan en **Categorías y reglas**, y solo las cambia un
   subcategorías. Si tiene algo, la pantalla dice qué, y puedes archivarla.
 - Si vas a crear una categoría con el nombre original de otra que renombraste, Caudal te pregunta antes, para que no
   acabes con dos por descuido.
+- Si ya tienes una categoría con un nombre casi igual («Restaurante» y «Restaurantes», o «Impuestos» e «Impuestos y
+  tasas»), Caudal te dice cuál es antes de crear otra. Si de verdad quieres las dos, pulsa otra vez el botón.
 - En las listas para elegir, una subcategoría lleva siempre delante su categoría principal: «Vivienda › Otros».
 
 ## Reglas

@@ -53,3 +53,39 @@ def test_nothing_overflows_on_tablet_widths(admin_page: Any, server: Server, wat
             failures += [f"{path} at {width}: {x}" for x in admin_page.evaluate(_OVERFLOW)]
     assert not failures, "\n".join(failures)
     watch.check()
+
+
+_SIZES = """() => {
+  const rows = {};
+  for (const e of document.querySelectorAll('.stats:has(.num-long) .stat-value .num')) {
+    if (!e.checkVisibility()) continue;
+    const top = Math.round(e.closest('.stat').getBoundingClientRect().top);
+    const size = parseFloat(getComputedStyle(e).fontSize);
+    (rows[top] = rows[top] || []).push(Math.round(size * 10) / 10);
+  }
+  return Object.values(rows);
+}"""
+
+
+def test_long_amounts_can_be_read_on_a_computer(
+    admin_page: Any, server: Server, watch: Watch
+) -> None:
+    """Six boxes in one row left 12.8 px for the long figures, next to 22.4 px for a short one."""
+    for path in ("/", "/networth"):
+        admin_page.goto(path)
+        admin_page.wait_for_load_state("networkidle")
+        admin_page.evaluate(
+            "() => document.querySelectorAll('.stats').forEach((s) => {"
+            " const n = s.querySelector('.stat-value .num');"
+            " if (n) { n.textContent = '345.678,90\\u00a0EUR'; n.classList.add('num-long'); } })"
+        )
+        for width in (1280, 1440, 1920):
+            admin_page.set_viewport_size({"width": width, "height": 900})
+            rows = admin_page.evaluate(_SIZES)
+            assert rows, path
+            for sizes in rows:
+                assert min(sizes) >= 17, (path, width, sizes)
+                assert max(sizes) - min(sizes) <= 0.5, (path, width, sizes)
+            failures = admin_page.evaluate(_OVERFLOW)
+            assert not failures, (path, width, failures)
+    watch.check()

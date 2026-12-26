@@ -280,6 +280,24 @@ msgstr[0] "%(n)s fila"
 msgstr[1] "%(n)s filas"
 
 #, python-format
+msgid "%(n)s row is skipped because you already said in an earlier import that it is a movement you have."
+msgid_plural ""
+"%(n)s rows are skipped because you already said in an earlier import that they are movements you "
+"have."
+msgstr[0] ""
+"%(n)s fila se omite porque ya dijiste en una importación anterior que es un movimiento que ya "
+"tienes."
+msgstr[1] ""
+"%(n)s filas se omiten porque ya dijiste en una importación anterior que son movimientos que ya "
+"tienes."
+
+#, python-format
+msgid "%(n)s row to decide before confirming."
+msgid_plural "%(n)s rows to decide before confirming."
+msgstr[0] "Queda %(n)s fila por decidir antes de confirmar."
+msgstr[1] "Quedan %(n)s filas por decidir antes de confirmar."
+
+#, python-format
 msgid "%(n)s rule"
 msgid_plural "%(n)s rules"
 msgstr[0] "%(n)s regla"
@@ -1621,6 +1639,12 @@ msgstr "Por entidad"
 msgid "By month"
 msgstr "Por mes"
 
+#, python-format
+msgid "By movement date, %(v)s: some movements have another value date. Either of the two is right."
+msgstr ""
+"Por fecha del movimiento, %(v)s: algunos movimientos tienen otra fecha valor. Cualquiera de los "
+"dos es correcto."
+
 msgid "By the order of the file"
 msgstr "Por orden del fichero"
 
@@ -1739,6 +1763,9 @@ msgstr "Categoría del movimiento %(id)s"
 
 msgid "Category of the report"
 msgstr "Categoría del informe"
+
+msgid "Category of the withholding"
+msgstr "Categoría de la retención"
 
 msgid "Category proposed for each row"
 msgstr "Categoría propuesta para cada fila"
@@ -2607,6 +2634,9 @@ msgstr "Divisas distintas"
 #, python-format
 msgid "Different from the payment of %(loan)s"
 msgstr "Distinta de la cuota de %(loan)s"
+
+msgid "Different, it will be imported"
+msgstr "Distintos, se importará"
 
 msgid "Differs"
 msgstr "Difiere"
@@ -3573,6 +3603,20 @@ msgstr ""
 "Si una correspondencia aplicada después depende de esta importación, la reversión se rechaza. "
 "Deshazla antes en Posibles traspasos, Aplicadas."
 
+msgid ""
+"If it is not this movement, undo the link: the forecast counts the date again and you can choose "
+"another one."
+msgstr ""
+"Si no es este movimiento, deshaz el enlace: la previsión vuelve a contar la fecha y puedes elegir"
+" otro."
+
+msgid ""
+"If one is a different movement, say so here: it is imported and Caudal forgets that answer when "
+"you confirm."
+msgstr ""
+"Si alguno es un movimiento distinto, dilo aquí: se importa, y Caudal olvida esa respuesta al "
+"confirmar."
+
 msgid "If the interest movement carries the tax, that is its withholding."
 msgstr "Si el movimiento del interés lleva el impuesto, esa es su retención."
 
@@ -4012,6 +4056,9 @@ msgstr "No es el vencimiento"
 
 msgid "It is right: mark as verified"
 msgstr "Es correcto: marcar como verificado"
+
+msgid "It is the same: skip it"
+msgstr "Es el mismo: omitirlo"
 
 msgid "It is this one"
 msgstr "Es este"
@@ -4683,6 +4730,9 @@ msgstr "Unidades nuevas (tras el desdoblamiento)"
 msgid "New user"
 msgstr "Usuario nuevo"
 
+msgid "New, in this file"
+msgstr "Nuevo, en este fichero"
+
 #, python-format
 msgid "New: %(n)s"
 msgstr "Nuevos: %(n)s"
@@ -4743,6 +4793,9 @@ msgstr "Ningún depósito venció este año."
 
 msgid "No deposits yet. Find the withdrawal that opened one and mark it."
 msgstr "Aún no hay depósitos. Busca la retirada que abrió uno y márcala."
+
+msgid "No description"
+msgstr "Sin descripción"
 
 msgid "No earlier deposit"
 msgstr "Ningún depósito anterior"
@@ -5258,6 +5311,13 @@ msgstr "Emparejar dos movimientos existentes como traspaso"
 msgid "Paired"
 msgstr "Emparejado"
 
+msgid ""
+"Pairs you dismissed or whose link you undid: they are not proposed again, and the projection does"
+" not remind you of them, until you press «Propose it again»."
+msgstr ""
+"Parejas que descartaste o cuyo enlace deshiciste: no se vuelven a proponer, y la proyección no te"
+" las recuerda, hasta que pulses «Volver a proponer»."
+
 msgid "Parentheses ((12.5))"
 msgstr "Paréntesis ((12.5))"
 
@@ -5395,6 +5455,9 @@ msgstr "Contrapartidas posibles"
 
 msgid "Possible duplicate movements from different imports"
 msgstr "Posibles movimientos duplicados de importaciones distintas"
+
+msgid "Possible duplicates"
+msgstr "Posibles duplicados"
 
 msgid "Possible personal data (a name, a number, an e-mail address)."
 msgstr "Posibles datos personales (un nombre, un número, una dirección de correo)."
@@ -5625,6 +5688,9 @@ msgstr "Precio de adquisición (opcional)"
 
 msgid "Purpose"
 msgstr "Finalidad"
+
+msgid "Put the charge in this category"
+msgstr "Poner el cargo en esta categoría"
 
 msgid "Put the charge under «Taxes»"
 msgstr "Poner el cargo en «Impuestos»"
@@ -6369,6 +6435,9 @@ msgstr "Ver los precios nuevos"
 msgid "Show the resulting rate"
 msgstr "Ver el tipo resultante"
 
+msgid "Show the rows"
+msgstr "Mostrar las filas"
+
 msgid "Side"
 msgstr "Tipo"
 
@@ -6412,6 +6481,12 @@ msgstr "Saltar al contenido"
 
 msgid "Skipped"
 msgstr "Omitido"
+
+msgid "Skipped because you already said they are the same"
+msgstr "Omitidos porque ya dijiste que son el mismo"
+
+msgid "Skipped, it is the same"
+msgstr "Omitido, es el mismo"
 
 msgid "Sold"
 msgstr "Vendido"
@@ -7222,6 +7297,10 @@ msgstr "El tipo de fichero no es compatible."
 msgid "The file was downloaded."
 msgstr "Se descargó el fichero."
 
+#, python-format
+msgid "The first %(n)s are shown."
+msgstr "Se muestran las primeras %(n)s."
+
 msgid "The first payment must be after the signing date and within two periods of it."
 msgstr "El primer pago debe ser posterior a la firma y no más de dos periodos después."
 
@@ -7938,6 +8017,9 @@ msgstr "Ya hay 200 reglas de retención. Borra antes una que no necesites."
 msgid "There are more movements in these days; only the closest amounts are shown."
 msgstr "Hay más movimientos en esos días; solo se muestran los de importe más parecido."
 
+msgid "There are more: they appear here once you decide these."
+msgstr "Hay más: aparecerán aquí cuando decidas estas."
+
 msgid "There are no assets yet."
 msgstr "Todavía no hay bienes."
 
@@ -8013,6 +8095,9 @@ msgid "There is %(n)s more undecided proposal before %(date)s, outside this wind
 msgid_plural "There are %(n)s more undecided proposals before %(date)s, outside this window."
 msgstr[0] "Hay %(n)s propuesta más sin decidir antes del %(date)s, fuera de esta ventana."
 msgstr[1] "Hay %(n)s propuestas más sin decidir antes del %(date)s, fuera de esta ventana."
+
+msgid "There is already a category with almost that name. Use that one, or confirm that you want another."
+msgstr "Ya hay una categoría con un nombre casi igual. Usa esa, o confirma que quieres otra."
 
 msgid "There is no data to chart yet."
 msgstr "Todavía no hay datos que mostrar en el gráfico."
@@ -8090,6 +8175,17 @@ msgstr ""
 "correcta o descarta las erróneas."
 
 msgid ""
+"These rows have the same account, dates and amount as a movement you already have, and the text "
+"only changes in punctuation, spaces or capitals. Some banks write the same movement in another "
+"way in a later statement. Caudal does not decide it: say whether each one is the same or a "
+"different one."
+msgstr ""
+"Estas filas tienen la misma cuenta, las mismas fechas y el mismo importe que un movimiento que ya"
+" tienes, y el texto solo cambia en la puntuación, los espacios o las mayúsculas. Algunos bancos "
+"escriben el mismo movimiento de otra forma en un extracto posterior. Caudal no lo decide: di si "
+"cada una es el mismo movimiento u otro distinto."
+
+msgid ""
 "These rows of the file look like a transfer between your accounts, or like the charge of an "
 "investment that is already recorded. Nothing changes unless you accept a proposal; accepted "
 "proposals are written when you confirm the import and can be undone later."
@@ -8105,8 +8201,19 @@ msgstr ""
 "Estos textos del fichero no tienen regla en el perfil. Añádelos al perfil y previsualiza el "
 "fichero de nuevo."
 
+#, python-format
+msgid "They are all different: import the %(n)s shown"
+msgstr "Todos son distintos: importar los %(n)s que se ven"
+
+#, python-format
+msgid "They are all the same: skip the %(n)s shown"
+msgstr "Todos son el mismo: omitir los %(n)s que se ven"
+
 msgid "They are different expenses"
 msgstr "Son gastos distintos"
+
+msgid "They are different: import it"
+msgstr "Son distintos: importarlo"
 
 msgid ""
 "They are learned from your own categorised movements. Check the others, mark the right ones and "
@@ -8303,6 +8410,13 @@ msgid "This row is identical to another one of the file and was kept as a separa
 msgstr "Esta fila es idéntica a otra del fichero y se conservó como un movimiento aparte."
 
 msgid ""
+"This row looks like a movement you already have, written in another way. Say in Possible "
+"duplicates whether it is the same one."
+msgstr ""
+"Esta fila parece un movimiento que ya tienes, escrito de otra forma. Di en Posibles duplicados si"
+" es el mismo."
+
+msgid ""
 "This row was corrected or deleted by hand in an earlier import of this file, so it is not "
 "imported again."
 msgstr ""
@@ -8351,9 +8465,6 @@ msgstr "Hasta"
 
 msgid "To account"
 msgstr "Cuenta de destino"
-
-msgid "To change it, undo the link in Planned against actual, Applied."
-msgstr "Para cambiarlo, deshaz el enlace en Previsto frente a real, Aplicadas."
 
 msgid "To check"
 msgstr "Revisar"
@@ -8975,6 +9086,13 @@ msgstr "Cuando la última comprobación de una cartera es más antigua, lo indic
 msgid "When the text"
 msgstr "Cuando el texto"
 
+msgid ""
+"When you confirm, Caudal remembers the rows you skip here, so the same text does not ask again in"
+" another statement. Reverting this import forgets them."
+msgstr ""
+"Al confirmar, Caudal recuerda las filas que omites aquí, para que el mismo texto no vuelva a "
+"preguntar en otro extracto. Si reviertes esta importación, las olvida."
+
 msgid "Where"
 msgstr "Dónde"
 
@@ -9139,6 +9257,17 @@ msgstr "Sí"
 msgid "You"
 msgstr "Tú"
 
+msgid "You already have"
+msgstr "Ya tienes"
+
+#, python-format
+msgid ""
+"You already have «%(current)s», with almost the same name. Use that one, or press the button "
+"again if you want another category called «%(name)s»."
+msgstr ""
+"Ya tienes «%(current)s», con un nombre casi igual. Usa esa, o pulsa otra vez el botón si quieres "
+"otra categoría llamada «%(name)s»."
+
 msgid "You can archive it: it will no longer be offered, and what it has stays as it is."
 msgstr "Puedes archivarla: dejará de ofrecerse y lo que tiene se queda como está."
 
@@ -9147,6 +9276,15 @@ msgstr "No puedes cambiar tu propio nivel."
 
 msgid "You do not have permission to do this."
 msgstr "No tienes permiso para hacer esto."
+
+msgid ""
+"You have too many movements with the same dates and amounts as the rows of this file, so Caudal "
+"does not look for possible duplicates here. Check yourself whether the file overlaps another "
+"import."
+msgstr ""
+"Tienes demasiados movimientos con las mismas fechas y los mismos importes que las filas de este "
+"fichero, así que Caudal no busca aquí posibles duplicados. Comprueba tú si el fichero se solapa "
+"con otra importación."
 
 msgid "You must change your password first."
 msgstr "Primero debes cambiar tu contraseña."
@@ -9573,6 +9711,9 @@ msgstr "habitual:"
 
 msgid "value"
 msgstr "valor"
+
+msgid "value date"
+msgstr "fecha valor"
 
 msgid "vs 12-month average"
 msgstr "frente a la media de 12 meses"
@@ -10002,6 +10143,9 @@ msgstr ""
 #~ " de caja están bloqueados. Deshaz la correspondencia"
 #~ " en Posibles traspasos, Aplicadas, para cambiarlos. El"
 #~ " resto sí se puede editar."
+
+#~ msgid "To change it, undo the link in Planned against actual, Applied."
+#~ msgstr "Para cambiarlo, deshaz el enlace en Previsto frente a real, Aplicadas."
 
 #~ msgid "Uncategorised"
 #~ msgstr "Sin categorizar"

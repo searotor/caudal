@@ -107,7 +107,8 @@ each account the expected one, the one found, the difference and the interests t
 the Summary has a line for this year and another for the previous one. Settle it in **Review this interest**:
 
 - **Use this charge**, if the withholding is there but Caudal did not find it.
-- **Put the charge under «Taxes»**, if it is in another category.
+- **Put the charge under «Taxes»**, if it is in another category. If "Taxes" has subcategories, you choose which one; the last
+  one you used comes chosen.
 - **This charge is right**, if the amount is not the usual one but it is the real one.
 - **It had no withholding**.
 

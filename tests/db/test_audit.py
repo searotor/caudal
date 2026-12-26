@@ -21,6 +21,7 @@ AMOUNT = D("7777.7777")
 EXCLUDED = {
     "import_grid_row",  # working copy of a preview; its edits are audited as import.grid_edit
     "import_edit_tombstone",  # written and removed by import.commit / import.rollback
+    "import_same_row",  # the same
     "audit_log",
     "import_row",
     "price_replaced",

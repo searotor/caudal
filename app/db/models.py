@@ -870,6 +870,26 @@ class ImportEditTombstone(Base):
     created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
 
 
+class ImportSameRow(Base):
+    """A row of a file the user said is a movement already stored, by their keys (SPEC 6.6.9)."""
+
+    __tablename__ = "import_same_row"
+    __table_args__ = (
+        _ck("dedupe_key_fmt", _hex64("dedupe_key")),
+        _ck("kept_key_fmt", _hex64("kept_key")),
+        _ck("two_keys", "kept_key <> dedupe_key"),
+        Index("ux_same_row_key", "dedupe_key", "account_id", unique=True),
+        Index("ix_same_row_batch", "batch_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    batch_id: Mapped[int] = mapped_column(_fk("import_batch.id", "CASCADE"), nullable=False)
+    account_id: Mapped[int] = mapped_column(_fk("account.id", "CASCADE"), nullable=False)
+    dedupe_key: Mapped[str] = mapped_column(Text, nullable=False)  # of the omitted row
+    kept_key: Mapped[str] = mapped_column(Text, nullable=False)  # of the movement it is
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
 # --------------------------------------------------------------------------- market data
 
 

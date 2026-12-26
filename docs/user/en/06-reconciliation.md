@@ -40,6 +40,10 @@ broker**. The **Check** button opens two things:
    stores the check with its date. What you leave empty is not compared. Saving again on the same day replaces the
    figures. Only an `admin` can save.
 
+The balance you type is right if it agrees with either of these two: the one by **value date**, which is the one the account
+shows, or the one by **movement date**. Each bank shows one or the other. If they differ today, the screen shows both.
+Imported statements are compared by movement date only.
+
 On a securities account the box is called **Compare with your bank or broker**. Next to each field, the figure
 Caudal computes is shown large.
 

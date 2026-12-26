@@ -1206,13 +1206,13 @@ class ForecastService:
             self._check_window(due, due)
             if not planned_occurrences(item, due, due):
                 raise ForecastError("E_LINK_NOT_ELIGIBLE")
-            current = session.scalar(
-                select(m.PlannedLink.movement_id).where(
+            link_id, current = session.execute(
+                select(m.PlannedLink.id, m.PlannedLink.movement_id).where(
                     live_links_condition(),
                     m.PlannedLink.item_id == item_id,
                     m.PlannedLink.due_on == due,
                 )
-            )
+            ).one_or_none() or (None, None)
             counted = load_counted(
                 session,
                 self._secret,
@@ -1245,6 +1245,7 @@ class ForecastService:
             "currency": item.currency,
             "days": SETTLE_MAX_DAYS,
             "linked": views[current] if current else None,
+            "link_id": link_id,
             "movements": [views[i] for i in shown],
             "more": len(found) > SETTLE_SHOWN,
             "warnings": [W_LINK_TRUNCATED] if counted.truncated else [],

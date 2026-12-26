@@ -43,7 +43,7 @@
   <td class="num{% if l.computed_cash is none %} is-empty{% endif %}" data-label="{{ _("Computed cash") }}">{{ ui.money(l.computed_cash) }}</td>
   {% endif %}
   <td class="cell-side">
-    {%- if l.status == "ok" %}{{ ui.badge(_("Matches"), "ok") }}
+    {%- if l.status == "ok" %}{{ ui.badge(_("Matches"), "ok") }}{% if l.by_value_date %} <span class="muted">{{ _("by value date") }}</span>{% endif %}
     {%- elif l.status == "diff" %}{{ ui.badge(_("Differs"), "bad") }}
     {%- elif l.status == "missing_in_ledger" %}{{ ui.badge(_("Missing in Caudal"), "bad") }}
     {%- elif data.manual %}{{ ui.badge(_("Not compared"), "neutral") }}

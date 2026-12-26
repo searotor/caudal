@@ -116,6 +116,8 @@ from app.imports.opening_move import (
     saved_of,
     state_text,
 )
+from app.imports.possible import apply_answers, forget_batch, remember
+from app.imports.possible import shown as possible_shown
 from app.imports.profile import ImportProfile
 from app.imports.readers.csv_detect import SAMPLE_BYTES as CSV_SAMPLE_BYTES
 from app.imports.readers.csv_detect import detect_csv
@@ -622,7 +624,7 @@ class Importer:
             if it.status == "error" and it.error is not None
         }
         keys.update(count_key(str(c), f) for c, f in state.batch_errors)
-        preview = _build_preview(batch, state, asm, reconciliation)
+        preview = _build_preview(session, batch, state, asm, reconciliation)
         return replace(
             preview,
             settled_cash=_settled_cash(session, items, asm.matches),
@@ -726,6 +728,15 @@ class Importer:
             self._apply_decisions(session, batch, state, decisions)
             if decisions.accepted_transfer_pairs or decisions.revoked_transfer_pairs:
                 self._apply_pairs(session, batch, state, decisions)
+            if decisions.same_rows or decisions.distinct_rows or decisions.reset_rows:
+                asm, _items = self._assemble(session, batch, state)
+                state.possible = apply_answers(
+                    state.possible,
+                    asm.possible,
+                    same=decisions.same_rows,
+                    distinct=decisions.distinct_rows,
+                    reset=decisions.reset_rows,
+                )
             if _has_match_decisions(decisions):
                 asm, _items = self._assemble(session, batch, state)
                 apply_decisions(session, state, asm, decisions)
@@ -899,6 +910,7 @@ class Importer:
                     session, batch, state, asm, self._matches, actor, edits.edited_rows
                 )
                 result = writer.write()
+                same_rows = remember(session, batch_id, asm.possible)
                 if edits.counts is not None:
                     batch.edit_counts = edits.counts.dump()
                 batch.status = BatchStatus.COMMITTED
@@ -932,6 +944,7 @@ class Importer:
                         "groups": result.groups_applied,
                         "dismissed": result.matches_dismissed,
                         "duplicates": asm.counts["duplicate"],
+                        "same_rows": same_rows,
                         "openings_moved": len(result.moved_openings),
                         **edit_detail,
                     },
@@ -1048,6 +1061,7 @@ class Importer:
             session.execute(
                 delete(m.ImportEditTombstone).where(m.ImportEditTombstone.batch_id == batch_id)
             )
+            forget_batch(session, batch_id)
             batch.status = BatchStatus.ROLLED_BACK
             self._evict_rows(batch_id)
             write_audit(
@@ -1145,6 +1159,8 @@ def _not_ready_reason(asm: Assembly) -> str:
         return "accounts"
     if asm.unresolved_instruments:
         return "instruments"
+    if asm.possible.undecided:
+        return "possible_duplicates"
     if asm.needs_ack:
         return "dedupe"
     if asm.opening_refused:
@@ -1188,6 +1204,7 @@ def _settled_cash(session: Session, items: Sequence[Item], plan: Any) -> list[Se
 
 
 def _build_preview(
+    session: Session,
     batch: m.ImportBatch,
     state: BatchState,
     asm: Assembly,
@@ -1258,6 +1275,9 @@ def _build_preview(
         group_dismissed=[g.key for g in groups.dismissed],
         groups_truncated=groups.truncated,
         transfer_legs_without_value=groups.without_value,
+        possible_duplicates=possible_shown(session, asm.possible),
+        possible_undecided=asm.possible.undecided,
+        same_known=len(asm.possible.known),
     )
 
 

@@ -107,7 +107,7 @@ docker build -f docker/Dockerfile --target standalone -t caudal:dev .
 ```
 
 La imagen también está publicada como `ghcr.io/searotor/caudal`. Puedes descargarla en lugar de construirla, con
-`docker pull ghcr.io/searotor/caudal:1.0.1`, y entonces omite este paso. Constrúyela tú para probar cambios.
+`docker pull ghcr.io/searotor/caudal:1.0.2`, y entonces omite este paso. Constrúyela tú para probar cambios.
 
 ### Paso 2. Preparar el fichero compose
 

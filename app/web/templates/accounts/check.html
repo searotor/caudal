@@ -57,7 +57,9 @@
     <div>
       <label for="f-cash">{{ (_("Cash balance at the bank or broker (%(c)s)") if securities else _("Cash balance at the bank (%(c)s)")) % {"c": data.currency} }}</label>
       {% set figure %}<strong class="check-figure">{{ ui.money(fig.cash, data.currency) }}</strong>{% endset %}
-      <p class="check-computed" id="f-cash-help">{{ (_("Caudal computes %(v)s") | e) % {"v": figure} }}</p>
+      <p class="check-computed" id="f-cash-help">{{ (_("Caudal computes %(v)s") | e) % {"v": figure} }}{% if fig.cash_booked != fig.cash %}<br>
+      {% set booked %}<strong class="check-figure">{{ ui.money(fig.cash_booked, data.currency) }}</strong>{% endset %}
+      {{ (_("By movement date, %(v)s: some movements have another value date. Either of the two is right.") | e) % {"v": booked} }}{% endif %}</p>
     </div>
     <input type="text" id="f-cash" name="cash" data-grouped inputmode="decimal" maxlength="19" autocomplete="off" aria-describedby="f-cash-help">
   </div>
