@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/deposits" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Mark deposits") }}{% endblock %}
+{% block content %}
+<div data-page="deposit-candidates">
+{% call ui.page_header(_("Mark deposits"), _("Withdrawals of current and savings accounts. Mark the ones that opened a term deposit: they stop counting as an expense and their money keeps counting in your net worth.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/deposits">{{ _("All deposits") }}</a>
+{% endcall %}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/deposits/candidates" data-clean-get aria-label="{{ _('Find withdrawals') }}">
+  {{ ui.field("q", _("Concept contains"), value=data.q, id="dc-q", attrs={"maxlength": "100"}) }}
+  {% set aopts = [] %}{% for a in data.lookups.accounts %}{% if a.type in ["current", "savings"] %}{% set _o = aopts.append((a.id, a.name)) %}{% endif %}{% endfor %}
+  {{ ui.select("account", _("Account"), aopts, selected=data.get("account"), blank=_("All accounts"), id="dc-account") }}
+  {{ ui.field("from", _("From"), type="date", value=data.get("from") or "", id="dc-from") }}
+  {{ ui.field("to", _("To"), type="date", value=data.get("to") or "", id="dc-to") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% include "deposits/_candidates.html" %}
+</div>
+{% endblock %}

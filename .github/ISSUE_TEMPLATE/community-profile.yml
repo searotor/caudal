@@ -1,0 +1,65 @@
+# Proposal of a community import profile. The folder is made by «Preparar para la comunidad».
+name: "Community profile / Perfil comunitario"
+description: "Propose an import profile for the catalog. / Propón un perfil de importación para el catálogo."
+title: "profile: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## WARNING: everything you send here is PUBLIC
+        Anyone can read it **from the moment you attach or submit it, before any review**. Editing or
+        deleting it later does not guarantee that no copy was kept. Never attach a real statement,
+        not even an "anonymised" one.
+
+        ## AVISO: todo lo que envíes aquí es PÚBLICO
+        Cualquiera puede leerlo **desde que lo adjuntas o lo envías, antes de cualquier revisión**.
+        Editarlo o borrarlo después no garantiza que no quede una copia. No adjuntes nunca un
+        extracto real, ni siquiera «anonimizado».
+  - type: input
+    id: institution
+    attributes:
+      label: "Institution / Entidad"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: "Country / País"
+      description: "Two letters, for example ES. / Dos letras, por ejemplo ES."
+    validations:
+      required: true
+  - type: input
+    id: document
+    attributes:
+      label: "Download it covers / Descarga que cubre"
+      description: "No account numbers or names. / Sin números de cuenta ni nombres."
+    validations:
+      required: true
+  - type: input
+    id: tested_with
+    attributes:
+      label: "Month you tested it with a real file / Mes en que lo probaste con un fichero real"
+      description: "YYYY-MM / AAAA-MM"
+    validations:
+      required: true
+  - type: textarea
+    id: zip
+    attributes:
+      label: "Zip file / Fichero zip"
+      description: |
+        Attach here the zip made by «Prepare for the community» (on the page of your profile). Open its
+        four files and check them first.
+        Adjunta aquí el zip que genera «Preparar para la comunidad» (en la página de tu perfil). Abre
+        antes sus cuatro ficheros y compruébalos.
+    validations:
+      required: true
+  - type: checkboxes
+    id: declaration
+    attributes:
+      label: "Declaration / Declaración"
+      options:
+        - label: >-
+            The files contain no personal data and nothing from real statements: the sample is
+            invented. I contribute them under AGPL-3.0. / Los ficheros no contienen datos personales
+            ni nada de extractos reales: la muestra es inventada. Los aporto bajo AGPL-3.0.
+          required: true

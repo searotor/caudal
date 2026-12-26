@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/accounts" %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+{% set L = data.lookups %}
+{% set imap = {} %}{% for i in L.instruments %}{% set _i = imap.update({i.id: i}) %}{% endfor %}
+{% set hmap = {} %}{% for h in L.holders %}{% set _h = hmap.update({h.id: h.name}) %}{% endfor %}
+{% set short = L.holders | short_names %}
+{% call ui.page_header(data.name, ui.account_type(data.type) ~ " - " ~ data.currency) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/accounts">{{ _("All accounts") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/movements?account_id={{ data.id }}">{{ _("Movements") }}</a>
+  {% if is_admin %}<a class="btn btn-secondary" href="{{ base_path }}/reconciliation">{{ _("Reconciliation") }}</a>{% endif %}
+{% endcall %}
+{% if data.archived %}{{ ui.alert("info", _("This account is archived.")) }}{% endif %}
+
+{% if data.fx_missing %}{{ ui.alert("error", _("An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. Enable the exchange rate source or wait for the next download.") % {"c": data.fx_missing | join(", ")}) }}{% endif %}
+
+{% set bal = data.balance %}
+<div class="grid {{ 'grid-4' if bal else 'grid-3' }} mb">
+  {% if bal %}
+  {% call ui.card(id="account-balance") %}{% call ui.stat(_("Balance")) %}{{ ui.money(bal.amount, bal.currency) }}{% endcall %}
+    {% if bal.has_transit %}<p class="help">{{ _("In transit") }}: {{ ui.money(bal.in_transit, bal.currency) }}</p>{% endif %}
+    {% if bal.has_deposit %}<p class="help"><a href="{{ base_path }}/deposits">{{ _("In deposit") }}</a>: {{ ui.money(bal.in_deposit, bal.currency) }}</p>{% endif %}
+  {% endcall %}
+  {% endif %}
+  {% call ui.card() %}{% call ui.stat(_("Holders")) %}
+    {% if data.holders %}<ul class="holder-list">{% for h in data.holders %}<li>{{ ui.holder_share(h.holder_id, h.share_pct, hmap, short) }}</li>{% endfor %}</ul>{% else %}-{% endif %}
+  {% endcall %}{% endcall %}
+  {% call ui.card(id="bank-check-state") %}{% set c = data.check %}{% call ui.stat(_("Checked with the bank or broker") if data.securities else _("Checked with the bank")) %}
+    {% if c.as_of %}<a href="{{ base_path }}/reconciliation/{{ c.snapshot_id }}">{{ ui.fdate(c.as_of) }}</a>{% else %}{{ _("Not yet") }}{% endif %}
+  {% endcall %}
+  <p class="row">
+    {% if c.status == "ok" %}{{ ui.badge(_("Matches"), "ok") }}
+    {% elif c.status in ["diff", "reviewed"] %}{{ ui.badge(_("Differs") if c.status == "diff" else _("Reviewed"), "bad" if c.status == "diff" else "info") }}
+    {% for d in c.cash %}<span>{{ _("Difference of %(amount)s") % {"amount": ui.money(d.amount, d.currency, signed=true) | striptags} }}</span>{% endfor %}
+    {% if c.units_off %}<span>{{ ngettext("%(n)s instrument does not match", "%(n)s instruments do not match", c.units_off) % {"n": c.units_off} }}</span>{% endif %}
+    {% elif c.status == "fx_missing" %}{{ ui.badge(_("Exchange rate missing"), "warn") }}{% endif %}
+    {% if c.accepted_bulk %}<span>{{ ngettext("%(n)s unit figure accepted in bulk", "%(n)s unit figures accepted in bulk", c.accepted_bulk) % {"n": c.accepted_bulk} }}</span>{% endif %}
+    {% if c.overdue and not data.archived %}{{ ui.badge(_("Time to check again"), "warn") }}{% endif %}
+  </p>
+  <p><a class="btn btn-secondary btn-sm" href="{{ base_path }}/accounts/{{ data.id }}/check">{{ _("Check") }}</a></p>
+  {% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Valued on")) %}{{ ui.fdate(data.periods.ytd.end) if data.periods else "-" }}{% endcall %}{% endcall %}
+</div>
+
+{% if data.totals %}{% set t = data.totals %}
+<section class="card" id="account-totals" aria-labelledby="account-totals-title">
+  <h2 id="account-totals-title">{{ _("Investments") }}</h2>
+  {% include "instruments/_totals.html" %}
+</section>
+{% endif %}
+
+{% set pos = [] %}{% set cash = [] %}
+{% for h in data.holdings %}{% if h.instrument_id is none %}{% set _c = cash.append(h) %}{% else %}{% set _p = pos.append(h) %}{% endif %}{% endfor %}
+{#- A cash account shows its balance above; positions only if it holds instruments all the same. -#}
+{% if not bal or pos %}
+{% call ui.card(_("Positions"), id="positions") %}
+{% call ui.table(_("Positions"), [(_("Instrument"), false), (_("Units"), true), (_("Price"), true), (_("Price date"), false), (_("Value"), true), (_("Cost"), true), (_("Unrealised gain"), true)], rows=pos | length) %}
+  {% for h in pos %}
+  {% set ins = imap[h.instrument_id] if h.instrument_id in imap else none %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/instruments/{{ h.instrument_id }}">{{ ins.name if ins else h.instrument_id }}</a></th>
+    <td class="num">{{ ui.num(h.units, 0, 6) }}</td>
+    <td class="num">{{ ui.num(h.price, 2, 4) }}</td>
+    <td>{{ ui.fdate(h.price_date) }}</td>
+    <td class="num">{{ ui.money(h.value_base) }}</td>
+    <td class="num">{{ ui.money(h.cost_base) }}</td>
+    <td class="num">{{ ui.money(h.unrealized_base, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% if cash and not bal %}
+<h3 class="mt">{{ _("Cash") }}</h3>
+{% call ui.table(_("Cash"), [(_("Currency"), false), (_("Value"), true)]) %}
+  {% for h in cash %}<tr><th scope="row">{{ data.currency }}{% if h.deposit %} <span class="muted"><a href="{{ base_path }}/deposits">{{ _("In deposit") }}</a></span>{% elif h.transit %} <span class="muted">{{ _("In transit") }}</span>{% endif %}</th><td class="num">{{ ui.money(h.value_base) }}</td></tr>{% endfor %}
+{% endcall %}
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Evolution"), id="evolution") %}
+  {{ ui.chart("chart-account", "/charts/account/" ~ data.id ~ "/series.json", "networth", _("Value of the account compared with the money contributed"), ranges=["1m", "6m", "ytd", "1y", "5y", "all"]) }}
+{% endcall %}
+
+{% set PERIODS = [("1m", _("Last month")), ("6m", _("Last 6 months")), ("ytd", _("This year")), ("year", _("Last 12 months")), ("5y", _("Last 5 years")), ("all", _("Since the start"))] %}
+{%- macro period_label(key, label, history) -%}
+{{ label }}{% if history.since and (key == "all" or (key == "ytd" and history.late_ytd)) %}<br><small class="muted">{{ _("since %(date)s") % {"date": ui.fdate(history.since) | striptags} }}</small>{% endif %}
+{%- endmacro -%}
+{%- macro short_row(label, history, cols) -%}
+<tr>
+  <th scope="row">{{ label }}</th>
+  <td colspan="{{ cols }}"><span class="muted">{{ _("Not enough history: it starts on %(date)s.") % {"date": ui.fdate(history.since) | striptags} }}</span></td>
+</tr>
+{%- endmacro -%}
+{%- macro returns_table(caption, periods, history) -%}
+{% call ui.table(caption, [(_("Period"), false), (_("Value at start"), true), (_("Net flows"), true), (_("Gain"), true), (_("TWR"), true), (_("XIRR"), true)]) %}
+  {% for key, label in PERIODS %}
+  {% if key in history.short %}{{ short_row(label, history, 5) }}
+  {% elif key in periods %}
+  {% set p = periods[key] %}
+  <tr>
+    <th scope="row">{{ period_label(key, label, history) }}</th>
+    <td class="num">{{ ui.money(p.value_start) }}</td>
+    <td class="num">{{ ui.money(p.net_flows, signed=true) }}</td>
+    <td class="num">{{ ui.money(p.gain, signed=true) }}</td>
+    <td class="num">{{ ui.pct(p.twr, signed=true) }}</td>
+    <td class="num">{% if p.xirr_period is defined and p.xirr_period is not none %}{{ ui.pct(p.xirr_period, signed=true) }} <small class="muted">{{ _("in the period") }}</small>{% elif p.xirr is not none %}{{ ui.pct(p.xirr, signed=true) }} <small class="muted">{{ _("per year") }}</small>{% else %}{{ ui.pct(none) }}{% endif %}</td>
+  </tr>
+  {% endif %}
+  {% endfor %}
+{% endcall %}
+<p class="help">{{ _("TWR is the return of the period. The XIRR weighs how long each euro was invested: with less than a year it is shown over the period, and from a year on, per year.") }}</p>
+{%- endmacro -%}
+{% if data.periods %}
+{% if data.cash_account %}
+{% call ui.card(_("Interest and fees"), id="returns") %}
+<p class="help">{{ _("In a cash account the money comes and goes, so a percentage says little: here is what it earned and what it cost.") }}</p>
+{% call ui.table(_("Interest and fees by period"), [(_("Period"), false), (_("Interest and other income"), true), (_("Fees"), true), (_("Taxes"), true), (_("Net"), true)]) %}
+  {% for key, label in PERIODS %}
+  {% if key in data.history.short %}{{ short_row(label, data.history, 4) }}
+  {% elif key in data.cash_periods %}
+  {% set p = data.cash_periods[key] %}
+  <tr>
+    <th scope="row">{{ period_label(key, label, data.history) }}</th>
+    {% for v in [p.income, p.fees, p.taxes, p.net] %}<td class="num">{% if v is none %}<span class="muted">{{ _("Not known") }}</span>{% else %}{{ ui.money(v, signed=true) }}{% endif %}</td>{% endfor %}
+  </tr>
+  {% endif %}
+  {% endfor %}
+{% endcall %}
+{% if data.cash_state %}
+{% set states = {"net": _("Arrives net"), "gross": _("Arrives gross"), "unknown": _("Not known")} %}
+<p class="help">{{ _("Withholding state") }}: {{ states[data.cash_state] }}. {% if data.cash_state == "net" %}{{ _("Net interest, after the withholding.") }} {% elif data.cash_state == "gross" %}{{ _("Gross interest: no withholding has been taken off.") }} {% endif %}<a href="{{ base_path }}/interest">{{ _("Answer in the interest screen") if data.cash_state == "unknown" else _("See the interest") }}</a></p>
+{% endif %}
+{% endcall %}
+{% else %}
+{% call ui.card(_("Returns"), id="returns") %}
+{{ returns_table(_("Returns by period"), data.periods, data.history) }}
+{% endcall %}
+{% endif %}
+{% endif %}
+{% if data.group_periods %}
+{% call ui.card(_("Returns together with the cash account"), id="group-returns") %}
+<p class="help">{{ _("Measured together: %(names)s. The portfolio is paid from the cash account, and its fees are charged there; together, the return is that of the money you put in.") % {"names": data.group | map(attribute="name") | join(", ")} }}</p>
+<p>{% for g in data.group | rejectattr("id", "equalto", data.id) %}<a href="{{ base_path }}/accounts/{{ g.id }}">{{ g.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{{ returns_table(_("Returns together with the cash account"), data.group_periods, data.group_history) }}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Latest movements"), id="recent") %}
+{% call ui.table(_("Latest movements"), [(_("Date"), false), (_("Type"), false), (_("Instrument"), false), (_("Description"), false), (_("Amount"), true)], rows=data.recent_movements | length) %}
+  {% for r in data.recent_movements %}
+  <tr>
+    <td>{{ ui.fdate(r.trade_date) }}</td>
+    <td>{{ ui.movement_type(r.type) }}</td>
+    <td>{% if r.instrument_id is not none %}{{ imap[r.instrument_id].name if r.instrument_id in imap else r.instrument_id }}{% else %}-{% endif %}</td>
+    <td>{{ (r.description or "") | free_text }}</td>
+    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+<p><a href="{{ base_path }}/movements?account_id={{ data.id }}">{{ _("See all the movements of this account") }}</a></p>
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.card(_("Edit account"), id="edit-account") %}
+  {% call ui.form("/accounts/" ~ data.id, id="account-edit", submit=_("Save changes"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), value=data.name, required=true, attrs={"maxlength": "80"}) }}
+    {{ ui.field("number_hint", _("Last digits (optional)"), value=data.number_hint or "", attrs={"maxlength": "8", "data-send-null": ""}) }}
+    {{ ui.field("opened_on", _("Opened on"), type="date", value=data.opened_on or "", attrs={"data-send-null": ""}) }}
+    {{ ui.field("closed_on", _("Closed on"), type="date", value=data.closed_on or "", attrs={"data-send-null": ""}) }}
+    {{ ui.field("maturity_on", _("Maturity date"), type="date", value=data.maturity_on or "", attrs={"data-send-null": ""}) }}
+    {{ ui.select("counts_as_liquidity", _("Counts as liquidity"), [("true", _("Yes")), ("false", _("No"))], selected=("true" if data.counts_as_liquidity else "false")) }}
+    {{ ui.select("track_cashflow", _("Counts for income and expenses"), [("true", _("Yes")), ("false", _("No"))], selected=("true" if data.track_cashflow else "false")) }}
+    {% set cash_accounts = [] %}{% for a in L.accounts %}{% if a.id != data.id %}{% set _c = cash_accounts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endif %}{% endfor %}
+    {{ ui.select("settlement_account_id", _("Settlement account"), cash_accounts, selected=data.settlement_account_id, blank=_("None"), attrs={"data-send-null": ""}, help=_("Account whose cash pays for this one's buys and sells. It cannot change while bank charges of those operations are matched as duplicates: undo those matches first.")) }}
+  </div>
+  <fieldset class="field">
+    <legend>{{ _("Holders and ownership percentage") }}</legend>
+    <div class="form-grid">
+    {% set hopts = [] %}{% for h in L.holders %}{% if not h.archived %}{% set _o = hopts.append((h.id, h.name)) %}{% endif %}{% endfor %}
+    {% for i in range(3) %}
+      {% set cur_h = data.holders[i] if data.holders | length > i else none %}
+      {{ ui.select("holders." ~ i ~ ".holder_id", _("Holder") ~ " " ~ (i + 1), hopts, selected=(cur_h.holder_id if cur_h else none), blank=_("None"), id="edit-holder-" ~ i) }}
+      {{ ui.field("holders." ~ i ~ ".share_pct", _("Percentage") ~ " " ~ (i + 1), type="number", value=(cur_h.share_pct if cur_h else ""), id="edit-share-" ~ i, attrs={"min": "0.0001", "max": "100", "step": "0.0001"}) }}
+    {% endfor %}
+    </div>
+    <p class="help">{{ _("The percentages must add up to 100. Leave all the holders empty to keep them as they are.") }}</p>
+  </fieldset>
+  {% endcall %}
+  <div class="row mt">
+    {% if data.archived %}
+      {{ ui.action_button("/accounts/" ~ data.id ~ "/archive", _("Restore account"), "secondary", none, "reload", {"archived": "false"}) }}
+    {% else %}
+      {{ ui.action_button("/accounts/" ~ data.id ~ "/archive", _("Archive account"), "danger", _("Archive this account? Its history is kept."), "/accounts", {"archived": "true"}) }}
+    {% endif %}
+  </div>
+{% endcall %}
+{% endif %}
+{% endblock %}

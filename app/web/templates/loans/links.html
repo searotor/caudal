@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/loans/links" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Payment links") }}{% endblock %}
+{% block content %}
+<div data-page="loan-links">
+{% call ui.page_header(_("Payment links"), _("Each loan payment can be linked to the charge of the account: only the interest then counts as an expense.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/loans">{{ _("All loans") }}</a>
+{% endcall %}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/loans/links" data-clean-get aria-label="{{ _('Period of the links') }}">
+  <input type="hidden" name="section" value="{{ data.section }}">
+  {{ ui.field("from", _("From"), type="date", value=data["from"], id="links-from") }}
+  {{ ui.field("to", _("To"), type="date", value=data["to"], id="links-to") }}
+  {% set lopts = [] %}{% for l in data.lookups.get("loans", []) %}{% set _o = lopts.append((l.id, l.name)) %}{% endfor %}
+  {% if lopts %}{{ ui.select("loan", _("Loan"), lopts, selected=data.get("loan"), blank=_("All loans"), id="links-loan") }}
+  {% elif data.get("loan") %}<input type="hidden" name="loan" value="{{ data.loan }}">{% endif %}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% include "loans/_links.html" %}
+</div>
+{% endblock %}

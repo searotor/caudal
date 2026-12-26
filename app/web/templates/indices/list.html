@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% from "_error_texts.html" import ERROR_TEXTS with context %}
+{% set nav_current = "/indices" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Indices") }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+<div data-page="indices">
+{% call ui.page_header(_("Indices"), _("Price index series used to estimate the value of real estate.")) %}
+{% if is_admin %}
+{{ ui.action_button("/indices/refresh", _("Update indices"), "secondary") }}
+{{ ui.reveal_button("series-own", _("Own series"), "secondary") }}
+{% endif %}
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+{% call ui.card(_("Series"), id="series-list") %}
+{% call ui.table(_("Index series"), [(_("Name"), false), (_("Source"), false), (_("Code"), false), (_("Frequency"), false), (_("Latest point"), true), (_("Last download"), false), (_("5 years"), true), (_("10 years"), true), (_("Status"), false)], rows=data["items"] | length) %}
+{% for s in data["items"] %}
+<tr>
+  <th scope="row"><a href="{{ base_path }}/indices/{{ s.id }}">{{ s.name }}</a></th>
+  <td>{{ wp.name_of(wp.SOURCE_NAMES, s.source) }}</td>
+  <td>{{ s.code }}</td>
+  <td>{{ wp.name_of(wp.FREQ_SERIES, s.frequency) }}</td>
+  <td class="num">{% if s.get("last_point") %}{{ ui.num(s.last_point.value, 0, 6) }}<br><span class="muted">{{ ui.fdate(s.last_point.date) }}</span>{% else %}-{% endif %}</td>
+  <td>{{ ui.fdate(s.get("last_ok_on")) }}</td>
+  <td class="num">{{ wp.pc(s.get("cagr_5")) }}</td>
+  <td class="num">{{ wp.pc(s.get("cagr_10")) }}</td>
+  <td>{% if not s.get("active", true) %}{{ ui.badge(_("Inactive")) }}{% else %}{{ ui.badge(_("Active"), "ok") }}{% endif %}{% if s.get("last_error") %} {{ ui.badge(ERROR_TEXTS.get(s.last_error, s.last_error), "bad") }}{% endif %}{% if s.get("review_count") %} {{ ui.badge(_("Points to review"), "warn") }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+<p class="help">{{ _("Averages are historical data, not a forecast.") }}</p>
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.card(_("Add an official series"), id="series-search") %}
+<p class="muted">{{ _("Caudal downloads the whole table of the source and searches it on your machine. The text you search for is never sent. Sources are enabled in Price providers.") }} <a href="{{ base_path }}/settings/providers">{{ _("Price providers") }}</a></p>
+<form id="index-search" class="form form-inline" method="post" action="{{ base_path }}/indices/search">
+  {{ ui.csrf() }}
+  {{ ui.select("source", _("Source"), [("ine", "INE"), ("eurostat", "Eurostat"), ("fhfa", "FHFA")], id="search-source") }}
+  {{ ui.field("q", _("Search text"), required=true, id="search-q", attrs={"maxlength": "60"}) }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Search") }}</button></div>
+</form>
+<div id="index-results" aria-live="polite" data-confirm-action="/indices/confirm"></div>
+{% endcall %}
+{% call ui.reveal_panel("series-own") %}
+{% call ui.card(_("Own series"), id="series-manual") %}
+{% call ui.form("/indices", id="series-add", redirect="/indices/{id}", submit=_("Create"), cancel=true) %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), required=true, id="series-name", attrs={"maxlength": "200"}) }}
+    {{ ui.field("code", _("Code"), required=true, id="series-code", help=_("Lowercase letters, numbers, - and _."), attrs={"pattern": "[a-z0-9_-]{1,40}", "maxlength": "40"}) }}
+    {{ ui.select("frequency", _("Frequency"), [("quarterly", _("Quarterly")), ("monthly", _("Monthly"))], id="series-frequency") }}
+  </div>
+{% endcall %}
+{% endcall %}
+{% endcall %}
+{% call ui.card(_("Upload points from a file"), id="series-upload") %}
+<p class="muted">{{ _("CSV with the header series;date;value: the code of an own series, the first day of the period (YYYY-MM-DD) and the value with a decimal point.") }}</p>
+<form method="post" action="{{ base_path }}/indices/upload" class="form" data-json-form data-redirect="reload" enctype="multipart/form-data" id="index-upload">
+  {{ ui.csrf() }}
+  <div class="field"><label for="index-file">{{ _("CSV file") }}</label><input type="file" id="index-file" name="file" accept=".csv,text/csv" required></div>
+  {{ ui.error_box() }}
+  <ul class="warning-list" id="index-upload-errors" aria-live="polite"></ul>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Upload") }}</button></div>
+</form>
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

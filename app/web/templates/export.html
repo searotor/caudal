@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Export") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Export"), _("Your data belongs to you: download it whenever you want.")) }}
+{{ ui.alert("warning", _("The export contains all your financial data without protection. Keep the file somewhere safe.")) }}
+{% call ui.card(_("All data"), id="export-data") %}
+  <p>{{ _("A zip file with one CSV per table and a complete JSON file. Cells that could be read as formulas are neutralised.") }}</p>
+  {% call ui.form("/export/data", id="export-data-form", confirm="ingress", submit=_("Download the data"), attrs={"data-download": "1"}) %}{% endcall %}
+{% endcall %}
+{% call ui.card(_("Export profiles"), id="export-profiles") %}
+  <p>{{ _("The active import profiles as YAML, to share them. Caudal looks for personal data first.") }}</p>
+  {% call ui.form("/export/profiles", id="export-profiles-form", confirm="ingress", submit=_("Download the profiles"), attrs={"data-download": "1"}) %}
+    {{ ui.checkbox("confirm_personal", _("I have reviewed the profiles and they contain no personal data"), id="confirm-personal") }}
+  {% endcall %}
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% set nav_current = "/transfers/candidates" %}
+{% block title %}{{ _("Possible transfers") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Possible transfers"), _("Saved movements that look like one transfer between your accounts, like the charge of an investment already recorded, or like a securities transfer split into several legs.")) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/movements">{{ _("Movements") }}</a>
+{% endcall %}
+{{ ui.alert("info", _("Caudal only proposes. Nothing changes until an administrator applies a proposal, and every applied match can be undone.")) }}
+{% set q = request.query_params %}
+{% set kinds = [("all", _("All")), ("transfer", _("Transfers between accounts")), ("charge", _("Internal charges")), ("security", _("Securities transfers"))] %}
+<form method="get" action="{{ base_path }}/transfers/candidates" class="filters card" data-clean-get aria-label="{{ _('Window and type') }}">
+  <input type="hidden" name="section" value="{{ data.section | default('proposals') }}">
+  {{ ui.field("from", _("From"), type="date", value=(data.start | default(q.get("from")) or "") | string, id="f-from") }}
+  {{ ui.field("to", _("To"), type="date", value=(data.end | default(q.get("to")) or "") | string, id="f-to", help=_("Leave From empty to see the last year. A long window takes longer.")) }}
+  {{ ui.select("kind", _("Type"), kinds, selected=data.kind | default(q.get("kind") or "all"), id="f-kind") }}
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Search") }}</button></div>
+</form>
+{% include "transfers/_table.html" %}
+{% endblock %}
+{% block scripts %}{% if is_admin %}<script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

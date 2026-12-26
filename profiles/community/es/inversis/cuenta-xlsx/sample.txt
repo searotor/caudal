@@ -1,0 +1,16 @@
+@caudal-sample 1
+@type xlsx
+@sheet Movimientos
+@merge E2:F2
+Texto de la página
+Fecha operación | FECHA VALOR | Tipo de operación | Concepto | Cargo/Abono | | Saldo
+ | | | | | Importe |
+ | Saldo inicial | | | | |
+07/01/2025 | 07/01/2025 | APERTURA | CUENTA DEMO | A | 0,00 | 0,00
+08/01/2025 | 08/01/2025 | ABONO POR TRASPASO | APORTACION DEMO | A | 2.000,00 | 2.000,00
+09/01/2025 | 10/01/2025 | SUSCRIPCION IIC | FONDO DEMO ALFA FI | C | -500,00 | 1.500,00
+09/01/2025 | 10/01/2025 | SUSCRIPCION IIC | FONDO DEMO BETA FI | C | -500,00 | 1.000,00
+31/03/2025 | 31/03/2025 | LIQUIDAC. INTERESES | PERIODO DEMO | A | 1,25 | 1.001,25
+31/03/2025 | 31/03/2025 | COMISION DEMO | PERIODO DEMO | C | -2,00 | 999,25
+31/03/2025 | 31/03/2025 | IVA SOBRE COMISIONES | PERIODO DEMO | C | -0,42 | 998,83
+ | Saldo Final | | | | | 998,83

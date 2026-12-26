@@ -1,0 +1,565 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% import "transfers/_parts.html" as mt with context %}
+{% import "transfers/_groups.html" as tg with context %}
+{% set nav_current = "/import" %}
+{% set page_size = 200 %}
+{% block title %}{{ _("Import") }} #{{ data.batch_id }}{% endblock %}
+{% block content %}
+{% set pv = data.preview if data.preview is defined else none %}
+{% set has_rows = data.rows is defined %}
+{% set grid = data.grid is defined %}
+{% set tab = data.tab | default("file" if grid else "summary") %}
+{% set tabbed = data.source == "profile" and (pv or (grid and data.status == "preview")) %}
+{% set offset = (request.query_params.get("rows_offset") or "0") | int %}
+{#- rows of the file that accepted charges will absorb: "<sheet>.<row>" (SPEC 6.6.3) -#}
+{% set absorbed_rows = [] %}
+{% if pv %}
+{% set acc = namespace(items=(pv.internal_matches | default([])) | list) %}
+{% for a in (pv.ambiguous_matches | default([])) %}{% set acc.items = acc.items + (a.candidates | list) %}{% endfor %}
+{% for m in acc.items %}
+{% set dec = m.decision if m.decision is defined else (pv.match_decisions | default({})).get(mt.key_of(m) | trim) %}
+{% set parts = (mt.key_of(m) | trim).split(":") %}
+{% if dec == "accept" and parts | length == 3 and parts[0] == "charge" and parts[2].startswith("r") %}{% set _ab = absorbed_rows.append(parts[2][1:]) %}{% endif %}
+{% endfor %}
+{% endif %}
+<div data-page="import-batch" data-batch-id="{{ data.batch_id }}" data-source="{{ data.source }}" data-kind="{{ data.kind }}"{% if pv and pv.grid_version is defined %} data-grid-version="{{ pv.grid_version }}"{% endif %}>
+{% call ui.page_header(_("Import") ~ " #" ~ data.batch_id, _("Step 2 of 3: review the preview. Nothing has been saved yet.") if pv else none) %}
+<a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Back to imports") }}</a>
+{% endcall %}
+
+{% if tabbed %}
+<nav class="tabs" aria-label="{{ _('Preview views') }}">
+  <a href="{{ base_path }}/import/{{ data.batch_id }}" data-tab="summary"{% if tab != "file" %} aria-current="page"{% endif %}>{{ _("Summary") }}</a>
+  <a href="{{ base_path }}/import/{{ data.batch_id }}/grid" data-tab="file"{% if tab == "file" %} aria-current="page"{% endif %}>{{ _("File") }}</a>
+</nav>
+<div id="import-file" data-tab-panel="file"{% if tab != "file" %} hidden{% endif %}>
+  {% if grid %}{% include "imports/_grid.html" %}{% endif %}
+</div>
+{% endif %}
+
+{% if tabbed and not pv %}
+{#- the preview was not sent with this page: the "Summary" link loads it #}
+{% elif not pv %}
+{% call ui.card(_("Result"), id="import-result") %}
+<dl class="facts">
+  <dt>{{ _("Kind") }}</dt><dd>{{ ui.import_label(data.kind) }}</dd>
+  <dt>{{ _("Origin") }}</dt><dd>{{ ui.import_label(data.source) }}</dd>
+  <dt>{{ _("State") }}</dt>
+  <dd>
+    {%- if data.status == "committed" %}{{ ui.badge(_("Confirmed"), "ok") }}
+    {%- elif data.status == "rolled_back" %}{{ ui.badge(_("Reverted"), "neutral") }}
+    {%- elif data.status == "discarded" %}{{ ui.badge(_("Discarded"), "neutral") }}
+    {%- elif data.status == "expired" %}{{ ui.badge(_("Expired"), "neutral") }}
+    {%- else %}{{ ui.badge(data.status, "neutral") }}{% endif -%}
+  </dd>
+</dl>
+{% if data.get("written") %}
+<dl class="facts">
+  <dt>{{ _("Movements imported") }}</dt><dd class="num">{{ data.written.movements }}</dd>
+  <dt>{{ _("Prices written") }}</dt><dd class="num">{{ data.written.prices }}</dd>
+</dl>
+{% endif %}
+{% if data.edit_counts is defined and data.edit_counts %}
+<p>{{ _("Edited rows: %(edited)s. Inserted: %(inserted)s. Deleted: %(deleted)s.") % data.edit_counts }}</p>
+{% endif %}
+{% if data.status == "committed" and data.get("loan_links") and data.loan_links.count %}
+{% set ll = data.loan_links %}
+<p class="alert alert-info" role="status">{{ ngettext("%(n)s loan payment to link.", "%(n)s loan payments to link.", ll.count) % {"n": ll.count} }} <a href="{{ base_path }}/loans/links?{{ {"from": ll["from"], "to": ll["to"]} | urlencode }}">{{ _("Open the payment links") }}</a></p>
+{% endif %}
+{% if data.status == "committed" and data.get("matches_window") %}
+{% set mw = data.matches_window %}
+<div id="import-pending-matches" hx-get="{{ base_path }}/transfers/candidates/pending?{{ {"from": mw[0] | string, "to": mw[1] | string} | urlencode }}" hx-trigger="load" hx-swap="innerHTML"><p class="muted">{{ _("Looking for possible transfers left undecided around these dates...") }}</p></div>
+{% endif %}
+{% if data.status == "committed" %}
+<details class="confirm-inline">
+  <summary>{{ _("Revert this import") }}</summary>
+  <p>{{ _("Reverting removes what this import created. Movements you changed by hand afterwards stop it.") }}</p>
+  <p class="muted">{{ _("If a match applied afterwards depends on this import, the revert is refused. Undo it first in Possible transfers, Applied.") }} <a href="{{ base_path }}/transfers/candidates?section=applied">{{ _("Open Possible transfers") }}</a></p>
+  <button type="button" class="btn btn-danger" data-action="rollback" data-batch-id="{{ data.batch_id }}" data-after="import">{{ _("Confirm revert") }}</button>
+</details>
+{% elif data.status == "preview" %}
+<p>{{ _("The preview of this import cannot be shown (it comes from another kind of file).") }}</p>
+{% endif %}
+{% endcall %}
+{% else %}
+{% set refresh = base_path ~ "/import/" ~ data.batch_id ~ ("?rows_offset=" ~ offset if has_rows else "") %}
+<div id="import-summary" data-tab-panel="summary"{% if tab == "file" %} hidden{% endif %}{% if tabbed %} hx-get="{{ refresh }}" hx-trigger="caudal:preview-changed from:body" hx-select="#import-summary" hx-swap="outerHTML" hx-select-oob="#import-confirm" hx-disinherit="*"{% endif %}>
+
+{# ------------------------------------------------------------- counts by state #}
+{% call ui.card(_("Rows by state"), id="import-counts") %}
+<dl class="facts counts">
+  <dt>{{ _("New rows (will be imported)") }}</dt><dd class="num">{{ pv.counts.ok }}</dd>
+  <dt>{{ _("Duplicates (already in Caudal)") }}</dt><dd class="num">{{ pv.counts.duplicate }}</dd>
+  <dt>{{ _("Skipped") }}</dt><dd class="num">{{ pv.counts.skipped }}</dd>
+  <dt>{{ _("Ignored by the profile") }}</dt><dd class="num">{{ pv.counts.ignored }}</dd>
+  <dt>{{ _("Rows with errors") }}</dt><dd class="num">{{ pv.counts.error }}</dd>
+</dl>
+{% if pv.price_counts %}
+<p>{{ _("Prices: %(new)s new, %(replaced)s replaced, %(kept)s kept.") % {"new": pv.price_counts.get("new", 0), "replaced": pv.price_counts.get("replaced", 0), "kept": pv.price_counts.get("kept", 0)} }}</p>
+{% endif %}
+{% if pv.flagged_prices %}
+{{ ui.alert("warning", _("%(n)s prices jump more than 25 %% and will be stored for review.") % {"n": pv.flagged_prices}) }}
+{% endif %}
+{% endcall %}
+
+{# ------------------------------------------------------------- dedupe acknowledgement #}
+{% if pv.needs_dedupe_ack %}
+{% call ui.card(_("Many duplicates"), id="import-dedupe") %}
+{{ ui.alert("warning", _("The deduplication discards %(pct)s of the rows (W_DEDUPE_HIGH). This usually means the file overlaps a previous import. Check the counts above before continuing.") % {"pct": ui.pct(pv.dedupe_ratio, 1) | striptags}) }}
+<div class="field field-check">
+  <input type="checkbox" id="ack-dedupe" data-decision="ack-dedupe">
+  <label for="ack-dedupe">{{ _("I have seen it and I want to continue") }}</label>
+</div>
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- opening balance #}
+{% if pv.openings_movable %}
+{% call ui.card(_("Opening balance"), id="import-opening") %}
+{% if pv.openings_moved %}
+{{ ui.alert("info", _("The opening balance of %(n)s account(s) will be moved to the start of this statement when you confirm the import.") % {"n": pv.openings_moved}) }}
+{% else %}
+{{ ui.alert("warning", _("The account already has an opening balance from an earlier import, dated after the start of this statement (W_OPENING_MOVABLE). If you do not move it, the opening balance of this file is not created and the balance may not match. If this statement starts at zero, moving it removes it.")) }}
+{% endif %}
+<div class="field field-check">
+  <input type="checkbox" id="move-opening" data-decision="move-opening"{% if pv.openings_moved %} checked{% endif %}>
+  <label for="move-opening">{{ _("Move the opening balance to the start of this statement") }}</label>
+</div>
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- totals #}
+{% if pv.totals %}
+{% call ui.card(_("Totals"), id="import-totals") %}
+{% call ui.table(_("Totals by currency, type and instrument"), [(_("Concept"), false), (_("Detail"), false), (_("Type"), false), (_("Total"), true)]) %}
+{% for key, value in pv.totals.items() | sort %}
+{% set parts = key.split(":", 2) %}
+<tr>
+  {% if parts[0] == "amount" %}
+  <td>{{ _("Amount") }}</td><td>{{ parts[1] }}</td><td>{{ ui.movement_type(parts[2]) }}</td><td class="num">{{ ui.money(value, parts[1]) }}</td>
+  {% else %}
+  <td>{{ _("Units") }}</td><td>{{ key[6:] }}</td><td>-</td><td class="num">{{ ui.num(value) }}</td>
+  {% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- type mapping #}
+{% if pv.type_mapping %}
+{% call ui.card(_("Type mapping applied"), id="import-types") %}
+{% call ui.table(_("Text of the file and the type it becomes"), [(_("Text in the file"), false), (_("Type in Caudal"), false)]) %}
+{% for pair in pv.type_mapping %}
+<tr><td>{{ pair[0] }}</td><td>{{ ui.movement_type(pair[1]) }}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- unknown types #}
+{% if pv.unknown_type_texts %}
+{% call ui.card(_("Type texts without a rule"), id="import-unknown-types") %}
+<p>{{ _("These texts of the file have no rule in the profile. Add them to the profile and preview the file again.") }}</p>
+<ul>
+  {% for text in pv.unknown_type_texts %}
+  <li><code>{{ text }}</code>
+    {% if pv.profile_id %}<button type="button" class="btn btn-secondary btn-sm" data-action="add-type-rule" data-profile-id="{{ pv.profile_id }}" data-text="{{ text }}">{{ _("Add to the profile") }}</button>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- errors #}
+{% if pv.issues %}
+{% from "_error_texts.html" import ERROR_TEXTS, FIELD_LABELS with context %}
+{% set ns = namespace(groups={}, order=[]) %}
+{% for i in pv.issues %}
+  {% set key = i.severity ~ "|" ~ i.code ~ "|" ~ (i.field or "") ~ "|" ~ i.ref.sheet %}
+  {% if key not in ns.groups %}
+    {% set _u = ns.groups.update({key: {"severity": i.severity, "code": i.code, "field": i.field, "sheet": i.ref.sheet, "rows": []}}) %}
+    {% set ns.order = ns.order + [key] %}
+  {% endif %}
+  {% set _r = ns.groups[key]["rows"].append(i.ref.row) %}
+{% endfor %}
+{% set file_wide = ["W_DEDUPE_HIGH", "W_BALANCE_CHECK_SKIPPED", "W_OPENING_MOVABLE", "W_MATCH_TRUNCATED"] %}
+{% macro row_ranges(rows) -%}
+  {%- set ns2 = namespace(out=[], start=none, prev=none) -%}
+  {%- for r in rows | unique | sort -%}
+    {%- if ns2.start is none -%}{%- set ns2.start = r -%}{%- set ns2.prev = r -%}
+    {%- elif r == ns2.prev + 1 -%}{%- set ns2.prev = r -%}
+    {%- else -%}{%- set ns2.out = ns2.out + [(ns2.start ~ "-" ~ ns2.prev) if ns2.prev != ns2.start else (ns2.start | string)] -%}{%- set ns2.start = r -%}{%- set ns2.prev = r -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if ns2.start is not none -%}{%- set ns2.out = ns2.out + [(ns2.start ~ "-" ~ ns2.prev) if ns2.prev != ns2.start else (ns2.start | string)] -%}{%- endif -%}
+  {{ ns2.out | join(", ") }}
+{%- endmacro %}
+{% call ui.card(_("Errors and warnings by row and field"), id="import-issues") %}
+{% call ui.table(_("Issues found while reading the file"), [(_("Problem"), false), (_("Field"), false), (_("Where"), false), (_("Severity"), false)]) %}
+{% for sev in ["error", "warning"] %}
+{% for key in ns.order %}
+{% set g = ns.groups[key] %}
+{% if g.severity == sev %}
+{% set n = g.rows | unique | list | length %}
+<tr>
+  <td>{% if g.code not in file_wide %}<strong>{{ ngettext("%(n)s row", "%(n)s rows", n) % {"n": n} }}.</strong> {% endif %}{{ ERROR_TEXTS[g.code] if g.code in ERROR_TEXTS else _("The row could not be read.") }} <small class="muted" title="{{ _('Code for support') }}"><code>{{ g.code }}</code></small></td>
+  <td>{{ (FIELD_LABELS[g.field] if g.field in FIELD_LABELS else g.field) if g.field else "-" }}</td>
+  <td>{% if g.code in file_wide or g.sheet == 0 %}{{ _("Whole file") }}{% else %}{{ _("Sheet %(s)s") % {"s": g.sheet} }}, {% set txt = row_ranges(g.rows) | trim %}{% if (txt | length) > 60 %}<details><summary>{{ _("rows") }} {{ txt[:40] }}...</summary>{{ txt }}</details>{% else %}{{ _("row") if n == 1 else _("rows") }} {{ txt }}{% endif %}{% if data is defined and data.source == "profile" and g.sheet > 0 %}
+    <span class="row-links">{% for row in (g.rows | unique | sort)[:5] %}<a href="{{ base_path }}/import/{{ data.batch_id }}/grid#r-{{ g.sheet }}-{{ row }}" data-goto-sheet="{{ g.sheet }}" data-goto-row="{{ row }}">{{ _("Show in the file") if n == 1 else _("Show row %(n)s in the file") % {"n": row} }}</a> {% endfor %}</span>{% endif %}{% endif %}</td>
+  <td>{{ ui.badge(_("Error") if g.severity == "error" else _("Warning"), "bad" if g.severity == "error" else "warn") }}</td>
+</tr>
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% endcall %}
+{% if pv.issues_omitted %}<p class="muted">{{ _("%(n)s more issues are not shown.") % {"n": pv.issues_omitted} }}</p>{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- to resolve #}
+{% if pv.unresolved_accounts or pv.unresolved_instruments %}
+{% call ui.card(_("To resolve before confirming"), id="import-resolve") %}
+{% if pv.unresolved_accounts %}
+<h3>{{ _("Accounts the file names") }}</h3>
+{% for ref in pv.unresolved_accounts %}
+<div class="field">
+  <label for="alias-account-{{ loop.index }}">{{ _("Account for") }} <code>{{ ref }}</code></label>
+  <select id="alias-account-{{ loop.index }}" data-decision="account-alias" data-ref="{{ ref }}" data-lazy="accounts">
+    <option value="">{{ _("Decide later") }}</option>
+  </select>
+</div>
+{% endfor %}
+{% endif %}
+{% if pv.unresolved_instruments %}
+<h3>{{ _("Instruments the file names") }}</h3>
+{% for key in pv.unresolved_instruments %}
+{% set idx = loop.index %}
+<fieldset class="instrument-resolve" data-decision="instrument-alias" data-key='{{ key | tojson }}'>
+  <legend>{{ key.name or key.isin or key.ticker or key.other_code or "?" }}{% if key.isin %} <code>{{ key.isin }}</code>{% endif %}{% if key.ticker %} <code>{{ key.ticker }}</code>{% endif %}</legend>
+  <div class="field">
+    <label for="alias-instrument-{{ idx }}">{{ _("This is") }}</label>
+    <select id="alias-instrument-{{ idx }}" data-role="target" data-lazy="instruments">
+      <option value="">{{ _("Decide later") }}</option>
+      <option value="new">{{ _("A new instrument") }}</option>
+      {% if pv.kind == "prices" %}<option value="discard">{{ _("Discard these rows") }}</option>{% endif %}
+    </select>
+  </div>
+  <div class="new-instrument" hidden>
+    <div class="field"><label for="ni-name-{{ idx }}">{{ _("Name") }}</label><input type="text" id="ni-name-{{ idx }}" data-role="name" maxlength="120" value="{{ key.name or '' }}"></div>
+    <div class="field"><label for="ni-ccy-{{ idx }}">{{ _("Currency") }}</label><input type="text" id="ni-ccy-{{ idx }}" data-role="currency" maxlength="3" size="4" value="{{ pv.unresolved_currencies[idx - 1] or 'EUR' }}"></div>
+    <div class="field"><label for="ni-kind-{{ idx }}">{{ _("Kind") }}</label>
+      <select id="ni-kind-{{ idx }}" data-role="kind">
+        {% for k, label in [("fund", _("Fund")), ("etf", _("ETF")), ("etc", _("ETC")), ("stock", _("Stock")), ("bond", _("Bond")), ("pension_plan", _("Pension plan")), ("other", _("Other"))] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="ni-class-{{ idx }}">{{ _("Asset class") }}</label>
+      <select id="ni-class-{{ idx }}" data-role="asset_class">
+        {% for k, label in [("equity", _("Equity")), ("fixed_income", _("Fixed income")), ("money_market", _("Money market")), ("mixed", _("Mixed")), ("real_estate", _("Real estate")), ("commodity", _("Commodity")), ("cash", _("Cash")), ("other", _("Other"))] %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+      </select></div>
+  </div>
+</fieldset>
+{% endfor %}
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- transfers #}
+{% if pv.transfer_proposals or pv.ambiguous_transfers %}
+{% call ui.card(_("Proposed transfers"), id="import-transfers") %}
+{% if pv.transfer_proposals %}
+<p>{{ _("Each pair is a withdrawal and a deposit that look like one transfer between your accounts. Accepted pairs keep their cost and date.") }}</p>
+<ul class="pairs">
+  {% for pair in pv.transfer_proposals %}
+  {% set accepted = pair in pv.accepted_transfer_pairs %}
+  <li>
+    <input type="checkbox" id="pair-{{ loop.index }}" data-decision="pair" data-initial="{{ 1 if accepted else 0 }}" data-pair='{{ {"out": pair[0], "into": pair[1]} | tojson }}'{% if accepted %} checked{% endif %}>
+    <label for="pair-{{ loop.index }}">
+      {% for side in pair %}
+      {% if side is mapping %}{{ _("row %(n)s") % {"n": side.row} }}{% else %}{{ _("movement #%(n)s") % {"n": side} }}{% endif %}{% if not loop.last %} &rarr; {% endif %}
+      {% endfor %}
+    </label>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if pv.ambiguous_transfers %}
+<p class="muted">{{ _("%(n)s transfers have several possible counterparts and are not paired automatically. Pair them in Movements after importing.") % {"n": pv.ambiguous_transfers | length} }}</p>
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- securities transfers (SPEC 6.8.8) #}
+{% set groups = pv.get("group_rows") or {} %}
+{% set g_prop = groups.get("proposals", []) %}
+{% set g_amb = groups.get("ambiguous", []) %}
+{% set g_acc = groups.get("accepted", []) %}
+{% set g_dis = groups.get("dismissed", []) %}
+{% set no_value = pv.get("transfer_legs_without_value", 0) %}
+{% if g_prop or g_amb or g_acc or g_dis or pv.get("groups_truncated") or no_value %}
+{% call ui.card(_("Securities transfers"), id="import-groups") %}
+{% if pv.get("groups_truncated") %}
+{{ ui.alert("warning", _("Too many saved movements look similar to the rows of this file, so no securities transfers are proposed here. Use Possible transfers with a shorter window.")) }}
+{% endif %}
+{% if no_value %}
+<p class="muted">{{ ngettext("%(n)s securities row has no value, so it cannot take part in a transfer of several legs.", "%(n)s securities rows have no value, so they cannot take part in a transfer of several legs.", no_value) % {"n": no_value} }}</p>
+{% endif %}
+{% if g_prop or g_amb or g_acc or g_dis %}
+<p>{{ _("A transfer between funds can be split into several legs. Nothing changes unless you accept a proposal; accepted proposals are written when you confirm the import and can be undone later.") }}</p>
+{% endif %}
+{% if (g_prop | rejectattr("doubtful") | list) and not (pv.get("internal_matches", []) | rejectattr("decision") | list) %}
+<p><button type="button" class="btn btn-secondary" data-action="match-accept-all">{{ _("Accept all proposals without ambiguity") }}</button></p>
+{% endif %}
+{% macro decisions(v, choose=false) %}
+{% if v.doubtful %}
+<span class="field field-check">
+  <input type="checkbox" id="ack-{{ v.key_text | replace(':', '-') | replace(',', '-') }}" data-ack>
+  <label for="ack-{{ v.key_text | replace(':', '-') | replace(',', '-') }}">{{ _("I have checked it: accept this doubtful proposal") }}</label>
+</span>
+{% endif %}
+<button type="button" class="btn btn-primary btn-sm" data-group="accept_group" data-key="{{ v.key_text }}">{{ _("Choose") if choose else _("Accept") }}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-group="dismiss_group" data-key="{{ v.key_text }}">{{ _("Dismiss") }}</button>
+{% endmacro %}
+{% if g_prop %}
+<h3>{{ _("Proposals") }}</h3>
+<ul class="match-list" data-groups="proposals">
+  {% for v in (g_prop | rejectattr("doubtful") | list) + (g_prop | selectattr("doubtful") | list) %}
+  <li class="match-item">{% call tg.group_card(v, {}, {}) %}{{ decisions(v) }}{% endcall %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if g_amb %}
+<h3>{{ _("Ambiguous") }}</h3>
+<p class="muted">{{ _("These legs have several possible counterparts, so Caudal does not propose one. Choose the right one or compose it by hand.") }}</p>
+{% for a in g_amb %}
+{% set slot = "compose-" ~ (tg.ref_text(a.single) | trim) %}
+<section class="match-group card" aria-label="{{ _('Leg with several candidates') }}">
+  {{ tg.leg_line(a.single, _("Leg with several candidates"), {}, {}) }}
+  {% if a.limited %}<p class="group-reason">{{ _("Too many combinations: the search was limited. Compose it by hand.") }}</p>{% endif %}
+  <ul class="match-list" data-groups="ambiguous">
+    {% for v in a.options %}
+    <li class="match-item">{% call tg.group_card(v, {}, {}, brief=true) %}{{ decisions(v, true) }}{% endcall %}</li>
+    {% endfor %}
+  </ul>
+  {{ tg.compose_button("/import/" ~ data.batch_id ~ "/groups/compose", a.single, slot) }}
+  <div id="{{ slot }}"></div>
+</section>
+{% endfor %}
+{% endif %}
+{% if g_acc %}
+<h3>{{ _("Accepted") }}</h3>
+<ul class="match-list" data-groups="accepted">
+  {% for v in g_acc %}
+  <li class="match-item">{% call tg.group_card(v, {}, {}, true) %}{{ ui.badge(_("Accepted"), "ok") }}
+    <button type="button" class="btn btn-secondary btn-sm" data-group="revoke_group" data-key="{{ v.key_text }}">{{ _("Undo the decision") }}</button>{% endcall %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if g_dis %}
+<h3>{{ _("Dismissed") }}</h3>
+<ul class="match-list" data-groups="dismissed">
+  {% for v in g_dis %}
+  <li class="match-item">{% call tg.group_card(v, {}, {}, true) %}{{ ui.badge(_("Dismissed"), "neutral") }}
+    <button type="button" class="btn btn-secondary btn-sm" data-group="revoke_group" data-key="{{ v.key_text }}">{{ _("Undo the decision") }}</button>{% endcall %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- internal matches (SPEC 6.6.3) #}
+{% set proposals = pv.internal_matches | default([]) %}
+{% set ambiguous = pv.ambiguous_matches | default([]) %}
+{% set decisions = pv.match_decisions | default({}) %}
+{% set truncated = pv.match_truncated | default(false) %}
+{% if truncated or proposals or ambiguous %}
+{% call ui.card(_("Transfers and internal charges"), id="import-matches") %}
+{% if truncated %}
+{{ ui.alert("warning", _("Too many saved movements look similar to the rows of this file, so no transfers or internal charges are proposed here. Use Possible transfers with a shorter window.")) }}
+<p><a class="btn btn-secondary" href="{{ base_path }}/transfers/candidates">{{ _("Open Possible transfers") }}</a></p>
+{% endif %}
+{% if proposals %}
+{% if pv.kind == "transactions" %}
+<p>{{ _("These operations of the file look like a bank charge or payment that is already recorded in a cash account. If you accept, the operation is paid from that account and the bank line is no longer counted on its own, so the money is not counted twice. Nothing changes unless you accept a proposal; accepted proposals are written when you confirm the import and can be undone later.") }}</p>
+{% else %}
+<p>{{ _("These rows of the file look like a transfer between your accounts, or like the charge of an investment that is already recorded. Nothing changes unless you accept a proposal; accepted proposals are written when you confirm the import and can be undone later.") }}</p>
+{% endif %}
+{% set pending = [] %}
+{% for m in proposals %}{% if (m.decision if m.decision is defined else decisions.get(mt.key_of(m) | trim)) is none or (m.decision if m.decision is defined else decisions.get(mt.key_of(m) | trim)) == "" %}{% set _x = pending.append(1) %}{% endif %}{% endfor %}
+{% if pending %}
+<p><button type="button" class="btn btn-secondary" data-action="match-accept-all">{{ _("Accept all proposals without ambiguity") }}</button></p>
+{% endif %}
+<ul class="match-list" data-matches="proposals">
+  {% for m in proposals %}
+  {% set k = mt.key_of(m) | trim %}
+  {% set dec = m.decision if m.decision is defined else decisions.get(k) %}
+  {% set kind = mt.kind_of(m) | trim %}
+  <li class="match-item" data-match-key="{{ k }}">
+    {{ mt.pair(m, {}, {}, struck_second=(dec == "accept")) }}
+    <div class="match-actions">
+      {% if dec == "accept" %}
+      {{ ui.badge(_("Accepted"), "ok") }}
+      <button type="button" class="btn btn-secondary btn-sm" data-action="match-revoke" data-key="{{ k }}">{{ _("Undo the decision") }}</button>
+      {% elif dec == "dismiss" %}
+      {{ ui.badge(_("Dismissed"), "neutral") }}
+      <button type="button" class="btn btn-secondary btn-sm" data-action="match-revoke" data-key="{{ k }}">{{ _("Undo the decision") }}</button>
+      {% else %}
+      <button type="button" class="btn btn-primary btn-sm" data-action="match-accept" data-key="{{ k }}">{{ _("Accept") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="match-dismiss" data-key="{{ k }}">{{ _("Dismiss") }}</button>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if ambiguous %}
+<h3>{{ _("Ambiguous") }}</h3>
+<p class="muted">{{ _("These rows have several possible counterparts, so Caudal does not propose one. Choose the right one or dismiss the wrong ones.") }}</p>
+{% for a in ambiguous %}
+<section class="match-group" aria-label="{{ _('Leg with several candidates') }}">
+  <h4>
+    {% if a.ref is mapping or (a.ref.row is defined) %}{{ _("row %(n)s") % {"n": a.ref.row | int} }}{% else %}{{ _("movement #%(n)s") % {"n": a.ref} }}{% endif %}
+  </h4>
+  <ul class="match-list" data-matches="ambiguous">
+    {% for m in a.candidates %}
+    {% set k = mt.key_of(m) | trim %}
+    {% set dec = m.decision if m.decision is defined else decisions.get(k) %}
+    <li class="match-item" data-match-key="{{ k }}">
+      {{ mt.pair(m, {}, {}, struck_second=(dec == "accept")) }}
+      <div class="match-actions">
+        {% if dec == "accept" %}
+        {{ ui.badge(_("Accepted"), "ok") }}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="match-revoke" data-key="{{ k }}">{{ _("Undo the decision") }}</button>
+        {% elif dec == "dismiss" %}
+        {{ ui.badge(_("Dismissed"), "neutral") }}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="match-revoke" data-key="{{ k }}">{{ _("Undo the decision") }}</button>
+        {% else %}
+        <button type="button" class="btn btn-primary btn-sm" data-action="match-accept" data-key="{{ k }}">{{ _("Choose") }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="match-dismiss" data-key="{{ k }}">{{ _("Dismiss") }}</button>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- anticipated reconciliation #}
+{% if pv.reconciliation %}
+{% set rc = pv.reconciliation %}
+{% call ui.card(_("Anticipated reconciliation"), id="import-reconciliation") %}
+{% macro differs_help() %}<div class="alert alert-info" role="note"><p><strong>{{ _("What does \"Differs\" mean?") }}</strong> {{ _("The balance or the units in the file do not match the movements Caudal has for that account on that date. The usual cause is a missing opening balance: the account has history before the first row of the file.") }}</p><p>{{ _("To fix it: undo the import and import again with the opening balance option of the profile, or, in Reconciliation, use \"Use as the opening position\" (only for an account without earlier movements: it creates the opening position from the file) or \"Settle with an adjustment\" (it creates adjustment movements for each difference).") }}</p></div>{% endmacro %}
+{% if rc.kind == "cash" and (rc.balances | rejectattr("ok") | list) or rc.kind != "cash" and (rc.reports | rejectattr("ok") | list) %}{{ differs_help() }}{% endif %}
+{% if rc.kind == "cash" %}
+{% call ui.table(_("Balance of the file against the computed cash"), [(_("Account"), false), (_("Date"), false), (_("Declared"), true), (_("Computed"), true), (_("Result"), false)], rows=rc.balances | length) %}
+{% for b in rc.balances %}
+<tr>
+  <td><span data-account-id="{{ b.account_id }}">#{{ b.account_id }}</span></td><td>{{ ui.fdate(b.as_of) }}</td>
+  <td class="num">{{ ui.money(b.declared, b.currency) }}</td><td class="num">{{ ui.money(b.computed, b.currency) }}</td>
+  <td>{{ ui.badge(_("Matches"), "ok") if b.ok else ui.badge(_("Differs"), "bad") }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% else %}
+{% for r in rc.reports %}
+<h3>{{ _("Account") }} <span data-account-id="{{ r.account_id }}">#{{ r.account_id }}</span> - {{ ui.fdate(r.as_of) }} {{ ui.badge(_("Matches"), "ok") if r.ok else ui.badge(_("Differs"), "bad") }}</h3>
+{% call ui.table(_("Differences by instrument and cash"), [(_("Instrument"), false), (_("Currency"), false), (_("Declared units"), true), (_("Computed units"), true), (_("Declared cash"), true), (_("Computed cash"), true), (_("State"), false)]) %}
+{% for l in r.lines %}
+<tr>
+  <td>{{ "#" ~ l.instrument_id if l.instrument_id else _("Cash") }}</td><td>{{ l.currency }}</td>
+  <td class="num">{{ ui.num(l.declared_units) }}</td><td class="num">{{ ui.num(l.computed_units) }}</td>
+  <td class="num">{{ ui.money(l.declared_cash) }}</td><td class="num">{{ ui.money(l.computed_cash) }}</td>
+  <td>{{ l.status }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endfor %}
+{% if rc.unresolved_lines %}<p class="muted">{{ _("%(n)s lines name instruments that will be created, so they cannot be compared yet.") % {"n": rc.unresolved_lines} }}</p>{% endif %}
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{# ------------------------------------------------------------- categories (SPEC 5.10, 9-6) #}
+{% if pv.categorizable %}
+{% call ui.card(_("Proposed categories"), id="import-categories") %}
+<p>
+  {{ ngettext("%(n)s of %(t)s new rows has no category.", "%(n)s of %(t)s new rows have no category.", pv.uncategorized) % {"n": pv.uncategorized, "t": pv.categorizable} }}
+  <span id="uncategorized-count" class="sr-only">{{ pv.uncategorized }}</span>
+</p>
+{% call ui.table(_("Totals by category and currency"), [(_("Category"), false), (_("Currency"), false), (_("Total"), true)], rows=pv.category_totals | length) %}
+{% for key, value in pv.category_totals.items() | sort %}
+{% set parts = key.split("|") %}
+<tr>
+  <td>{% if parts[0] %}<span data-category-id="{{ parts[0] }}">#{{ parts[0] }}</span>{% else %}{{ _("Uncategorized") }}{% endif %}</td>
+  <td>{{ parts[1] }}</td>
+  <td class="num">{{ ui.money(value, parts[1]) }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+
+{% if has_rows %}
+{% call ui.table(_("Category proposed for each row"), [(_("Row"), true), (_("Date"), false), (_("Description"), false), (_("Counterparty"), false), (_("Amount"), true), (_("Category"), false), (_("Origin"), false), (_("Change category"), false)], rows=data.rows | length) %}
+{% for r in data.rows %}
+<tr{% if (r.ref.sheet ~ "." ~ r.ref.row) in absorbed_rows %} class="struck"{% endif %}>
+  <td class="num">{{ r.ref.row }}{% if (r.ref.sheet ~ "." ~ r.ref.row) in absorbed_rows %} <span class="sr-only">{{ _("This line will be ignored.") }}</span>{% endif %}</td>
+  <td>{{ ui.fdate(r.trade_date) }}</td>
+  <td>{{ (r.description or "-") | free_text }}</td>
+  <td>{{ (r.counterparty or "-") | free_text }}</td>
+  <td class="num">{{ ui.money(r.amount, r.currency) }}</td>
+  <td>{% if r.category.category_id %}<span data-category-id="{{ r.category.category_id }}">#{{ r.category.category_id }}</span>{% else %}<span class="muted">{{ _("Uncategorized") }}</span>{% endif %}</td>
+  <td>{% if r.category.source == "manual" %}{{ _("By hand") }}{% elif r.category.source == "rule" %}{{ _("Rule") }} #{{ r.category.rule_id }}{% else %}-{% endif %}</td>
+  <td>
+    <label class="sr-only" for="cat-row-{{ r.ref.sheet }}-{{ r.ref.row }}">{{ _("Category for row %(n)s") % {"n": r.ref.row} }}</label>
+    <select id="cat-row-{{ r.ref.sheet }}-{{ r.ref.row }}" class="category-override" data-decision="category" data-ref='{{ r.ref | tojson }}' data-lazy="categories">
+      <option value="">{{ _("Keep the proposal") }}</option>
+      <option value="none">{{ _("No category") }}</option>
+    </select>
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+<nav class="pagination" aria-label="{{ _('Pagination') }}">
+  {% if offset > 0 %}<a class="btn btn-secondary" href="{{ base_path }}/import/{{ data.batch_id }}?rows_offset={{ [offset - page_size, 0] | max }}">{{ _("Previous") }}</a>{% endif %}
+  {% if data.rows | length >= page_size %}<a class="btn btn-secondary" href="{{ base_path }}/import/{{ data.batch_id }}?rows_offset={{ offset + page_size }}">{{ _("Next") }}</a>{% endif %}
+</nav>
+{% else %}
+<p><a class="btn btn-secondary" href="{{ base_path }}/import/{{ data.batch_id }}?rows_offset=0">{{ _("Show the category of each row") }}</a></p>
+{% endif %}
+{% endcall %}
+{% endif %}
+
+</div>
+
+{# ------------------------------------------------------------- confirm / discard #}
+{% call ui.card(_("Step 3. Confirm or discard"), id="import-confirm") %}
+<p>{{ _("Decisions you take above are saved when you press the button below. Confirming writes everything in one go; discarding writes nothing.") }}</p>
+{% for sc in (pv.settled_cash if pv.settled_cash is defined else []) %}
+{% set sc_url = base_path ~ "/transfers/candidates?" ~ ({"section": "proposals", "kind": "charge", "from": sc.first | string, "to": sc.last | string} | urlencode) %}
+<div class="alert alert-info" role="note" data-settled-cash>
+  <p>{{ ngettext("%(n)s purchase or sale of this file takes its cash from this settlement account and its bank charge is not decided yet:", "%(n)s purchases and sales of this file take their cash from this settlement account and their bank charges are not decided yet:", sc.operations) % {"n": sc.operations} }} <strong data-account-id="{{ sc.settlement_account_id }}">#{{ sc.settlement_account_id }}</strong>.
+  {{ _("If those charges are already imported in that account, its balance counts them twice until you accept them. When you confirm this import, this page offers to accept the safe ones at once; you can also do it in Possible transfers.") }}</p>
+  <p><a href="{{ sc_url }}">{{ _("Possible transfers, internal charges from %(from)s to %(to)s") % {"from": ui.fdate(sc.first) | striptags, "to": ui.fdate(sc.last) | striptags} }}</a></p>
+</div>
+{% endfor %}
+<div class="form-actions">
+  <button type="button" class="btn btn-secondary" data-action="apply-decisions">{{ _("Apply my decisions and refresh the preview") }}</button>
+  <button type="button" class="btn btn-primary" data-action="confirm" data-sha="{{ pv.file_sha256 }}"{% if pv.grid_version is defined %} data-grid-version="{{ pv.grid_version }}"{% endif %}{% if not pv.can_commit %} disabled aria-describedby="confirm-blocked"{% endif %}>{{ _("Confirm the import") }}</button>
+  <button type="button" class="btn btn-danger" data-action="discard">{{ _("Discard") }}</button>
+</div>
+{% if not pv.can_commit %}<p class="muted" id="confirm-blocked">{{ _("It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings above.") }}</p>{% endif %}
+<p class="muted confirm-pending" hidden>{{ _("Apply the pending changes of the File tab before confirming.") }}</p>
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/import_grid.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "auth_base.html" %}
+{#- The data-free home of a guest (SPEC 9.1): only the closed fields of `guest` and no link to a data route. -#}
+{% block title %}{{ guest.app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ guest.app_name }} {{ guest.version }}</h1>
+  {% if guest.display_name %}<p>{{ guest.display_name }}</p>{% endif %}
+  <p>{{ guest.message }}</p>
+  {% if guest.get("previous_failed_logins") %}
+  <div class="alert alert-warning" role="status" id="failed-logins-notice">{{ ngettext("There was %(n)s failed sign-in attempt since your last successful sign-in.", "There were %(n)s failed sign-in attempts since your last successful sign-in.", guest["previous_failed_logins"]) % {"n": guest["previous_failed_logins"]} }}</div>
+  {% endif %}
+  {% if guest.get("credential_changes") %}
+  <div class="alert alert-warning" role="status" id="credential-notices">
+    <h2>{{ _("Changes to your credentials") }}</h2>
+    <ul class="warning-list">
+    {% for n in guest["credential_changes"] %}
+      <li>{% if n.kind == "password_reset" %}{{ _("Your password was reset on %(at)s (UTC). If you did not ask for it, tell an administrator.") % {"at": n.at} }}{% else %}{{ _("Your password was changed on %(at)s (UTC). If it was not you, change it again and revoke your other sessions.") % {"at": n.at} }}{% endif %}</li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if mode == "standalone" %}
+  <div class="row">
+    <a class="btn btn-secondary" href="{{ base_path }}/me/sessions">{{ _("My sessions") }}</a>
+    <a class="btn btn-secondary" href="{{ base_path }}/me/password">{{ _("Change password") }}</a>
+    <form method="post" action="{{ base_path }}/logout" class="inline-form" data-json-form data-redirect="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-primary">{{ _("Sign out") }}</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

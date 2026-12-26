@@ -1,0 +1,47 @@
+{#- Withholding at source by country and account (0.1.0.dev15). Included by settings/index. -#}
+{% set kinds = {"interest": _("Interest of accounts and deposits"), "dividend": _("Dividends"), "fund": _("Gains on fund redemptions"), "government_debt": _("Government debt")} %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set names = {} %}{% for code, name in countries %}{% set _n = names.update({code: name}) %}{% endfor %}
+{% call ui.card(_("Taxes withheld at source"), id="taxes") %}
+<p>{{ _("Only what the institution withholds when it pays you. Caudal does not consider your tax return.") }}</p>
+<p class="muted">{{ _("The interest percentage is used to recognise withholdings, to warn about unusual ones and for new deposits. The other kinds are recorded for reference only.") }}</p>
+{% if data.taxes.country %}
+<p>{{ _("Country: %(country)s. The rules of a country apply to the institutions of that country; a foreign one needs its own rule.") % {"country": names.get(data.taxes.country, data.taxes.country)} }}</p>
+{% else %}{{ ui.alert("warning", _("Choose your country in the general settings above to use the rules of a country.")) }}{% endif %}
+
+{% if data.taxes.rules %}
+<div class="table-wrap"><table class="data">
+  <caption class="sr-only">{{ _("Withholding rules") }}</caption>
+  <thead><tr><th scope="col">{{ _("Applies to") }}</th><th scope="col">{{ _("Kind of income") }}</th><th scope="col">{{ _("In force from") }}</th><th scope="col">{{ _("Brackets") }}</th><th scope="col"><span class="sr-only">{{ _("Delete") }}</span></th></tr></thead>
+  <tbody>{% for r in data.taxes.rules %}<tr>
+    <td>{% if r.account_id %}{{ amap.get(r.account_id, r.account_id) }}{% else %}{{ names.get(r.country, r.country) }}{% endif %}</td>
+    <td>{{ kinds[r.kind] }}</td>
+    <td>{{ ui.fdate(r.effective_from) }}</td>
+    <td>{% if not r.withholds %}{{ _("Nothing is withheld") }}{% else %}{% for b in r.brackets %}{{ _("from %(amount)s") % {"amount": ui.num(b.from_amount) | striptags} }}: {{ ui.pct(b.rate_pct, points=true) }}{{ "; " if not loop.last }}{% endfor %}{% if r.brackets | length > 1 %} <span class="muted">{{ _("per year and institution") if r.basis == "year" else _("per payment") }}</span>{% endif %}{% endif %}</td>
+    <td>{% set key = {"kind": r.kind, "effective_from": r.effective_from | string} %}{% set _k = key.update({"account_id": r.account_id} if r.account_id else {"country": r.country}) %}{{ ui.action_button("/settings/taxes/delete", _("Delete"), "danger", _("Delete this rule?"), body=key) }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}{{ ui.empty(_("No withholding rules yet.")) }}{% endif %}
+
+<details><summary>{{ _("Add or replace a rule") }}</summary>
+{% call ui.form("/settings/taxes", id="tax-rule", submit=_("Save rule"), cls="form-wide") %}
+  <div class="form-grid">
+    {% set aopts = [] %}{% for a in data.lookups.accounts %}{% set _o = aopts.append((a.id, a.name)) %}{% endfor %}
+    {{ ui.select("account_id", _("Applies to"), aopts, blank=_("The whole country"), id="tax-account", help=_("A rule of one account replaces the one of the country for it.")) }}
+    {{ ui.select("kind", _("Kind of income"), kinds.items() | list, selected="interest", id="tax-kind") }}
+    {{ ui.field("effective_from", _("In force from"), type="date", required=true, id="tax-from") }}
+    {{ ui.select("withholds", _("The institution withholds"), [("true", _("Yes")), ("false", _("No"))], selected="true", id="tax-withholds") }}
+    {{ ui.select("basis", _("Brackets are counted"), [("payment", _("per payment")), ("year", _("per year and institution"))], selected="payment", id="tax-basis", help=_("Only matters with more than one bracket.")) }}
+  </div>
+  {% for i in range(4) %}
+  <fieldset class="field"><legend>{{ _("Bracket %(n)s") % {"n": i + 1} }}</legend>
+    <div class="form-grid">
+    {{ ui.field("brackets." ~ i ~ ".from_amount", _("From amount"), value="0" if i == 0 else "", id="tax-from-" ~ i, attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {{ ui.field("brackets." ~ i ~ ".rate_pct", _("Percentage"), required=(i == 0), id="tax-rate-" ~ i, attrs={"inputmode": "decimal", "pattern": "[0-9]{1,3}([.,][0-9]{1,4})?"}) }}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <p class="help">{{ _("With one bracket from 0, that percentage applies to every payment.") }}</p>
+{% endcall %}
+</details>
+{% endcall %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("My sessions") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("My sessions"), _("Browsers where you are signed in. Close the ones you do not recognise.")) }}
+{% call ui.table(_("Sessions"), [(_("Browser"), false), (_("Started"), false), (_("Last activity"), false), ("", false)], rows=data.sessions|length) %}
+  {% for s in data.sessions %}
+  <tr>
+    <td>{{ s.browser or "-" }}{% if s.current %} {{ ui.badge(_("This session"), "info") }}{% endif %}</td>
+    <td>{{ ui.fdate(s.created_at) }}</td>
+    <td>{{ ui.fdate(s.last_seen_at) }}</td>
+    <td>{% if not s.current %}{{ ui.action_button("/me/sessions/" ~ s.public_id ~ "/revoke", _("Close session"), "danger", _("Close this session?")) }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endblock %}

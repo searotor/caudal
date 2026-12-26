@@ -1,0 +1,15 @@
+@caudal-sample 1
+@type xls
+@sheet Movimientos
+@empty
+@empty
+@empty
+@empty
+@empty
+@empty
+@empty
+FECHA OPERACIÓN | FECHA VALOR | CONCEPTO | IMPORTE EUR | SALDO
+30/01/2025 | 30/01/2025 | RECIBO DEMO AGUA | -45,20 | 1.954,80
+28/01/2025 | 29/01/2025 | NOMINA DEMO | 1.500,00 | 2.000,00
+10/01/2025 | 10/01/2025 | COMPRA DEMO | -100,00 | 500,00
+02/01/2025 | 02/01/2025 | TRANSFERENCIA DEMO | 600,00 | 600,00

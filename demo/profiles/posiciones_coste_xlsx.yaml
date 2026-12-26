@@ -1,0 +1,34 @@
+# Demo profile (invented format), schema v1. The positions profile of posiciones_xlsx.yaml plus
+# the cost column («Coste (EUR)»): the declared FIFO cost of each holding, used as the cost of the
+# opening position (phase 4, SPEC 6.3). Same sheets, same cash line, same total line.
+schema: 1
+name: Demo Gestora e Bróker - posiciones a fecha con coste (XLSX, una hoja por cuenta)
+kind: positions
+description: Posiciones, línea de efectivo y coste declarado de cada posición a una fecha de corte.
+match:
+  cells:
+    - {row: 1, column: 1, starts_with: "Posiciones a fecha"}
+file:
+  type: xlsx
+  sheets: {all: true}
+metadata:
+  account_ref: {sheet_name: true}
+  as_of: {label: {starts_with: "Fecha de valoración:"}, take: same}
+formats:
+  date: ["%d %b %Y"]
+  month_names: es
+table:
+  header: {find: {contains_all: ["Producto", "Participaciones"], within_rows: 10}}
+  end: {before: {column: 1, starts_with: "Total"}}
+columns:
+  name: {join: [{header: "Producto"}, {header: "Clase"}], separator: " - "}
+  isin: {header: "Descripción", extract: isin}
+  units: "Participaciones"
+  price: "Precio"
+  price_date: {header: "Fecha", occurrence: 2}
+  value: {header_starts_with: "Valor de mercado"}
+  cost: "Coste (EUR)"
+  currency: {const: "EUR"}
+positions:
+  complete: true
+  cash_rows: {field: name, equals: "EFECTIVO"}

@@ -1,0 +1,10 @@
+# THREAT_MODEL COM-I1 / M-2: the maintainer reviews everything; the paths below are the ones
+# that decide what runs in CI and what enters the community catalog.
+*                                       @searotor
+/profiles/community/                    @searotor
+/.github/                               @searotor
+/scripts/check_community_profiles.py    @searotor
+/app/imports/catalog_ci.py              @searotor
+/app/community/                         @searotor
+/scripts/build_community_index.py       @searotor
+/.semgrep/                              @searotor

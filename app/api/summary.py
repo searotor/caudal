@@ -1,0 +1,370 @@
+"""The summary of the home page (SPEC 10, 12): net worth, returns, allocation and warnings.
+
+Computed with the calculation engine from the ledger and kept in memory until a write
+invalidates it: every successful unsafe request and every job calls ``invalidate``, and any write
+transaction of this process changes ``write_generation``. A warm request is a dictionary lookup.
+The computation itself reads the daily values of the accounts from ``daily_account_value``
+(SPEC 5.9, ``DailyValueCache``), filled lazily here and by the daily
+job, so a recomputation after a write stays under the criterion 7 budget (p95 < 1 s).
+"""
+
+from __future__ import annotations
+
+import threading
+from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.cashflow.errors import CashflowDomainError
+from app.cashflow.headline import last_month_savings
+from app.cashflow.service import CashflowService
+from app.core.calc import Calculator
+from app.core.calc.cashflow import add_months, month_end, month_start
+from app.core.calc.flags import Flag
+from app.core.calc.fx_gaps import FxGaps, find_gaps, tolerant_calculator
+from app.core.calc.model import FxMissing, Ledger, PerformanceSummary
+from app.core.calc.numeric import calc_context
+from app.core.calc.totals import investment_totals
+from app.core.roles import require_viewer
+from app.core.types import SYSTEM_ACTOR, Actor, Money, Scope, ScopeKind
+from app.db import models as m
+from app.db.clock import local_today_factory
+from app.db.engine import write_generation
+from app.db.repository import (
+    SqlLedgerRepository,
+    liquidity_horizon_months,
+    uncategorized_condition,
+)
+from app.db.value_cache import DailyValueCache
+from app.prices import settings as cfg
+from app.wealth.attention import AttentionService
+from app.wealth.forecast import forecast_loans, liquidity_with_loans
+from app.wealth.networth import NetWorthService
+
+HOUSEHOLD = Scope(ScopeKind.HOUSEHOLD)
+ZERO = Decimal(0)
+TREND_MONTHS = 6
+
+
+def _perf(
+    calc: Calculator, scope: Scope, start: date, end: date, *, with_xirr: bool = True
+) -> dict[str, Any]:
+    """Figures of one row of the returns table.
+
+    `with_xirr=False` drops the XIRR: an annualised rate over a day, a month or the year to
+    date is not meaningful (SPEC 10 shows XIRR only since inception).
+    """
+    s = calc.summary(scope, start, end)
+    return {
+        "start": s.start,
+        "end": s.end,
+        "value_start": s.value_start,
+        "value_end": s.value_end,
+        "net_flows": s.net_flows,
+        "gain": s.gain,
+        "twr": s.twr,
+        "xirr": s.xirr if with_xirr else None,
+        "xirr_period": s.xirr_period if with_xirr else None,
+        "unreliable": bool(s.flags & Flag.UNRELIABLE),
+    }
+
+
+@dataclass(frozen=True)
+class Engine:
+    today: date
+    ledger: Ledger
+    calc: Calculator
+    gaps: FxGaps = field(default_factory=FxGaps)  # what was left out for lack of an exchange rate
+    _periods: dict[tuple[Scope, date, date], PerformanceSummary] = field(
+        default_factory=dict, compare=False
+    )
+
+    def period(self, scope: Scope, start: date, end: date) -> PerformanceSummary:
+        """``calc.summary``, kept as long as the engine: the account pages ask for it again."""
+        found = self._periods.get((scope, start, end))
+        if found is None:
+            found = self._periods[(scope, start, end)] = self.calc.summary(scope, start, end)
+        return found
+
+
+_GROUPS_SHOWN = 20
+
+
+def _invalid_groups(ledger: Ledger, calc: Calculator) -> list[dict[str, Any]]:
+    """W_TRANSFER_GROUP_INVALID (SPEC 6.8.6): the movements of each ignored group. Ids only."""
+    groups = {g.match_id: g for g in ledger.transfer_groups}
+    return [
+        {"movement_ids": sorted({g.single_id, *(leg for leg, _weight in g.many)})}
+        for g in (groups[w.match_id] for w in calc.warnings[:_GROUPS_SHOWN])
+    ]
+
+
+class SummaryService:
+    def __init__(
+        self,
+        factory: sessionmaker[Session],
+        cashflow: CashflowService,
+        *,
+        today: Callable[[], date] | None = None,
+        pending_reconciliations: Callable[[], int] | None = None,
+        use_daily_cache: bool = True,
+        attention: AttentionService | None = None,
+    ) -> None:
+        self._factory = factory
+        self._daily = DailyValueCache(factory, stale_price_days=cfg.stale_price_days)
+        self._use_daily_cache = use_daily_cache
+        self._pending_reconciliations = pending_reconciliations
+        self._attention = attention
+        self._repo = SqlLedgerRepository(factory)
+        self._cashflow = cashflow
+        self._today = today or local_today_factory(factory)
+        self._lock = threading.Lock()
+        # each with the generation it was computed from
+        self._cached: tuple[tuple[int, int], date, dict[str, Any]] | None = None
+        self._engine_cached: tuple[tuple[int, int], Engine] | None = None
+        self._generation = 0
+
+    def invalidate(self) -> None:
+        with self._lock:
+            self._generation += 1
+            self._cached = None
+            self._engine_cached = None
+
+    def engine(self, actor: Actor) -> Engine:
+        """The ledger and the calculator for today, shared until the next write."""
+        require_viewer(actor)
+        return self._engine()
+
+    def _current(self) -> tuple[int, int]:
+        """Call with the lock held."""
+        return self._generation, write_generation()
+
+    def _engine(self) -> Engine:
+        today = self._today()
+        with self._lock:
+            cached = self._engine_cached
+            generation = self._current()
+        if cached is not None and cached[0] == generation and cached[1].today == today:
+            return cached[1]
+        built = self._build(today)
+        with self._lock:
+            if generation == self._current():
+                self._engine_cached = (generation, built)
+        return built
+
+    def _build(self, today: date) -> Engine:
+        try:
+            ledger, calc = self._daily.calculator(today, use_cache=self._use_daily_cache)
+            if not find_gaps(ledger):
+                return Engine(today, ledger, calc)
+        except FxMissing:
+            ledger = self._repo.load(today)
+        with self._factory() as session:
+            stale_days = cfg.stale_price_days(session)
+        ledger, calc, gaps = tolerant_calculator(ledger, stale_price_days=stale_days)
+        return Engine(today, ledger, calc, gaps)
+
+    def refresh_daily_cache(self) -> int:
+        """Fill ``daily_account_value`` up to today (the daily job, SPEC 5.9)."""
+        try:
+            return self._daily.refresh(self._today())
+        except FxMissing:
+            return 0  # the figures are then computed without the cache (SPEC 5.9)
+
+    def summary(self, actor: Actor) -> dict[str, Any]:
+        require_viewer(actor)
+        today = self._today()
+        with self._lock:
+            cached = self._cached
+            generation = self._current()
+        if cached is not None and cached[0] == generation and cached[1] == today:
+            return cached[2]
+        result = self._compute(today)
+        with self._lock:
+            if generation == self._current():  # nothing written meanwhile
+                self._cached = (generation, today, result)
+        return result
+
+    # ------------------------------------------------------------------ computation
+
+    def _compute(self, today: date) -> dict[str, Any]:
+        engine = self._engine()
+        ledger, calc = engine.ledger, engine.calc
+        with self._factory() as session:
+            review = session.scalar(
+                select(func.count()).select_from(m.Price).where(m.Price.needs_review.is_(True))
+            )
+            previews = session.scalar(
+                select(func.count())
+                .select_from(m.ImportBatch)
+                .where(m.ImportBatch.status == m.BatchStatus.PREVIEW)
+            )
+            failing_sources = session.scalar(
+                select(func.count())
+                .select_from(m.InstrumentPriceSource)
+                .where(
+                    m.InstrumentPriceSource.enabled.is_(True),
+                    m.InstrumentPriceSource.consecutive_failures > 0,
+                )
+            )
+            last_month = add_months(month_start(today), -1)
+            uncategorized = session.scalar(
+                select(func.count())
+                .select_from(m.Movement)
+                .where(
+                    uncategorized_condition(),
+                    m.Movement.trade_date >= last_month,
+                    m.Movement.trade_date < month_start(today),
+                )
+            )
+            planned = self._repo.load_planned_items(session=session)
+            horizon = liquidity_horizon_months(session)
+            loans = forecast_loans(session, today)
+            institutions = {i.id: i.name for i in session.scalars(select(m.Institution))}
+            holders = {
+                h.id: h.display_name
+                for h in session.scalars(select(m.Holder).where(m.Holder.archived_at.is_(None)))
+            }
+        with calc_context():
+            net = calc.value(HOUSEHOLD, today)
+            first = min(
+                (d for a in ledger.accounts for d in [calc.first_activity(a)] if d is not None),
+                default=None,
+            )
+            periods: dict[str, Any] = {
+                "day": _perf(calc, HOUSEHOLD, today, today, with_xirr=False),
+                "month": _perf(calc, HOUSEHOLD, month_start(today), today, with_xirr=False),
+                "ytd": _perf(calc, HOUSEHOLD, date(today.year, 1, 1), today, with_xirr=False),
+            }
+            if first is not None and first < today:
+                periods["inception"] = _perf(calc, HOUSEHOLD, first, today)
+            by_class: dict[str, Decimal] = defaultdict(lambda: ZERO)
+            flags = 0
+            household_holdings = calc.holdings(HOUSEHOLD, today)
+            investments = investment_totals(household_holdings)
+            for holding in household_holdings:
+                flags |= holding.flags
+                if holding.instrument_id is None:
+                    key = "cash"
+                else:
+                    key = ledger.instruments[holding.instrument_id].asset_class
+                by_class[key] += holding.value_base
+            by_institution: dict[int, Decimal] = defaultdict(lambda: ZERO)
+            accounts_perf: dict[int, dict[str, Any]] = {}
+            with_positions: list[int] = []
+            for account_id, account in ledger.accounts.items():
+                if account_id in engine.gaps.account_ids:
+                    continue  # no figures rather than zeros
+                scope = Scope(ScopeKind.ACCOUNT, account_id)
+                value = calc.value(scope, today)
+                held = calc.holdings(scope, today)
+                if any(h.instrument_id is not None and h.units != 0 for h in held):
+                    with_positions.append(account_id)
+                accounts_perf[account_id] = {
+                    "value": value,
+                    "cost": sum((h.cost_base for h in held if h.cost_base is not None), ZERO),
+                    "unrealized": sum(
+                        (h.unrealized_base for h in held if h.unrealized_base is not None), ZERO
+                    ),
+                    "twr_ytd": calc.summary(scope, date(today.year, 1, 1), today).twr,
+                }
+                by_institution[account.institution_id] += value
+            by_holder: dict[int, Decimal] = {
+                hid: calc.value(Scope(ScopeKind.HOLDER, hid), today) for hid in holders
+            }
+            with self._factory() as session:
+                figures = liquidity_with_loans(
+                    session, ledger, calc, planned, loans, today, horizon
+                ).figures
+            if figures.fx_missing:
+                flags |= Flag.STALE_FX
+            liquidity, planned_total = figures.liquidity, figures.planned_total
+        savings = self._savings(today, None if engine.gaps else ledger)
+        wealth = NetWorthService(self._factory, today=self._today).summary(today, net)
+        pending = (
+            self._pending_reconciliations() if self._pending_reconciliations is not None else 0
+        )
+        attention = None
+        if self._attention is not None:
+            attention = self._attention.collect(
+                today,
+                [p["month"] for p in savings["history"]],
+                with_positions,
+            )
+        return {
+            "as_of": today,
+            "attention": attention,
+            "fx_missing": list(engine.gaps.currencies),
+            "currency": ledger.base_currency,
+            "net_worth": net,
+            "wealth": wealth["wealth"],
+            "periods": periods,
+            # 0.1.0.dev14: the same totals as the Portfolio page
+            "investments": investments if investments.positions else None,
+            "allocation": {
+                "asset_class": dict(sorted(by_class.items())),
+                "institution": {institutions.get(k, str(k)): v for k, v in by_institution.items()},
+                "holder": {holders[k]: v for k, v in by_holder.items()},
+            },
+            "accounts": accounts_perf,
+            "liquidity": liquidity,
+            "planned_expenses_horizon": planned_total,
+            "coverage": liquidity - planned_total,
+            "horizon_months": horizon,
+            "savings": savings,
+            "warnings": {
+                "stale_prices": bool(flags & Flag.STALE_PRICE),
+                "stale_fx": bool(flags & Flag.STALE_FX),
+                "unpriced": bool(flags & Flag.UNPRICED),
+                "unpaired_transfers": bool(flags & Flag.UNPAIRED_TRANSFER),
+                "prices_in_review": review or 0,
+                "imports_in_preview": previews or 0,
+                "failing_sources": failing_sources or 0,
+                "pending_reconciliations": pending,
+                "uncategorized_last_month": uncategorized or 0,
+                **wealth["warnings"],
+                "invalid_transfer_groups": _invalid_groups(ledger, calc),
+            },
+        }
+
+    def _savings(self, today: date, ledger: Ledger | None) -> dict[str, Any]:
+        """Last complete month, month to date, 12-month rate and the trend of the last months
+        (5.10); None or empty when not computable."""
+        figures = last_month_savings(self._cashflow, today, ledger=ledger)
+        current, history = self._savings_trend(today, ledger)
+        return {
+            "month": figures.month,
+            "last_month": figures.savings,
+            "rate_12m": figures.rate_12m,
+            "current_month": current,
+            "history": history,
+        }
+
+    def _savings_trend(
+        self, today: date, ledger: Ledger | None
+    ) -> tuple[Money | None, list[dict[str, Any]]]:
+        """The month to date and the months of the chart, from the first one with movements."""
+        current = month_start(today)
+        try:
+            report, series = self._cashflow.trend(
+                SYSTEM_ACTOR, current, months=TREND_MONTHS, ledger=ledger
+            )
+        except CashflowDomainError:
+            return None, []
+        first = report.first_month
+        if first is None or first > month_end(current):
+            return None, []
+        # the current month from the ledger up to today, not up to the end of the month
+        stats = [*series[:-1], report.stats]
+        history = [
+            {"month": x.month, "savings": x.savings, "partial": x.month == current}
+            for x in stats
+            if first <= month_end(x.month)
+        ]
+        return report.stats.savings, history

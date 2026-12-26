@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Settings") }}{% endblock %}
+{% block content %}
+{% import "settings/_choices.html" as ch %}
+{% set S = data.settings %}
+{% macro cur(key) %}{{ S[key] if key in S else "" }}{% endmacro %}
+{% macro tri(key) %}{{ ("true" if S[key] else "false") if key in S else "" }}{% endmacro %}
+{{ ui.page_header(_("Settings"), _("Changes apply immediately. Empty fields keep their current value.")) }}
+
+{% set countries = ch.COUNTRIES_es if locale == "es" else ch.COUNTRIES_en %}
+{% set cur_ccy = cur("base_currency") | trim %}
+{% set cur_tz = cur("timezone") | trim %}
+{% set ccy_options = ch.CURRENCIES + ([(cur_ccy, cur_ccy)] if cur_ccy and cur_ccy not in ch.CURRENCY_CODES else []) %}
+{% set tz_groups = ([(_("Current value"), [(cur_tz, cur_tz)])] if cur_tz and cur_tz not in ch.TZ_ALL and cur_tz != "UTC" else []) + [("UTC", [("UTC", "UTC")])] + ch.TIMEZONES %}
+
+{% call ui.card(_("General"), id="general") %}
+{% call ui.form("/settings", id="settings-general", redirect="none", saved=_("Settings saved"), submit=_("Save settings"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.select("base_currency", _("Base currency"), ccy_options, selected=cur_ccy or "EUR", default="EUR", tip=_("The currency in which totals, returns and charts are shown. Amounts in other currencies are converted with the exchange rates of the European Central Bank.")) }}
+    {{ ui.select("timezone", _("Time zone"), [], groups=tz_groups, selected=cur_tz or "UTC", default="UTC", tip=_("The zone used for dates and for the time of the daily price update. Pick the city that matches yours.")) }}
+    {{ ui.select("default_country", _("Default country"), countries, selected=cur("default_country") | trim, blank=_("None"), tip=_("Pre-fills the country of new institutions. You can still change it in each one.")) }}
+    {{ ui.select("default_locale", _("Default language"), [("es", "Español"), ("en", "English")], selected=(cur("default_locale") | trim) or "es", default="Español", help=_("In Home Assistant this is the language of the interface."), tip=_("Language used where there is no user choice, for example the names of the Home Assistant sensors.")) }}
+    {{ ui.field("daily_job_time", _("Time of the daily price update"), value=cur("daily_job_time") | trim, default="22:30", attrs={"pattern": "([01][0-9]|2[0-3]):[0-5][0-9]"}, help=_("HH:MM in the time zone above."), tip=_("When Caudal downloads prices every day. The exact moment varies a few minutes to spread the requests.")) }}
+    {{ ui.select("prices_auto", _("Automatic price download"), [("true", _("On")), ("false", _("Off"))], selected=(tri("prices_auto") | trim) or "true", default=_("On"), tip=_("Turns the daily download of prices on or off for every provider. Providers still have to be enabled one by one in the price providers page.")) }}
+    {{ ui.field("stale_price_days", _("Days before a price is considered old"), type="number", value=cur("stale_price_days") | trim, default="5", attrs={"min": "1", "max": "60"}, tip=_("Business days. If the last price of an instrument is older than this, its value is flagged as outdated.")) }}
+    {{ ui.field("liquidity_horizon_months", _("Horizon of planned expenses (months)"), type="number", value=cur("liquidity_horizon_months") | trim, default="12", attrs={"min": "1", "max": "120"}, tip=_("How many months ahead the planned expenses are counted when the liquidity you need is calculated.")) }}
+    {{ ui.field("audit_retention_days", _("Days the audit log is kept"), type="number", value=cur("audit_retention_days") | trim, default="730", attrs={"min": "30", "max": "3650"}, tip=_("Audit log entries older than this are deleted by the daily maintenance job.")) }}
+  </div>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Category suggestions"), id="suggestions") %}
+{% call ui.form("/settings", id="settings-suggestions", redirect="none", saved=_("Settings saved"), submit=_("Save suggestion settings"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.select("category_suggestions", _("Suggest categories"), [("true", _("On")), ("false", _("Off"))], selected=(tri("category_suggestions") | trim) or "true", default=_("On"), help=_("A naive Bayes model, computed on this computer from your own categorised movements only. Nothing is downloaded or sent."), tip=_("In Movements, proposes a category for movements without one, from their texts, amount, date, account and whether they repeat. Nothing is changed until you accept it. Your rules come first. It is not a language model: with 50,000 movements it usually keeps under 10 MB in memory and uses about 30 MB for a few seconds after a change.")) }}
+  </div>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Reconciliation tolerances"), id="tolerances") %}
+{% call ui.form("/settings", id="settings-tolerances", redirect="none", saved=_("Settings saved"), submit=_("Save tolerances"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("tolerance_units", _("Units held (shares or fund units)"), value=cur("tolerance_units") | trim, default="0.001", attrs={"pattern": "([0-9]+([.,][0-9]{1,6})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,6})?)", "inputmode": "decimal", "data-grouped": ""}, help=_("Absolute number of units."), tip=_("Compares the units of each instrument in the statement with the units Caudal calculates for that account. They match if they differ by no more than this number of units.")) }}
+    {{ ui.field("tolerance_cash", _("Cash balance (account currency)"), value=cur("tolerance_cash") | trim, default="0.01", attrs={"pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)", "inputmode": "decimal", "data-grouped": ""}, help=_("Absolute amount in the currency of the balance."), tip=_("Compares the cash balance of the statement with the balance Caudal calculates for the same account and currency. They match if they differ by no more than this amount.")) }}
+    {{ ui.field("tolerance_value", _("Market value of a position"), value=cur("tolerance_value") | trim, default="1.00", attrs={"pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)", "inputmode": "decimal", "data-grouped": ""}, help=_("Absolute amount in the currency of the position."), tip=_("Compares the value written in the statement with its units multiplied by the latest price. Only a warning is shown when they differ by more than this amount; it never makes a reconciliation fail. It is skipped when the statement and the instrument use different currencies.")) }}
+    {{ ui.field("bank_check_months", _("Remind me to check with the bank after (months)"), type="number", value=cur("bank_check_months") | trim, default="3", attrs={"min": "0", "max": "24"}, help=_("0 = no reminder."), tip=_("When the last check of a portfolio is older than this, its page and the Summary say so.")) }}
+  </div>
+  <p class="help">{{ _("Differences up to these amounts do not count as a mismatch when you reconcile an account.") }}</p>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Deposits"), id="deposits") %}
+{% call ui.form("/settings", id="settings-deposits", redirect="none", saved=_("Settings saved"), submit=_("Save deposit settings"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("deposit_withholding_pct", _("Default withholding of new deposits (%)"), value=cur("deposit_withholding_pct") | trim, default="0", attrs={"pattern": "[0-9]{1,2}([.,][0-9]{1,2})?", "inputmode": "decimal"}, help=_("Filled in when you create a deposit. 0 = do not estimate any."), tip=_("Each deposit keeps its own percentage, so changing this one never alters the deposits already created. If it was never set, a new deposit takes the percentage of its account or country.")) }}
+  </div>
+{% endcall %}
+{% endcall %}
+
+{% include "settings/_taxes.html" %}
+
+{% call ui.card(_("Savings projection"), id="projection") %}
+{% call ui.form("/settings", id="settings-projection", redirect="none", saved=_("Settings saved"), submit=_("Save projection settings"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("projection_return_pct", _("Assumed yearly return (%)"), value=cur("projection_return_pct") | trim, default="3.00", attrs={"pattern": "-?[0-9]{1,2}([.,][0-9]{1,2})?", "inputmode": "decimal"}, help=_("Between -20 and 20."), tip=_("Yearly return applied to your net worth in the projection. It is an assumption, not a forecast.")) }}
+    {{ ui.field("projection_horizon_months", _("Projection horizon (months)"), type="number", value=cur("projection_horizon_months") | trim, default="120", attrs={"min": "12", "max": "600"}, tip=_("How many months into the future the projection is drawn.")) }}
+    {{ ui.select("projection_savings_window", _("Months for the unplanned average"), [("3", _("3 months")), ("12", _("12 months"))], selected=(cur("projection_savings_window") | trim) or "12", default=_("12 months"), tip=_("The savings projection adds the planned items of the next 12 months to the average of what is not planned over this recent period.")) }}
+  </div>
+  <p class="help">{{ _("A simulation, not a forecast: it extends your recent savings at the return you choose.") }}</p>
+{% endcall %}
+{% endcall %}
+
+{% if data.mqtt_available %}
+{% set chosen = S["mqtt_sensors"] if "mqtt_sensors" in S else data.mqtt_default_sensors %}
+{% set sensors = [
+  ("net_worth", _("Total net worth"), false), ("ytd_return", _("Return of the year (TWR)"), false),
+  ("ytd_gain", _("Gain of the year"), false), ("liquidity", _("Liquidity"), false),
+  ("planned_expenses", _("Planned expenses (horizon)"), false),
+  ("last_month_savings", _("Savings of the last full month"), true), ("savings_rate_12m", _("Savings rate of 12 months"), true),
+  ("last_price_date", _("Date of the last price"), false), ("last_import", _("Last import"), false),
+  ("price_alert", _("Price alert"), true),
+  ("net_worth_total", _("Net worth with assets and debts"), true), ("loans_outstanding", _("Total outstanding debt"), true),
+  ("days_to_rate_review", _("Days to the next rate review"), true)] %}
+{% call ui.card(_("Home Assistant sensors (MQTT)"), id="mqtt") %}
+{{ ui.alert("info", _("Only totals are published: net worth, per holder, return of the year and liquidity. Never movements or individual positions.")) }}
+{{ ui.alert("warning", _("Anyone who can see the sensors in Home Assistant, whatever their level and including guests, will see the published values. Turn this on only if every Home Assistant user may see them.")) }}
+{% call ui.form("/settings", id="settings-mqtt", redirect="none", saved=_("Settings saved"), submit=_("Save sensor settings"), cls="form-wide", attrs={"data-empty-lists": "mqtt_sensors"}) %}
+  <div class="form-grid">
+    {{ ui.select("mqtt_enabled", _("Publish sensors"), [("true", _("On")), ("false", _("Off"))], selected=(tri("mqtt_enabled") | trim) or "false", default=_("Off"), tip=_("Publishes the selected sensors to Home Assistant through MQTT. Needs the MQTT integration in Home Assistant.")) }}
+    {{ ui.select("mqtt_rounding", _("Round amounts to"), [("none", _("Exact cents")), ("1", _("1 unit")), ("10", _("10 units")), ("100", _("100 units")), ("1000", _("1,000 units"))], selected=(cur("mqtt_rounding") | trim) or "none", default=_("Exact cents"), tip=_("Rounds the published amounts so that the sensors do not reveal exact figures.")) }}
+    {{ ui.field("mqtt_price_move_up_pct", _("Alert when a price rises by (%)"), value=cur("mqtt_price_move_up_pct") | trim, default="5", attrs={"pattern": "[0-9]{1,3}([.,][0-9]{1,2})?", "inputmode": "decimal"}, tip=_("The sensor turns on when an instrument's latest price moves this much versus the previous price. 0 turns the alert off.")) }}
+    {{ ui.field("mqtt_price_move_down_pct", _("Alert when a price falls by (%)"), value=cur("mqtt_price_move_down_pct") | trim, default="5", attrs={"pattern": "[0-9]{1,3}([.,][0-9]{1,2})?", "inputmode": "decimal"}, tip=_("The sensor turns on when an instrument's latest price moves this much versus the previous price. 0 turns the alert off.")) }}
+  </div>
+  <fieldset class="field">
+    <legend>{{ _("Sensors") }}</legend>
+    <p class="help">{{ _("Tick the values to publish. Each one becomes a sensor in Home Assistant.") }}</p>
+    {% for key, label, savings in sensors %}
+    <div class="field field-check">
+      <input type="checkbox" id="sensor-{{ key }}" name="mqtt_sensors[]" value="{{ key }}"{% if key in chosen %} checked{% endif %}>
+      <label for="sensor-{{ key }}">{{ label }}</label>
+      {% if savings %}<p class="help">{{ _("Every Home Assistant user can read this sensor, including those without access to Caudal.") }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% for h in data.lookups.holders %}{% if not h.archived %}
+    {% set key = "net_worth_" ~ h.slug %}
+    <div class="field field-check">
+      <input type="checkbox" id="sensor-{{ key }}" name="mqtt_sensors[]" value="{{ key }}"{% if key in chosen %} checked{% endif %}>
+      <label for="sensor-{{ key }}">{{ _("Net worth of %(name)s") % {"name": h.name} }}</label>
+      <p class="help">{{ _("Every Home Assistant user can read this sensor, including those without access to Caudal.") }}</p>
+    </div>
+    {% endif %}{% endfor %}
+  </fieldset>
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% if is_admin %}
+{% call ui.card(_("Delete all financial data"), id="wipe") %}
+  {{ ui.alert("warning", _("This deletes every movement, account, instrument, price and profile. Users, settings (including categories and the withholding rules of a country) and the audit log stay. It cannot be undone; export first if in doubt.")) }}
+  {% call ui.form("/settings/wipe", id="wipe-form", confirm="always", submit=_("Delete all data"), danger=true) %}{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

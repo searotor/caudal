@@ -1,0 +1,22 @@
+# gitleaks configuration (THREAT_MODEL 5.6): default rules plus personal-data patterns.
+# Invented data in tests and demo must use reserved prefixes (IBAN `XX00`, ISIN `QZ`) so that
+# these rules stay quiet; any other match blocks the commit.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "iban"
+description = "IBAN-like account number"
+regex = '''\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b'''
+keywords = []
+  [[rules.allowlists]]
+  description = "Reserved invented prefix used by tests and demo"
+  regexTarget = "match"
+  regexes = ['''^XX00''']
+
+[[rules]]
+id = "es-dni-nie"
+description = "Spanish DNI/NIE"
+regex = '''\b[XYZ]?\d{7,8}[A-HJ-NP-TV-Z]\b'''
+keywords = []

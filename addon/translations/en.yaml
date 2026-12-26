@@ -1,0 +1,15 @@
+configuration:
+  admins:
+    name: Administrators
+    description: >-
+      Home Assistant user names that get the admin level in Caudal the first time they open it.
+      Leave it empty and nobody is admin: everyone only sees the cover page until you add a
+      name. Only Home Assistant administrators can edit this list; changing it restarts the add-on.
+  log_level:
+    name: Log level
+    description: Verbosity of the add-on log (no amounts or names are ever logged).
+  accept_new_keys:
+    name: Accept new keys
+    description: >-
+      Leave it off. Only if the add-on does not start with E_KEYS_MISSING or E_KEYS_MISMATCH and you have no backup
+      with the keys: it creates new ones. Turn it off again after the add-on has started.

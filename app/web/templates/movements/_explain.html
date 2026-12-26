@@ -1,0 +1,12 @@
+{#- Why a category is proposed: counts and yes/no from the model, no text of other movements. -#}
+{% macro why(sg, category) -%}
+{%- set ev = sg.get("evidence") -%}
+{%- if ev -%}
+{%- set reasons = [] -%}
+{%- if ev.amount %}{% set _r = reasons.append(_("similar amount")) %}{% endif -%}
+{%- if ev.recurring %}{% set _r = reasons.append(_("repeats like them")) %}{% endif -%}
+{%- if ev.account %}{% set _r = reasons.append(_("same account")) %}{% endif -%}
+{%- if ev.day %}{% set _r = reasons.append(_("similar day of the month")) %}{% endif -%}
+<span class="muted suggestion-why">{{ ngettext("Resembles %(n)s movement of %(category)s", "Resembles %(n)s movements of %(category)s", ev.count) % {"n": ev.count, "category": category} }}{% if reasons %}: {{ reasons | join(", ") }}{% endif %}.</span>
+{%- endif -%}
+{%- endmacro %}

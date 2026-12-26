@@ -1,0 +1,56 @@
+amount:
+  invert: false
+  mode: signed
+columns:
+  amount:
+    header: Importe
+  currency:
+    header: Divisa
+  date:
+    header: Fecha de operación
+  description:
+    header: Concepto
+  value_date:
+    header: Fecha de valor
+description: Movimientos de una cuenta de efectivo, en CSV
+file:
+  delimiter: ;
+  encoding: utf-8
+  sheets:
+    index: 1
+  type: csv
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: es
+  negative:
+  - leading_minus
+  strip: []
+  thousands: none
+ignore_rows: []
+kind: cash
+match:
+  cells: []
+  headers:
+  - Fecha de operación
+  - Fecha de valor
+  - Concepto
+  - Importe
+  - Divisa
+name: MyInvestor - cuenta de efectivo (CSV)
+schema: 1
+skip_if_empty: []
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    row: 1
+    rows: 1
+  order: unknown

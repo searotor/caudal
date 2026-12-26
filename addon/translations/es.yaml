@@ -1,0 +1,16 @@
+configuration:
+  admins:
+    name: Administradores
+    description: >-
+      Nombres de usuario de Home Assistant que reciben el nivel de administrador en Caudal la
+      primera vez que entran. Si la dejas vacía, nadie es administrador: todos ven solo la portada
+      hasta que añadas un nombre. Solo los administradores de Home Assistant pueden editar la
+      lista; cambiarla reinicia el add-on.
+  log_level:
+    name: Nivel de registro
+    description: Detalle del registro del add-on (nunca se registran importes ni nombres).
+  accept_new_keys:
+    name: Aceptar claves nuevas
+    description: >-
+      Déjala desactivada. Solo si el add-on no arranca con E_KEYS_MISSING o E_KEYS_MISMATCH y no tienes una copia
+      de seguridad con las claves: crea unas nuevas. Desactívala cuando el add-on haya arrancado.

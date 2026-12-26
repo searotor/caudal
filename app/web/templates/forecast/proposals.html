@@ -1,0 +1,11 @@
+{% extends "forecast/_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+{% block title %}{{ _("Proposals") }}{% endblock %}
+{% block content %}
+<div data-page="forecast-proposals">
+{% call ui.page_header(_("Proposals"), _("Income and expenses that seem to repeat. Nothing is created until you accept it.")) %}{% endcall %}
+{{ fp.tabs("/forecast/proposals") }}
+{% include "forecast/_proposals.html" %}
+</div>
+{% endblock %}

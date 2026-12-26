@@ -1,0 +1,28 @@
+{#- Comparison (SPEC 5.11.1). Data: /reports/compare.json. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+<p class="muted">{% if data.get("ref_start") %}{{ _("Reference period: %(start)s to %(end)s") % {"start": ui.fdate(data.ref_start) | striptags, "end": ui.fdate(data.ref_end) | striptags} }}{% else %}{{ _("There is no reference for this period: the comparison is not calculable.") }}{% endif %}</p>
+{% set totals = data.get("totals") or {} %}
+{% for side, title in [("expense", _("Expenses")), ("income", _("Income"))] %}
+{% set rows = data[side] %}
+{% call ui.card(title, id="compare-" ~ side) %}
+{% if not rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{% set labels = [] %}{% set values = [] %}
+{% for r in rows %}{% set _l = labels.append(rp.category_name(categories, r.category_id, r.get("name")) | string) %}{% set _v = values.append(r.diff) %}{% endfor %}
+{{ rp.chart("chart-compare-" ~ side, {"type": "bar", "horizontal": true, "currency": data.get("currency"), "labels": labels, "datasets": [{"label": _("Difference"), "data": values, "color": 1 if side == "expense" else 2}]}, _("Difference against the reference, by category"), tall=(rows | length) > 8) }}
+{% call ui.table(title, [(_("Category"), false), (_("Amount"), true), (_("Reference"), true), (_("Difference"), true), (_("Difference in %"), true)]) %}
+{% for r in rows %}
+<tr><th scope="row">{{ rp.category_name(categories, r.category_id, r.get("name")) }}</th>
+  <td class="num">{{ rp.figure(r.value, r.get("href")) }}</td><td class="num">{{ ui.money(r.ref) }}</td>
+  <td class="num{{ ' up-bad' if side == 'expense' }}">{{ ui.money(r.diff, signed=true) }}</td><td class="num">{{ rp.percent(r.diff_pct, signed=true) }}</td></tr>
+{% endfor %}
+{% set t = totals.get(side) %}
+{% if t %}<tr><th scope="row">{{ _("Total") }}</th><td class="num">{{ ui.money(t.value) }}</td><td class="num">{{ ui.money(t.ref) }}</td><td class="num{{ ' up-bad' if side == 'expense' }}">{{ ui.money(t.diff, signed=true) }}</td><td class="num">{{ rp.percent(t.diff_pct, signed=true) }}</td></tr>{% endif %}
+{% endcall %}
+{% endif %}
+{% endcall %}
+{% endfor %}
+{% set s = totals.get("savings") %}
+{% if s %}<p>{{ _("Savings") }}: {{ ui.money(s.value, signed=true) }} &middot; {{ _("Reference") }}: {{ ui.money(s.ref, signed=true) }} &middot; {{ _("Difference") }}: {{ ui.money(s.diff, signed=true) }}</p>{% endif %}
+{{ rp.export_links("compare", export_query) }}

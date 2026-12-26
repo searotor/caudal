@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/institutions" %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+{% call ui.page_header(data.name) %}<a class="btn btn-secondary" href="{{ base_path }}/institutions">{{ _("All institutions") }}</a>{% endcall %}
+{% if data.archived %}{{ ui.alert("info", _("This institution is archived.")) }}{% endif %}
+{% call ui.card(_("Accounts")) %}
+  {% set KINDS = {"cash": _("Cash accounts"), "securities": _("Securities accounts")} %}
+  {% for sec in data.sections %}
+  <h3{% if not loop.first %} class="mt"{% endif %}>{{ KINDS[sec.kind] }}</h3>
+  {% call ui.table(KINDS[sec.kind], [(_("Account"), false), (_("Type"), false), (_("Value"), true)]) %}
+    {% for a in sec.accounts %}
+    <tr><th scope="row"><a href="{{ base_path }}/accounts/{{ a.id }}">{{ a.name }}</a></th><td>{{ ui.account_type(a.type) }}</td>
+      <td class="num">{{ ui.money(a.value, data.currency) if a.value is defined else "-" }}</td></tr>
+    {% endfor %}
+    <tr class="total"><th scope="row" colspan="2">{{ _("Subtotal") }}{% if not sec.complete %} <span class="muted">{{ _("(accounts without figures left out)") }}</span>{% endif %}</th><td class="num">{{ ui.money(sec.value, data.currency) }}</td></tr>
+  {% endcall %}
+  {% endfor %}
+  {% if data.archived_accounts %}
+  <p class="mt">{{ _("Archived accounts") }}:
+    {% for a in data.archived_accounts %}<a href="{{ base_path }}/accounts/{{ a.id }}">{{ a.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if not data.sections and not data.archived_accounts %}{{ ui.empty(_("This institution has no accounts.")) }}{% endif %}
+{% endcall %}
+{% if is_admin %}
+{% call ui.card(_("Edit institution")) %}
+  {% call ui.form("/institutions/" ~ data.id, id="institution-edit", submit=_("Save changes")) %}
+    {{ ui.field("name", _("Name"), value=data.name, required=true, attrs={"maxlength": "80"}) }}
+    {{ ui.field("country", _("Country (2-letter code)"), value=data.country or "", attrs={"maxlength": "2", "pattern": "[A-Z]{2}"}) }}
+    {{ ui.textarea("notes", _("Notes"), value=data.notes or "", attrs={"maxlength": "500"}) }}
+  {% endcall %}
+  <div class="row mt">
+    {{ ui.action_button("/institutions/" ~ data.id, _("Restore institution") if data.archived else _("Archive institution"), "secondary" if data.archived else "danger", none if data.archived else _("Archive this institution?"), "reload", {"archived": ("false" if data.archived else "true")}) }}
+  </div>
+{% endcall %}
+{% endif %}
+{% endblock %}

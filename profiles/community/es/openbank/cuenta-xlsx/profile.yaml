@@ -1,0 +1,56 @@
+amount:
+  invert: false
+  mode: signed
+cash:
+  opening_balance: from_first_row
+columns:
+  amount:
+    header: Importe
+  balance:
+    header: Saldo
+  date:
+    header: Fecha Operación
+  description:
+    header: Concepto
+  value_date:
+    header: Fecha Valor
+description: Movimientos de una cuenta, en Excel (.xlsx)
+file:
+  sheets:
+    index: 1
+  type: xlsx
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: es
+  negative:
+  - leading_minus
+  strip: []
+  thousands: .
+ignore_rows: []
+kind: cash
+match:
+  cells: []
+  headers:
+  - Fecha Operación
+  - Fecha Valor
+  - Concepto
+  - Importe
+  - Saldo
+name: Openbank - cuenta (XLSX)
+schema: 1
+skip_if_empty: []
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    row: 11
+    rows: 1
+  order: descending

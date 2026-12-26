@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Holders") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Holders"), _("The people who own the accounts. Each account says what share belongs to each holder.")) %}{% if is_admin %}{{ ui.reveal_button("new-holder-panel", _("New holder")) }}{% endif %}{% endcall %}
+{% call ui.table(_("Holders"), [(_("Name"), false), (_("Sensor name"), false), (_("Status"), false)], rows=data.holders | length) %}
+  {% for h in data.holders %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/holders/{{ h.id }}">{{ h.display_name }}</a></th>
+    <td><code>{{ h.sensor_slug }}</code></td>
+    <td>{% if h.archived %}{{ ui.badge(_("Archived")) }}{% else %}{{ ui.badge(_("Active"), "ok") }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% if is_admin %}
+{% call ui.reveal_panel("new-holder-panel") %}
+{% call ui.card(_("New holder"), id="new-holder", cls="mt") %}
+  {% call ui.form("/holders", id="holder-create", cancel=true, submit=_("Create holder")) %}
+    {{ ui.field("display_name", _("Name"), required=true, attrs={"maxlength": "40"}) }}
+    {{ ui.field("sensor_slug", _("Sensor name (optional)"), attrs={"maxlength": "32", "pattern": "[a-z0-9_]{1,32}"}, help=_("Lowercase letters, digits and underscores. It names the Home Assistant sensor of this holder.")) }}
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

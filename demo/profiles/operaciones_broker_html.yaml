@@ -1,0 +1,56 @@
+# Demo profile (invented format), schema v1. Static HTML table saved with the .xls extension:
+# one block per year, each opened by a "Contrato:" row (the contract is captured as the account).
+# Amounts carry the account sign with "." thousands, "," decimal and a "€" suffix; negatives are in
+# parentheses. Subtotal rows have no type and are skipped; the note row is ignored.
+schema: 1
+name: Demo Bróker Demo - operaciones por contrato y ejercicio (tabla HTML .xls)
+kind: transactions
+description: Compras, ventas, dividendos, comisiones, devoluciones de comisión y transferencias recibidas.
+match:
+  headers: ["Fecha", "Tipo", "Código ISIN", "Descripción", "Títulos", "Precio", "Importe", "Retención", "Divisa", "Referencia"]
+file:
+  type: html_table
+  encoding: utf-8
+  sheets: {index: 1}
+table:
+  blocks:
+    start: {column: 1, starts_with: "Contrato:"}
+    header_offset: 1
+    capture:
+      account_ref: {column: 1, strip_prefix: "Contrato:"}
+  header: {rows: 1}
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Tipo"
+  isin: "Código ISIN"
+  description: "Descripción"
+  units: "Títulos"
+  price: "Precio"
+  amount: "Importe"
+  tax: "Retención"
+  currency: "Divisa"
+formats:
+  date: ["%Y-%m-%d"]
+  decimal: ","
+  thousands: "."
+  strip: ["€"]
+  negative: [leading_minus, parentheses]
+  empty_values: ["-"]
+amount: {mode: signed}
+units: {mode: by_type}
+types:
+  rules:
+    - {equals: "COMPRA", type: buy}
+    - {equals: "VENTA", type: sell}
+    - {equals: "DIVIDENDO", type: dividend}
+    - {equals: "COMISION", type: fee}
+    - {starts_with: "DEVOLUCION COMISION", type: fee_refund}
+    - {equals: "TRANSFERENCIA RECIBIDA", type: transfer_in}
+ignore_rows:
+  - {field: type, equals: "NOTA"}
+skip_if_empty: [type]
+dedupe: [external_id]
+transfers:
+  pair_by: amount
+  max_days: 0

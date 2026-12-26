@@ -1,0 +1,59 @@
+{% extends "forecast/_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% block title %}{{ _("Forecast") }}{% endblock %}
+{% block content %}
+<div data-page="forecast">
+{% call ui.page_header(_("Forecast"), _("The money you can use now and how it may evolve with what you expect to receive and spend.")) %}{% endcall %}
+{{ fp.tabs("/forecast") }}
+{{ fp.warnings(data.warnings) }}
+<div class="stats">
+  {% call ui.stat(_("Liquidity now")) %}{{ ui.money(data.liquidity, data.currency) }}{% endcall %}
+  {% call ui.stat(_("Planned expenses in the horizon"), ngettext("%(n)s month", "%(n)s months", data.horizon_months) % {"n": data.horizon_months}) %}{{ ui.money(data.planned_expenses_horizon, data.currency) }}{% endcall %}
+  {% call ui.stat(_("Liquidity after planned expenses")) %}{{ ui.money(data.coverage, data.currency) }}{% endcall %}
+</div>
+{% set has_estimate = data.unplanned is not none %}
+{% call ui.card(_("Month by month"), id="forecast-scenarios") %}
+<ul>
+  <li><strong>{{ _("Conservative") }}</strong>: {{ _("only the planned expenses, as if nothing came in.") }}</li>
+  <li><strong>{{ _("Planned") }}</strong>: {{ _("planned income minus planned expenses.") }}</li>
+  {% if has_estimate %}<li><strong>{{ _("Estimated") }}</strong>: {{ _("planned, plus the usual income and expenses that are not planned.") }}</li>{% endif %}
+</ul>
+{% set datasets = [
+  {"label": _("Conservative"), "data": data.points | map(attribute="conservative") | list, "color": 1},
+  {"label": _("Planned"), "data": data.points | map(attribute="planned") | list, "color": 0}] %}
+{% if has_estimate %}
+{% set _d = datasets.append({"label": _("Estimated"), "data": data.points | map(attribute="estimated") | list, "color": 2}) %}
+{% if data.band %}
+{% set _a = datasets.append({"label": _("Estimated, low"), "data": data.points | map(attribute="estimated_low") | list, "color": 2, "hidden": true}) %}
+{% set _b = datasets.append({"label": _("Range of the estimate"), "data": data.points | map(attribute="estimated_high") | list, "color": 2, "fill": "-1", "dashed": true}) %}
+{% endif %}
+{% endif %}
+{{ rp.chart("chart-forecast", {"type": "line", "months": true, "currency": data.currency, "labels": data.points | map(attribute="month") | list, "datasets": datasets}, _("Liquidity at the end of each month in each scenario"), tall=true) }}
+{% set headers = [(_("Month"), false), (_("Planned income"), true), (_("Planned expenses"), true), (_("Conservative"), true), (_("Planned"), true)] %}
+{% if has_estimate %}{% set headers = headers + [(_("Estimated"), true)] %}{% endif %}
+{% if has_estimate and data.band %}{% set headers = headers + [(_("Range of the estimate"), true)] %}{% endif %}
+{% call ui.table(_("Liquidity at the end of each month in each scenario"), headers, rows=data.points | length) %}
+{% for p in data.points %}
+<tr><th scope="row" class="nowrap">{{ month_label(p.month, locale) }}</th>
+  <td class="num">{{ ui.money(p.income) }}</td><td class="num">{{ ui.money(p.expense) }}</td>
+  <td class="num">{{ ui.money(p.conservative) }}</td><td class="num">{{ ui.money(p.planned) }}</td>
+  {% if has_estimate %}<td class="num">{{ ui.money(p.estimated) }}</td>{% endif %}
+  {% if has_estimate and data.band %}<td class="num">{{ ui.money(p.estimated_low) }} {{ _("to") }} {{ ui.money(p.estimated_high) }}</td>{% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Usual income and expenses that are not planned"), id="forecast-unplanned") %}
+{% if data.unplanned %}
+<p class="muted">{{ ngettext("Monthly average of the last %(n)s full month, without what the planned items already cover.", "Monthly average of the last %(n)s full months, without what the planned items already cover.", data.unplanned.months) % {"n": data.unplanned.months} }}</p>
+<dl class="facts"><dt>{{ _("Income") }}</dt><dd>{{ ui.money(data.unplanned.income, data.currency) }}</dd><dt>{{ _("Expenses") }}</dt><dd>{{ ui.money(data.unplanned.expense, data.currency) }}</dd></dl>
+{% else %}
+<p class="muted">{{ _("The estimated scenario needs at least three full months of movements.") }}</p>
+{% endif %}
+{% endcall %}
+<p class="muted">{{ _("A simulation with constant assumptions chosen by you. It is not a forecast or investment advice.") }}</p>
+</div>
+{% endblock %}

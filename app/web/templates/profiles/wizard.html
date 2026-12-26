@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles" %}
+{% block title %}{{ _("Create a profile") }}{% endblock %}
+{% block content %}
+{% set steps = [_("Sample file"), _("Sheet and table"), _("Header rows"), _("Columns"), _("Formats"), _("Type rules"), _("Review and save")] %}
+<div data-page="profile-wizard" data-start-step="{{ data.step }}">
+{% call ui.page_header(_("Create a profile from a file"), _("Upload a sample and tell Caudal what each column means. The sample never leaves your machine and nothing is saved until the last step.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles">{{ _("Back to profiles") }}</a>
+{% endcall %}
+
+<nav aria-label="{{ _('Steps') }}" class="steps">
+  <ol id="wiz-progress">
+    {% for s in steps %}<li data-step-label="{{ loop.index }}"{% if loop.first %} aria-current="step"{% endif %}>{{ s }}</li>{% endfor %}
+  </ol>
+</nav>
+
+{# ---------------- step 1 #}
+<section class="card wiz-step" data-step="1" aria-labelledby="wiz-h1">
+  <h2 id="wiz-h1">{{ _("1. Sample file") }}</h2>
+  <form class="form" data-submit="wiz-analyze">
+    <div class="field">
+      <label for="wiz-file">{{ _("Sample file") }} <span class="req" aria-hidden="true">*</span></label>
+      <input type="file" id="wiz-file" required aria-describedby="wiz-file-help">
+      <p class="help" id="wiz-file-help">{{ _("Use a file with invented or anonymized data if you plan to share the profile.") }}</p>
+    </div>
+    <div class="field">
+      <label for="wiz-kind">{{ _("What does the file contain?") }}</label>
+      <select id="wiz-kind">
+        {% for k in data.kinds %}
+        <option value="{{ k }}">{% if k == "transactions" %}{{ _("Operations (buys, sells, dividends...)") }}{% elif k == "positions" %}{{ _("Positions at a date") }}{% elif k == "cash" %}{{ _("Cash account statement") }}{% else %}{{ _("Prices") }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary" id="wiz-analyze">{{ _("Analyze the file") }}</button></div>
+  </form>
+</section>
+
+{# ---------------- step 2 #}
+<section class="card wiz-step" data-step="2" aria-labelledby="wiz-h2" hidden>
+  <h2 id="wiz-h2">{{ _("2. Sheet and table") }}</h2>
+  <p>{{ _("File type detected:") }} <strong id="wiz-filetype"></strong></p>
+  <div class="field">
+    <label for="wiz-sheet">{{ _("Sheet") }}</label>
+    <select id="wiz-sheet" data-change="wiz-sheet"></select>
+  </div>
+  <div class="field" id="wiz-csv-options">
+    <label for="wiz-delimiter">{{ _("Delimiter") }}</label>
+    <select id="wiz-delimiter">
+      <option value="">{{ _("Detect automatically") }}</option>
+      <option value=";">;</option><option value=",">,</option><option value="|">|</option><option value="&#9;">{{ _("Tab") }}</option>
+    </select>
+    <label for="wiz-encoding">{{ _("Encoding") }}</label>
+    <select id="wiz-encoding">
+      <option value="">{{ _("Detect automatically") }}</option>
+      <option value="utf-8">UTF-8</option><option value="utf-8-sig">UTF-8 (BOM)</option><option value="cp1252">Windows-1252</option><option value="iso-8859-1">ISO-8859-1</option><option value="iso-8859-15">ISO-8859-15</option><option value="utf-16">UTF-16</option>
+    </select>
+  </div>
+  <p id="wiz-delimiter-hint" class="muted" hidden>{{ _("The file may use another delimiter. Check the columns in step 4.") }}</p>
+  <div class="form-actions"><button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button><button type="button" class="btn btn-primary" data-action="wiz-next">{{ _("Next") }}</button></div>
+</section>
+
+{# ---------------- step 3 #}
+<section class="card wiz-step" data-step="3" aria-labelledby="wiz-h3" hidden>
+  <h2 id="wiz-h3">{{ _("3. Header rows") }}</h2>
+  <div class="field field-check"><input type="checkbox" id="wiz-noheader"><label for="wiz-noheader">{{ _("The table has no header row") }}</label></div>
+  <div class="field"><label for="wiz-headerrow">{{ _("Row where the header starts (1 is the first row of the file)") }}</label><input type="number" id="wiz-headerrow" min="1" max="200" value="1"></div>
+  <div class="field"><label for="wiz-headerrows">{{ _("Header rows") }}</label>
+    <select id="wiz-headerrows"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+  <div class="form-grid">{{ ui.select("table_order", _("Row order in the file"), [("unknown", _("Unknown or mixed")), ("ascending", _("Oldest first")), ("descending", _("Newest first"))], selected="unknown", id="wiz-order", tip=_("Whether the oldest or the newest movement comes first. Knowing it lets Caudal check that the balance column follows the movements row by row and find missing or duplicated rows; with unknown order that check is skipped.")) }}</div>
+  <p class="muted">{{ _("After changing the header row, analyze the sample again to see the new column names.") }}</p>
+  <div class="form-actions"><button type="button" class="btn btn-secondary" data-action="wiz-reanalyze">{{ _("Look at the columns again") }}</button><button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button><button type="button" class="btn btn-primary" data-action="wiz-next">{{ _("Next") }}</button></div>
+</section>
+
+{# ---------------- step 4 #}
+<section class="card wiz-step" data-step="4" aria-labelledby="wiz-h4" hidden>
+  <h2 id="wiz-h4">{{ _("4. Columns") }}</h2>
+  <p>{{ _("Say what each column of the file is. Leave the ones you do not need empty.") }}</p>
+  <div id="wiz-columns-wrap">
+    <table class="data" id="wiz-columns"><caption class="sr-only">{{ _("Assign each column to a field") }}</caption>
+      <thead><tr><th scope="col" class="num col-wide">{{ _("Column") }}</th><th scope="col">{{ _("Header") }}</th><th scope="col" class="col-wide">{{ _("Looks like") }}</th><th scope="col" class="col-wide">{{ _("Suggestions") }}</th><th scope="col">{{ _("This column is") }}</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="form-grid" id="wiz-cash-options" hidden>{{ ui.select("cash_opening", _("Opening balance"), [("none", _("Do not create it")), ("from_first_row", _("Create it from the first row"))], selected="from_first_row", id="wiz-opening", tip=_("Creates the opening balance of the account from the first row (balance minus amount) when the account has no movements yet. It is only applied when a balance column is mapped and the row order above is known.")) }}</div>
+  <div class="form-actions"><button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button><button type="button" class="btn btn-primary" data-action="wiz-next">{{ _("Next") }}</button></div>
+</section>
+
+{# ---------------- step 5 #}
+<section class="card wiz-step" data-step="5" aria-labelledby="wiz-h5" hidden>
+  <h2 id="wiz-h5">{{ _("5. Formats") }}</h2>
+  <fieldset>
+    <legend>{{ _("Date formats (up to four; the first that fits is used)") }}</legend>
+    {% for n in range(1, 5) %}
+    <div class="field"><label for="wiz-date-{{ n }}">{{ _("Date format %(n)s") % {"n": n} }}</label><input type="text" id="wiz-date-{{ n }}" maxlength="40" placeholder="%Y-%m-%d"></div>
+    {% endfor %}
+    <p class="help">{{ _("Use codes such as") }} <code>%d</code> ({{ _("day") }}), <code>%m</code> ({{ _("month") }}), <code>%Y</code> ({{ _("year") }}), <code>%b</code> ({{ _("month name") }}).</p>
+  </fieldset>
+  <div class="field"><label for="wiz-monthnames">{{ _("Language of month names") }}</label><select id="wiz-monthnames"><option value="en">English</option><option value="es">Español</option></select></div>
+  <div class="field"><label for="wiz-decimal">{{ _("Decimal separator") }}</label><select id="wiz-decimal"><option value=".">.</option><option value=",">,</option></select></div>
+  <div class="field"><label for="wiz-thousands">{{ _("Thousands separator") }}</label>
+    <select id="wiz-thousands"><option value="none">{{ _("None") }}</option><option value=".">.</option><option value=",">,</option><option value=" ">{{ _("Space") }}</option><option value="'">'</option></select></div>
+  <fieldset>
+    <legend>{{ _("How negative numbers are written") }}</legend>
+    <div class="field field-check"><input type="checkbox" id="wiz-neg-leading" checked><label for="wiz-neg-leading">{{ _("Minus sign before (-12.5)") }}</label></div>
+    <div class="field field-check"><input type="checkbox" id="wiz-neg-trailing"><label for="wiz-neg-trailing">{{ _("Minus sign after (12.5-)") }}</label></div>
+    <div class="field field-check"><input type="checkbox" id="wiz-neg-paren"><label for="wiz-neg-paren">{{ _("Parentheses ((12.5))") }}</label></div>
+  </fieldset>
+  <div class="field"><label for="wiz-amount">{{ _("How the amount is given") }}</label>
+    <select id="wiz-amount">
+      <option value="signed">{{ _("One column with a sign") }}</option>
+      <option value="debit_credit">{{ _("Separate debit and credit columns") }}</option>
+      <option value="by_type">{{ _("Always positive; the type decides the sign") }}</option>
+    </select></div>
+  <div class="form-actions"><button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button><button type="button" class="btn btn-primary" data-action="wiz-next">{{ _("Next") }}</button></div>
+</section>
+
+{# ---------------- step 6 #}
+<section class="card wiz-step" data-step="6" aria-labelledby="wiz-h6" hidden>
+  <h2 id="wiz-h6">{{ _("6. Type rules") }}</h2>
+  <p>{{ _("Map the texts of the type column to movement types. Rules are tried in order.") }}</p>
+  <p class="help" id="wiz-tr-help">{{ _("Upper and lower case do not matter, but accents do: «Suscripción» does not match «SUSCRIPCION».") }}</p>
+  <ul id="wiz-type-rules" class="rule-list"></ul>
+  <div class="form-inline">
+    <div class="field"><label for="wiz-tr-op">{{ _("When the text") }}</label>
+      <select id="wiz-tr-op"><option value="equals">{{ _("is exactly") }}</option><option value="starts_with">{{ _("starts with") }}</option><option value="contains">{{ _("contains") }}</option></select></div>
+    <div class="field"><label for="wiz-tr-text">{{ _("Text") }}</label><input type="text" id="wiz-tr-text" maxlength="100" aria-describedby="wiz-tr-help"></div>
+    <div class="field"><label for="wiz-tr-type">{{ _("It is") }}</label>
+      <select id="wiz-tr-type">
+        {% for t, label in [("contribution", _("Contribution")), ("withdrawal", _("Withdrawal")), ("buy", _("Buy")), ("sell", _("Sell")), ("transfer_in", _("Transfer in")), ("transfer_out", _("Transfer out")), ("dividend", _("Dividend")), ("interest", _("Interest")), ("fee", _("Fee")), ("tax", _("Tax")), ("adjustment", _("Adjustment")), ("fee_refund", _("Fee refund")), ("tax_refund", _("Tax refund")), ("ignore", _("Ignore the row"))] %}<option value="{{ t }}">{{ label }}</option>{% endfor %}
+      </select></div>
+    <button type="button" class="btn btn-secondary" data-action="wiz-add-rule">{{ _("Add the rule") }}</button>
+  </div>
+  <div class="field"><label for="wiz-otherwise">{{ _("A text with no rule") }}</label>
+    <select id="wiz-otherwise">
+      <option value="error">{{ _("Report an error") }}</option>
+      <option value="by_sign">{{ _("Decide by the sign of the amount") }}</option>
+      <option value="ignore">{{ _("Ignore the row") }}</option>
+    </select></div>
+  <div class="form-actions"><button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button><button type="button" class="btn btn-primary" data-action="wiz-next">{{ _("Next") }}</button></div>
+</section>
+
+{# ---------------- step 7 #}
+<section class="card wiz-step" data-step="7" aria-labelledby="wiz-h7" hidden>
+  <h2 id="wiz-h7">{{ _("7. Review and save") }}</h2>
+  <form class="form" data-submit="wiz-save">
+    <div class="field"><label for="wiz-name">{{ _("Profile name") }} <span class="req" aria-hidden="true">*</span></label><input type="text" id="wiz-name" maxlength="80" required></div>
+    <div class="field"><label for="wiz-description">{{ _("Description") }}</label><input type="text" id="wiz-description" maxlength="500"></div>
+    <div class="field">
+      <label for="wiz-yaml">{{ _("Profile text") }}</label>
+      <textarea id="wiz-yaml" rows="24" spellcheck="false" class="code" aria-describedby="wiz-yaml-help"></textarea>
+      <p class="help" id="wiz-yaml-help">{{ _("Built from your answers. You can edit it; it is validated when you test or save.") }}</p>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" data-action="wiz-back">{{ _("Back") }}</button>
+      <button type="button" class="btn btn-secondary" data-action="wiz-rebuild">{{ _("Rebuild from the steps") }}</button>
+      <button type="button" class="btn btn-secondary" data-action="wiz-test">{{ _("Test on the sample") }}</button>
+      <button type="submit" class="btn btn-primary">{{ _("Save the profile") }}</button>
+    </div>
+  </form>
+  <div id="wiz-result" class="result" hidden aria-live="polite"></div>
+</section>
+
+{% from "_error_texts.html" import FIELD_LABELS with context %}
+<template id="tpl-wiz-field">
+  <select>
+    <option value="">{{ _("Not used") }}</option>
+    {% for f in ["date", "value_date", "as_of", "type", "description", "counterparty", "external_id", "account_ref", "isin", "ticker", "other_code", "name", "units", "price", "price_currency", "price_date", "amount", "debit", "credit", "currency", "amount_base", "fee", "tax", "transfer_ref", "value", "cost", "balance"] %}
+    <option value="{{ f }}">{{ FIELD_LABELS.get(f, f) }}</option>
+    {% endfor %}
+  </select>
+</template>
+<template id="tpl-wiz-fieldhelp">
+  <span data-k="_none">{{ _("Choose what this column holds. The explanation of the chosen field appears here.") }}</span>
+  <span data-k="_label">{{ _("Help: %(field)s") % {"field": "{0}"} }}</span>
+  <span data-k="date">{{ _("Date of the movement (the booking date).") }}</span>
+  <span data-k="value_date">{{ _("Value date of the movement, if the file has one. Optional.") }}</span>
+  <span data-k="as_of">{{ _("Date the snapshot refers to, in files that list positions or cash balances.") }}</span>
+  <span data-k="type">{{ _("Text that tells the kind of movement. You will link each distinct text to a movement type in a later step.") }}</span>
+  <span data-k="description">{{ _("Free text of the row. It is shown in the movement and can be used in rules.") }}</span>
+  <span data-k="counterparty">{{ _("Who paid or received the money, if the file says so.") }}</span>
+  <span data-k="external_id">{{ _("An identifier the entity gives to the row. It helps to detect duplicates when you import the file again.") }}</span>
+  <span data-k="account_ref">{{ _("The account the row belongs to, for files that mix several accounts.") }}</span>
+  <span data-k="isin">{{ _("ISIN code of the instrument.") }}</span>
+  <span data-k="ticker">{{ _("Ticker symbol of the instrument.") }}</span>
+  <span data-k="other_code">{{ _("Any other code that identifies the instrument.") }}</span>
+  <span data-k="name">{{ _("Name of the instrument.") }}</span>
+  <span data-k="units">{{ _("Number of units or shares moved or held.") }}</span>
+  <span data-k="price">{{ _("Price of one unit.") }}</span>
+  <span data-k="price_currency">{{ _("Currency of the price, when it differs from the currency of the amount.") }}</span>
+  <span data-k="price_date">{{ _("Date of the price, in files that list positions.") }}</span>
+  <span data-k="amount">{{ _("Signed amount of the movement: negative for money going out. If the file has two columns, one for outflows and one for inflows, use debit and credit instead.") }}</span>
+  <span data-k="debit">{{ _("Column with the amounts going out, written as positive numbers. Use it together with credit.") }}</span>
+  <span data-k="credit">{{ _("Column with the amounts coming in. Use it together with debit.") }}</span>
+  <span data-k="currency">{{ _("Currency of the amounts.") }}</span>
+  <span data-k="amount_base">{{ _("The amount already converted into your base currency, if the file gives it.") }}</span>
+  <span data-k="fee">{{ _("Fees charged on the movement.") }}</span>
+  <span data-k="tax">{{ _("Taxes withheld on the movement.") }}</span>
+  <span data-k="transfer_ref">{{ _("Reference shared by the two sides of a transfer between accounts; it is used to pair them.") }}</span>
+  <span data-k="value">{{ _("Market value of the position.") }}</span>
+  <span data-k="cost">{{ _("Acquisition cost of the position.") }}</span>
+  <span data-k="balance">{{ _("Account balance after each row. Optional: it is used to check that the rows are continuous (the table order must be known) and is kept as the reconciliation snapshot of the account.") }}</span>
+</template>
+<template id="tpl-wiz-msgs">
+  <span data-k="unnamed">{{ _("(no header)") }}</span>
+  <span data-k="remove">{{ _("Remove") }}</span>
+  <span data-k="rule_equals">{{ _("is exactly") }}</span>
+  <span data-k="rule_starts_with">{{ _("starts with") }}</span>
+  <span data-k="rule_contains">{{ _("contains") }}</span>
+  <span data-k="rows">{{ _("Rows read") }}</span>
+  <span data-k="ignored">{{ _("Rows ignored") }}</span>
+  <span data-k="errors">{{ _("Rows with errors") }}</span>
+  <span data-k="unknown">{{ _("Type texts without a rule") }}</span>
+  <span data-k="issues">{{ _("Errors and warnings") }}</span>
+  <span data-k="row">{{ _("row") }}</span>
+  <span data-k="sheet_rows">{{ _("rows") }}</span>
+  <span data-k="date">{{ _("date") }}</span>
+  <span data-k="number">{{ _("number") }}</span>
+  <span data-k="text">{{ _("text") }}</span>
+  <span data-k="mapped_none">{{ _("Assign at least one column before continuing.") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/profiles.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

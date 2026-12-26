@@ -1,0 +1,61 @@
+isin;name;manager;domicile;asset_class;currency;distribution;management;verified_by
+IE00B03HD191;Vanguard Global Stock Index Fund EUR Acc;Vanguard;IE;equity;EUR;acc;index;openfigi
+IE00B42LF923;Vanguard Global Small-Cap Index Fund USD Acc;Vanguard;IE;equity;USD;acc;index;openfigi
+IE00BD0NCM55;iShares Developed World Index Fund (IE) D Acc EUR;BlackRock;IE;equity;EUR;acc;index;openfigi
+LU0996182563;Amundi Funds Index Equity MSCI World AE-C;Amundi;LU;equity;EUR;acc;index;openfigi
+IE00BYX5NX33;Fidelity MSCI World Index Fund P Acc EUR;Fidelity International;IE;equity;EUR;acc;index;openfigi
+GB00B41YBW71;Fundsmith Equity Fund I Acc;Fundsmith;GB;equity;GBP;acc;active;openfigi
+IE0004766675;Comgest Growth Europe EUR Acc;Comgest;IE;equity;EUR;acc;active;openfigi
+ES0119199000;Cobas Internacional FI Clase C;Cobas Asset Management;ES;equity;EUR;acc;active;openfigi
+ES0112611001;azValor Internacional FI;azValor Asset Management;ES;equity;EUR;acc;active;openfigi
+ES0114638036;Bestinver Internacional FI;Bestinver;ES;equity;EUR;acc;active;openfigi
+FR0010148981;Carmignac Investissement A EUR Acc;Carmignac;FR;equity;EUR;acc;active;openfigi
+FR0000284689;Comgest Monde C;Comgest;FR;equity;EUR;acc;active;openfigi
+DE0009848119;DWS Top Dividende LD;DWS;DE;equity;EUR;dist;active;openfigi
+DE0008474503;DekaFonds CF;Deka Investment;DE;equity;EUR;dist;active;openfigi
+DE0008491051;UniGlobal;Union Investment;DE;equity;EUR;dist;active;openfigi
+LU0552385295;Morgan Stanley Investment Funds Global Opportunity A USD Acc;Morgan Stanley Investment Management;LU;equity;USD;acc;active;openfigi
+LU0203975437;Robeco BP Global Premium Equities D EUR;Robeco;LU;equity;EUR;acc;active;openfigi
+LU0348926287;Nordea 1 - Global Climate and Environment Fund BP EUR;Nordea Asset Management;LU;equity;EUR;acc;active;openfigi
+LU0056508442;BlackRock Global Funds World Technology A2 USD;BlackRock;LU;equity;USD;acc;active;openfigi
+LU0386882277;Pictet - Global Megatrend Selection P EUR;Pictet Asset Management;LU;equity;EUR;acc;active;openfigi
+LU0256839274;Allianz Europe Equity Growth AT EUR;Allianz Global Investors;LU;equity;EUR;acc;active;openfigi
+LU0099574567;Fidelity Funds - Global Technology Fund A-Dis-EUR;Fidelity International;LU;equity;EUR;dist;active;openfigi
+GB00B80QG615;HSBC American Index Fund C Acc;HSBC Asset Management;GB;equity;GBP;acc;index;openfigi
+BE0946564383;DPAM B Equities NewGems Sustainable B Cap;DPAM;BE;equity;EUR;acc;active;openfigi
+FR0010135103;Carmignac Patrimoine A EUR Acc;Carmignac;FR;mixed;EUR;acc;active;openfigi
+LU0599946893;DWS Concept Kaldemorgen LC;DWS;LU;mixed;EUR;acc;active;openfigi
+LU0323578657;Flossbach von Storch SICAV - Multiple Opportunities R;Flossbach von Storch;LU;mixed;EUR;dist;active;openfigi
+DE000A0X7541;ACATIS Value Event Fonds A;ACATIS Investment;DE;mixed;EUR;acc;active;openfigi
+DE0008491044;UniRak;Union Investment;DE;mixed;EUR;dist;active;openfigi
+LU0227384020;Nordea 1 - Stable Return Fund BP EUR;Nordea Asset Management;LU;mixed;EUR;acc;active;openfigi
+LU0072462426;BlackRock Global Funds Global Allocation A2 USD;BlackRock;LU;mixed;USD;acc;active;openfigi
+LU0243957239;Invesco Pan European High Income Fund A Acc EUR;Invesco;LU;mixed;EUR;acc;active;openfigi
+GB00B3TYHH97;Vanguard LifeStrategy 60% Equity Fund A Acc;Vanguard;GB;mixed;GBP;acc;index;openfigi
+LU0136412771;Ethna-AKTIV A;ETHENEA Independent Investors;LU;mixed;EUR;dist;active;openfigi
+ES0116567035;Cartesio X FI;Cartesio Inversiones;ES;mixed;EUR;acc;active;openfigi
+LU0395794307;JPMorgan Investment Funds - Global Income Fund A (div) EUR;J.P. Morgan Asset Management;LU;mixed;EUR;dist;active;openfigi
+FR0010149120;Carmignac Securite AW EUR Acc;Carmignac;FR;fixed_income;EUR;acc;active;openfigi
+LU1670724373;M&G (Lux) Optimal Income Fund EUR A Acc;M&G Investments;LU;fixed_income;EUR;acc;active;openfigi
+LU0113257694;Schroder ISF EURO Corporate Bond A Acc;Schroders;LU;fixed_income;EUR;acc;active;openfigi
+IE00B18GC888;Vanguard Global Bond Index Fund EUR Hedged Acc;Vanguard;IE;fixed_income;EUR;acc;index;openfigi
+IE00B84J9L26;PIMCO GIS Income Fund E Acc EUR Hedged;PIMCO;IE;fixed_income;EUR;acc;active;openfigi
+LU0029871042;Templeton Global Bond Fund A (Mdis) USD;Franklin Templeton;LU;fixed_income;USD;dist;active;openfigi
+LU0076315455;Nordea 1 - European Covered Bond Fund BP EUR;Nordea Asset Management;LU;fixed_income;EUR;acc;active;openfigi
+LU0085136942;Robeco High Yield Bonds DH EUR;Robeco;LU;fixed_income;EUR;acc;active;openfigi
+LU0399027613;Flossbach von Storch - Bond Opportunities R;Flossbach von Storch;LU;fixed_income;EUR;dist;active;openfigi
+ES0138922036;Gesconsult Corto Plazo FI A;Gesconsult;ES;fixed_income;EUR;acc;active;openfigi
+AT0000996681;Raiffeisen-ESG-Euro-Rent (R) A;Raiffeisen Capital Management;AT;fixed_income;EUR;dist;active;openfigi
+GB00BG0QNW27;Legal & General All Stocks Gilt Index Trust C Acc;Legal & General Investment Management;GB;fixed_income;GBP;acc;index;openfigi
+DE0008474537;RenditDeka CF;Deka Investment;DE;fixed_income;EUR;dist;active;openfigi
+DE0008491069;UniEuroRenta;Union Investment;DE;fixed_income;EUR;dist;active;openfigi
+LU0128494944;Pictet - Short-Term Money Market EUR I;Pictet Asset Management;LU;money_market;EUR;acc;active;openfigi
+LU0128499158;Pictet - Short-Term Money Market CHF I;Pictet Asset Management;LU;money_market;CHF;acc;active;openfigi
+FR0000989626;Groupama Tresorerie IC;Groupama Asset Management;FR;money_market;EUR;acc;active;openfigi
+FR0000447823;AXA Tresor Court Terme C;AXA Investment Managers;FR;money_market;EUR;acc;active;openfigi
+FR0007009808;BNP Paribas Mois ISR IC;BNP Paribas Asset Management;FR;money_market;EUR;acc;active;openfigi
+LU0225880524;DWS ESG Euro Money Market Fund LD;DWS;LU;money_market;EUR;dist;active;openfigi
+GB00B8XYYQ86;Royal London Short Term Money Market Fund Y Acc;Royal London Asset Management;GB;money_market;GBP;acc;active;openfigi
+LU0093583077;Candriam Money Market Euro C Cap;Candriam;LU;money_market;EUR;acc;active;openfigi
+FR0010251660;Amundi Euro Liquidity SRI I;Amundi;FR;money_market;EUR;acc;active;openfigi
+ES0138045002;CaixaBank Monetario Rendimiento FI Estandar;CaixaBank Asset Management;ES;money_market;EUR;acc;active;openfigi

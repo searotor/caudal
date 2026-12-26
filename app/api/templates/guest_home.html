@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ guest.locale }}">
+<head>
+<meta charset="utf-8">
+<title>{{ guest.app_name }}</title>
+</head>
+<body>
+<h1>{{ guest.app_name }} {{ guest.version }}</h1>
+{% if guest.display_name %}<p>{{ guest.display_name }}</p>{% endif %}
+<p>{{ guest.message }}</p>
+{% if mode == "standalone" %}
+<nav>
+<a href="{{ base_path }}/me/sessions">Sessions</a>
+<form method="post" action="{{ base_path }}/logout">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit">Logout</button>
+</form>
+</nav>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "base.html" if user else "auth_base.html" %}
+{#- Error page for HTML navigations. Context: status (int), code (closed E_* code), message (optional, ignored
+    when the code has a translation). The text comes from the same table as the scripts (_error_texts.html). -#}
+{% from "_error_texts.html" import ERROR_TEXTS with context %}
+{% block title %}{{ _("Error") }}{% endblock %}
+{% block content %}
+<section class="card" aria-labelledby="error-title">
+  <h1 id="error-title">{{ _("Error %(status)s") % {"status": status} }}</h1>
+  <p>{{ ERROR_TEXTS.get(code) or _("The operation could not be completed.") }}</p>
+  {% if code %}<p class="help"><code>{{ code }}</code></p>{% endif %}
+  {% if status is defined and status >= 500 %}
+  <p>{{ _("Your data is not lost. Other pages may still open: from Import you can revert the last import.") }}</p>
+  {% if cid is defined and cid %}<p class="help">{{ _("Reference for the log: %(cid)s") % {"cid": cid} }}</p>{% endif %}
+  {% if is_admin %}<p><a class="btn btn-primary" href="{{ base_path }}/import">{{ _("Open Import") }}</a> <a class="btn btn-secondary" href="{{ base_path }}/instruments">{{ _("Portfolios") }}</a></p>{% endif %}
+  {% else %}
+  <p><a class="btn btn-primary" href="{{ base_path }}/">{{ _("Back to the start") }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

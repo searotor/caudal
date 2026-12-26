@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Movements") }}{% endblock %}
+{% block content %}
+{% set L = data.lookups %}
+{% set q = request.query_params %}
+{% call ui.page_header(_("Movements"), _("Every movement of every account. Filter, categorise and correct them here.")) %}
+  {% if is_admin %}
+  {{ ui.reveal_button("movement-panel", _("New movement"), "primary") }}
+  <a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Import a file") }}</a>
+  {% endif %}
+  <a class="btn btn-secondary" href="{{ base_path }}/movements/review">{{ _("Pending movements") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/transfers/candidates">{{ _("Possible transfers") }}</a>
+{% endcall %}
+
+{% set acc_opts = [] %}{% for a in L.accounts %}{% set _a = acc_opts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endfor %}
+{% set ins_opts = [] %}{% for i in L.instruments %}{% set _i = ins_opts.append((i.id, i.name)) %}{% endfor %}
+{% set cat_opts = [] %}{% for c in L.categories %}{% set _c = cat_opts.append((c.id, ("- " if c.parent_id else "") ~ c.name)) %}{% endfor %}
+<form method="get" action="{{ base_path }}/movements" class="filters card" data-clean-get aria-label="{{ _('Filters') }}"
+      hx-get="{{ base_path }}/movements" hx-target="#movements-results" hx-swap="outerHTML" hx-push-url="true">
+  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept or the counterparty, without minding capitals or accents, or an amount.")) }}
+  {{ ui.select("account_id", _("Account"), acc_opts, selected=q.get("account_id"), blank=_("All")) }}
+  {{ ui.select("instrument_id", _("Instrument"), ins_opts, selected=q.get("instrument_id"), blank=_("All")) }}
+  {{ ui.select("type", _("Type"), ui.MOVEMENT_TYPES, selected=q.get("type"), blank=_("All")) }}
+  {{ ui.field("date_from", _("From"), type="date", value=q.get("date_from") or "") }}
+  {{ ui.field("date_to", _("To"), type="date", value=q.get("date_to") or "") }}
+  {{ ui.select("category_id", _("Category"), cat_opts, selected=q.get("category_id"), blank=_("All")) }}
+  <div class="field field-check">
+    <input type="checkbox" id="f-uncategorized" name="uncategorized" value="true"{% if q.get("uncategorized") == "true" %} checked{% endif %}>
+    <label for="f-uncategorized">{{ _("Only movements without category") }}</label>
+  </div>
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
+</form>
+
+{% include "movements/_results.html" %}
+{% if is_admin %}<div id="movement-compose" tabindex="-1"></div>{% endif %}
+
+{% if is_admin %}
+{% set base_accounts = [] %}{% for a in L.accounts %}{% if not a.archived %}{% set _b = base_accounts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endif %}{% endfor %}
+{% set cash_accounts = [] %}{% for a in L.accounts %}{% if not a.archived and a.cash_tracking %}{% set _b = cash_accounts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endif %}{% endfor %}
+{% set live_instruments = [] %}{% for i in L.instruments %}{% if not i.archived %}{% set _l = live_instruments.append((i.id, i.name)) %}{% endif %}{% endfor %}
+{% call ui.reveal_panel("movement-panel") %}
+{% call ui.card(_("New movement"), id="movement-form-card", cls="mt") %}
+<p class="muted" id="movement-linked-note" hidden>{{ _("This movement belongs to an applied match: its account, type, date, amount, currency, cash account and declared value are locked (in a transfer of several legs, also its units and instrument). Undo the match in Possible transfers, Applied, to change them. You can still edit the rest.") }}</p>
+<p class="muted" id="movement-loan-note" hidden>{{ _("This movement is linked to a loan payment: its account, type, amount and currency are locked. Undo the link in Payment links to change them. You can still edit the rest.") }}</p>
+<p class="muted" id="movement-form-mode" data-new="{{ _('Creating a new movement.') }}" data-edit="{{ _('Editing movement %(id)s. Its pair, if any, is kept while it stays valid.') }}">{{ _("Creating a new movement.") }}</p>
+{% call ui.form("/movements", id="movement-form", cancel=true, submit=_("Save movement"), cls="form-wide") %}
+  <input type="hidden" name="amount" id="mv-amount">
+  <input type="hidden" name="units" id="mv-units">
+  <div class="form-grid">
+    {{ ui.select("account_id", _("Account"), base_accounts, required=true, blank=_("Choose..."), id="mv-account") }}
+    {{ ui.select("type", _("Type"), ui.MOVEMENT_TYPES, required=true, selected="contribution", id="mv-type") }}
+    {{ ui.field("trade_date", _("Date"), type="date", required=true, id="mv-date") }}
+    <div data-types="buy sell transfer_in transfer_out dividend interest fee tax adjustment split">
+      {{ ui.select("instrument_id", _("Instrument"), live_instruments, blank=_("None"), id="mv-instrument", help=_("Required for purchases, sales, dividends and splits.")) }}
+    </div>
+    <div data-types="buy sell transfer_in transfer_out fee tax adjustment">
+      {{ ui.field("", _("Units"), id="mv-units-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "units"}, help=_("Enter a positive number; Caudal applies the sign of the type.")) }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
+      {{ ui.field("", _("Amount"), id="mv-amount-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "[+\\-]?([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "amount"}, help=_("Positive; the sign is applied by the type. For a fee, tax or adjustment type the sign as entered (a negative charge, a positive refund). Leave it empty in a securities transfer.")) }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
+      {{ ui.field("currency", _("Currency (empty: the account's)"), id="mv-currency", attrs={"maxlength": "3", "pattern": "[A-Z]{3}"}) }}
+    </div>
+    <div data-types="transfer_in transfer_out">
+      {{ ui.field("transfer_value", _("Declared value of the transfer (optional)"), id="mv-transfer-value", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}, help=_("Securities transfers only: the amount your statement gives for this leg, in the currency of the movement. It moves no money; Caudal uses it to match the legs of a transfer.")) }}
+    </div>
+    <div data-types="buy sell transfer_in transfer_out">
+      {{ ui.field("price", _("Price per unit"), id="mv-price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </div>
+    <div data-types="buy sell dividend interest">
+      {{ ui.field("fee", _("Fees included"), id="mv-fee", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </div>
+    <div data-types="buy sell dividend interest">
+      {{ ui.field("tax", _("Tax included"), id="mv-tax", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </div>
+    <div data-types="transfer_in adjustment buy">
+      {{ ui.field("cost_override", _("Cost of the units (optional)"), id="mv-cost", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </div>
+    <div data-types="split">
+      {{ ui.field("split_from", _("Old units (split from)"), id="mv-split-from", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+|[1-9][0-9]{0,2}([.,][0-9]{3})+)"}) }}
+    </div>
+    <div data-types="split">
+      {{ ui.field("split_to", _("New units (split to)"), id="mv-split-to", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+|[1-9][0-9]{0,2}([.,][0-9]{3})+)"}) }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
+      {{ ui.field("value_date", _("Value date"), type="date", id="mv-value-date") }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
+      {{ ui.select("cash_account_id", _("Cash account (if it is another)"), cash_accounts, blank=_("The account's own"), id="mv-cash-account") }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment">
+      {{ ui.field("amount_base", _("Amount in base currency (optional)"), id="mv-amount-base", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "[+\\-]?([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment split">
+      {{ ui.field("description", _("Description"), id="mv-description", attrs={"maxlength": "500"}, help=_("Required for adjustments.")) }}
+    </div>
+    <div data-types="contribution withdrawal buy sell transfer_in transfer_out dividend interest fee tax adjustment split">
+      {{ ui.field("counterparty", _("Counterparty"), id="mv-counterparty", attrs={"maxlength": "120"}) }}
+    </div>
+  </div>
+  <input type="hidden" name="external_id" id="mv-external-id" disabled>
+{% endcall %}
+<p><button type="button" class="btn btn-secondary" id="movement-form-reset" hidden>{{ _("Cancel the edit") }}</button></p>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("New paired transfer"), id="transfer-card") %}
+<p class="muted">{{ _("Records both legs at once: the cost and the acquisition date of the units travel with the transfer.") }}</p>
+{% call ui.form("/movements", id="transfer-form", submit=_("Save transfer"), cls="form-wide") %}
+  <input type="hidden" name="out.type" value="transfer_out">
+  <input type="hidden" name="into.type" value="transfer_in">
+  <input type="hidden" name="out.amount" id="tf-out-amount">
+  <input type="hidden" name="out.units" id="tf-out-units">
+  <input type="hidden" name="into.amount" id="tf-in-amount">
+  <input type="hidden" name="into.units" id="tf-in-units">
+  <div class="grid grid-2">
+    <fieldset class="field"><legend>{{ _("Leg that leaves") }}</legend>
+      {{ ui.select("out.account_id", _("From account"), base_accounts, required=true, blank=_("Choose..."), id="tf-out-account") }}
+      {{ ui.field("out.trade_date", _("Date"), type="date", required=true, id="tf-out-date") }}
+      {{ ui.select("out.instrument_id", _("Instrument (empty for cash)"), live_instruments, blank=_("None - cash"), id="tf-out-instrument") }}
+      {{ ui.field("", _("Units"), id="tf-out-units-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "out.units"}) }}
+      {{ ui.field("", _("Cash amount"), id="tf-out-amount-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "out.amount"}) }}
+      {{ ui.field("out.price", _("Price per unit (optional)"), id="tf-out-price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </fieldset>
+    <fieldset class="field"><legend>{{ _("Leg that arrives") }}</legend>
+      {{ ui.select("into.account_id", _("To account"), base_accounts, required=true, blank=_("Choose..."), id="tf-in-account") }}
+      {{ ui.field("into.trade_date", _("Date"), type="date", required=true, id="tf-in-date") }}
+      {{ ui.select("into.instrument_id", _("Instrument (empty for cash)"), live_instruments, blank=_("None - cash"), id="tf-in-instrument") }}
+      {{ ui.field("", _("Units"), id="tf-in-units-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "into.units"}) }}
+      {{ ui.field("", _("Cash amount"), id="tf-in-amount-entry", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)", "data-error-field": "into.amount"}) }}
+      {{ ui.field("into.price", _("Price per unit (optional)"), id="tf-in-price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)"}) }}
+    </fieldset>
+  </div>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Pair two existing movements as a transfer"), id="pair-card") %}
+<p class="muted">{{ _("Select exactly two unpaired movements in the table above, for the same amount: a withdrawal and a contribution, or an outgoing and an incoming transfer. A withdrawal and a contribution become a transfer, which you can undo in Possible transfers. The entry can be up to 31 days after the exit, comparing also the value dates, or up to 3 days before it.") }}</p>
+{% call ui.form("/transfers/pair", id="pair-form", submit=_("Pair the selected movements")) %}
+  <input type="hidden" name="first_id" id="pair-first">
+  <input type="hidden" name="second_id" id="pair-second">
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if is_admin %}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

@@ -1,0 +1,50 @@
+# Standalone Caudal (SPEC 9.2, 12). Copy to compose.yaml and adjust.
+#
+#   docker compose up -d
+#   docker compose logs caudal     # the one-time /setup token appears here on first start
+#
+# TLS: CAUDAL_TLS=off serves only on loopback (open http://localhost:8099 on this machine).
+# For access from other devices put a reverse proxy with TLS in front and use
+# CAUDAL_TLS=proxy with CAUDAL_TRUSTED_PROXIES and CAUDAL_ALLOWED_HOSTS, or give Caudal its own
+# certificate (CAUDAL_TLS=cert) or let it make one (CAUDAL_TLS=self-signed). See docs/.
+name: caudal
+
+services:
+  caudal:
+    # Pin the digest of the release you install (`docker buildx imagetools inspect`).
+    image: ghcr.io/searotor/caudal:latest
+    # build: { context: ., dockerfile: docker/Dockerfile, target: standalone }
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true                      # the only writable places are /data and /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid
+    volumes:
+      - caudal-data:/data
+    ports:
+      - "127.0.0.1:8099:8099"            # loopback only; change deliberately
+    environment:
+      CAUDAL_TLS: "off"
+      # CAUDAL_TLS: "proxy"
+      # CAUDAL_TRUSTED_PROXIES: "172.18.0.1"
+      # CAUDAL_ALLOWED_HOSTS: "caudal.example.home"
+    # Optional: provider API keys as Docker secrets (SPEC 4.2); they win over the keys in /data.
+    # secrets: [caudal_eodhd]
+    healthcheck:
+      test: ["CMD", "python", "/opt/caudal/healthcheck.py"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    pids_limit: 256
+    mem_limit: 1536m
+
+volumes:
+  caudal-data:
+
+# secrets:
+#   caudal_eodhd:
+#     file: ./secrets/caudal_eodhd      # never commit this file

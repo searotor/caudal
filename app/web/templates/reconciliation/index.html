@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/reconciliation" %}
+{% block title %}{{ _("Reconciliation") }}{% endblock %}
+{% block content %}
+<div data-page="reconciliation">
+{% call ui.page_header(_("Reconciliation"), _("The latest declared position of each account against what Caudal computes from the movements.")) %}{% endcall %}
+{% call ui.card(_("Accounts"), id="recon-list") %}
+{% call ui.table(_("Latest snapshot of each account"), [(_("Account"), false), (_("Date"), false), (_("State"), false), (_("Differences"), true), (_("Source"), false), (_("Detail"), false)], rows=data.accounts | length) %}
+{% for a in data.accounts %}
+<tr>
+  <td><span data-account-id="{{ a.account_id }}">#{{ a.account_id }}</span></td>
+  <td>{{ ui.fdate(a.as_of) }}</td>
+  <td>
+    {%- if a.status == "ok" %}{{ ui.badge(_("Matches"), "ok") }}
+    {%- elif a.status == "reviewed" %}{{ ui.badge(_("Reviewed"), "info") }}
+    {%- elif a.status == "fx_missing" %}{{ ui.badge(_("Exchange rate missing"), "warn") }}
+    {%- else %}{{ ui.badge(_("Differs"), "bad") }}{% endif -%}
+  </td>
+  <td class="num">{{ a.diff_lines }}</td>
+  <td>{% if a.from_cash_statement %}{{ _("Cash statement") }}{% elif a.complete %}{{ _("Complete position") }}{% else %}{{ _("Partial position") }}{% endif %}</td>
+  <td><a class="btn btn-secondary btn-sm" href="{{ base_path }}/reconciliation/{{ a.snapshot_id }}">{{ _("See detail") }}</a></td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/reconciliation.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

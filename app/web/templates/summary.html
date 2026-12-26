@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Summary") }}{% endblock %}
+{% block content %}
+{% from "_error_texts.html" import ERROR_TEXTS with context %}
+{% set cur = data.currency %}
+{% set w = data.warnings %}
+{{ ui.page_header(_("Summary"), _("Situation on %(date)s") % {"date": ui.fdate(data.as_of)|striptags}) }}
+
+{% set notices = [] %}
+{% if w.stale_prices %}{% set _n = notices.append(_("Some prices are out of date. Values use the last known price.")) %}{% endif %}
+{% if w.stale_fx %}{% set _n = notices.append(_("Some exchange rates are out of date or missing.")) %}{% endif %}
+{% if w.unpriced %}{% set _n = notices.append(_("Some positions have no price and are valued at cost or left out.")) %}{% endif %}
+{% if w.unpaired_transfers %}{% set _n = notices.append(_("There are transfers without a counterpart.")) %}{% endif %}
+{% if w.prices_in_review %}{% set _n = notices.append(ngettext("%(n)s price is waiting for review.", "%(n)s prices are waiting for review.", w.prices_in_review) % {"n": w.prices_in_review}) %}{% endif %}
+{% if w.imports_in_preview %}{% set _n = notices.append(ngettext("%(n)s import is waiting in preview.", "%(n)s imports are waiting in preview.", w.imports_in_preview) % {"n": w.imports_in_preview}) %}{% endif %}
+{% if w.failing_sources %}{% set _n = notices.append(ngettext("%(n)s price source is failing.", "%(n)s price sources are failing.", w.failing_sources) % {"n": w.failing_sources}) %}{% endif %}
+{% if w.pending_reconciliations %}{% set _n = notices.append(ngettext("%(n)s reconciliation has differences pending.", "%(n)s reconciliations have differences pending.", w.pending_reconciliations) % {"n": w.pending_reconciliations}) %}{% endif %}
+{% if w.get("loan_review_soon") %}{% set _n = notices.append(_("A rate review is coming soon.")) %}{% endif %}
+{% if w.get("loan_review_missing") %}{% set _n = notices.append(_("A rate review has passed without its index value; the previous rate is kept.")) %}{% endif %}
+{% if w.get("asset_debt_over_value") %}{% set _n = notices.append(_("The debt on an asset is higher than its value.")) %}{% endif %}
+{% if w.get("loan_payments_unlinked") %}{% set _n = notices.append(ngettext("%(n)s loan payment of the last 60 days is not linked to its charge.", "%(n)s loan payments of the last 60 days are not linked to their charges.", w.loan_payments_unlinked) % {"n": w.loan_payments_unlinked}) %}{% endif %}
+{% if w.get("index_points_in_review") %}{% set _n = notices.append(ngettext("%(n)s index point is waiting for review.", "%(n)s index points are waiting for review.", w.index_points_in_review) % {"n": w.index_points_in_review}) %}{% endif %}
+{% for g in w.get("invalid_transfer_groups", []) %}{% set _n = notices.append(ERROR_TEXTS["W_TRANSFER_GROUP_INVALID"] ~ " (#" ~ g.movement_ids | join(", #") ~ ")") %}{% endfor %}
+{% set empty_install = data.get("empty") %}
+{% if empty_install %}
+{% call ui.card(_("There is no data yet"), id="empty-start") %}
+{% if is_admin %}
+<p>{{ _("Start by creating your institutions, holders and accounts, and then import your movements. The guide takes you step by step.") }}</p>
+<p><a class="btn btn-primary" href="{{ base_path }}/welcome">{{ _("Open First steps") }}</a></p>
+{% else %}
+<p>{{ _("An administrator has to create the accounts and import the movements.") }}</p>
+{% endif %}
+{% endcall %}
+{% endif %}
+{% if notices %}
+<section class="alert alert-warning" aria-labelledby="warnings-title">
+  <h2 id="warnings-title">{{ _("Warnings") }}</h2>
+  <ul class="warning-list">
+    {% for n in notices %}<li>{{ n }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if data.fx_missing %}{{ ui.alert("error", _("An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. Enable the exchange rate source or wait for the next download.") % {"c": data.fx_missing | join(", ")}) }}{% endif %}
+{% set nt = data.notices if data.notices is defined else none %}
+{% if nt and nt.previous_failed_logins %}
+<div class="alert alert-warning" role="status" id="failed-logins-notice">{{ ngettext("There was %(n)s failed sign-in attempt since your last successful sign-in.", "There were %(n)s failed sign-in attempts since your last successful sign-in.", nt.previous_failed_logins) % {"n": nt.previous_failed_logins} }}</div>
+{% endif %}
+{% if nt and nt.credential_changes %}
+<section class="alert alert-warning" role="status" id="credential-notices" aria-labelledby="credential-title">
+  <h2 id="credential-title">{{ _("Changes to your credentials") }}</h2>
+  <ul class="warning-list">
+  {% for n in nt.credential_changes %}
+    <li>{% if n.kind == "password_reset" %}{{ _("Your password was reset on %(at)s (UTC). If you did not ask for it, tell an administrator.") % {"at": n.at} }}{% else %}{{ _("Your password was changed on %(at)s (UTC). If it was not you, change it again and revoke your other sessions.") % {"at": n.at} }}{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if is_admin and nt and nt.admin_promotions %}
+<section class="alert alert-warning" aria-labelledby="promotions-title" id="promotion-notices">
+  <h2 id="promotions-title">{{ _("New administrators") }}</h2>
+  <ul class="warning-list">
+  {% for n in nt.admin_promotions %}
+    <li>
+      {{ _("%(target)s has been made an administrator by %(by)s.") % {"target": n.target, "by": n.by} }}
+      <form method="post" action="{{ base_path }}/notices/{{ n.id }}/dismiss" class="inline-form" data-json-form data-redirect="reload">
+        {{ ui.csrf() }}
+        <button type="submit" class="btn btn-secondary btn-sm">{{ _("Dismiss") }}</button>
+        {{ ui.error_box() }}
+      </form>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% set att = data.get("attention") %}
+{% if att %}
+{% set tray = [] %}
+{% if att.uncategorized %}{% set _t = tray.append((ngettext("%(n)s movement without category", "%(n)s movements without category", att.uncategorized) % {"n": att.uncategorized}, "/movements?uncategorized=true")) %}{% endif %}
+{% if att.transfers %}{% set _t = tray.append((ngettext("%(n)s possible transfer not matched", "%(n)s possible transfers not matched", att.transfers) % {"n": att.transfers}, "/transfers/candidates?from=" ~ att.transfers_from ~ "&to=" ~ att.transfers_to)) %}{% endif %}
+{% set asked = data.get("interest") %}
+{% if asked and asked.get("unknown_accounts") %}{% set _t = tray.append((ngettext("%(n)s account with interest of unknown withholding", "%(n)s accounts with interest of unknown withholding", asked.unknown_accounts) % {"n": asked.unknown_accounts}, "/interest")) %}{% endif %}
+{% for year, n in att.withholdings %}{% set _t = tray.append((ngettext("%(n)s account whose interest and withholdings do not match in %(year)s", "%(n)s accounts whose interest and withholdings do not match in %(year)s", n) % {"n": n, "year": year}, "/interest?year=" ~ year ~ "#interest-gaps")) %}{% endfor %}
+{% if att.deposits %}{% set _t = tray.append((ngettext("%(n)s deposit maturity to confirm", "%(n)s deposit maturities to confirm", att.deposits) % {"n": att.deposits}, "/deposits")) %}{% endif %}
+{% if att.unchecked %}{% set _t = tray.append((ngettext("%(n)s portfolio not checked with the bank lately", "%(n)s portfolios not checked with the bank lately", att.unchecked) % {"n": att.unchecked}, "/instruments")) %}{% endif %}
+{% if tray %}
+{% call ui.card(_("Pending"), id="pending-tray") %}
+<ul class="list-plain">{% for text, href in tray %}<li><a href="{{ base_path }}{{ href }}">{{ text }}</a></li>{% endfor %}</ul>
+{% endcall %}
+{% endif %}
+{% endif %}
+
+{% set wealth = data.get("wealth") %}
+{%- macro caveat(c) -%}
+  {%- set parts = [] -%}
+  {%- if c.uncategorized %}{% set _p = parts.append(ngettext("%(n)s movement without category", "%(n)s movements without category", c.uncategorized) % {"n": c.uncategorized}) %}{% endif -%}
+  {%- if c.transfers %}{% set _p = parts.append(ngettext("%(n)s possible transfer not matched", "%(n)s possible transfers not matched", c.transfers) % {"n": c.transfers}) %}{% endif -%}
+  {{- parts | join("; ") -}}
+{%- endmacro -%}
+{%- macro caveat_links(c) -%}
+  <span class="stat-hint">{{ _("Not reliable yet:") }}
+  {% if c.uncategorized %}<a href="{{ base_path }}/movements?uncategorized=true&amp;date_from={{ c.month }}&amp;date_to={{ c.end }}">{{ ngettext("%(n)s movement without category", "%(n)s movements without category", c.uncategorized) % {"n": c.uncategorized} }}</a>{% endif %}
+  {% if c.uncategorized and c.transfers %};{% endif %}
+  {% if c.transfers %}<a href="{{ base_path }}/transfers/candidates?from={{ c.month }}&amp;to={{ c.end }}">{{ ngettext("%(n)s possible transfer not matched", "%(n)s possible transfers not matched", c.transfers) % {"n": c.transfers} }}</a>{% endif %}
+  </span>
+{%- endmacro -%}
+<div class="card-row summary-totals">
+  {% if wealth %}
+  {% call ui.card() %}{% call ui.stat(_("Net worth"), _("Financial assets plus assets minus debts")) %}<a href="{{ base_path }}/networth">{{ ui.money(wealth.net_worth, cur) }}</a>{% endcall %}
+  <p class="help">{{ _("Assets") }}: {{ ui.money(wealth.assets, cur) }} &middot; {{ _("Debts") }}: {{ ui.money(wealth.debts, cur) }}</p>{% endcall %}
+  {% endif %}
+  {% call ui.card() %}{% call ui.stat(_("Financial net worth") if wealth else _("Net worth")) %}{{ ui.money(data.net_worth, cur) }}{% endcall %}{% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Liquidity")) %}{{ ui.money(data.liquidity, cur) }}{% endcall %}{% endcall %}
+</div>
+<div class="card-row summary-savings">
+  {% set rate_hint = (_("12-month savings rate: %(r)s") % {"r": ui.pct(data.savings.rate_12m) | striptags}) if data.savings.rate_12m is not none else none %}
+  {% set c_last = att.months.get(data.savings.month) if att else none %}
+  {% set now = namespace(c=none) %}{% if att %}{% for p in data.savings.history if p.partial %}{% set now.c = att.months.get(p.month) %}{% endfor %}{% endif %}
+  {% call ui.card(id="savings-last") %}{% call ui.stat(_("Savings of the previous month"), rate_hint) %}{{ ui.money(data.savings.last_month, cur) }}{% endcall %}{% if c_last %}<p class="help">{{ caveat_links(c_last) }}</p>{% endif %}{% endcall %}
+  {% call ui.card(id="savings-now") %}{% call ui.stat(_("Savings of the current month"), _("Partial: up to today")) %}{{ ui.money(data.savings.current_month, cur) }}{% endcall %}{% if now.c %}<p class="help">{{ caveat_links(now.c) }}</p>{% endif %}{% endcall %}
+</div>
+
+{% set inv = data.get("investments") %}
+{% set interest = data.get("interest") %}
+{% if inv or interest %}
+<div class="grid grid-2 mb">
+  {% if inv %}
+  {% call ui.card(_("Investments"), id="investments") %}
+  <div class="stats">
+    {% call ui.stat(_("Invested"), _("cost of what you still hold")) %}{{ ui.money(inv.cost, cur) }}{% endcall %}
+    {% call ui.stat(_("Market value")) %}{{ ui.money(inv.value, cur) }}{% endcall %}
+    {% call ui.stat(_("Unrealised gain"), ui.pct(inv.unrealized_pct, signed=true) | striptags if inv.unrealized_pct is not none else none) %}{{ ui.money(inv.unrealized, cur, signed=true) }}{% endcall %}
+  </div>
+  {% if data.fx_missing %}<p class="help">{{ _("Accounts that lack an exchange rate are left out of these totals.") }}</p>{% endif %}
+  <p><a href="{{ base_path }}/instruments">{{ _("See the portfolios") }}</a></p>
+  {% endcall %}
+  {% endif %}
+  {% if interest and interest.unavailable is defined %}
+  {% call ui.card(_("Interest earned"), id="interest-earned") %}
+  <p class="help">{{ _("The interest of this year cannot be added up now: an exchange rate is missing.") }} <a href="{{ base_path }}/interest">{{ _("See the interest") }}</a></p>
+  {% endcall %}
+  {% elif interest %}
+  {% call ui.card(_("Interest earned"), id="interest-earned") %}
+  <div class="stats">
+    {% call ui.stat(_("This month"), _("accounts %(a)s · deposits %(d)s") % {"a": ui.money(interest.month_accounts, interest.base) | striptags, "d": ui.money(interest.month_deposits, interest.base) | striptags}) %}{{ ui.money(interest.month, interest.base) }}{% endcall %}
+    {% call ui.stat(_("This year"), _("accounts %(a)s · deposits %(d)s") % {"a": ui.money(interest.accounts, interest.base) | striptags, "d": ui.money(interest.deposits, interest.base) | striptags}) %}{{ ui.money(interest.total, interest.base) }}{% endcall %}
+  </div>
+  <p class="help">
+    {% if interest.kind == "unknown" %}{{ ngettext("Interest as the bank entered it: I do not know whether the withholding is already taken off in %(n)s account.", "Interest as the bank entered it: I do not know whether the withholding is already taken off in %(n)s accounts.", interest.unknown_accounts) % {"n": interest.unknown_accounts} }} <a href="{{ base_path }}/interest">{{ _("Answer in the interest screen") }}</a>
+    {% else %}{% if interest.kind == "net" %}{{ _("Net interest, after the withholding.") }}
+    {% elif interest.kind == "gross" %}{{ _("Gross interest: no withholding has been taken off.") }}
+    {% else %}{{ _("This year: %(net)s of net interest, after the withholding, and %(gross)s of gross interest.") % {"net": ui.money(interest.net_total, interest.base) | striptags, "gross": ui.money(interest.gross_total, interest.base) | striptags} }}
+    {% endif %} <a href="{{ base_path }}/interest">{{ _("See the interest") }}</a>{% endif %}
+  </p>
+  {% endcall %}
+  {% endif %}
+</div>
+{% endif %}
+
+{% if data.savings.history and not empty_install %}
+{% call ui.card(_("Savings of the last 6 months"), id="savings-trend") %}
+  {% set points = [] %}
+  {% for p in data.savings.history %}
+    {% set d = p.month | string %}
+    {% set label = month_label(d, locale) %}
+    {% set c = att.months.get(p.month) if att else none %}
+    {% set _p = points.append({"label": label, "value": p.savings, "partial": p.partial, "note": (caveat(c) | string) if c else ""}) %}
+  {% endfor %}
+  <script type="application/json" id="data-savings-trend" nonce="{{ nonce }}">{{ {"points": points, "currency": cur, "partial": _("up to today")} | tojson }}</script>
+  <div class="chart-small">{{ ui.chart_inline("chart-savings-trend", "savingsTrend", _("Income minus expenses of each month"), "data-savings-trend") }}</div>
+  <div class="sr-only">
+    <table>
+      <caption>{{ _("Savings of the last 6 months") }}</caption>
+      <thead><tr><th scope="col">{{ _("Month") }}</th><th scope="col">{{ _("Savings") }}</th></tr></thead>
+      <tbody>
+      {% for p in points %}<tr><th scope="row">{{ p.label }}{% if p.partial %} ({{ _("up to today") }}){% endif %}</th><td>{{ ui.money(p.value, cur) }}{% if p.note %}. {{ _("Not reliable yet:") }} {{ p.note }}{% endif %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help">{{ _("The current month is not over: its bar is lighter and only counts up to today.") }}</p>
+  {% if points | selectattr("note") | list %}
+  <p class="help">{{ _("Months marked with * may change:") }}</p>
+  <ul class="list-plain help">{% for p in points if p.note %}<li>{{ p.label }}: {{ p.note }}</li>{% endfor %}</ul>
+  {% endif %}
+{% endcall %}
+{% endif %}
+
+{% if not empty_install %}
+{% call ui.card(_("Returns"), id="returns") %}
+{% call ui.table(_("Returns by period"), [(_("Period"), false), (_("Value at start"), true), (_("Net flows"), true), (_("Gain"), true), (_("TWR"), true), (_("XIRR"), true)]) %}
+  {% for key, label in [("day", _("Today")), ("month", _("This month")), ("ytd", _("This year")), ("inception", _("Since the beginning"))] %}
+  {% if key in data.periods %}
+  {% set p = data.periods[key] %}
+  <tr>
+    <th scope="row">{{ label }}{% if p.unreliable %} {{ ui.badge(_("Unreliable"), "warn") }}{% endif %}</th>
+    <td class="num">{{ ui.money(p.value_start, cur) }}</td>
+    <td class="num">{{ ui.money(p.net_flows, cur, signed=true) }}</td>
+    <td class="num">{{ ui.money(p.gain, cur, signed=true) }}</td>
+    <td class="num">{{ ui.pct(p.twr, signed=true) }}</td>
+    <td class="num">{% if p.xirr_period is defined and p.xirr_period is not none %}{{ ui.pct(p.xirr_period, signed=true) }} <small class="muted">{{ _("in the period") }}</small>{% elif p.xirr is not none %}{{ ui.pct(p.xirr, signed=true) }} <small class="muted">{{ _("per year") }}</small>{% else %}{{ ui.pct(none) }}{% endif %}</td>
+  </tr>
+  {% endif %}
+  {% endfor %}
+{% endcall %}
+<p class="help mt">{{ _("TWR is the time-weighted return. The XIRR weighs how long each euro was invested: with less than a year it is shown over the period, and from a year on, per year.") }}</p>
+{% endcall %}
+
+{% call ui.card(_("Financial net worth and net contributions") if wealth else _("Net worth and net contributions"), id="networth") %}
+  {{ ui.chart("chart-networth", "/charts/household/series.json", "networth", _("Net worth compared with the money contributed"), ranges=["1m", "6m", "ytd", "1y", "5y", "all"]) }}
+  {% if wealth %}<p><a href="{{ base_path }}/networth">{{ _("See the net worth with assets and debts") }}</a></p>{% endif %}
+{% endcall %}
+
+{% macro allocation_card(title, canvas_id, data_id, items, labelled, cur) %}
+  {% set labels = [] %}{% set values = [] %}
+  {% for k, v in items.items() %}
+    {% set _l = labels.append((ui.asset_class(k) | string) if labelled else k) %}{% set _v = values.append(v) %}
+  {% endfor %}
+  {% call ui.card(title) %}
+    {% if labels %}
+    <script type="application/json" id="{{ data_id }}" nonce="{{ nonce }}">{{ {"labels": labels, "values": values, "currency": cur} | tojson }}</script>
+    <div class="chart-small">{{ ui.chart_inline(canvas_id, "doughnut", title, data_id) }}</div>
+    {% call ui.table(title, [(_("Name"), false), (_("Value"), true)]) %}
+      {% for i in range(labels | length) %}<tr><th scope="row">{{ labels[i] }}</th><td class="num">{{ ui.money(values[i], cur) }}</td></tr>{% endfor %}
+    {% endcall %}
+    {% else %}{{ ui.empty(_("Nothing to show.")) }}{% endif %}
+  {% endcall %}
+{% endmacro %}
+
+<h2>{{ _("Allocation") }}</h2>
+<div class="grid grid-3">
+  {{ allocation_card(_("By asset class"), "chart-class", "data-class", data.allocation.asset_class, true, cur) }}
+  {{ allocation_card(_("By institution"), "chart-institution", "data-institution", data.allocation.institution, false, cur) }}
+  {{ allocation_card(_("By holder"), "chart-holder", "data-holder", data.allocation.holder, false, cur) }}
+</div>
+{% endif %}
+{% endblock %}

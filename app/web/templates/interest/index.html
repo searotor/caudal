@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/interest" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Interest") }}{% endblock %}
+{% block content %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set months = [_("January"), _("February"), _("March"), _("April"), _("May"), _("June"), _("July"), _("August"), _("September"), _("October"), _("November"), _("December")] %}
+<div data-page="interest">
+{% call ui.page_header(_("Interest"), _("What your accounts and deposits earned: the movements in «Account interest» and the net interest of the deposits that matured.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/interest/export?year={{ data.year }}&amp;format=csv">CSV</a>
+<a class="btn btn-secondary" href="{{ base_path }}/interest/export?year={{ data.year }}&amp;format=xlsx">XLSX</a>
+<a class="btn btn-secondary" href="{{ base_path }}/interest/export?year={{ data.year }}&amp;format=ods">ODS</a>
+{% endcall %}
+{% import "interest/_tabs.html" as it with context %}
+{{ it.tabs("/interest", data.year) }}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/interest" data-clean-get aria-label="{{ _('Year') }}">
+  {% set yopts = [] %}{% for y in data.years %}{% set _y = yopts.append((y, y)) %}{% endfor %}
+  {{ ui.select("year", _("Year"), yopts, selected=data.year, id="interest-year") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% set year_label = _("Net interest of the year") if data.kind == "net" else _("Gross interest of the year") if data.kind == "gross" else _("Interest of the year") %}
+{% set column_label = _("Net interest") if data.kind == "net" else _("Gross interest") if data.kind == "gross" else _("Interest") %}
+{% set states = {"detected": _("Withholding found in the movements"), "net": _("Arrives net"), "gross": _("Arrives gross"), "unknown": _("Not known")} %}
+<div class="stats">
+  {% call ui.stat(year_label) %}{{ ui.money(data.total, data.base) }}{% endcall %}
+  {% call ui.stat(_("Known withholding"), _("Found in the accounts, and on deposits known or estimated with the percentage of each one.")) %}{{ ui.money(data.withheld_total, data.base) }}{% endcall %}
+</div>
+{% call ui.card(_("By month"), id="interest-months") %}
+<div class="table-wrap" role="region" aria-label="{{ _('Interest by month') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Interest by month") }}</caption>
+  <thead><tr><th scope="col">{{ _("Month") }}</th><th scope="col" class="num">{{ column_label }}</th></tr></thead>
+  <tbody>{% for v in data.months %}<tr><td>{{ months[loop.index0] }}</td><td class="num">{{ ui.money(v, data.base) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endcall %}
+{% call ui.card(_("By account"), id="interest-accounts") %}
+{% if not data.by_account %}{{ ui.empty(_("No interest this year.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _('Interest by account') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Interest by account") }}</caption>
+  <thead><tr><th scope="col">{{ _("Account") }}</th><th scope="col" class="num">{{ _("Received") }}</th><th scope="col" class="num">{{ _("Gross") }}</th><th scope="col" class="num">{{ _("Withholding") }}</th><th scope="col" class="num">{{ _("Net") }}</th><th scope="col">{{ _("Withholding state") }}</th></tr></thead>
+  <tbody>{% for r in data.by_account %}<tr>
+    <td>{{ amap.get(r.account_id, r.account_id) }}</td>
+    <td class="num">{{ ui.money(r.received, data.base) }}</td>
+    {% for v in [r.gross, r.withholding, r.net] %}<td class="num">{% if v is none %}<span class="muted">{{ _("Not known") }}</span>{% else %}{{ ui.money(v, data.base) }}{% endif %}</td>{% endfor %}
+    <td>
+    {% if r.answerable and r.state == "unknown" %}
+      <p>{{ _("Does this interest arrive already net, with the withholding taken off?") }}</p>
+      {% if is_admin %}{{ ui.action_button("/accounts/" ~ r.account_id, _("Yes, net"), body={"interest_withholding": "net"}) }}
+      {{ ui.action_button("/accounts/" ~ r.account_id, _("No, gross"), body={"interest_withholding": "gross"}) }}{% endif %}
+    {% else %}
+      <p>{{ states[r.state] }}</p>
+      {% if r.answerable and is_admin %}<details><summary>{{ _("Change the answer") }}</summary>
+        {% if r.state != "net" %}{{ ui.action_button("/accounts/" ~ r.account_id, _("Yes, net"), body={"interest_withholding": "net"}) }}{% endif %}
+        {% if r.state != "gross" %}{{ ui.action_button("/accounts/" ~ r.account_id, _("No, gross"), body={"interest_withholding": "gross"}) }}{% endif %}
+      </details>{% endif %}
+    {% endif %}
+    </td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endcall %}
+{% if data.gaps %}
+{% call ui.card(_("Interest and withholdings that do not match"), id="interest-gaps") %}
+<p>{{ _("In these accounts the withholding is charged apart, and what was found is not the usual one for the interest. Open each interest to choose its charge, put the charge under «Taxes» or say that it had no withholding; it will not be listed again.") }}</p>
+{% for g in data.gaps %}
+<h3>{{ amap.get(g.account_id, g.account_id) }}</h3>
+<p>{{ _("Expected:") }} {{ ui.money(g.expected, data.base) }} &middot; {{ _("Found:") }} {{ ui.money(g.located, data.base) }} &middot; <strong>{{ _("Difference:") }} {{ ui.money(g.difference, data.base) }}</strong></p>
+<div class="table-wrap" role="region" aria-label="{{ _('Interests that cause the difference') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Interests that cause the difference") }}</caption>
+  <thead><tr><th scope="col">{{ _("Date") }}</th><th scope="col" class="num">{{ _("Interest") }}</th><th scope="col" class="num">{{ _("Expected withholding") }}</th><th scope="col" class="num">{{ _("Withholding found") }}</th><th scope="col" class="num">{{ _("Difference") }}</th><th scope="col">{{ _("Details") }}</th></tr></thead>
+  <tbody>{% for e in g.entries %}<tr>
+    <td>{{ ui.fdate(e.on) }}</td>
+    <td class="num">{{ ui.money(e.received, data.base) }}</td><td class="num">{{ ui.money(e.expected, data.base) }}</td>
+    <td class="num">{{ ui.money(e.located, data.base) }}</td><td class="num">{{ ui.money(e.difference, data.base) }}</td>
+    <td>{% if e.elsewhere %}{{ _("A charge looks like its withholding, but it is in another category.") }} {% endif %}<a href="{{ base_path }}/interest/list?year={{ data.year }}#interest-{{ e.id }}">{{ _("Review this interest") }}</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endfor %}
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Deposits that matured"), id="interest-deposits") %}
+{% if not data.deposits %}{{ ui.empty(_("No deposit matured this year.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _('Deposits that matured') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Deposits that matured") }}</caption>
+  <thead><tr><th scope="col">{{ _("Account") }}</th><th scope="col">{{ _("Opened") }}</th><th scope="col">{{ _("Matured") }}</th><th scope="col" class="num">{{ _("Principal") }}</th><th scope="col" class="num">{{ _("Gross") }}</th><th scope="col" class="num">{{ _("Withholding") }}</th><th scope="col" class="num">{{ _("Net") }}</th><th scope="col" class="num">{{ _("Net yearly return") }}</th></tr></thead>
+  <tbody>{% for d in data.deposits %}<tr>
+    <td><a href="{{ base_path }}/deposits#deposit-{{ d.id }}">{{ amap.get(d.account_id, d.account_id) }}</a></td>
+    <td>{{ ui.fdate(d.opened_on) }}</td><td>{{ ui.fdate(d.closed_on) }}</td>
+    <td class="num">{{ ui.money(d.principal, d.currency) }}</td><td class="num">{{ ui.money(d.gross, d.currency) }}</td>
+    <td class="num">{{ ui.money(d.withholding, d.currency) }}</td><td class="num">{{ ui.money(d.net, d.currency) }}</td>
+    <td class="num">{{ ui.pct(d.annual_pct, points=true) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="muted">{{ _("The yearly return is simple, on a 365-day year, after the withholding.") }}</p>
+{% endif %}
+{% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% import "assets/_form.html" as af with context %}
+{% set nav_current = "/assets" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+<div data-page="asset">
+{% call ui.page_header(data.name, wp.name_of(wp.CLASS_NAMES, data.asset_class) ~ " · " ~ wp.name_of(wp.SUBTYPE_NAMES, data.subtype)) %}
+<a class="btn btn-secondary" href="{{ base_path }}/assets">{{ _("All assets") }}</a>
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+<div class="stats">
+  {% call ui.stat(_("Value")) %}{{ wp.value_of(data, cur) }}{% endcall %}
+  {% call ui.stat(_("Debt")) %}{{ ui.money(data.get("debt"), cur) }}{% endcall %}
+  {% call ui.stat(_("Equity in the asset"), _("Value minus debt")) %}{{ ui.money(data.get("equity"), cur) }}{% endcall %}
+  {% call ui.stat(_("LTV"), _("Debt divided by value")) %}{{ wp.pc(data.get("ltv")) }}{% endcall %}
+</div>
+
+{% call ui.card(_("Data and model"), id="asset-data") %}
+<dl class="facts">
+  <dt>{{ _("Acquired on") }}</dt><dd>{{ ui.fdate(data.acquired_on) }}</dd>
+  <dt>{{ _("Purchase price") }}</dt><dd>{{ ui.money(data.get("acquisition_price"), cur) }}</dd>
+  <dt>{{ _("Valuation model") }}</dt><dd>{{ wp.name_of(wp.MODEL_NAMES, data.model) }}</dd>
+  {% if data.get("series_name") %}<dt>{{ _("Index series") }}</dt><dd><a href="{{ base_path }}/indices/{{ data.series_id }}">{{ data.series_name }}</a></dd>{% endif %}
+  {% if data.get("annual_rate_pct") is not none %}<dt>{{ _("Yearly rate (%)") }}</dt><dd>{{ wp.pc(data.annual_rate_pct) }}</dd>{% endif %}
+  {% if data.get("use_start_on") %}<dt>{{ _("First use") }}</dt><dd>{{ ui.fdate(data.use_start_on) }}</dd>{% endif %}
+  {% if data.get("reference_price") %}<dt>{{ _("Reference price when new") }}</dt><dd>{{ ui.money(data.reference_price, cur) }}</dd>{% endif %}
+  {% if data.get("sold_on") %}<dt>{{ _("Sold on") }}</dt><dd>{{ ui.fdate(data.sold_on) }}{% if data.get("sale_price") %} &middot; {{ ui.money(data.sale_price, cur) }}{% endif %}</dd>{% endif %}
+  <dt>{{ _("Holders") }}</dt><dd>{% for h in data.get("holders", []) %}{{ h.get("name") or h.holder_id }} ({{ ui.num(h.share_pct, 0, 4) }}&nbsp;%){% if not loop.last %}, {% endif %}{% else %}{{ _("Household") }}{% endfor %}</dd>
+</dl>
+{% if data.model == "index" %}
+<h3>{{ _("Average yearly change of the series") }}</h3>
+<dl class="facts"><dt>{{ _("5 years") }}</dt><dd>{{ wp.pc(data.get("cagr_5")) }}</dd><dt>{{ _("10 years") }}</dt><dd>{{ wp.pc(data.get("cagr_10")) }}</dd></dl>
+<p class="help">{{ _("Historical data, not a forecast.") }}</p>
+{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Value, debt and equity"), id="asset-chart") %}
+{{ ui.chart("chart-asset", "/assets/" ~ data.id ~ "/series.json?range=5y", "assetSeries", _("Value, debt and equity of the asset over time"), ranges=["1y", "5y", "all"]) }}
+{{ ui.chart("chart-asset-ltv", "/assets/" ~ data.id ~ "/series.json?range=all", "assetLtv", _("Debt as a percentage of the value (LTV) over time")) }}
+{% endcall %}
+
+{% call ui.card(_("Valuations"), id="asset-valuations") %}
+<p class="muted">{{ _("A new valuation takes over from the estimate on its date.") }}</p>
+{% set vals = data.get("valuations", []) %}
+{% set headers = [(_("Date"), false), (_("Value"), true), (_("Origin"), false)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Valuations"), headers, rows=vals | length) %}
+{% for v in vals %}
+<tr><td>{{ ui.fdate(v.on_date) }}</td><td class="num">{{ ui.money(v.value, cur) }}</td><td>{{ wp.name_of(wp.ORIGIN_NAMES, v.origin) }}</td>
+{% if is_admin %}<td>
+  <details class="confirm-inline"><summary>{{ _("Edit") }}<span class="sr-only"> {{ v.on_date }}</span></summary>
+    {% call ui.form("/assets/" ~ data.id ~ "/valuations/" ~ v.id, id="val-" ~ v.id) %}
+      {{ ui.field("on_date", _("Date"), type="date", value=v.on_date, required=true, id="val-date-" ~ v.id) }}
+      {{ ui.field("value", _("Value"), value=v.value, required=true, id="val-value-" ~ v.id, attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}
+      {{ ui.select("origin", _("Origin"), [("appraisal", _("Appraisal")), ("transaction", _("Purchase or sale")), ("own_estimate", _("Own estimate"))], selected=v.origin, id="val-origin-" ~ v.id) }}
+    {% endcall %}
+  </details>
+  {{ ui.action_button("/assets/" ~ data.id ~ "/valuations/" ~ v.id ~ "/delete", _("Delete"), "danger", _("Delete this valuation?")) }}
+</td>{% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% if is_admin %}
+<h3>{{ _("Add a valuation") }}</h3>
+{% call ui.form("/assets/" ~ data.id ~ "/valuations", id="valuation-add", submit=_("Add")) %}
+  <div class="form-grid">
+    {{ ui.field("on_date", _("Date"), type="date", required=true, id="val-new-date") }}
+    {{ ui.field("value", _("Value"), required=true, id="val-new-value", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {{ ui.select("origin", _("Origin"), [("appraisal", _("Appraisal")), ("transaction", _("Purchase or sale")), ("own_estimate", _("Own estimate"))], selected="own_estimate", id="val-new-origin") }}
+  </div>
+{% endcall %}
+{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Loans on this asset"), id="asset-loans") %}
+{% set loans = data.get("loans", []) %}
+{% call ui.table(_("Loans on this asset"), [(_("Loan"), false), (_("Share of its debt"), true), (_("Debt"), true)], rows=loans | length) %}
+{% for l in loans %}
+<tr><th scope="row"><a href="{{ base_path }}/loans/{{ l.loan_id }}">{{ l.name }}</a></th><td class="num">{% if l.get("share_pct") is not none %}{{ wp.pc(l.share_pct) }}{% else %}{{ _("In proportion to the value") }}{% endif %}</td><td class="num">{{ ui.money(l.debt, l.get("currency", cur)) }}</td></tr>
+{% endfor %}
+{% endcall %}
+<p class="help">{{ _("Buying or selling an asset moves money but is not income or expense: give that movement the category «Between own accounts» (internal).") }} <a href="{{ base_path }}/movements">{{ _("Open the movements") }}</a></p>
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.card(_("Edit the asset"), id="asset-edit") %}
+<details><summary>{{ _("Show the form") }}</summary>
+{{ af.asset_form("asset-edit-form", "/assets/" ~ data.id, data, data.lookups, cur) }}
+</details>
+{% endcall %}
+
+{% if not data.get("sold_on") %}
+{% call ui.card(_("Sell the asset"), id="asset-sell") %}
+<p class="muted">{{ _("From the sale date the asset is worth nothing. Selling does not repay its loans.") }}</p>
+{% call ui.form("/assets/" ~ data.id ~ "/sell", id="sell-form", submit=_("Record the sale")) %}
+  <div class="form-grid">
+    {{ ui.field("sold_on", _("Sale date"), type="date", required=true, id="sell-date") }}
+    {{ ui.field("sale_price", _("Sale price (optional)"), id="sell-price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {{ ui.select("unlink", _("If there is debt on the asset"), [("0", _("Refuse the sale: I will record the repayment first")), ("1", _("Detach the loans from the asset"))], selected="0", id="sell-unlink") }}
+  </div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+<div class="row mt">
+  {{ ui.action_button("/assets/" ~ data.id ~ "/archive", _("Restore") if data.get("archived") else _("Archive"), "secondary", none, "reload", {"archived": "false" if data.get("archived") else "true"}) }}
+  {% if not data.get("loans") %}{{ ui.action_button("/assets/" ~ data.id ~ "/delete", _("Delete"), "danger", _("Delete this asset and its valuations?"), "/assets") }}{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

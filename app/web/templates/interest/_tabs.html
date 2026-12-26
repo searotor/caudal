@@ -1,0 +1,8 @@
+{#- The two views of the Interest screen. Import with context. -#}
+{%- macro tabs(current, year) -%}
+<nav class="tabs tabs-scroll" aria-label="{{ _('Interest views') }}">
+  {%- for path, label in [("/interest", _("Totals")), ("/interest/list", _("Each interest and its withholding"))] %}
+  <a href="{{ base_path }}{{ path }}?year={{ year }}"{% if path == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro -%}

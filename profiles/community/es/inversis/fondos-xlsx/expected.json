@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "duplicates": 0,
+    "ignored": 0,
+    "ignored_by_type": 0,
+    "opening": 0,
+    "rows": 7,
+    "skipped": 0,
+    "warnings": 0
+  },
+  "totals": {
+    "EUR": {
+      "buy": {
+        "amount": "-1550.00",
+        "count": 2
+      },
+      "sell": {
+        "amount": "390.00",
+        "count": 1
+      },
+      "transfer_in": {
+        "amount": "0",
+        "count": 2
+      },
+      "transfer_out": {
+        "amount": "0",
+        "count": 2
+      }
+    }
+  }
+}

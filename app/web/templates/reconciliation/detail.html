@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/reconciliation" %}
+{% block title %}{{ _("Reconciliation") }}{% endblock %}
+{% block content %}
+{% set rep = data.report %}
+{% set snapshot_id = request.path_params["snapshot_id"] %}
+<div data-page="reconciliation-detail" data-snapshot-id="{{ snapshot_id }}">
+{% call ui.page_header(_("Reconciliation detail"), _("Declared position against the computed one.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/accounts/{{ rep.account_id }}">{{ _("Back to the account") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/reconciliation">{{ _("Back to reconciliation") }}</a>
+{% endcall %}
+{% call ui.card(_("Summary"), id="recon-summary") %}
+<dl class="facts">
+  <dt>{{ _("Account") }}</dt><dd><span data-account-id="{{ rep.account_id }}">#{{ rep.account_id }}</span></dd>
+  <dt>{{ _("Date") }}</dt><dd>{{ ui.fdate(rep.as_of) }}</dd>
+  <dt>{{ _("State") }}</dt><dd>{{ ui.badge(_("Matches"), "ok") if rep.ok else ui.badge(_("Differs"), "bad") }}</dd>
+</dl>
+{% if data.bulk %}
+<p id="recon-bulk">{{ ngettext("%(n)s unit figure was accepted in bulk, as Caudal computed it, without typing it.", "%(n)s unit figures were accepted in bulk, as Caudal computed them, without typing them.", data.bulk | length) % {"n": data.bulk | length} }}
+{% if data.typed_off %}{{ ngettext("%(n)s figure typed by hand differs from Caudal's and was left as typed.", "%(n)s figures typed by hand differ from Caudal's and were left as typed.", data.typed_off) % {"n": data.typed_off} }}{% endif %}</p>
+{% endif %}
+{% endcall %}
+{% call ui.card(_("Differences by instrument and cash"), id="recon-lines") %}
+{% if not rep.ok %}{% if data.manual %}<div class="alert alert-info" role="note"><p><strong>{{ _("What does \"Differs\" mean?") }}</strong> {{ _("What you typed does not match the movements Caudal has for that account on that date. Usually a movement or the opening balance is missing. Review the movements; if the figure of the bank is the right one, use \"Settle with an adjustment\".") }}</p></div>
+{% else %}<div class="alert alert-info" role="note"><p><strong>{{ _("What does \"Differs\" mean?") }}</strong> {{ _("The balance or the units in the file do not match the movements Caudal has for that account on that date. The usual cause is a missing opening balance: the account has history before the first row of the file.") }}</p><p>{{ _("To fix it: undo the import and import again with the opening balance option of the profile, or, in Reconciliation, use \"Use as the opening position\" (only for an account without earlier movements: it creates the opening position from the file) or \"Settle with an adjustment\" (it creates adjustment movements for each difference).") }}</p></div>{% endif %}{% endif %}
+{#- accepted units and no cash line: two empty columns would push the state out of sight -#}
+{% set cash_columns = not data.bulk or rep.lines | rejectattr("instrument_id") | list | length > 0 %}
+{% set unit_columns = rep.lines | selectattr("instrument_id") | list | length > 0 %}
+{% set columns = [(_("Instrument"), false), (_("Currency"), false)] + ([(_("Declared units"), true), (_("Computed units"), true)] if unit_columns else []) + ([(_("Declared cash"), true), (_("Computed cash"), true)] if cash_columns else []) + [(_("State"), false)] %}
+{% call ui.table(_("Declared and computed values"), columns, rows=rep.lines | length, cls="row-cards dense") %}
+{% for l in rep.lines %}
+<tr>
+  <td class="cell-title">{% if l.instrument_id %}<span data-instrument-id="{{ l.instrument_id }}">#{{ l.instrument_id }}</span>{% else %}{{ _("Cash") }}{% endif %}</td>
+  <td data-label="{{ _("Currency") }}">{{ l.currency }}</td>
+  {% if unit_columns %}
+  <td class="num{% if l.declared_units is none %} is-empty{% endif %}" data-label="{{ _("Declared units") }}">{{ ui.num(l.declared_units) }}</td>
+  <td class="num{% if l.computed_units is none %} is-empty{% endif %}" data-label="{{ _("Computed units") }}">{{ ui.num(l.computed_units) }}</td>
+  {% endif %}
+  {% if cash_columns %}
+  <td class="num{% if l.declared_cash is none %} is-empty{% endif %}" data-label="{{ _("Declared cash") }}">{{ ui.money(l.declared_cash) }}</td>
+  <td class="num{% if l.computed_cash is none %} is-empty{% endif %}" data-label="{{ _("Computed cash") }}">{{ ui.money(l.computed_cash) }}</td>
+  {% endif %}
+  <td class="cell-side">
+    {%- if l.status == "ok" %}{{ ui.badge(_("Matches"), "ok") }}
+    {%- elif l.status == "diff" %}{{ ui.badge(_("Differs"), "bad") }}
+    {%- elif l.status == "missing_in_ledger" %}{{ ui.badge(_("Missing in Caudal"), "bad") }}
+    {%- elif data.manual %}{{ ui.badge(_("Not compared"), "neutral") }}
+    {%- else %}{{ ui.badge(_("Missing in the file"), "warn") }}{% endif -%}
+    {% if l.value_warning %} {{ ui.badge(_("Value differs"), "warn") }}{% endif %}
+    {% if l.instrument_id in data.bulk %} {{ ui.badge(_("Accepted in bulk"), "info") }}{% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.card(_("Resolve"), id="recon-actions") %}
+<ul class="action-list">
+  <li>
+    <button type="button" class="btn btn-primary" data-action="recon-adjust"{% if rep.ok %} disabled{% endif %}>{{ _("Settle with an adjustment") }}</button>
+    <span class="muted">{{ _("Creates adjustment movements dated on the snapshot so that Caudal matches the declared position.") }}</span>
+  </li>
+  <li>
+    <button type="button" class="btn btn-secondary" data-action="recon-review">{{ _("Mark as reviewed") }}</button>
+    <span class="muted">{{ _("Keeps the differences and records that you looked at them.") }}</span>
+  </li>
+  <li>
+    <button type="button" class="btn btn-secondary" data-action="recon-opening">{{ _("Use as the opening position") }}</button>
+    <span class="muted">{{ _("Only for an account with no earlier movements: the declared position becomes its starting point.") }}</span>
+  </li>
+</ul>
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/reconciliation.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

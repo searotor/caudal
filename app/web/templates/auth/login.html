@@ -1,0 +1,12 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Sign in") }}{% endblock %}
+{% block content %}
+<section class="card" id="login"><h1>{{ _("Sign in") }}</h1>
+  {% call ui.form("/login", id="login-form", redirect="next", submit=_("Sign in")) %}
+    <input type="hidden" name="next" value="{{ next or '/' }}">
+    {{ ui.field("username", _("Username"), required=true, autocomplete="username", attrs={"autofocus": "autofocus", "autocapitalize": "none", "spellcheck": "false"}) }}
+    {{ ui.field("password", _("Password"), type="password", required=true, autocomplete="current-password") }}
+  {% endcall %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/auth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

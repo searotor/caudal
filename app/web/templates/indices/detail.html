@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% set nav_current = "/indices" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+<div data-page="index-series">
+{% call ui.page_header(data.name, (wp.name_of(wp.SOURCE_NAMES, data.source) | string) ~ " · " ~ data.code ~ " · " ~ (wp.name_of(wp.FREQ_SERIES, data.frequency) | string)) %}
+<a class="btn btn-secondary" href="{{ base_path }}/indices">{{ _("All indices") }}</a>
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+<div class="stats">
+  {% call ui.stat(_("5 years")) %}{{ wp.pc(data.get("cagr_5")) }}{% endcall %}
+  {% call ui.stat(_("10 years")) %}{{ wp.pc(data.get("cagr_10")) }}{% endcall %}
+</div>
+<p class="help">{{ _("Average yearly change: historical data, not a forecast.") }}</p>
+{% if data.get("assets") %}<p>{{ _("Used by:") }} {% for a in data.assets %}<a href="{{ base_path }}/assets/{{ a.id }}">{{ a.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+{% set review = data.get("review", []) %}
+{% if review %}
+{% call ui.card(_("Points to review"), id="series-review") %}
+<p class="muted">{{ _("These downloaded points change more than 25 percent from the previous one. They are not used until you accept them.") }}</p>
+{% call ui.table(_("Points to review"), [(_("Date"), false), (_("Value"), true), (_("Actions"), false)]) %}
+{% for p in review %}
+<tr><td>{{ ui.fdate(p.date) }}</td><td class="num">{{ ui.num(p.value, 0, 6) }}</td>
+<td>{% if is_admin %}<div class="row">{{ ui.action_button("/indices/" ~ data.id ~ "/points/review", _("Accept"), "primary", body={"date": p.date, "accept": "1"}) }}
+{{ ui.action_button("/indices/" ~ data.id ~ "/points/review", _("Discard"), "secondary", body={"date": p.date, "accept": "0"}) }}</div>{% endif %}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Points"), id="series-points") %}
+{% set headers = [(_("Date"), false), (_("Value"), true), (_("Origin"), false)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% set points = data.get("points", []) %}
+{% set origins = {"download": _("Downloaded"), "manual": _("Typed"), "csv": _("From a file")} %}
+{% call ui.table(_("Points of the series"), headers, rows=points | length) %}
+{% for p in points %}
+<tr><td>{{ ui.fdate(p.date) }}</td><td class="num">{{ ui.num(p.value, 0, 6) }}{% if p.get("needs_review") %} {{ ui.badge(_("To review"), "warn") }}{% endif %}</td><td>{{ origins.get(p.get("origin"), p.get("origin") or "-") }}</td>
+{% if is_admin %}<td>{{ ui.action_button("/indices/" ~ data.id ~ "/points/delete", _("Delete"), "danger", _("Delete this point?"), body={"date": p.date}) }}</td>{% endif %}</tr>
+{% endfor %}
+{% endcall %}
+{{ ui.pagination(data.get("page", 1), data.get("page_size", 200), data.get("total", 0), "/indices/" ~ data.id, {}) }}
+{% if is_admin %}
+<h3>{{ _("Add or change a point") }}</h3>
+{% call ui.form("/indices/" ~ data.id ~ "/points", id="point-add", submit=_("Save")) %}
+  <div class="form-grid">
+    {{ ui.field("date", _("First day of the period"), type="date", required=true, id="point-date") }}
+    {{ ui.field("value", _("Value"), required=true, id="point-value", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,6})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,6})?)"}) }}
+  </div>
+{% endcall %}
+{% endif %}
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.card(_("Series settings"), id="series-settings") %}
+{% call ui.form("/indices/" ~ data.id, id="series-edit") %}
+  {% if data.source == "manual" %}{{ ui.field("name", _("Name"), value=data.name, required=true, id="edit-series-name", attrs={"maxlength": "200"}) }}{% endif %}
+  {{ ui.checkbox("active", _("Keep it up to date and offer it for assets"), checked=data.get("active", true), id="edit-series-active") }}
+{% endcall %}
+<div class="mt">{{ ui.action_button("/indices/" ~ data.id ~ "/delete", _("Delete the series"), "danger", _("Delete this series and its points?"), "/indices") }}</div>
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

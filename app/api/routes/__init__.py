@@ -1,0 +1,25 @@
+"""Route modules. Importing a module registers its routes in ``app.api.routing.ROUTES``."""
+
+from __future__ import annotations
+
+
+def load_all() -> None:
+    from app.api.routes import (  # noqa: F401 - the import is the registration
+        auth_routes,
+        cashflow_routes,
+        deposits_routes,
+        forecast_routes,
+        grid_routes,
+        imports_routes,
+        masters,
+        matches_routes,
+        movements,
+        prices_routes,
+        profiles_routes,
+        reconciliation_routes,
+        reports_routes,
+        review_routes,
+        settings_routes,
+        system,
+        wealth_routes,
+    )

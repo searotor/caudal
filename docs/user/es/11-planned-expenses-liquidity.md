@@ -1,0 +1,87 @@
+# Previsión de ingresos y gastos
+
+La pantalla **Previsión** (menú **Presupuesto**) responde a una pregunta: con el dinero que tengo y con lo
+que espero ingresar y gastar, ¿cómo puede evolucionar mi liquidez en los próximos meses? Es una simulación,
+no una predicción.
+
+## Partidas previstas
+
+En la pestaña **Partidas** apuntas los ingresos y gastos que sabes que llegan: la nómina, el alquiler, el
+recibo de la luz, un seguro anual. Cada partida tiene:
+
+- **Ingreso o gasto** y **nombre**.
+- **Importe esperado**, fijo o variable. En una partida variable puedes dar además un mínimo y un máximo.
+- **Divisa**, y opcionalmente **categoría** (del mismo tipo), **cuenta** y **titular**.
+- **Primera fecha** y **repetición**: una vez, mensual, trimestral, semestral, anual o **meses concretos**
+  (por ejemplo, junio y diciembre; la primera fecha debe caer en uno de ellos).
+- **Hasta** (opcional) y si está **activa**.
+
+Ejemplo inventado: «Seguro del hogar», gasto fijo de 420,00 EUR, primera fecha 15/03/2027, anual, categoría
+«Vivienda > Seguros».
+
+Cada partida se compara con lo real solo a partir del día en que se creó (**comparada desde**). Las partidas que
+vienen de la antigua lista de gastos previstos se comparan desde el día de la actualización: no tienen pasado en
+**Previsto frente a real**, aunque su primera fecha sea anterior.
+
+## Propuestas de partidas recurrentes
+
+Caudal revisa tu historial y propone los ingresos y gastos que parecen repetirse, con los movimientos que
+los justifican. No se crea nada hasta que un administrador pulsa **Aceptar** y revisa el formulario. Con
+**Descartar**, la propuesta no vuelve a aparecer; en **Descartadas** puedes pedir que se proponga de nuevo.
+
+Caudal agrupa los movimientos por contraparte (o por categoría) y, para lo que así no se detecta, por el texto de la
+contraparte o de la descripción sin números ni referencias («RECIBO GIMNASIO 1234» y «RECIBO GIMNASIO 987» son el
+mismo). Propone:
+
+- una partida **mensual** si en al menos 3 de los últimos 4 meses completos hay un importe que no se aparta más
+  de un ±10 % del habitual;
+- una partida **trimestral** si hay al menos 3 cargos parecidos separados por tres meses y el último es reciente;
+- una partida **anual** (o de dos meses concretos) si el importe se repite, con ese mismo margen, en el mismo mes
+  de 2 años consecutivos.
+
+Las compras frecuentes, con más de 2 movimientos en un mes (el supermercado, por ejemplo), no se proponen.
+
+La **categoría** de la propuesta es la que ya tienen sus movimientos. Si ninguno la tiene, Caudal propone la
+[sugerencia aprendida](09-categories-rules.md#sugerencias-de-categoría), con su porcentaje; puedes cambiarla en el
+formulario antes de aceptar. Si las sugerencias están desactivadas, queda vacía.
+
+Los descartes y las contrapartes se reconocen con claves calculadas a partir del fichero `secret.key` de tu
+instalación. Si lo cambias o restauras los datos en otra instalación sin él, dejan de reconocerse: las propuestas
+descartadas pueden volver a aparecer y las partidas pierden la relación con su contraparte.
+
+## Liquidez y los tres escenarios
+
+- **Liquidez actual** = saldo de caja de las cuentas que cuentan como liquidez, más los depósitos a plazo que
+  vencen dentro del horizonte. El saldo negativo de una tarjeta de crédito resta.
+- **Gastos previstos en el horizonte** = las fechas de tus partidas de gasto entre hoy y el final del
+  horizonte (12 meses por defecto; se cambia en **Ajustes > Horizonte de los gastos previstos (meses)**).
+- **Liquidez tras los gastos previstos** = liquidez actual − gastos previstos en el horizonte.
+
+Los vencimientos de depósitos entran en su mes (también en el escenario conservador) y las cuotas de los
+préstamos incluidos en la previsión cuentan como gasto previsto (ver [Préstamos](20-loans.md)).
+
+La pestaña **Proyección** dibuja tres líneas, mes a mes:
+
+- **Conservador**: solo resta los gastos previstos, como si no entrara nada.
+- **Previsto**: suma los ingresos previstos y resta los gastos previstos.
+- **Estimado**: al escenario previsto le añade la media mensual de lo que no está previsto, de los últimos
+  meses completos (hasta 12). Lo que ya cubre una partida no se cuenta dos veces. Hacen falta al menos tres
+  meses completos de movimientos. Una partida puntual o ya terminada no oculta el historial de su categoría. Si hay importes variables, se muestra además una banda.
+
+## Previsto frente a real
+
+Elige un mes para ver, por partida, lo previsto, lo real y la desviación. Caudal propone enlazar cada fecha
+prevista con un movimiento que encaje por fecha, importe, divisa y, si los indicaste, cuenta, categoría y
+contraparte. Nada se enlaza sin que lo aceptes; si hay varios candidatos, eliges tú. Puedes deshacer un
+enlace o descartar una pareja. Enlazar no modifica ningún movimiento.
+
+Si más tarde un movimiento enlazado se marca como **interno** o como traspaso entre tus cuentas, deja de contar
+como real.
+
+La **desviación media** compara lo real con lo previsto en los últimos 12 meses completos. Con menos de tres
+meses con datos aparece «sin historial suficiente».
+
+## Calendario
+
+Los próximos 60 días, día a día, con los ingresos y gastos previstos. Las cuotas de préstamo aparecen como gasto;
+los vencimientos de depósitos se totalizan aparte, porque son dinero tuyo. Arriba figuran las fechas anteriores sin movimiento enlazado.

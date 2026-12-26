@@ -1,0 +1,110 @@
+{#- Price sources, identifier search, manual price and review of an instrument. Included by
+    instruments/detail.html (data = the instrument) and used by prices/series.html (data = the
+    price series of the instrument). Needs `ui` imported by the includer. -#}
+{% import "_macros.html" as pui with context %}
+{% set iid = data.id if data.id is defined else data.instrument_id %}
+{% set review = data.prices | selectattr("needs_review") | list %}
+<div data-page="prices" data-instrument-id="{{ iid }}">
+{% call pui.card(_("Price sources"), id="price-sources") %}
+{% call pui.table(_("Price sources of the instrument, by priority"), [(_("Priority"), true), (_("Provider"), false), (_("Identifier"), false), (_("State"), false), (_("Last price"), false), (_("Failures"), true), (_("Actions"), false)], rows=data.sources | length) %}
+{% for s in data.sources %}
+<tr data-provider="{{ s.provider }}">
+  <td class="num">{{ s.priority }}</td>
+  <td>{{ s.provider }}</td>
+  <td><code>{{ s.provider_symbol }}</code></td>
+  <td>
+    {% if not s.confirmed %}{{ pui.badge(_("Pending confirmation"), "warn") }}
+    {% elif not s.enabled %}{{ pui.badge(_("Disabled"), "neutral") }}
+    {% elif s.consecutive_failures %}{{ pui.badge(_("Failing"), "bad") }}
+    {% else %}{{ pui.badge(_("Working"), "ok") }}{% endif %}
+  </td>
+  <td>{{ pui.fdate(s.last_ok_on) }}{% if s.last_error %} <span class="muted"><code>{{ s.last_error }}</code></span>{% endif %}</td>
+  <td class="num">{{ s.consecutive_failures }}</td>
+  <td>
+    {% if is_admin %}
+    <button type="button" class="btn btn-secondary btn-sm" data-action="source-toggle" data-provider="{{ s.provider }}" data-enabled="{{ 'false' if s.enabled else 'true' }}">{{ _("Disable") if s.enabled else _("Enable") }}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="source-priority" data-provider="{{ s.provider }}" data-priority="{{ [s.priority - 1, 1] | max }}"{% if s.priority <= 1 %} disabled{% endif %}><span class="sr-only">{{ _("Raise the priority") }}</span><span aria-hidden="true">&uarr;</span></button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="source-priority" data-provider="{{ s.provider }}" data-priority="{{ [s.priority + 1, 9] | min }}"{% if s.priority >= 9 %} disabled{% endif %}><span class="sr-only">{{ _("Lower the priority") }}</span><span aria-hidden="true">&darr;</span></button>
+    <button type="button" class="btn btn-danger btn-sm" data-action="source-remove" data-provider="{{ s.provider }}">{{ _("Remove") }}</button>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+
+{% if is_admin %}
+<h3>{{ _("Search the identifier at a provider") }}</h3>
+<p class="muted">{{ _("Only the ISIN or the ticker of this instrument is sent to the provider you choose. You confirm the match before any price is downloaded.") }}</p>
+<form class="form form-inline" data-submit="source-resolve">
+  <div class="field">
+    <label for="source-provider">{{ _("Provider") }}</label>
+    <select id="source-provider">
+      {%- if data.search_providers is defined -%}
+      {%- for sp in data.search_providers %}<option value="{{ sp.id }}">{{ sp.name or sp.id }}</option>{% endfor -%}
+      {%- else -%}
+      <option value="yahoo">Yahoo</option><option value="eodhd">EODHD</option>
+      {%- endif -%}
+    </select>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary" id="source-resolve-btn">{{ _("Search") }}</button></div>
+</form>
+<div id="source-candidates" hidden>
+  <h4>{{ _("Candidates") }}</h4>
+  {% call pui.table(_("Candidates found by the provider"), [(_("Identifier"), false), (_("Name"), false), (_("Currency"), false), (_("Last price"), false), (_("Action"), false)]) %}{% endcall %}
+</div>
+{% endif %}
+{% endcall %}
+
+{% if is_admin %}
+{% call pui.card(_("Manual price and tracking"), id="price-manual") %}
+<form class="form form-wide filters" data-submit="price-manual">
+  <div class="field"><label for="mp-date">{{ _("Date") }}</label><input type="date" id="mp-date" required></div>
+  <div class="field"><label for="mp-price">{{ _("Price") }}</label><input type="text" id="mp-price" data-grouped inputmode="decimal" pattern="([0-9]+([.,][0-9]{1,8})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,8})?)" required aria-describedby="mp-price-help"><p class="help" id="mp-price-help">{{ _("A positive number, for example 1,234.56.") }}</p></div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Save the price") }}</button></div>
+</form>
+{% if data.watch is defined %}
+<div class="field field-check">
+  <input type="checkbox" id="watch-toggle" data-change="watch"{% if data.watch %} checked{% endif %}>
+  <label for="watch-toggle">{{ _("Keep tracking this instrument (watch list)") }}</label>
+</div>
+{% endif %}
+{% from "prices/_refresh.html" import refresh_button, refresh_result %}
+<p class="help">{{ _("Downloads only the prices of this instrument. To download every instrument at once, use «Download all prices» on the Portfolios page.") }}</p>
+<div class="form-actions">{{ refresh_button(_("Download the prices of this instrument"), instrument_id=iid) }}</div>
+{{ refresh_result() }}
+{% endcall %}
+{% endif %}
+
+{% if review %}
+{% set review_last = review | map(attribute="on_date") | map("string") | max %}
+{% call pui.card(_("Prices to review"), id="price-review") %}
+<p>{{ _("These prices jump more than 25 percent from the previous one. Accept them or discard them.") }}</p>
+{% call pui.table(_("Prices waiting for review"), [(_("Date"), false), (_("Price"), true), (_("Source"), false), (_("Actions"), false)]) %}
+{% for p in review %}
+<tr>
+  <td>{{ pui.fdate(p.on_date) }}</td>
+  <td class="num">{{ pui.num(p.price, 2, 8) }} {{ p.currency }}</td>
+  <td>{{ p.provider or p.source }}</td>
+  <td>
+    {% if is_admin %}
+    <button type="button" class="btn btn-primary btn-sm" data-action="price-accept" data-id="{{ p.id }}">{{ _("Accept") }}</button>
+    {% if review | length > 1 %}<button type="button" class="btn btn-secondary btn-sm" data-action="price-accept" data-id="{{ p.id }}" data-through="{{ review_last }}">{{ _("Accept this and later") }}</button>{% endif %}
+    <button type="button" class="btn btn-danger btn-sm" data-action="price-reject" data-id="{{ p.id }}">{{ _("Discard") }}</button>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+<template id="tpl-prices-msgs">
+  <span data-k="confirm">{{ _("Confirm this match") }}</span>
+  <span data-k="no_price">{{ _("no price") }}</span>
+  <span data-k="remove_again">{{ _("Press again to remove the source.") }}</span>
+  <span data-k="mismatch">{{ _("The currency differs from the instrument's: it cannot be confirmed.") }}</span>
+</template>
+<script type="application/json" id="price-instrument" nonce="{{ nonce }}">{{ {"currency": data.currency if data.currency is defined else none} | tojson }}</script>
+</div>
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/prices.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>

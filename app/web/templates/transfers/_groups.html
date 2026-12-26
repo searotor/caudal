@@ -1,0 +1,104 @@
+{#- Securities transfers of 1 to N and N to 1 legs (SPEC 6.8), shared by the import preview and
+    "Possible transfers". Import with context: {% import "transfers/_groups.html" as tg with context %}.
+
+    A view `v` has `key_text`, `shape`, `quality`, `doubtful`, `by_row_order`, `compare_currency`,
+    `residual`, `residual_pct` (percent units), `single` (a leg) and `many` (legs, with
+    `weight_pct`). A leg has `movement_id` or `ref` (sheet, row), `account_id`, `instrument_id`,
+    `instrument_label`, `trade_date`, `type`, `units`, `value`, `value_source`, `currency`.
+    All text is escaped by autoescape. -#}
+{% import "_macros.html" as ui with context %}
+
+{#- A leg as a key names it: the movement id, or s<sheet>r<row>. -#}
+{%- macro ref_text(leg) -%}
+{%- if leg.movement_id is not none -%}{{ leg.movement_id }}{%- else -%}s{{ leg.ref.sheet }}r{{ leg.ref.row }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro leg_origin(leg) -%}
+{%- if leg.movement_id is not none -%}{{ _("movement #%(n)s") % {"n": leg.movement_id} }}
+{%- else -%}{{ _("row %(n)s") % {"n": leg.ref.row | int} }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro account_name(leg, amap) -%}
+{%- if leg.account_id in amap %}<a href="{{ base_path }}/accounts/{{ leg.account_id }}">{{ amap[leg.account_id].name }}</a>
+{%- else %}<span data-account-id="{{ leg.account_id }}">#{{ leg.account_id }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- macro instrument_name(leg, imap) -%}
+{%- if leg.instrument_id is not none and leg.instrument_id in imap %}<a href="{{ base_path }}/instruments/{{ leg.instrument_id }}">{{ imap[leg.instrument_id].name }}</a>
+{%- elif leg.instrument_id is not none %}<span data-instrument-id="{{ leg.instrument_id }}">#{{ leg.instrument_id }}</span>
+{%- else %}{{ leg.instrument_label or "-" }}{% endif -%}
+{%- endmacro -%}
+
+{%- macro source_text(leg) -%}
+{%- if leg.value_source == "declared" -%}{{ _("declared") }}{%- else -%}{{ _("estimated") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro quality_text(v, decided=false) -%}
+{%- if v.doubtful and not decided -%}{{ _("Doubtful") }}
+{%- elif v.by_row_order -%}{{ _("By the order of the file") }}
+{%- elif v.quality == "exact" -%}{{ _("Exact") }}
+{%- elif v.quality == "near" -%}{{ _("Near") }}
+{%- elif v.quality == "estimated" -%}{{ _("Estimated value") }}
+{%- elif v.quality == "cross" -%}{{ _("Different currencies") }}
+{%- else -%}{{ _("Composed by hand") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro percent(value) -%}{{ ui.num(value, 2, 2) }}&nbsp;%{%- endmacro -%}
+
+{#- Why a proposal is doubtful, in words. -#}
+{%- macro reason(v) -%}
+{%- if v.quality == "estimated" -%}{{ _("Doubtful: a value is estimated because there is no declared amount (difference of %(pct)s %%).") % {"pct": ui.num(v.residual_pct, 2, 2) | striptags} }}
+{%- elif v.quality == "cross" -%}{{ _("Doubtful: different currencies, compared in %(ccy)s at the rate of each date (difference of %(pct)s %%).") % {"ccy": v.compare_currency, "pct": ui.num(v.residual_pct, 2, 2) | striptags} }}
+{%- else -%}{{ _("Doubtful: difference of %(pct)s %% between the two sides.") % {"pct": ui.num(v.residual_pct, 2, 2) | striptags} }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro leg_line(leg, label, amap, imap) -%}
+<div class="match-side">
+  <span class="match-side-label">{{ label }}</span>
+  <span>{{ ui.fdate(leg.trade_date) }} - {{ ui.movement_type(leg.type) }} <small class="muted">{{ leg_origin(leg) }}</small></span>
+  <span>{{ _("Account") }}: {{ account_name(leg, amap) }}</span>
+  <span>{{ _("Instrument") }}: {{ instrument_name(leg, imap) }}</span>
+  <span>{{ _("Units") }}: {{ ui.num(leg.units, 0, 8) }}</span>
+  <span>{{ _("Value") }}: {{ ui.money(leg.value, leg.currency) }} ({{ source_text(leg) }})</span>
+</div>
+{%- endmacro -%}
+
+{#- One group: the single leg, the table of the other side, sum, difference and class. The caller
+    body holds the buttons. -#}
+{%- macro group_card(v, amap, imap, decided=false, brief=false) -%}
+<div class="group-card">
+  <p class="group-head">
+    {{ ui.badge(quality_text(v, decided), "warn" if v.doubtful and not decided else "info") }}
+    <span class="muted">{{ _("One leg to several") if v.shape == "one_to_many" and v.many | length > 1 else (_("Several legs to one") if v.shape == "many_to_one" else _("One leg to one")) }}</span>
+  </p>
+  {% if v.doubtful and not decided %}<p class="group-reason">{{ reason(v) }}</p>{% endif %}
+  {#- among several candidates the leg they share is shown once, above them #}
+  {% if not brief %}{{ leg_line(v.single, _("Outgoing leg") if v.shape == "one_to_many" else _("Incoming leg"), amap, imap) }}{% endif %}
+  {% if v.many %}
+  {% call ui.table(_("Incoming legs") if v.shape == "one_to_many" else _("Outgoing legs"), [(_("Date"), false), (_("Account"), false, "col-wide"), (_("Instrument"), false), (_("Units"), true, "col-wide"), (_("Value"), true), (_("Share"), true)], cls="legs-table") %}
+  {% for leg in v.many %}
+  <tr>
+    <td class="leg-date">{{ ui.fdate(leg.trade_date) }} <small class="muted">{{ leg_origin(leg) }}</small></td>
+    <td class="col-wide">{{ account_name(leg, amap) }}</td>
+    <td class="leg-instrument">{{ instrument_name(leg, imap) }}</td>
+    <td class="num col-wide">{{ ui.num(leg.units, 0, 8) }}</td>
+    <td class="num leg-value">{{ ui.money(leg.value, leg.currency) }} <small class="muted">({{ source_text(leg) }})</small></td>
+    <td class="num leg-share">{{ percent(leg.weight_pct) }}</td>
+  </tr>
+  {% endfor %}
+  {% endcall %}
+  <dl class="facts">
+    <dt>{{ _("Sum of the legs") }}</dt><dd>{{ ui.money(v.total, v.compare_currency) }}</dd>
+    <dt>{{ _("Difference") }}</dt><dd>{{ ui.money(v.residual, v.compare_currency, signed=true) }}{% if v.residual_pct is not none %} ({{ percent(v.residual_pct) }}){% endif %}</dd>
+  </dl>
+  {% else %}
+  <p class="muted">{{ _("The legs of the other side are not listed.") }}</p>
+  {% endif %}
+  {% if caller is defined %}<div class="match-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- «Compose by hand»: asks for the candidates (a fragment) and shows them below. -#}
+{%- macro compose_button(url, leg, slot) -%}
+<button type="button" class="btn btn-secondary btn-sm" hx-get="{{ base_path }}{{ url }}?single={{ ref_text(leg) | trim }}" hx-target="#{{ slot }}" hx-swap="innerHTML">{{ _("Compose by hand") }}</button>
+{%- endmacro -%}

@@ -1,0 +1,62 @@
+# Home Assistant add-on of Caudal (SPEC 11; THREAT_MODEL ING-S1, ING-E1, CON-E1, MQT-S1).
+name: Caudal
+version: "1.0.0"
+slug: caudal
+description: Local tracking of household investments and savings. No bank connections.
+url: https://github.com/searotor/caudal
+# One multi-architecture image (amd64 and aarch64); the Supervisor pulls the matching one.
+image: ghcr.io/searotor/caudal-addon
+arch:
+  - amd64
+  - aarch64
+init: false            # the entry point is PID 1 and drops to UID 10001 (D-04)
+startup: application
+boot: auto
+stage: experimental
+# Older Core versions have published backup-restore flaws (CVE-2026-64824, CVE-2026-64825): the
+# Supervisor does not install or update the add-on on them.
+homeassistant: "2026.7.0"
+
+# Panel through Ingress: visible to every HA user; Caudal applies its own three levels (9.1).
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:cash-multiple
+panel_title: Caudal
+panel_admin: false
+
+# No ports in this file (nothing is published), no host network, no API access, no mapped folders.
+host_network: false
+homeassistant_api: false
+hassio_api: false
+auth_api: false
+docker_api: false
+full_access: false
+map: []
+# Own profile in apparmor.txt (the Supervisor uses it because its name is the slug; F5-B9).
+apparmor: true
+
+# MQTT credentials are requested from the Supervisor only if the user turns the sensors on.
+services:
+  - mqtt:want
+
+# Cold backup (SPEC 11; DECISIONS, 1.0.0rc2): the Supervisor stops the add-on, copies the whole of
+# /data (database with its -wal and -shm, keys, TLS, options) and starts it again. Never exclude
+# the database here: the Supervisor matches these patterns from the right of the full path, so
+# "caudal.db" also drops a copy of it in any folder. "pre-migration/*" only matches what is inside
+# a folder of that name: the copies made before an upgrade, which hold data deleted since.
+# "snapshot/*" is the same for the old copies of the hot backups of 1.0.0rc1.
+backup: cold
+backup_exclude:
+  - tmp/*
+  - pre-migration/*
+  - snapshot/*
+
+options:
+  admins: []
+  log_level: info
+  accept_new_keys: false
+schema:
+  admins:
+    - str(1,64)
+  log_level: list(debug|info|warning|error)
+  accept_new_keys: bool

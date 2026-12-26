@@ -1,0 +1,8 @@
+{#- Invested, market value and unrealised gain of `t` (InvestmentTotals): the Portfolios page and
+    the page of each account. -#}
+<div class="stats">
+  {% call ui.stat(_("Invested"), _("cost of what you still hold")) %}{{ ui.money(t.cost) }}{% endcall %}
+  {% call ui.stat(_("Market value")) %}{{ ui.money(t.value) }}{% endcall %}
+  {% call ui.stat(_("Unrealised gain"), ui.pct(t.unrealized_pct, signed=true) | striptags if t.unrealized_pct is not none else none) %}{{ ui.money(t.unrealized, signed=true) }}{% endcall %}
+</div>
+{% if not t.complete %}<p class="help">{{ _("Some positions in transit have no known cost yet: their value is counted, but not their cost or gain.") }}</p>{% endif %}

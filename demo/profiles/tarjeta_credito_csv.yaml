@@ -1,0 +1,41 @@
+# Demo profile (invented format), schema v1. Credit card statement: CSV with a header, comma
+# delimiter, dd/mm/yyyy dates, point decimal, signed amounts and the running balance, which is
+# negative while the card owes money. Purchases and refunds create the movements; the monthly
+# settlement is a row of type LIQUIDACION: the importer pairs it with the transfer out of the
+# current account by amount (the default pairing of a cash profile, which has no `transfers`).
+schema: 1
+name: Demo Banco Ficticio - tarjeta de crédito (CSV con saldo negativo)
+kind: cash
+description: Compras, una devolución, cuotas y liquidaciones mensuales; el saldo es negativo mientras la tarjeta debe.
+match:
+  headers: ["Fecha", "Referencia", "Operación", "Concepto", "Comercio", "Importe", "Saldo"]
+file:
+  type: csv
+  encoding: utf-8
+  delimiter: ","
+table:
+  header: {row: 1}
+  order: ascending
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Operación"
+  description: "Concepto"
+  counterparty: "Comercio"
+  amount: "Importe"
+  balance: "Saldo"
+  currency: {const: "EUR"}
+formats:
+  date: ["%d/%m/%Y"]
+  decimal: "."
+  thousands: none
+amount: {mode: signed}
+types:
+  rules:
+    - {equals: "COMPRA", type: withdrawal}
+    - {equals: "DEVOLUCION", type: contribution}
+    - {equals: "LIQUIDACION", type: transfer_in}
+dedupe: [external_id]
+cash:
+  opening_balance: from_first_row
+  balance_check: true

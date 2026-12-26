@@ -1,0 +1,56 @@
+amount:
+  invert: false
+  mode: signed
+cash:
+  opening_balance: from_first_row
+columns:
+  amount:
+    header: IMPORTE EUR
+  balance:
+    header: SALDO
+  date:
+    header: FECHA OPERACIÓN
+  description:
+    header: CONCEPTO
+  value_date:
+    header: FECHA VALOR
+description: Movimientos de una cuenta, exportados desde la web en Excel (.xls)
+file:
+  sheets:
+    index: 1
+  type: xls
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: es
+  negative:
+  - leading_minus
+  strip: []
+  thousands: .
+ignore_rows: []
+kind: cash
+match:
+  cells: []
+  headers:
+  - FECHA OPERACIÓN
+  - FECHA VALOR
+  - CONCEPTO
+  - IMPORTE EUR
+  - SALDO
+name: Banco Santander - cuenta (XLS)
+schema: 1
+skip_if_empty: []
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    row: 8
+    rows: 1
+  order: descending

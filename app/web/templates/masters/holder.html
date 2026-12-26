@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/holders" %}
+{% block title %}{{ data.display_name }}{% endblock %}
+{% block content %}
+{% call ui.page_header(data.display_name) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/holders">{{ _("All holders") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/accounts?holder_id={{ data.id }}">{{ _("Accounts of this holder") }}</a>
+{% endcall %}
+{% if data.archived %}{{ ui.alert("info", _("This holder is archived.")) }}{% endif %}
+{% if is_admin %}
+{% call ui.card(_("Edit holder")) %}
+  {% call ui.form("/holders/" ~ data.id, id="holder-edit", submit=_("Save changes")) %}
+    {{ ui.field("display_name", _("Name"), value=data.display_name, required=true, attrs={"maxlength": "40"}) }}
+  {% endcall %}
+  <div class="row mt">
+    {{ ui.action_button("/holders/" ~ data.id, _("Restore holder") if data.archived else _("Archive holder"), "secondary" if data.archived else "danger", none if data.archived else _("Archive this holder?"), "reload", {"archived": ("false" if data.archived else "true")}) }}
+  </div>
+{% endcall %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+# Demo profile (invented format), schema v1. Current account: metadata lines written as
+# "label;value", a header found by its text (not by its row), a counterparty column, separate
+# debit and credit columns with a running balance, and the value date written only when it changes.
+schema: 1
+name: Demo Banco Ficticio - cuenta corriente (CSV con contraparte y debe y haber)
+kind: cash
+description: Nómina, alquiler, compras con devolución, traspasos a fondos y broker, cargos para fondos, liquidaciones de la tarjeta, intereses y comisiones.
+match:
+  headers: ["Fecha", "Fecha valor", "Referencia", "Tipo", "Concepto", "Contraparte", "Debe", "Haber", "Saldo"]
+file:
+  type: csv
+  encoding: iso-8859-1
+  delimiter: ";"
+metadata:
+  account_ref: {label: {equals: "Producto"}, take: right}
+  currency: {label: {equals: "Divisa"}, take: right}
+table:
+  header: {find: {contains_all: ["Fecha", "Concepto"], within_rows: 20}}
+  order: ascending
+columns:
+  date: "Fecha"
+  value_date: "Fecha valor"
+  external_id: "Referencia"
+  type: "Tipo"
+  description: "Concepto"
+  counterparty: "Contraparte"
+  debit: "Debe"
+  credit: "Haber"
+  balance: "Saldo"
+fill_down: [value_date]
+formats:
+  date: ["%d.%m.%Y"]
+  decimal: ","
+  thousands: none
+amount: {mode: debit_credit}
+types:
+  otherwise: by_sign
+  rules:
+    - {equals: "INGRESO", type: contribution}
+    - {equals: "DEVOLUCION", type: contribution}
+    - {starts_with: "TRANSF. A", type: transfer_out}
+    - {equals: "RECIBO", type: withdrawal}
+    - {equals: "CARGO", type: withdrawal}
+    - {equals: "TARJETA", type: withdrawal}
+    - {starts_with: "INTERESES", type: interest}
+    - {contains: "COMISION", type: fee}
+dedupe: [external_id]
+cash:
+  opening_balance: from_first_row
+  balance_check: true

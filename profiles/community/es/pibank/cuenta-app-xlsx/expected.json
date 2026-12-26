@@ -1,0 +1,23 @@
+{
+  "counts": {
+    "duplicates": 0,
+    "ignored": 0,
+    "ignored_by_type": 0,
+    "opening": 0,
+    "rows": 4,
+    "skipped": 0,
+    "warnings": 0
+  },
+  "totals": {
+    "-": {
+      "contribution": {
+        "amount": "2100.00",
+        "count": 2
+      },
+      "withdrawal": {
+        "amount": "-145.20",
+        "count": 2
+      }
+    }
+  }
+}

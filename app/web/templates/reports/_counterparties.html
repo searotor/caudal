@@ -1,0 +1,27 @@
+{#- Counterparties (SPEC 5.11.1). Labels are bank texts: escaped, never markup. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% set side = request.query_params.get("side", "expense") %}
+<nav class="row mb" aria-label="{{ _('Side') }}">
+  {% for value, label in [("expense", _("Expenses")), ("income", _("Income"))] %}
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports?{{ ([("tab", "counterparties"), ("side", value)] + export_query | rejectattr("0", "equalto", "side") | list) | urlencode }}"{% if side == value %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% call ui.card(_("Counterparties"), id="counterparties-card") %}
+{% set others = data.get("others") %}
+{% if not data.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{% call ui.table(_("Counterparties"), [(_("Counterparty"), false), (_("Movements"), true), (_("Amount"), true), (_("Share"), true), (_("Share bar"), false)]) %}
+{% for r in data.rows %}
+<tr><th scope="row">{{ (r.label if r.label else _("No counterparty")) | free_text }}</th><td class="num">{{ r.count }}</td>
+  <td class="num">{{ rp.figure(r.value, r.get("href")) }}</td><td class="num">{{ rp.percent(r.pct) }}</td>
+  <td>{% if r.pct is not none %}<meter class="share" min="0" max="100" value="{{ r.pct }}" aria-label="{{ _('Share') }}">{{ r.pct }} %</meter>{% endif %}</td></tr>
+{% endfor %}
+{% if others and others.count %}
+<tr><th scope="row">{{ _("Others") }}</th><td class="num">{{ others.count }}</td><td class="num">{{ ui.money(others.value) }}</td><td class="num">{{ rp.percent(others.pct) }}</td><td></td></tr>
+{% endif %}
+<tr><th scope="row">{{ _("Total") }}</th><td></td><td class="num">{{ ui.money(data.total) }}</td><td></td><td></td></tr>
+{% endcall %}
+{% endif %}
+{% endcall %}
+{{ rp.export_links("counterparties", export_query) }}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Users") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Users"), _("People who can sign in to this Caudal. The administrator chooses the level of each one.")) %}{{ ui.reveal_button("new-user-panel", _("New user")) }}{% endcall %}
+<div id="initial-password" class="alert alert-warning" role="alert" hidden>
+  <p>{{ _("Initial password (shown only once; the user must change it at the first sign-in):") }}</p>
+  <p><code id="initial-password-value"></code></p>
+</div>
+{% call ui.table(_("Users"), [(_("Username"), false), (_("Level"), false), (_("Language"), false), (_("Status"), false), (_("Last sign-in"), false)], rows=data.users|length) %}
+  {% for u in data.users %}
+  <tr>
+    <td><a href="{{ base_path }}/users/{{ u.id }}">{{ u.username }}</a></td>
+    <td>{{ ui.role_name(u.role) }}</td>
+    <td>{{ u.locale | upper }}</td>
+    <td>{% if u.disabled %}{{ ui.badge(_("Disabled"), "bad") }}{% elif u.must_change_password %}{{ ui.badge(_("Must change password"), "warn") }}{% else %}{{ ui.badge(_("Active"), "ok") }}{% endif %}</td>
+    <td>{{ ui.fdate(u.last_login_at) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% call ui.reveal_panel("new-user-panel") %}
+{% call ui.card(_("New user"), id="new-user", cls="mt") %}
+  {% call ui.form("/users", id="user-create", cancel=true, redirect="none", submit=_("Create user")) %}
+    {{ ui.field("username", _("Username"), required=true, autocomplete="off", attrs={"autocapitalize": "none", "spellcheck": "false"}) }}
+    {{ ui.select("role", _("Level"), [("guest", ui.role_name("guest")), ("viewer", ui.role_name("viewer")), ("admin", ui.role_name("admin"))], selected="guest") }}
+    {{ ui.select("locale", _("Language"), [("es", "Español"), ("en", "English")], selected=locale) }}
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/users.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

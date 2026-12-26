@@ -1,0 +1,39 @@
+# Demo profile (invented format), schema v1. Savings account without header: fixed positions
+# separated by "|", the sign as an indicator (C = credit, D = debit), the balance after each line,
+# newest row first, and one footer line that is skipped.
+schema: 1
+name: Demo Banco Ficticio - cuenta de ahorro (CSV sin cabecera, indicador C/D)
+kind: cash
+description: Extracto sin cabecera con intereses y retenciones en líneas separadas.
+file:
+  type: csv
+  encoding: iso-8859-15
+  delimiter: "|"
+  quote: none
+table:
+  header: none
+  order: descending
+  end: {skip_footer_rows: 1}
+columns:
+  date: {index: 1}
+  type: {index: 2}
+  external_id: {index: 3}
+  description: {index: 4}
+  amount: {index: 6}
+  balance: {index: 7}
+  currency: {const: "EUR"}
+formats:
+  date: ["%Y%m%d"]
+  decimal: "."
+  thousands: none
+amount:
+  mode: indicator
+  indicator: {column: {index: 5}, positive: ["C"], negative: ["D"]}
+types:
+  rules:
+    - {equals: "INT", type: interest}
+    - {equals: "RET", type: tax}
+dedupe: [external_id]
+cash:
+  opening_balance: from_first_row
+  balance_check: true

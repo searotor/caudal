@@ -1,0 +1,34 @@
+# Demo profile (invented format), schema v1. XLSX positions with one sheet per account: the sheet
+# name is the account, the valuation date is a label with Spanish month names, the ISIN sits inside
+# a text column (extracted), the two "Fecha" columns are told apart by occurrence, the value column
+# by its prefix, and the currency is a constant. The cash line and the "Total" line end the table.
+schema: 1
+name: Demo Gestora e Bróker - posiciones a fecha (XLSX, una hoja por cuenta)
+kind: positions
+description: Posiciones y línea de efectivo de cada cuenta de fondos y de valores a una fecha.
+match:
+  cells:
+    - {row: 1, column: 1, starts_with: "Posiciones a fecha"}
+file:
+  type: xlsx
+  sheets: {all: true}
+metadata:
+  account_ref: {sheet_name: true}
+  as_of: {label: {starts_with: "Fecha de valoración:"}, take: same}
+formats:
+  date: ["%d %b %Y"]
+  month_names: es
+table:
+  header: {find: {contains_all: ["Producto", "Participaciones"], within_rows: 10}}
+  end: {before: {column: 1, starts_with: "Total"}}
+columns:
+  name: {join: [{header: "Producto"}, {header: "Clase"}], separator: " - "}
+  isin: {header: "Descripción", extract: isin}
+  units: "Participaciones"
+  price: "Precio"
+  price_date: {header: "Fecha", occurrence: 2}
+  value: {header_starts_with: "Valor de mercado"}
+  currency: {const: "EUR"}
+positions:
+  complete: true
+  cash_rows: {field: name, equals: "EFECTIVO"}

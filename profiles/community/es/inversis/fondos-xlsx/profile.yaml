@@ -1,0 +1,103 @@
+amount:
+  invert: false
+  mode: by_type
+columns:
+  amount:
+    index: 11
+  currency:
+    index: 9
+  date:
+    index: 1
+  description:
+    index: 5
+  external_id:
+    index: 3
+  isin:
+    index: 6
+  name:
+    index: 7
+  price:
+    index: 10
+  type:
+    index: 5
+  units:
+    index: 8
+  value_date:
+    index: 2
+dedupe:
+- date
+- external_id
+- type
+- isin
+- units
+- amount
+description: Operaciones de fondos de inversión, en Excel (.xlsx), con cabecera de dos filas
+file:
+  sheets:
+    index: 1
+  type: xlsx
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  - '%d-%m-%Y'
+  - '%d/%m/%y'
+  - '%Y-%m-%d'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: en
+  negative:
+  - leading_minus
+  - trailing_minus
+  - parentheses
+  strip: []
+  thousands: .
+ignore_rows: []
+kind: transactions
+match:
+  cells: []
+  headers:
+  - Operación
+  - Liquidación
+name: Inversis - operaciones de fondos (XLSX)
+schema: 1
+skip_if_empty:
+- date
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    find:
+      contains_all:
+      - Operación
+      - Liquidación
+      within_rows: 50
+    rows: 1
+  order: unknown
+transfers:
+  amount_tolerance_pct: 2.0
+  max_days: 15
+  pair_by: amount
+types:
+  otherwise: error
+  rules:
+  - equals: SUSCRIPCION
+    type: buy
+  - starts_with: SUSCR.POR TRASPASO
+    type: transfer_in
+  - starts_with: REEMB.POR TRASPASO
+    type: transfer_out
+  - equals: ALTA IIC SWITCH
+    type: transfer_in
+  - equals: BAJA IIC SWITCH
+    type: transfer_out
+  - equals: REEMBOLSO
+    type: sell
+  source: type
+units:
+  invert: false
+  mode: by_type

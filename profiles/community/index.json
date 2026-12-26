@@ -1,0 +1,47 @@
+{
+  "profiles": [
+    {
+      "meta_sha256": "9ae9d872006645056bafdda0c7c1971d23b706a4daff88d7bda2725318ded9d7",
+      "meta_size": 176,
+      "profile_sha256": "8b2c616edacab7d465175039d8367a402499fc17790dbf7650f996359736fea0",
+      "profile_size": 1443,
+      "ref": "es/inversis/cuenta-xlsx"
+    },
+    {
+      "meta_sha256": "2605d462650be8958b2c86c1462260769ddc99608a9caa02c82a004021221f42",
+      "meta_size": 174,
+      "profile_sha256": "81839e2631ad8c0e533d4a0745c8c0a48095ba51ca2aadd97c82326fa54c7d38",
+      "profile_size": 1617,
+      "ref": "es/inversis/fondos-xlsx"
+    },
+    {
+      "meta_sha256": "76fa76505d4942b5f30de60c0c79f0384cb4b764be37c5bd7a1ca100f241e988",
+      "meta_size": 141,
+      "profile_sha256": "339b14b7e4a5c0e4045e035d57bd3516fa16a443bade5aa1a4c5e8cd4692b0f1",
+      "profile_size": 891,
+      "ref": "es/myinvestor/cuenta-csv"
+    },
+    {
+      "meta_sha256": "1980fc1653f20650ca2f61c4d26ef137401e6078042c68e7716bd88c27b607dd",
+      "meta_size": 137,
+      "profile_sha256": "9874267381a9e1ad9f7c2e8ec6504b8005eb247274f7ffe6f4c3cb07a9b3524d",
+      "profile_size": 870,
+      "ref": "es/openbank/cuenta-xlsx"
+    },
+    {
+      "meta_sha256": "564014f78bfe09317f2ea22364c326f1071e9496a7eba094e64090fbf568ffbb",
+      "meta_size": 167,
+      "profile_sha256": "31a62ae2b902901bf754ec055074993582d92ba86a0766d999ce916c79b06fb3",
+      "profile_size": 817,
+      "ref": "es/pibank/cuenta-app-xlsx"
+    },
+    {
+      "meta_sha256": "49082f6d7997b1322b6c0e9375053289967a06a14fc52c93a533e9a47deff7e2",
+      "meta_size": 167,
+      "profile_sha256": "0f521cbc80d298f6dcab978033a019ef0d38ed0e7483c0001fed36123caed562",
+      "profile_size": 905,
+      "ref": "es/santander/cuenta-xls"
+    }
+  ],
+  "version": 1
+}

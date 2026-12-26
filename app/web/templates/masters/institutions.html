@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Institutions") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Institutions"), _("Banks, brokers and managers where you hold accounts. Any name works; Caudal has no built-in list.")) %}{% if is_admin %}{{ ui.reveal_button("new-institution-panel", _("New institution")) }}{% endif %}{% endcall %}
+{% call ui.table(_("Institutions"), [(_("Name"), false), (_("Country"), false), (_("Notes"), false), (_("Status"), false)], rows=data.institutions | length) %}
+  {% for i in data.institutions %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/institutions/{{ i.id }}">{{ i.name }}</a></th>
+    <td>{{ i.country or "-" }}</td>
+    <td>{{ i.notes or "" }}</td>
+    <td>{% if i.archived %}{{ ui.badge(_("Archived")) }}{% else %}{{ ui.badge(_("Active"), "ok") }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% if is_admin %}
+{% call ui.reveal_panel("new-institution-panel") %}
+{% call ui.card(_("New institution"), id="new-institution", cls="mt") %}
+  {% call ui.form("/institutions", id="institution-create", cancel=true, submit=_("Create institution")) %}
+    {{ ui.field("name", _("Name"), required=true, attrs={"maxlength": "80"}) }}
+    {{ ui.field("country", _("Country (2-letter code)"), value=data.get("default_country") or "", attrs={"maxlength": "2", "pattern": "[A-Z]{2}", "placeholder": "ES"}) }}
+    {{ ui.textarea("notes", _("Notes"), attrs={"maxlength": "500"}) }}
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

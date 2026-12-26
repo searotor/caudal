@@ -1,0 +1,16 @@
+{#- Warnings and the period with its arrows: the top of every period report. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{{ rp.warnings(data.get("warnings", [])) }}
+{% set p = data.get("period") %}
+{% if p %}
+{% set base = [] %}{% for k, v in request.query_params.multi_items() if k not in ["ref", "from", "to", "tab"] and v %}{% set _b = base.append((k, v)) %}{% endfor %}
+<nav class="period-nav" aria-label="{{ _('Period') }}">
+  {% for dir, label in [("prev", _("Previous period")), ("next", _("Next period"))] %}
+  {% if p.kind == "range" %}{% set shift = [("from", p.get(dir ~ "_from")), ("to", p.get(dir ~ "_to"))] %}{% else %}{% set shift = [("ref", p.get(dir ~ "_ref"))] %}{% endif %}
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports?{{ ([("tab", tab)] + base + shift) | urlencode }}" rel="{{ dir }}">{{ label }}</a>
+  {% endfor %}
+  <strong>{{ ui.fdate(p.start) }} - {{ ui.fdate(p.end) }}</strong>
+  {% if p.in_progress %}{{ ui.badge(_("In progress"), "warn") }}{% endif %}
+</nav>
+{% endif %}

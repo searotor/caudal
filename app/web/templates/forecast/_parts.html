@@ -1,0 +1,85 @@
+{#- Shared pieces of the forecast screens (SPEC 5.8, 10). Import with context. -#}
+{%- import "_macros.html" as ui with context -%}
+{%- from "_error_texts.html" import ERROR_TEXTS with context -%}
+
+{%- macro tabs(current) -%}
+<nav class="tabs tabs-scroll" aria-label="{{ _('Forecast sections') }}">
+  {%- for path, label in [("/forecast", _("Projection")), ("/forecast/items", _("Planned items")), ("/forecast/proposals", _("Proposals")), ("/forecast/actual", _("Planned against actual")), ("/forecast/calendar", _("Calendar"))] %}
+  <a href="{{ base_path }}{{ path }}"{% if path == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro -%}
+
+{%- macro kind(value) -%}
+{%- if value == "income" -%}<span class="kind-income">{{ _("Income") }}</span>
+{%- elif value == "expense" -%}<span class="kind-expense">{{ _("Expense") }}</span>
+{%- elif value == "loan_payment" -%}<span class="kind-expense">{{ _("Loan payment") }}</span>
+{%- else -%}{{ _("Deposit maturity") }} {{ ui.badge(_("For information"), "info") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro recurrence(value, months=none) -%}
+{%- set names = {"none": _("Once"), "monthly": _("Monthly"), "quarterly": _("Quarterly"), "semiannual": _("Every six months"), "yearly": _("Yearly"), "months": _("Chosen months")} -%}
+{{ names.get(value, value) }}{% if value == "months" and months %}: {% for m in months %}{{ month_name(m) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+{%- endmacro -%}
+
+{%- macro month_name(number) -%}
+{{ [_("January"), _("February"), _("March"), _("April"), _("May"), _("June"), _("July"), _("August"), _("September"), _("October"), _("November"), _("December")][(number | int) - 1] }}
+{%- endmacro -%}
+
+{%- macro status(value) -%}
+{%- if value == "linked" -%}{{ ui.badge(_("Linked"), "ok") }}
+{%- elif value == "overdue" -%}{{ ui.badge(_("Overdue"), "bad") }}
+{%- else -%}{{ ui.badge(_("Pending"), "neutral") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro warnings(list) -%}
+{%- for code in list %}{{ ui.alert("warning", ERROR_TEXTS.get(code, code)) }}{% endfor -%}
+{%- endmacro -%}
+
+{#- The add and edit form of a planned item. `v` holds the values (all optional);
+    `hidden` are the constant fields of an accepted proposal. -#}
+{%- macro item_form(fid, action, v, lookups, currency, hidden=none, submit=none, redirect="reload") -%}
+{% call ui.form(action, id=fid, submit=submit, redirect=redirect, cancel=true, cls="form-wide item-form") %}
+  {%- for k, value in (hidden or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ value }}">{% endfor %}
+  <div class="form-grid">
+    {% if hidden %}
+    <input type="hidden" name="direction" value="{{ v.direction }}">
+    {% else %}
+    {{ ui.select("direction", _("Income or expense"), [("expense", _("Expense")), ("income", _("Income"))], selected=v.get("direction", "expense"), required=true, id=fid ~ "-direction") }}
+    {% endif %}
+    {{ ui.field("name", _("Name"), value=v.get("name", ""), required=true, id=fid ~ "-name", attrs={"maxlength": "80"}) }}
+    {{ ui.select("amount_kind", _("Amount type"), [("fixed", _("Fixed")), ("variable", _("Variable"))], selected=v.get("amount_kind", "fixed"), id=fid ~ "-amount_kind") }}
+    {{ ui.field("amount", _("Expected amount"), value=v.get("amount", ""), required=true, id=fid ~ "-amount", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}
+    <div data-variable>{{ ui.field("amount_min", _("Minimum (optional)"), value=v.get("amount_min") or "", id=fid ~ "-amount_min", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}</div>
+    <div data-variable>{{ ui.field("amount_max", _("Maximum (optional)"), value=v.get("amount_max") or "", id=fid ~ "-amount_max", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}</div>
+    {{ ui.field("currency", _("Currency"), value=v.get("currency") or currency, required=true, id=fid ~ "-currency", attrs={"maxlength": "3", "pattern": "[A-Z]{3}"}) }}
+    <div class="field"><label for="{{ fid }}-category_id">{{ _("Category") }}</label>
+      <select id="{{ fid }}-category_id" name="category_id">
+        <option value="">{{ _("None") }}</option>
+        {% for c in lookups.categories if c.kind in ["income", "expense"] and (not c.archived or c.id == v.get("category_id")) %}<option value="{{ c.id }}" data-kind="{{ c.kind }}"{% if c.id == v.get("category_id") %} selected{% endif %}>{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="{{ fid }}-account_id">{{ _("Account") }}</label>
+      <select id="{{ fid }}-account_id" name="account_id">
+        <option value="">{{ _("Any account") }}</option>
+        {% for a in lookups.accounts if (a.get("track_cashflow", true) and not a.archived) or a.id == v.get("account_id") %}<option value="{{ a.id }}"{% if a.id == v.get("account_id") %} selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="{{ fid }}-holder_id">{{ _("Holder") }}</label>
+      <select id="{{ fid }}-holder_id" name="holder_id">
+        <option value="">{{ _("Household") }}</option>
+        {% for h in lookups.holders if not h.archived or h.id == v.get("holder_id") %}<option value="{{ h.id }}"{% if h.id == v.get("holder_id") %} selected{% endif %}>{{ h.name }}</option>{% endfor %}
+      </select></div>
+    {{ ui.field("first_due", _("First date"), type="date", value=v.get("first_due", ""), required=true, id=fid ~ "-first_due") }}
+    {{ ui.select("recurrence", _("Repeats"), [("none", _("Once")), ("monthly", _("Monthly")), ("quarterly", _("Quarterly")), ("semiannual", _("Every six months")), ("yearly", _("Yearly")), ("months", _("Chosen months"))], selected=v.get("recurrence", "monthly"), id=fid ~ "-recurrence") }}
+    {{ ui.field("until", _("Until (optional)"), type="date", value=v.get("until") or "", id=fid ~ "-until") }}
+  </div>
+  <fieldset class="field" data-months>
+    <legend>{{ _("Months (include the month of the first date)") }}</legend>
+    <div class="month-choices">
+      {% for n in range(1, 13) %}
+      <div class="field field-check"><input type="checkbox" id="{{ fid }}-month-{{ n }}" name="months[]" value="{{ n }}"{% if n in (v.get("months") or []) %} checked{% endif %}><label for="{{ fid }}-month-{{ n }}">{{ month_name(n) }}</label></div>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {{ ui.checkbox("active", _("Active"), checked=v.get("active", true), id=fid ~ "-active") }}
+{% endcall %}
+{%- endmacro -%}

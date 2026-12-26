@@ -1,0 +1,85 @@
+{#- Shared pieces of the assets, loans, indices and net worth screens (SPEC 5.13, 10.3).
+    Import with context. Percentages arrive already in percent units ("67.41"). -#}
+{%- import "_macros.html" as ui with context -%}
+{%- from "_error_texts.html" import ERROR_TEXTS with context -%}
+
+{%- set CLASS_NAMES = {"real_estate": _("Real estate"), "vehicle": _("Vehicles"), "other": _("Other assets")} -%}
+{%- set SUBTYPE_NAMES = {
+  "home": _("Main home"), "second_home": _("Second home"), "commercial": _("Commercial premises"),
+  "garage": _("Garage"), "storage": _("Storage room"), "land": _("Land"), "car": _("Car"),
+  "motorcycle": _("Motorcycle"), "boat": _("Boat"), "other": _("Other")} -%}
+{%- set MODEL_NAMES = {
+  "index": _("Official index"), "age_table": _("Age table"), "fixed_rate": _("Fixed yearly rate"),
+  "none": _("No model: keeps the last valuation")} -%}
+{%- set BASIS_NAMES = {"valuation": _("Valuation"), "reference": _("Reference price"), "acquisition": _("Purchase price")} -%}
+{%- set ORIGIN_NAMES = {"appraisal": _("Appraisal"), "transaction": _("Purchase or sale"), "own_estimate": _("Own estimate")} -%}
+{%- set PURPOSE_NAMES = {"mortgage": _("Mortgage"), "vehicle": _("Vehicle loan"), "personal": _("Personal loan"), "other": _("Other")} -%}
+{%- set SYSTEM_NAMES = {
+  "french": _("French (constant payment)"), "german": _("German (constant principal)"),
+  "bullet": _("Bullet (interest only, principal at the end)"), "us_fixed": _("US fixed rate"),
+  "us_arm": _("US adjustable rate (ARM)")} -%}
+{%- set FREQUENCY_NAMES = {"monthly": _("Monthly"), "quarterly": _("Quarterly"), "semiannual": _("Every six months"), "annual": _("Yearly")} -%}
+{%- set DAY_COUNT_NAMES = {"30_360": "30/360", "act_365": _("Actual/365"), "act_360": _("Actual/360")} -%}
+{%- set RATE_TYPE_NAMES = {"fixed": _("Fixed"), "variable": _("Variable"), "mixed": _("Mixed (fixed first, then variable)")} -%}
+{%- set STATUS_NAMES = {"active": _("Active"), "repaid": _("Repaid"), "archived": _("Archived")} -%}
+{%- set SOURCE_NAMES = {"ine": "INE", "eurostat": "Eurostat", "fhfa": "FHFA", "manual": _("Own series")} -%}
+{%- set FREQ_SERIES = {"monthly": _("Monthly"), "quarterly": _("Quarterly")} -%}
+{%- set RATE_SOURCE_NAMES = {"initial": _("Initial rate"), "index": _("Index plus spread"), "rate": _("Agreed rate"), "held": _("Previous rate kept")} -%}
+{%- set REVIEW_STATUS = {"entered": _("Entered"), "missing": _("Missing"), "future": _("Future")} -%}
+{%- set EVENT_NAMES = {"prepayment": _("Early repayment"), "grace": _("Interest-only period"), "novation": _("Change of term"), "disbursement": _("Disbursement")} -%}
+{%- set MODE_NAMES = {"reduce_term": _("Reduce the term"), "reduce_payment": _("Reduce the payment")} -%}
+{%- set RATE_KINDS = {"index": _("Index value"), "rate": _("Rate applied")} -%}
+
+{%- macro name_of(table, key) -%}{{ table.get(key, key) if key is not none else "-" }}{%- endmacro -%}
+
+{#- percentages (percent units, decimal text) -#}
+{%- macro pc(value, decimals=2) -%}
+{%- if value is none or value == "" -%}<span class="muted">{{ _("Not calculable") }}</span>
+{%- else -%}{{ ui.num(value, decimals, 4) }}&nbsp;%{%- endif -%}
+{%- endmacro -%}
+
+{%- macro warnings(list) -%}
+{%- for item in (list or []) %}
+{%- set code = item if item is string else item.code %}
+{{ ui.alert("warning", ERROR_TEXTS.get(code, code)) }}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro badges(list) -%}
+{%- for code in (list or []) %} {{ ui.badge(ERROR_TEXTS.get(code, code), "warn") }}{% endfor -%}
+{%- endmacro -%}
+
+{#- A value with the «estimated» tag and where it comes from (SPEC 10.3). -#}
+{%- macro value_of(a, currency) -%}
+{{ ui.money(a.value, currency) }}
+{%- if a.get("estimated") %} {{ ui.badge(_("Estimated"), "info") }}{% endif -%}
+{%- if a.get("basis") %}
+<br><span class="muted value-note">{{ name_of(BASIS_NAMES, a.basis) }} {{ ui.fdate(a.get("basis_on")) }} &middot; {{ name_of(MODEL_NAMES, a.get("model")) }}
+{%- if a.get("data_on") %} &middot; {{ _("latest data") }} {{ ui.fdate(a.data_on) }}{% endif %}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Holders with their percentage: three rows, like the account form. -#}
+{%- macro holder_rows(prefix, lookups, current) -%}
+<fieldset class="field">
+  <legend>{{ _("Holders and ownership percentage") }}</legend>
+  <div class="form-grid">
+  {%- set hopts = [] %}{% for h in lookups.holders if not h.archived %}{% set _o = hopts.append((h.id, h.name)) %}{% endfor %}
+  {%- for i in range(3) %}
+    {%- set cur = current[i] if current | length > i else none %}
+    {{ ui.select("holders." ~ i ~ ".holder_id", _("Holder") ~ " " ~ (i + 1), hopts, selected=(cur.holder_id if cur else none), blank=_("None"), id=prefix ~ "-holder-" ~ i) }}
+    {{ ui.field("holders." ~ i ~ ".share_pct", _("Percentage") ~ " " ~ (i + 1), type="number", value=(cur.share_pct if cur else ""), id=prefix ~ "-share-" ~ i, attrs={"min": "0.0001", "max": "100", "step": "0.0001"}) }}
+  {%- endfor %}
+  </div>
+  <p class="help">{{ _("The percentages must add up to 100, or leave every holder empty.") }}</p>
+</fieldset>
+{%- endmacro -%}
+
+{#- "Before saving" panel of a loan form (SPEC 10.3): static/js/wealth.js fills it from the preview
+    routes, which write nothing. -#}
+{%- macro preview_box(kind, label, currency, loan_id=none) -%}
+<div class="preview-box" data-preview="{{ kind }}" data-currency="{{ currency }}"{% if loan_id is not none %} data-loan-id="{{ loan_id }}"{% endif %}>
+  <button type="button" class="btn btn-secondary" data-preview-run>{{ label }}</button>
+  <div class="preview-out" role="status" aria-live="polite" data-preview-out></div>
+</div>
+{%- endmacro -%}

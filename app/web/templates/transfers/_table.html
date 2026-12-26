@@ -1,0 +1,227 @@
+{#- Tabs and table of one section of "Possible transfers" (SPEC 6.6.4, 10). The fragment HTMX swaps
+    (hx-target="#matches-table"): the route returns it when HX-Request is present.
+    Data (`data`, from MatchPage): section, rows, page, pages, total, truncated; and, added by the route:
+    start, end (dates of the window), kind (all | transfer | charge), counts (optional mapping
+    section -> number), lookups (accounts and instruments, as in the movements list). -#}
+{% import "_macros.html" as ui with context %}
+{% import "transfers/_parts.html" as mt with context %}
+{% import "transfers/_groups.html" as tg with context %}
+{% set L = data.lookups | default({}) %}
+{% set amap = {} %}{% for a in (L.accounts | default([])) %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
+{% set imap = {} %}{% for i in (L.instruments | default([])) %}{% set _i = imap.update({i.id: i}) %}{% endfor %}
+{% set section = data.section | default("proposals") %}
+{% set counts = data.counts | default({}) %}
+{% set kind_filter = data.kind | default("all") %}
+{% set params = {"section": section, "kind": kind_filter} %}
+{% set groups = data.get("groups", []) %}
+{% set open_legs = data.get("ambiguous_groups", []) %}
+{% if data.start %}{% set _p = params.update({"from": data.start | string}) %}{% endif %}
+{% if data.end %}{% set _p = params.update({"to": data.end | string}) %}{% endif %}
+{% macro sid(v) -%}{%- if v.movement_id is defined and v.movement_id is not none -%}m{{ v.movement_id }}{%- else -%}r{{ v.ref.sheet }}.{{ v.ref.row }}{%- endif -%}{%- endmacro %}
+{% macro actions(m, accounts_by_id) %}
+{% if is_admin %}
+{% set k = mt.key_of(m) | trim %}
+{% set kind = mt.kind_of(m) | trim %}
+{% set act = m.action | default(none) %}
+{% set body = {"key": k, "action": act} if act else {"key": k} %}
+<div class="match-actions">
+  {% if section == "proposals" or section == "ambiguous" %}
+  {{ ui.action_button("/transfers/candidates/apply", _("Choose") if section == "ambiguous" else _("Apply"), "primary", (mt.balance_note(m.second if m.second is defined else none, accounts_by_id) ~ " " ~ _("Apply?")) if act == "ignore" else none, "reload", body) }}
+  {{ ui.action_button("/transfers/candidates/dismiss", _("Dismiss"), "secondary", none, "reload", {"key": k}) }}
+  {% elif section == "applied" and m.match_id is defined and m.match_id is not none %}
+  {{ ui.action_button("/transfers/matches/" ~ m.match_id ~ "/undo", _("Undo"), "secondary", _("Undo this match? The movements go back to how they were and the pair stays in Dismissed."), "reload") }}
+  {% elif section == "dismissed" and m.match_id is defined and m.match_id is not none %}
+  {{ ui.action_button("/transfers/matches/" ~ m.match_id ~ "/restore", _("Propose again"), "secondary", none, "reload") }}
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+{#- A mark for the bulk forms (6.6.4 bis): the boxes live in the rows and belong to the form by its id. -#}
+{% macro mark(name, value, form_id, label) %}
+{% if is_admin and value %}<span class="field field-check match-mark"><input type="checkbox" name="{{ name }}[]" value="{{ value }}" form="{{ form_id }}" id="mark-{{ form_id }}-{{ value | replace(':', '-') | replace(',', '-') | replace('.', '-') }}" aria-label="{{ label }}"></span>{% endif %}
+{% endmacro %}
+{#- Decisions on a securities group (SPEC 6.8.9): the key and the signature are sent back as they came. -#}
+{% macro group_actions(v, choose=false) %}
+{% if is_admin %}
+<div class="match-actions">
+  {% if section == "proposals" or section == "ambiguous" %}
+  {% set gid = v.key_text | replace(":", "-") | replace(",", "-") %}
+  <form method="post" action="{{ base_path }}/transfers/groups/apply" class="inline-form" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <input type="hidden" name="key" value="{{ v.key_text }}">
+    {% if v.signature %}<input type="hidden" name="signature" value="{{ v.signature }}">{% endif %}
+    {% if v.doubtful %}
+    <span class="field field-check">
+      <input type="checkbox" id="ack-{{ gid }}" name="ack" data-bool required>
+      <label for="ack-{{ gid }}">{{ _("I have checked it: accept this doubtful proposal") }}</label>
+    </span>
+    {% endif %}
+    <button type="submit" class="btn btn-primary btn-sm">{{ _("Choose") if choose else _("Apply") }}</button>
+    {{ ui.error_box() }}
+  </form>
+  {{ ui.action_button("/transfers/groups/dismiss", _("Dismiss"), "secondary", none, "reload", {"key": v.key_text}) }}
+  {% elif section == "applied" and v.match_id is not none %}
+  {{ ui.action_button("/transfers/matches/" ~ v.match_id ~ "/undo", _("Undo"), "secondary", _("Undo this group? The movements go back to how they were and the group stays in Dismissed."), "reload") }}
+  {% elif section == "dismissed" and v.match_id is not none %}
+  {{ ui.action_button("/transfers/matches/" ~ v.match_id ~ "/restore", _("Propose again"), "secondary", none, "reload") }}
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+<div id="matches-table">
+<nav class="tabs" aria-label="{{ _('Sections') }}">
+  {% for key, label in [("proposals", _("Proposals")), ("ambiguous", _("Ambiguous")), ("applied", _("Applied")), ("dismissed", _("Dismissed"))] %}
+  {% set n = data.total if key == section else counts.get(key) %}
+  {% set url = base_path ~ "/transfers/candidates?" ~ (dict(params, section=key) | urlencode) %}
+  <a href="{{ url }}" hx-get="{{ url }}" hx-target="#matches-table" hx-swap="outerHTML" hx-push-url="true"{% if key == section %} aria-current="page"{% endif %}>{{ label }}{% if n is not none %} ({{ n }}){% endif %}</a>
+  {% endfor %}
+</nav>
+
+{% if data.get("range_error") %}
+{{ ui.alert("warning", _("The window is not valid: the start must not be after the end, and it can span at most 30 years. Change the dates and search again.")) }}
+{% endif %}
+{% set older = data.get("older") %}
+{% if older %}
+{% set older_params = dict(params) %}{% set _o = older_params.update({"from": older.start | string, "to": older.end | string}) %}
+{% set older_url = base_path ~ "/transfers/candidates?" ~ (older_params | urlencode) %}
+<div class="alert alert-warning" role="status">
+  <p>{% if older.count is none %}{{ _("There are undecided proposals before %(date)s, outside this window.") % {"date": ui.fdate(older.end) | striptags} }}{% else %}{{ ngettext("There is %(n)s more undecided proposal before %(date)s, outside this window.", "There are %(n)s more undecided proposals before %(date)s, outside this window.", older.count) % {"n": older.count, "date": ui.fdate(older.end) | striptags} }}{% endif %}
+  {{ _("Until you decide them, a charge already recorded in the cash account may be counted twice.") }}</p>
+  <p><a href="{{ older_url }}" hx-get="{{ older_url }}" hx-target="#matches-table" hx-swap="outerHTML" hx-push-url="true">{{ _("See %(from)s to %(to)s") % {"from": ui.fdate(older.start) | striptags, "to": ui.fdate(older.end) | striptags} }}</a></p>
+</div>
+{% endif %}
+{% if is_admin and not data.truncated and section == "proposals" and (data.rows or groups) %}
+<div class="card bulk-bar">
+  <p>{{ _("Accept every proposal of this window that is not doubtful at once, or mark several below and accept the marked ones together. Each one stays in Applied, where you can undo it.") }}</p>
+  <div class="form-actions">
+    {{ ui.action_button("/transfers/candidates/apply-many", _("Apply every safe proposal of this window"), "primary", _("Apply every proposal of this window that is not doubtful? Balances change as each one says."), "reload", {"all_safe": "true", "from": data.start | string, "to": data.end | string, "kind": kind_filter}) }}
+  </div>
+  <form method="post" action="{{ base_path }}/transfers/candidates/apply-many" id="matches-bulk" class="inline-form" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <input type="hidden" name="from" value="{{ data.start }}"><input type="hidden" name="to" value="{{ data.end }}"><input type="hidden" name="kind" value="{{ kind_filter }}">
+    <span class="field field-check">
+      <input type="checkbox" id="bulk-ack" name="ack" data-bool>
+      <label for="bulk-ack">{{ _("I have checked the doubtful ones I marked") }}</label>
+    </span>
+    <button type="submit" class="btn btn-secondary">{{ _("Apply the marked ones") }}</button>
+    {{ ui.error_box() }}
+  </form>
+</div>
+{% elif is_admin and section == "applied" and (data.rows or groups) %}
+<div class="card bulk-bar">
+  <form method="post" action="{{ base_path }}/transfers/matches/undo-many" id="matches-undo-bulk" class="inline-form" data-json-form data-redirect="reload" data-confirm="{{ _('Undo the marked matches? Their movements go back to how they were and they stay in Dismissed.') }}">
+    {{ ui.csrf() }}
+    <span>{{ _("Mark several below to undo them together.") }}</span>
+    <button type="submit" class="btn btn-secondary">{{ _("Undo the marked ones") }}</button>
+    {{ ui.error_box() }}
+  </form>
+</div>
+{% endif %}
+{% if data.get("groups_truncated") %}
+{{ ui.alert("warning", _("Too many possible combinations in this window, so no securities transfers are proposed. Choose a shorter window.")) }}
+{% endif %}
+{% if data.truncated %}
+{{ ui.alert("warning", _("There are too many movements in this window to compare them. Choose a shorter window.")) }}
+{% elif not data.rows and not groups and not open_legs %}
+{{ ui.empty(_("Nothing to show in this section.")) }}
+{% elif section == "ambiguous" and data.rows %}
+{#- one group per leg: the consecutive rows of the same `leg` (older data without it: rows that
+    share a side with the first row of the group) -#}
+{% set ns = namespace(groups=[], cur=[], ids=[], leg=none) %}
+{% for r in data.rows %}
+  {% set ids = [sid(r.first) | trim, sid(r.second) | trim] %}
+  {% set r_leg = r.leg if r.leg is defined else none %}
+  {% if r_leg %}
+    {% if ns.cur and ns.leg == r_leg %}
+      {% set ns.cur = ns.cur + [r] %}
+    {% else %}
+      {% if ns.cur %}{% set ns.groups = ns.groups + [ns.cur] %}{% endif %}
+      {% set ns.cur = [r] %}{% set ns.ids = [r_leg] %}{% set ns.leg = r_leg %}
+    {% endif %}
+  {% elif ns.cur and (ids | select("in", ns.ids) | list | length) > 0 %}
+    {% set ns.cur = ns.cur + [r] %}
+  {% else %}
+    {% if ns.cur %}{% set ns.groups = ns.groups + [ns.cur] %}{% endif %}
+    {% set ns.cur = [r] %}{% set ns.ids = ids %}
+  {% endif %}
+{% endfor %}
+{% if ns.cur %}{% set ns.groups = ns.groups + [ns.cur] %}{% endif %}
+<p class="muted">{{ _("Each leg below has several possible counterparts, so Caudal does not propose one. Choose the right one or dismiss the wrong ones.") }}</p>
+{% for g in ns.groups %}
+{% set head = g[0] %}
+{% set anchor = namespace(id="") %}
+{% if head.leg is defined and head.leg %}
+  {% set anchor.id = head.leg %}
+{% elif g | length > 1 %}
+  {% for i in [sid(g[0].first) | trim, sid(g[0].second) | trim] %}{% if i in [sid(g[1].first) | trim, sid(g[1].second) | trim] %}{% set anchor.id = i %}{% endif %}{% endfor %}
+{% endif %}
+{% set anchor_first = (sid(head.first) | trim) == anchor.id %}
+<section class="match-group card" aria-label="{{ _('Leg with several candidates') }}">
+  {{ mt.side(head.first if anchor_first else head.second, _("Leg with several candidates"), amap, imap) }}
+  <h3 class="mt">{{ _("Possible counterparts") }}</h3>
+  <ul class="match-list">
+    {% for r in g %}
+    <li class="match-item">
+      {{ mt.pair(r, amap, imap, warn=true) }}
+      {{ actions(r, amap) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% elif data.rows %}
+<ul class="match-list">
+  {% for r in data.rows %}
+  <li class="match-item">
+    {% if section == "proposals" %}{{ mark("keys", mt.key_of(r) | trim, "matches-bulk", _("Mark this proposal")) }}{% elif section == "applied" %}{{ mark("ids", r.match_id, "matches-undo-bulk", _("Mark this match")) }}{% endif %}
+    {{ mt.pair(r, amap, imap, warn=(section == "proposals")) }}
+    {% if section == "applied" or section == "dismissed" %}
+    <p class="muted match-note">
+      {% if r.created_at is defined and r.created_at %}{{ ui.fdate(r.created_at) }}{% endif %}
+      {% if r.origin is defined and r.origin == "import" %} - {{ _("From an import") }}{% elif r.origin is defined and r.origin == "screen" %} - {{ _("From this screen") }}{% endif %}
+    </p>
+    {% endif %}
+    {{ actions(r, amap) }}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if not data.truncated and groups %}
+<h2>{{ _("Securities transfers") }}</h2>
+<ul class="match-list" data-groups="{{ section }}">
+  {% for v in (groups | rejectattr("doubtful") | list) + (groups | selectattr("doubtful") | list) %}
+  <li class="match-item">
+    {% if section == "proposals" %}{{ mark("groups", v.key_text, "matches-bulk", _("Mark this proposal")) }}{% elif section == "applied" %}{{ mark("ids", v.match_id, "matches-undo-bulk", _("Mark this match")) }}{% endif %}
+    {{ tg.group_card(v, amap, imap, decided=(section in ["applied", "dismissed"])) }}
+    {% if section == "applied" or section == "dismissed" %}
+    <p class="muted match-note">
+      {% if v.created_at %}{{ ui.fdate(v.created_at) }}{% endif %}
+      {% if v.origin == "import" %} - {{ _("From an import") }}{% elif v.origin == "screen" %} - {{ _("From this screen") }}{% endif %}
+    </p>
+    {% endif %}
+    {{ group_actions(v) }}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if not data.truncated and open_legs %}
+<h2>{{ _("Securities transfers with several possibilities") }}</h2>
+{% for a in open_legs %}
+{% set slot = "compose-" ~ (tg.ref_text(a.single) | trim) %}
+<section class="match-group card" aria-label="{{ _('Leg with several candidates') }}">
+  {{ tg.leg_line(a.single, _("Leg with several candidates"), amap, imap) }}
+  {% if a.limited %}<p class="group-reason">{{ _("Too many combinations: the search was limited. Compose it by hand.") }}</p>{% endif %}
+  <ul class="match-list">
+    {% for v in a.options %}
+    <li class="match-item">{{ tg.group_card(v, amap, imap, brief=true) }}{{ group_actions(v, true) }}</li>
+    {% endfor %}
+  </ul>
+  {% if is_admin %}
+  {{ tg.compose_button("/transfers/groups/compose", a.single, slot) }}
+  <div id="{{ slot }}"></div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% if not data.truncated %}{{ ui.pagination(data.page | default(1), 50, data.total | default(0), "/transfers/candidates", params, target="#matches-table") }}{% endif %}
+</div>

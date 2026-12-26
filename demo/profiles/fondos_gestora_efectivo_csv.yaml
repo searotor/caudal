@@ -1,0 +1,42 @@
+# Demo profile (invented format), schema v1. Cash statement of the fund account: CSV with a
+# header, semicolon, ISO dates, point decimal, and the running balance after every cash effect.
+# Every row (the custody fee, subscriptions, redemptions and transfers in) is also a row of the
+# fund file (same reference), which creates the movements; the duplicate key includes the batch
+# kind, so all of them are `ignore`d here: they move the balance that is checked and create no
+# movement (no double count). Importing the file only stores its last balance as a snapshot.
+schema: 1
+name: Demo Gestora Inventada - extracto de efectivo de fondos (CSV con saldo)
+kind: cash
+description: Saldo tras cada efecto en caja de la cuenta de fondos; las filas ya llegan por el fichero de operaciones.
+match:
+  headers: ["Fecha", "Referencia", "Operación", "Concepto", "Importe", "Saldo"]
+file:
+  type: csv
+  encoding: utf-8
+  delimiter: ";"
+table:
+  header: {row: 1}
+  order: ascending
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Operación"
+  description: "Concepto"
+  amount: "Importe"
+  balance: "Saldo"
+  currency: {const: "EUR"}
+formats:
+  date: ["%Y-%m-%d"]
+  decimal: "."
+  thousands: none
+amount: {mode: signed}
+types:
+  rules:
+    - {equals: "COMISION", type: ignore}
+    - {equals: "SUSCRIPCION", type: ignore}
+    - {equals: "REEMBOLSO", type: ignore}
+    - {equals: "TRANSFERENCIA RECIBIDA", type: ignore}
+dedupe: [external_id]
+cash:
+  opening_balance: none
+  balance_check: true

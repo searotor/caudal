@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles" %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+<div data-page="profile-detail" data-profile-id="{{ data.id }}" data-kind="{{ data.kind }}">
+{% call ui.page_header(data.name, _("Profile editor")) %}
+{% if data.status != "verified" %}<a class="btn btn-primary" href="{{ base_path }}/profiles/{{ data.id }}/verify">{{ _("Verify") }}</a>{% endif %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles/{{ data.id }}/community">{{ _("Prepare for the community") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/profiles">{{ _("Back to profiles") }}</a>
+{% endcall %}
+
+{% call ui.card(_("State"), id="profile-state") %}
+<dl class="facts">
+  <dt>{{ _("Kind") }}</dt><dd>{{ ui.import_label(data.kind) }}</dd>
+  <dt>{{ _("Origin") }}</dt><dd>{{ ui.import_label(data.origin) }}</dd>
+  <dt>{{ _("State") }}</dt><dd>{% if data.status == "verified" %}{{ ui.badge(_("Verified"), "ok") }}{% else %}{{ ui.badge(_("Not verified"), "warn") }}{% endif %}{% if data.archived %} {{ ui.badge(_("Archived"), "neutral") }}{% endif %}</dd>
+  <dt>{{ _("Revision") }}</dt><dd>{{ data.revision }}</dd>
+  <dt>SHA-256</dt><dd><code>{{ data.sha256 }}</code></dd>
+</dl>
+<p class="muted">{{ _("Saving a change sends the profile back to not verified: verify it again with a file of your own.") }}</p>
+{% endcall %}
+
+{% call ui.card(_("Profile text (YAML)"), id="profile-editor") %}
+<form class="form" method="post" action="{{ base_path }}/profiles/{{ data.id }}" data-submit="profile-save">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="profile-yaml">{{ _("YAML of the profile") }}</label>
+    <textarea id="profile-yaml" name="yaml" rows="28" spellcheck="false" class="code" aria-describedby="profile-yaml-help">{{ data.yaml }}</textarea>
+    <p class="help" id="profile-yaml-help">{{ _("A profile holds no code, no paths and no URLs. It is validated strictly when you save or test it.") }}</p>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ _("Save") }}</button>
+  </div>
+</form>
+{% endcall %}
+
+{% call ui.card(_("Add a type rule"), id="profile-type-rule") %}
+<p>{{ _("Maps a text of the file to a movement type. The rule is added to the text above; save to keep it.") }}</p>
+<p class="help" id="tr-help">{{ _("Upper and lower case do not matter, but accents do: «Suscripción» does not match «SUSCRIPCION».") }}</p>
+<form class="form form-inline" data-submit="profile-add-type">
+  <div class="field">
+    <label for="tr-op">{{ _("When the text") }}</label>
+    <select id="tr-op">
+      <option value="equals">{{ _("is exactly") }}</option>
+      <option value="starts_with">{{ _("starts with") }}</option>
+      <option value="contains">{{ _("contains") }}</option>
+    </select>
+  </div>
+  <div class="field"><label for="tr-text">{{ _("Text") }}</label><input type="text" id="tr-text" maxlength="100" required aria-describedby="tr-help"></div>
+  <div class="field">
+    <label for="tr-type">{{ _("It is") }}</label>
+    <select id="tr-type">
+      {% for t, label in [("contribution", _("Contribution")), ("withdrawal", _("Withdrawal")), ("buy", _("Buy")), ("sell", _("Sell")), ("transfer_in", _("Transfer in")), ("transfer_out", _("Transfer out")), ("dividend", _("Dividend")), ("interest", _("Interest")), ("fee", _("Fee")), ("tax", _("Tax")), ("adjustment", _("Adjustment")), ("fee_refund", _("Fee refund")), ("tax_refund", _("Tax refund")), ("ignore", _("Ignore the row"))] %}
+      <option value="{{ t }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Add the rule to the text") }}</button></div>
+</form>
+{% endcall %}
+
+{% call ui.card(_("Test on a file"), id="profile-test") %}
+<form class="form" method="post" action="{{ base_path }}/profiles/test" enctype="multipart/form-data" data-submit="profile-test">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="test-file">{{ _("Sample file") }}</label>
+    <input type="file" id="test-file" required aria-describedby="test-file-help">
+    <p class="help" id="test-file-help">{{ _("Tests the text above on the file without saving anything.") }}</p>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Test") }}</button></div>
+</form>
+<div id="test-result" class="result" hidden aria-live="polite"></div>
+{% endcall %}
+
+{% call ui.card(_("Export"), id="profile-export") %}
+<p>{{ _("The export is checked for personal data (holder names, IBAN-like numbers) before the file is produced.") }}</p>
+<div class="form-actions"><button type="button" class="btn btn-secondary" data-action="export-profile" data-id="{{ data.id }}">{{ _("Check and export") }}</button></div>
+<div id="export-confirm" hidden>
+  {{ ui.alert("warning", _("The check found possible personal data in this profile. Review it before sharing the file.")) }}
+  <button type="button" class="btn btn-danger" data-action="export-profile" data-id="{{ data.id }}" data-confirm="1">{{ _("I have reviewed it: export anyway") }}</button>
+</div>
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/profiles.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

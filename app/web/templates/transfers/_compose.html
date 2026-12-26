@@ -1,0 +1,40 @@
+{#- «Compose by hand» (SPEC 6.8.8, 6.8.9): the fragment of the compose routes. Data: `single` (the
+    leg), `candidates` (legs of the other side, the closest first) and `batch_id` (a preview) or
+    none (saved movements). static/js/groups.js adds up the ticked legs and sends the key. -#}
+{% import "_macros.html" as ui with context %}
+{% import "transfers/_groups.html" as tg with context %}
+{% set single = data.single %}
+{% set batch = data.get("batch_id") %}
+{% set sref = tg.ref_text(single) | trim %}
+{% set amap = {} %}{% for a in (data.get("lookups", {}).get("accounts", [])) %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
+{% set imap = {} %}{% for i in (data.get("lookups", {}).get("instruments", [])) %}{% set _i = imap.update({i.id: i}) %}{% endfor %}
+<form class="group-compose" data-compose data-single="{{ sref }}" data-shape="{{ "one_to_many" if single.type == "transfer_out" else "many_to_one" }}"
+      data-value="{{ single.value }}" data-currency="{{ single.currency }}" data-declared="{{ 1 if single.value_source == "declared" else 0 }}"
+      {% if batch %}data-batch-id="{{ batch }}"{% endif %} novalidate>
+  <fieldset class="field">
+    <legend>{{ _("Compose by hand: choose the legs of the other side") }}</legend>
+    <p class="help">{{ _("At most %(n)s legs, and a difference of at most %(pct)s %%.") % {"n": data.get("max_legs", 12), "pct": data.get("max_pct", 10)} }}</p>
+    <p>{{ tg.leg_origin(single) }}: {{ ui.fdate(single.trade_date) }}, {{ tg.instrument_name(single, imap) }}, {{ ui.money(single.value, single.currency) }} ({{ tg.source_text(single) }})</p>
+    {% if not data.candidates %}
+    {{ ui.empty(_("There is no leg that can go with this one within 31 days.")) }}
+    {% else %}
+    <div class="compose-list">
+      {% for leg in data.candidates %}
+      {% set cref = tg.ref_text(leg) | trim %}
+      <div class="field field-check">
+        <input type="checkbox" id="compose-{{ sref }}-{{ cref }}" data-leg="{{ cref }}" data-value="{{ leg.value }}" data-currency="{{ leg.currency }}" data-declared="{{ 1 if leg.value_source == "declared" else 0 }}">
+        <label for="compose-{{ sref }}-{{ cref }}">{{ ui.fdate(leg.trade_date) }} - {{ tg.instrument_name(leg, imap) }} - {{ tg.account_name(leg, amap) }} - {{ ui.num(leg.units, 0, 8) }} {{ _("units") }} - {{ ui.money(leg.value, leg.currency) }} ({{ tg.source_text(leg) }}) <small class="muted">{{ tg.leg_origin(leg) }}</small></label>
+      </div>
+      {% endfor %}
+    </div>
+    <p role="status" aria-live="polite" data-compose-sum></p>
+    <div class="field field-check" data-compose-ack hidden>
+      <input type="checkbox" id="compose-ack-{{ sref }}" data-ack>
+      <label for="compose-ack-{{ sref }}">{{ _("I have checked it: accept this group even though it does not match exactly") }}</label>
+    </div>
+    <div class="match-actions">
+      <button type="submit" class="btn btn-primary btn-sm">{{ _("Accept this group") }}</button>
+    </div>
+    {% endif %}
+  </fieldset>
+</form>

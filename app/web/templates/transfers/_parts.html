@@ -1,0 +1,101 @@
+{#- Shared pieces of "Possible transfers" (transfers/candidates.html, _table.html) and of the match
+    section of the import preview (imports/batch.html). SPEC 6.6, 10.
+    Import with context: {% import "transfers/_parts.html" as mt with context %}.
+
+    A pair `m` is a MatchRow (screen) or a MatchProposal (preview): `key_text` ("<kind>:<side>:<side>"),
+    `key.kind`, `action` (ignore | link | none), `days`, and, when the route supplies them,
+    `first` / `second` (MatchSideView). Every access is tolerant: a missing side prints its key. -#}
+{% import "_macros.html" as ui with context %}
+
+{#- "transfer" or "charge": from the key object, or from the first word of the key text. -#}
+{%- macro kind_of(m) -%}
+{%- if m.key is defined and m.key is not none and m.key.kind is defined -%}{{ m.key.kind }}
+{%- elif m.kind is defined and m.kind -%}{{ m.kind }}
+{%- else -%}{{ (m.key_text | default("")).split(":")[0] }}{%- endif -%}
+{%- endmacro -%}
+
+{#- A side of a key as text: m<id>, r<sheet>.<row>, or the text itself when it is already formatted. -#}
+{%- macro side_text(x) -%}
+{%- if x is mapping -%}r{{ x.sheet }}.{{ x.row }}{%- elif x is number -%}m{{ x }}{%- else -%}{{ x }}{%- endif -%}
+{%- endmacro -%}
+
+{#- "<kind>:<side>:<side>": `key_text` when the route sends it; otherwise built from `key`. -#}
+{%- macro key_of(m) -%}
+{%- if m.key_text is defined and m.key_text -%}{{ m.key_text }}
+{%- elif m.key is defined and m.key is mapping and m.key.kind is defined -%}{{ m.key.kind }}:{{ side_text(m.key.first) }}:{{ side_text(m.key.second) }}
+{%- elif m.key is defined and m.key is string -%}{{ m.key }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro action_text(kind, action) -%}
+{%- if kind == "transfer" -%}{{ _("Mark both movements as one transfer between your accounts.") }}
+{%- elif action == "ignore" -%}{{ _("Ignore this line: the operation already records it.") }}
+{%- elif action == "link" -%}{{ _("Ignore this line and charge the operation to this account.") }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Is the statement line a credit (a sale, a refund)? Then ignoring it lowers the balance. -#}
+{%- macro is_credit(v) -%}
+{%- if v is defined and v is not none and v.amount is defined and v.amount is not none and not ((v.amount | string).startswith("-")) and (v.amount | string) not in ("0", "0.00") -%}1{%- endif -%}
+{%- endmacro -%}
+
+{#- What ignoring a statement line already recorded by the operation does to the balance. -#}
+{%- macro balance_note(v, amap) -%}
+{%- set aid = v.account_id if (v is defined and v is not none and v.account_id is defined) else none -%}
+{%- set name = amap[aid].name if (aid is not none and aid in amap) else _("the account") -%}
+{%- set amount = (v.amount | string).lstrip("-") if (v is defined and v is not none and v.amount is defined and v.amount is not none) else none -%}
+{%- if is_credit(v) | trim -%}
+{{ _("The balance of %(account)s will go down by %(amount)s: this credit was counted twice, once by the operation and once by this line.") % {"account": name, "amount": ui.money(amount, v.currency | default(none)) | striptags} }}
+{%- else -%}
+{{ _("The balance of %(account)s will go up by %(amount)s: this charge was counted twice, once by the operation and once by this line.") % {"account": name, "amount": ui.money(amount, v.currency | default(none)) | striptags} }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- One side of a pair. `label` names the role; `struck` crosses it out (a line that will be absorbed). -#}
+{%- macro side(v, label, amap, imap, struck=false) -%}
+<div class="match-side{{ ' struck' if struck else '' }}">
+  <span class="match-side-label">{{ label }}</span>
+  {% if v is defined and v is not none %}
+  <span>{{ ui.fdate(v.trade_date | default(none)) }} - {{ ui.movement_type(v.type | default("")) }}
+    {%- if v.movement_id is defined and v.movement_id is not none %} <small class="muted">{{ _("movement #%(n)s") % {"n": v.movement_id} }}</small>
+    {%- elif v.ref is defined and v.ref is not none %} <small class="muted">{{ _("row %(n)s") % {"n": v.ref.row | int} }}</small>{% endif -%}
+  </span>
+  <span>{{ ui.money(v.amount | default(none), v.currency | default(none), signed=true) }}</span>
+  {% set aid = v.account_id | default(none) %}
+  <span>{{ _("Account") }}:
+    {% if aid is not none and aid in amap %}<a href="{{ base_path }}/accounts/{{ aid }}">{{ amap[aid].name }}</a>
+    {%- elif aid is not none %}<span data-account-id="{{ aid }}">#{{ aid }}</span>{% else %}-{% endif %}</span>
+  {% set iid = v.instrument_id | default(none) %}
+  {% if iid is not none %}<span>{{ _("Instrument") }}:
+    {% if iid in imap %}<a href="{{ base_path }}/instruments/{{ iid }}">{{ imap[iid].name }}</a>
+    {%- else %}<span data-instrument-id="{{ iid }}">#{{ iid }}</span>{% endif %}</span>{% endif %}
+  {% set units = v.units | default(none) %}{% if iid is not none and units is not none %}<span>{{ _("Units") }}: <span class="num">{{ ui.num(units, 0, 6) }}</span></span>{% endif %}
+  {% set desc = v.description | default(none) %}{% if desc %}<span class="muted">{{ desc | free_text }}</span>{% endif %}
+  {% else %}
+  <span class="muted">{{ _("Not available") }}</span>
+  {% endif %}
+</div>
+{%- endmacro -%}
+
+{#- The two blocks of a pair, with the days between them and the action in fixed text. -#}
+{%- macro pair(m, amap, imap, struck_second=false, warn=false) -%}
+{%- set kind = kind_of(m) | trim -%}
+{#- without the views of the sides, show at least which movement or row each side is (from the key) -#}
+{%- set kf = m.first | default(none) -%}
+{%- set ks = m.second | default(none) -%}
+{%- if (kf is none or ks is none) and m.key is defined and m.key is mapping -%}
+{%- set kf = kf if kf is not none else {"movement_id": (m.key.first if m.key.first is number else none), "ref": (m.key.first if m.key.first is mapping else none)} -%}
+{%- set ks = ks if ks is not none else {"movement_id": (m.key.second if m.key.second is number else none), "ref": (m.key.second if m.key.second is mapping else none)} -%}
+{%- endif -%}
+<div class="match-pair">
+  {{ side(kf, _("Outgoing leg") if kind == "transfer" else _("Operation"), amap, imap) }}
+  {{ side(ks, _("Incoming leg") if kind == "transfer" else _("Statement line"), amap, imap, struck_second and kind == "charge") }}
+</div>
+<div class="match-meta">
+  {{ ui.badge(_("Transfer between accounts") if kind == "transfer" else _("Internal charge"), "info") }}
+  {% if m.days is defined and m.days is not none %}<span class="muted">{{ ngettext("%(n)s day apart", "%(n)s days apart", m.days | int) % {"n": m.days} }}</span>{% endif %}
+</div>
+<p class="match-note">{{ action_text(kind, m.action | default(none)) }}</p>
+{%- if warn and kind == "charge" and (m.action | default(none)) == "ignore" %}
+<p class="match-note"><strong>{{ balance_note(ks, amap) }}</strong></p>
+{%- endif -%}
+{%- endmacro -%}

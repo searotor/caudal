@@ -1,0 +1,90 @@
+amount:
+  invert: false
+  mode: signed
+cash:
+  balance_check: true
+  opening_balance: from_first_row
+columns:
+  amount:
+    index: 6
+  balance:
+    index: 7
+  date:
+    index: 1
+  description:
+    join:
+    - index: 3
+    - index: 4
+    separator: ' - '
+  type:
+    index: 3
+  value_date:
+    index: 2
+description: Movimientos de una cuenta de efectivo, en Excel (.xlsx), con cabecera de dos filas
+file:
+  sheets:
+    index: 1
+  type: xlsx
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  - '%d-%m-%Y'
+  - '%d/%m/%y'
+  - '%Y-%m-%d'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: en
+  negative:
+  - leading_minus
+  - trailing_minus
+  - parentheses
+  strip:
+  - EUR
+  - €
+  thousands: .
+ignore_rows:
+- column:
+    index: 2
+  starts_with: Saldo
+- equals: '0'
+  field: amount
+- equals: 0,00
+  field: amount
+kind: cash
+match:
+  cells: []
+  headers:
+  - Fecha operación
+  - FECHA VALOR
+  - Tipo de operación
+name: Inversis - cuenta de efectivo (XLSX)
+schema: 1
+skip_if_empty:
+- date
+- type
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    find:
+      contains_all:
+      - Fecha operación
+      - FECHA VALOR
+      within_rows: 50
+    rows: 2
+  order: ascending
+types:
+  otherwise: by_sign
+  rules:
+  - starts_with: LIQUIDAC. INTERESES
+    type: interest
+  - starts_with: COMISION
+    type: fee
+  - starts_with: IVA SOBRE COMISIONES
+    type: fee
+  source: type

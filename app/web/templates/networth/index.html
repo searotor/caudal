@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% set nav_current = "/networth" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Net worth") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set holder = data.get("holder") %}
+<div data-page="networth">
+{% call ui.page_header(_("Net worth"), _("Financial assets plus what you own, minus what you owe. Values of assets are estimates, not appraisals.")) %}{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+{% set holders = data.get("lookups", {}).get("holders", []) %}
+{% if holders %}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/networth" data-clean-get aria-label="{{ _('Holder') }}">
+  {% set hopts = [] %}{% for h in holders if not h.archived %}{% set _o = hopts.append((h.id, h.name)) %}{% endfor %}
+  {{ ui.select("holder", _("Holder"), hopts, selected=holder, blank=_("Household"), id="networth-holder") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% endif %}
+<div class="stats">
+  {% call ui.stat(_("Net worth")) %}{{ ui.money(data.net, cur) }}{% endcall %}
+  {% call ui.stat(_("Financial assets")) %}{{ ui.money(data.financial, cur) }}{% endcall %}
+  {% for key, label in [("real_estate", _("Real estate")), ("vehicle", _("Vehicles")), ("other", _("Other assets"))] %}
+  {% if data.get("assets_by_class", {}).get(key) is not none %}{% call ui.stat(label, _("Estimated")) %}{{ ui.money(data.assets_by_class[key], cur) }}{% endcall %}{% endif %}
+  {% endfor %}
+  {% call ui.stat(_("Debts")) %}{{ ui.money(data.debts, cur) }}{% endcall %}
+</div>
+{% call ui.card(_("Over time"), id="networth-chart") %}
+{{ ui.chart("chart-networth3", "/charts/networth/series.json?range=5y" ~ ("&holder=" ~ holder if holder else ""), "netWorthDebts", _("Assets, debts and net worth over time"), ranges=["1y", "5y", "all"]) }}
+{% endcall %}
+{% set assets = data.get("assets", []) %}
+{% call ui.card(_("Assets"), id="networth-assets") %}
+{% call ui.table(_("Value, debt and equity by asset"), [(_("Asset"), false), (_("Value"), true), (_("Debt"), true), (_("Equity in the asset"), true), (_("LTV"), true)], rows=assets | length) %}
+{% for a in assets %}
+<tr><th scope="row"><a href="{{ base_path }}/assets/{{ a.id }}">{{ a.name }}</a></th>
+  <td class="num">{{ ui.money(a.value, cur) }}{% if a.get("estimated") %} {{ ui.badge(_("Estimated"), "info") }}{% endif %}</td>
+  <td class="num">{{ ui.money(a.debt, cur) }}</td><td class="num">{{ ui.money(a.equity, cur) }}</td>
+  <td class="num">{{ wp.pc(a.get("ltv")) }}{% if a.get("over_value") %} {{ ui.badge(_("Debt above value"), "warn") }}{% endif %}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% set loans = data.get("loans", []) %}
+{% call ui.card(_("Loans"), id="networth-loans") %}
+{% call ui.table(_("Outstanding by loan"), [(_("Loan"), false), (_("Outstanding"), true), (_("Repaid"), true)], rows=loans | length) %}
+{% for l in loans %}
+<tr><th scope="row"><a href="{{ base_path }}/loans/{{ l.id }}">{{ l.name }}</a></th><td class="num">{{ ui.money(l.outstanding, l.get("currency", cur)) }}</td><td class="num">{{ wp.pc(l.get("amortized_pct")) }}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+</div>
+{% endblock %}

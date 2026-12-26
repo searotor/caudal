@@ -1,0 +1,45 @@
+# Demo profile (invented format), schema v1. Cash statement of the brokerage account: XLSX with a
+# title block, an account row («Cuenta») found by its label, a header found by its text, and the
+# running balance. Every row (fees and their refund, purchases, sales, dividends and transfers) is
+# also a row of the operations file (same reference), which creates the movements; the duplicate
+# key includes the batch kind, so all of them are `ignore`d by type: the balance they move is still
+# checked (SPEC 5.7) and importing the file only stores its last balance as a snapshot.
+schema: 1
+name: Demo Bróker Demo - extracto de efectivo de valores (XLSX con saldo)
+kind: cash
+description: Saldo de la cuenta de efectivo del bróker tras cada compra, venta, dividendo y comisión.
+match:
+  headers: ["Fecha", "Referencia", "Operación", "Concepto", "Importe", "Saldo", "Divisa"]
+file:
+  type: xlsx
+  sheets: {index: 1}
+metadata:
+  account_ref: {label: {equals: "Cuenta"}, take: right}
+table:
+  header: {find: {contains_all: ["Fecha", "Saldo"], within_rows: 10}}
+  order: ascending
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Operación"
+  description: "Concepto"
+  amount: "Importe"
+  balance: "Saldo"
+  currency: "Divisa"
+formats:
+  date: ["%d/%m/%Y"]
+  decimal: "."
+  thousands: none
+amount: {mode: signed}
+types:
+  rules:
+    - {equals: "COMISION", type: ignore}
+    - {starts_with: "DEVOLUCION COMISION", type: ignore}
+    - {equals: "COMPRA", type: ignore}
+    - {equals: "VENTA", type: ignore}
+    - {equals: "DIVIDENDO", type: ignore}
+    - {equals: "TRANSFERENCIA RECIBIDA", type: ignore}
+dedupe: [external_id]
+cash:
+  opening_balance: none
+  balance_check: true

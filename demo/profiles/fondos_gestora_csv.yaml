@@ -1,0 +1,46 @@
+# Demo profile (invented format), schema v1. Fund operations: semicolon, comma decimal,
+# dd/mm/yyyy, unsigned amounts (the sign comes from the operation type), one footer line.
+schema: 1
+name: Demo Gestora Inventada - operaciones de fondos (CSV)
+kind: transactions
+description: Operaciones de fondos con traspasos, aportaciones por transferencia y comisiones.
+match:
+  headers: ["Fecha de operación", "Referencia", "Operación", "ISIN", "Importe"]
+file:
+  type: csv
+  encoding: utf-8
+  delimiter: ";"
+table:
+  header: {row: 1}
+  order: ascending
+  end: {skip_footer_rows: 1}
+columns:
+  date: "Fecha de operación"
+  value_date: "Fecha valor"
+  external_id: "Referencia"
+  type: "Operación"
+  isin: "ISIN"
+  name: "Fondo"
+  description: "Concepto"
+  units: "Participaciones"
+  price: "Valor liquidativo"
+  amount: "Importe"
+  currency: "Divisa"
+formats:
+  date: ["%d/%m/%Y"]
+  decimal: ","
+  thousands: "."
+amount: {mode: by_type}
+units: {mode: by_type}
+types:
+  rules:
+    - {equals: "SUSCRIPCION", type: buy}
+    - {equals: "REEMBOLSO", type: sell}
+    - {equals: "TRASPASO SALIDA", type: transfer_out}
+    - {equals: "TRASPASO ENTRADA", type: transfer_in}
+    - {equals: "TRANSFERENCIA RECIBIDA", type: transfer_in}
+    - {equals: "COMISION", type: fee}
+dedupe: [external_id]
+transfers:
+  pair_by: amount
+  max_days: 0

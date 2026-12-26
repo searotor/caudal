@@ -1,0 +1,12 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Confirm your password") }}{% endblock %}
+{% block content %}
+<section class="card" id="reauth"><h1>{{ _("Confirm your password") }}</h1>
+  <p>{{ _("This action needs a recent confirmation of your password.") }}</p>
+  {% call ui.form("/reauth", id="reauth-form", redirect="next", submit=_("Continue")) %}
+    <input type="hidden" name="next" value="{{ next or '/' }}">
+    {{ ui.field("password", _("Password"), type="password", required=true, autocomplete="current-password", attrs={"autofocus": "autofocus"}) }}
+  {% endcall %}
+  <p><a href="{{ base_path }}/">{{ _("Cancel") }}</a></p>
+</section>
+{% endblock %}

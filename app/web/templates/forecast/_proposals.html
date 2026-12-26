@@ -1,0 +1,59 @@
+{#- Proposals or dismissed groups: the part HTMX replaces (SPEC 5.8.3). -#}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+<div id="proposals-results">
+{{ fp.warnings(data.warnings) }}
+<nav class="row mb" aria-label="{{ _('Proposal lists') }}">
+  {% for section, label in [("proposals", _("Proposals")), ("dismissed", _("Dismissed"))] %}
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/forecast/proposals?section={{ section }}"{% if data.section == section %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if data.section == "dismissed" %}
+{% if not data.dismissed %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<ul class="match-list">
+  {% for d in data.dismissed %}
+  <li class="match-item">
+    <strong>{{ (d.label or _("No counterparty")) | free_text }}</strong> &middot; {{ fp.kind(d.direction) }}
+    {% if is_admin %}<div class="match-actions">{{ ui.action_button("/forecast/proposals/" ~ d.id ~ "/restore", _("Propose it again")) }}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% elif not data.proposals %}
+{{ ui.empty(_("No recurring income or expenses were found.")) }}
+{% else %}
+<ul class="match-list">
+  {% for p in data.proposals %}
+  {% set panel = "proposal-" ~ loop.index %}
+  <li class="match-item">
+    <h3>{{ (p.name or _("No name")) | free_text }}</h3>
+    <dl class="facts">
+      <dt>{{ _("Type") }}</dt><dd>{{ fp.kind(p.direction) }}</dd>
+      <dt>{{ _("Grouped by") }}</dt><dd>{{ _("Counterparty") if p.group_kind == "counterparty" else _("Category") }}</dd>
+      <dt>{{ _("Repeats") }}</dt><dd>{{ fp.recurrence(p.recurrence, p.months) }}</dd>
+      <dt>{{ _("Amount") }}</dt><dd>{{ ui.money(p.expected, p.currency) }}{% if p.amount_kind == "variable" %} <span class="muted">({{ ui.money(p.amount_min) }} {{ _("to") }} {{ ui.money(p.amount_max) }})</span>{% endif %}</dd>
+      <dt>{{ _("First date") }}</dt><dd>{{ ui.fdate(p.first_due) }}</dd>
+      <dt>{{ _("Category") }}</dt><dd>{{ p.category_name or "-" }}{% if p.get("category_percent") %} <span class="muted">{{ _("suggested (%(percent)s %%)") % {"percent": p.category_percent} }}</span>{% endif %}</dd>
+    </dl>
+    <details>
+      <summary>{{ ngettext("%(n)s movement supports it", "%(n)s movements support it", p.count) % {"n": p.count} }}</summary>
+      <ul>{% for mv in p.movements %}<li>{{ ui.fdate(mv.date) }}: {{ ui.money(mv.amount, mv.currency, signed=true) }}</li>{% endfor %}</ul>
+      <a href="{{ base_path }}{{ p.href }}">{{ _("See them in the list") }}</a>
+    </details>
+    {% if is_admin %}
+    <div class="match-actions">
+      {{ ui.reveal_button(panel, _("Accept"), "primary") }}
+      {{ ui.action_button("/forecast/proposals/dismiss", _("Dismiss"), "secondary", body={"direction": p.direction, "group_kind": p.group_kind, "group_key": p.group_key}) }}
+    </div>
+    {% call ui.reveal_panel(panel) %}
+    {% set values = {"direction": p.direction, "name": p.name, "amount_kind": p.amount_kind, "amount": p.expected,
+      "amount_min": p.amount_min if p.amount_kind == "variable" else none, "amount_max": p.amount_max if p.amount_kind == "variable" else none,
+      "currency": p.currency, "category_id": p.category_id, "first_due": p.first_due, "recurrence": p.recurrence, "months": p.months} %}
+    {{ fp.item_form(panel ~ "-form", "/forecast/proposals/accept", values, data.lookups, data.currency, hidden={"group_kind": p.group_kind, "group_key": p.group_key, "rule": p.rule}, submit=_("Create the planned item")) }}
+    {% endcall %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+</div>

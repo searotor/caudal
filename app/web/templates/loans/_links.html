@@ -1,0 +1,75 @@
+{#- Links between loan payments and the charges of the account (SPEC 5.13.7). -#}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% set L = data %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% macro movement(mv) %}
+<div class="match-side"><span class="match-side-label">{{ _("Charge") }}</span>
+  <span>{{ ui.fdate(mv.date) }} &middot; {{ amap.get(mv.account_id, mv.account_id) }}</span>
+  <span>{{ ui.money(mv.amount, mv.currency, signed=true) }}</span>
+  <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
+{% endmacro %}
+{% macro due(r) %}
+<div class="match-side"><span class="match-side-label">{{ _("Early repayment") if r.kind == "prepayment" else _("Loan payment") }}</span>
+  <span><strong>{{ r.loan_name }}</strong> &middot; {{ _("number %(n)s") % {"n": r.seq} }}</span>
+  <span>{{ ui.fdate(r.due) }} &middot; {{ ui.money(r.expected, r.currency) }}</span>
+  <span class="muted">{{ _("principal") }} {{ ui.money(r.principal, r.currency) }}</span></div>
+{% endmacro %}
+{% macro split(s, currency, saved=false) %}
+{% if s %}<p class="match-note muted">{{ _("Stored as:") if saved else _("It will be stored as:") }} {{ _("principal") }} {{ ui.money(s.principal, currency) }}, {{ _("interest") }} {{ ui.money(s.interest, currency) }}, {{ _("fees") }} {{ ui.money(s.fee, currency) }}</p>{% endif %}
+{% endmacro %}
+{% set window = {"from": L["from"], "to": L["to"]} %}
+{% set body = {"from": L["from"], "to": L["to"], "all": "1"} %}
+{% if L.get("loan") %}{% set _w = window.update({"loan": L.loan}) %}{% set _b = body.update({"loan": L.loan}) %}{% endif %}
+<div id="loan-links-results">
+{{ wp.warnings(L.get("warnings")) }}
+<nav class="tabs tabs-scroll" aria-label="{{ _('Link lists') }}">
+  {% for section, label in [("proposals", _("Proposals")), ("ambiguous", _("Ambiguous")), ("applied", _("Applied")), ("dismissed", _("Dismissed"))] %}
+  {% set q = window.copy() %}{% set _s = q.update({"section": section}) %}
+  <a href="{{ base_path }}/loans/links?{{ q | urlencode }}"{% if L.section == section %} aria-current="page"{% endif %}>{{ label }} ({{ L.counts[section] }})</a>
+  {% endfor %}
+</nav>
+{% if is_admin and L.section == "proposals" and L.counts.proposals %}
+<p>{{ ui.action_button("/loans/links/apply", _("Accept all unambiguous proposals"), "primary", _("Accept all the proposals of this period?"), body=body) }}</p>
+{% endif %}
+{% if not L.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<ul class="match-list">
+  {% for r in L.rows %}
+  <li class="match-item">
+    <div class="match-pair">
+      {{ due(r) }}
+      {% if L.section != "ambiguous" %}{{ movement(r.movement) }}{% endif %}
+    </div>
+    {% if r.get("differs") %}<p class="match-note">{{ ui.badge(_("Differs from the schedule"), "warn") }}</p>{% endif %}
+    {% if L.section == "proposals" %}
+    <p class="match-note muted">{{ ngettext("%(n)s day of difference", "%(n)s days of difference", r.days | abs) % {"n": r.days | abs} }}{% if r.get("difference") is not none %} &middot; {{ _("amount difference") }} {{ ui.money(r.difference, r.currency, signed=true) }}{% endif %}</p>
+    {{ split(r.get("split"), r.currency) }}
+    {% if is_admin %}<div class="match-actions">
+      {{ ui.action_button("/loans/links/apply", _("Accept"), "primary", body={"links.0.loan_id": r.loan_id, "links.0.kind": r.kind, "links.0.seq": r.seq, "links.0.movement_id": r.movement_id}) }}
+      {{ ui.action_button("/loans/links/dismiss", _("Dismiss"), body={"loan_id": r.loan_id, "kind": r.kind, "seq": r.seq, "movement_id": r.movement_id}) }}
+    </div>{% endif %}
+    {% elif L.section == "ambiguous" %}
+    <ul class="match-list">
+      {% for c in r.candidates %}
+      <li class="match-item">{{ movement(c.movement) }}{{ split(c.get("split"), r.currency) }}
+        {% if is_admin %}<div class="match-actions">
+          {{ ui.action_button("/loans/links/apply", _("Choose"), "primary", body={"links.0.loan_id": r.loan_id, "links.0.kind": r.kind, "links.0.seq": r.seq, "links.0.movement_id": c.movement_id}) }}
+          {{ ui.action_button("/loans/links/dismiss", _("Dismiss"), body={"loan_id": r.loan_id, "kind": r.kind, "seq": r.seq, "movement_id": c.movement_id}) }}
+        </div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif L.section == "applied" %}
+    {{ split(r.get("split"), r.currency, true) }}
+    {% if r.get("differs") %}<p><a href="{{ base_path }}/loans/{{ r.loan_id }}#tab-rates">{{ _("Record a review") }}</a></p>{% endif %}
+    {% if is_admin %}<div class="match-actions">{{ ui.action_button("/loans/links/" ~ r.id ~ "/undo", _("Undo"), "secondary", _("Undo this link?")) }}</div>{% endif %}
+    {% else %}
+    {% if is_admin %}<div class="match-actions">{{ ui.action_button("/loans/links/" ~ r.id ~ "/restore", _("Propose it again")) }}</div>{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% set params = window.copy() %}{% set _s = params.update({"section": L.section}) %}
+{{ ui.pagination(L.page, L.page_size, L.total, "/loans/links", params) }}
+{% endif %}
+</div>

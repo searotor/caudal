@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/users" %}
+{% block title %}{{ data.user.username }}{% endblock %}
+{% block content %}
+{% call ui.page_header(data.user.username) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/users">{{ _("Back to users") }}</a>
+{% endcall %}
+<div id="initial-password" class="alert alert-warning" role="alert" hidden>
+  <p>{{ _("Initial password (shown only once; the user must change it at the next sign-in):") }}</p>
+  <p><code id="initial-password-value"></code></p>
+</div>
+<div class="grid grid-2">
+  {% call ui.card(_("Details")) %}
+  <dl class="kv">
+    <dt>{{ _("Level") }}</dt><dd>{{ ui.role_name(data.user.role) }}</dd>
+    <dt>{{ _("Language") }}</dt><dd>{{ data.user.locale | upper }}</dd>
+    <dt>{{ _("Status") }}</dt><dd>{% if data.user.disabled %}{{ ui.badge(_("Disabled"), "bad") }}{% else %}{{ ui.badge(_("Active"), "ok") }}{% endif %}</dd>
+    <dt>{{ _("Last sign-in") }}</dt><dd>{{ ui.fdate(data.user.last_login_at) }}</dd>
+  </dl>
+  {% endcall %}
+  {% call ui.card(_("Change level")) %}
+  {% call ui.form("/users/" ~ data.user.id, id="user-role", confirm="ingress", submit=_("Change level")) %}
+    {{ ui.select("role", _("Level"), [("guest", ui.role_name("guest")), ("viewer", ui.role_name("viewer")), ("admin", ui.role_name("admin"))], selected=data.user.role) }}
+  {% endcall %}
+  {% endcall %}
+</div>
+{% call ui.card(_("Actions")) %}
+<div class="row">
+  {% if data.user.disabled %}
+    {{ ui.action_button("/users/" ~ data.user.id ~ "/disable", _("Enable user"), "secondary", none, "reload", {"disabled": "false"}) }}
+  {% else %}
+    {{ ui.action_button("/users/" ~ data.user.id ~ "/disable", _("Disable user"), "danger", _("Disable this user and close their sessions?"), "reload", {"disabled": "true"}) }}
+  {% endif %}
+  {{ ui.action_button("/users/" ~ data.user.id ~ "/reset", _("Reset password"), "secondary", _("Generate a new initial password?"), "none") }}
+  {{ ui.action_button("/users/" ~ data.user.id ~ "/sessions/revoke", _("Close all sessions"), "danger", _("Close all the sessions of this user?")) }}
+</div>
+{% endcall %}
+{% call ui.card(_("Sessions")) %}
+{% call ui.table(_("Sessions"), [(_("Browser"), false), (_("Started"), false), (_("Last activity"), false)], rows=data.sessions|length) %}
+  {% for s in data.sessions %}
+  <tr><td>{{ s.browser or "-" }}</td><td>{{ ui.fdate(s.created_at) }}</td><td>{{ ui.fdate(s.last_seen_at) }}</td></tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/users.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

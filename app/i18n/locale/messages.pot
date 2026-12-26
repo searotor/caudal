@@ -1,0 +1,8867 @@
+# Translations template for Caudal.
+# Copyright (C) 2026 Caudal contributors
+# This file is distributed under the same license as the Caudal project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Caudal VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: 2026-01-01 00:00+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(changes)s of %(scanned)s movements would change."
+msgstr ""
+
+#, python-format
+msgid "%(field)s: it seems to contain %(what)s."
+msgstr ""
+
+#, python-format
+msgid "%(i)s institutions, %(h)s holders, %(a)s accounts"
+msgstr ""
+
+#, python-format
+msgid "%(i)s instruments, %(n)s without a confirmed source"
+msgstr ""
+
+#, python-format
+msgid "%(m)s movements, %(p)s profiles"
+msgstr ""
+
+#, python-format
+msgid "%(n)s account whose interest and withholdings do not match in %(year)s"
+msgid_plural "%(n)s accounts whose interest and withholdings do not match in %(year)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s account with interest of unknown withholding"
+msgid_plural "%(n)s accounts with interest of unknown withholding"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid ""
+"%(n)s already have a category: with «Only movements without category» ticked they are left as "
+"they are."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(n)s are not categorized (investment operations, accounts without cash-flow tracking or types "
+"that are neither income nor expense)."
+msgstr ""
+
+#, python-format
+msgid "%(n)s catalog entries were skipped because they are not valid."
+msgstr ""
+
+#, python-format
+msgid "%(n)s day"
+msgid_plural "%(n)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s day apart"
+msgid_plural "%(n)s days apart"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s day of difference"
+msgid_plural "%(n)s days of difference"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s deposit maturity to confirm"
+msgid_plural "%(n)s deposit maturities to confirm"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s doubtful one"
+msgid_plural "%(n)s doubtful ones"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s figure typed by hand differs from Caudal's and was left as typed."
+msgid_plural "%(n)s figures typed by hand differ from Caudal's and were left as typed."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s import is waiting in preview."
+msgid_plural "%(n)s imports are waiting in preview."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s index point is waiting for review."
+msgid_plural "%(n)s index points are waiting for review."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s instrument does not match"
+msgid_plural "%(n)s instruments do not match"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s leg with several candidates."
+msgid_plural "%(n)s legs with several candidates."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s lines name instruments that will be created, so they cannot be compared yet."
+msgstr ""
+
+#, python-format
+msgid "%(n)s loan payment of the last 60 days is not linked to its charge."
+msgid_plural "%(n)s loan payments of the last 60 days are not linked to their charges."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s loan payment to link."
+msgid_plural "%(n)s loan payments to link."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s month"
+msgid_plural "%(n)s months"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s more issues are not shown."
+msgstr ""
+
+#, python-format
+msgid "%(n)s movement"
+msgid_plural "%(n)s movements"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s movement pending."
+msgid_plural "%(n)s movements pending."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s movement supports it"
+msgid_plural "%(n)s movements support it"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s movement without category"
+msgid_plural "%(n)s movements without category"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s movement without category has a suggestion."
+msgid_plural "%(n)s movements without category have a suggestion."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s of %(t)s new rows has no category."
+msgid_plural "%(n)s of %(t)s new rows have no category."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s opening movements"
+msgstr ""
+
+#, python-format
+msgid "%(n)s portfolio not checked with the bank lately"
+msgid_plural "%(n)s portfolios not checked with the bank lately"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s position snapshots, %(d)s accounts with pending differences"
+msgstr ""
+
+#, python-format
+msgid "%(n)s possible transfer not matched"
+msgid_plural "%(n)s possible transfers not matched"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s price in the file."
+msgid_plural "%(n)s prices in the file."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s price is waiting for review."
+msgid_plural "%(n)s prices are waiting for review."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s price source is failing."
+msgid_plural "%(n)s price sources are failing."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s prices jump more than 25 %% and will be stored for review."
+msgstr ""
+
+#, python-format
+msgid "%(n)s prices jump more than 25 percent and wait for your review on the page of their instrument."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(n)s purchase or sale of this file takes its cash from this settlement account and its bank "
+"charge is not decided yet:"
+msgid_plural ""
+"%(n)s purchases and sales of this file take their cash from this settlement account and their "
+"bank charges are not decided yet:"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s reconciliation has differences pending."
+msgid_plural "%(n)s reconciliations have differences pending."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s row"
+msgid_plural "%(n)s rows"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s safe proposal"
+msgid_plural "%(n)s safe proposals"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s securities row has no value, so it cannot take part in a transfer of several legs."
+msgid_plural "%(n)s securities rows have no value, so they cannot take part in a transfer of several legs."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid ""
+"%(n)s transfers have several possible counterparts and are not paired automatically. Pair them in"
+" Movements after importing."
+msgstr ""
+
+#, python-format
+msgid "%(n)s unit figure accepted in bulk"
+msgid_plural "%(n)s unit figures accepted in bulk"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s unit figure was accepted in bulk, as Caudal computed it, without typing it."
+msgid_plural "%(n)s unit figures were accepted in bulk, as Caudal computed them, without typing them."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s were categorized by hand: rules never change them."
+msgstr ""
+
+#, python-format
+msgid "%(n)s with high confidence."
+msgid_plural "%(n)s with high confidence."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s without category: applying the rules in block would fill them."
+msgstr ""
+
+#, python-format
+msgid "%(target)s has been made an administrator by %(by)s."
+msgstr ""
+
+msgid "(accounts without figures left out)"
+msgstr ""
+
+msgid "(average savings)"
+msgstr ""
+
+msgid "(no header)"
+msgstr ""
+
+msgid "(top level)"
+msgstr ""
+
+msgid "0 = no reminder."
+msgstr ""
+
+msgid ""
+"0 = nothing is withheld. Empty = the usual one of the account: its own or the one of the country."
+" For a foreign institution, check it."
+msgstr ""
+
+msgid "0 or empty = none is estimated."
+msgstr ""
+
+msgid "1 month"
+msgstr ""
+
+msgid "1 unit"
+msgstr ""
+
+msgid "1 year"
+msgstr ""
+
+msgid "1,000 units"
+msgstr ""
+
+msgid "1. Conditions"
+msgstr ""
+
+msgid "1. Sample file"
+msgstr ""
+
+msgid "10 units"
+msgstr ""
+
+msgid "10 years"
+msgstr ""
+
+msgid "100 units"
+msgstr ""
+
+msgid "12 months"
+msgstr ""
+
+msgid "12 months:"
+msgstr ""
+
+#, python-format
+msgid "12-month savings rate: %(r)s"
+msgstr ""
+
+msgid "12-month summary"
+msgstr ""
+
+msgid "1M"
+msgstr ""
+
+msgid "1Y"
+msgstr ""
+
+msgid "2. Interest rate"
+msgstr ""
+
+msgid "2. Sheet and table"
+msgstr ""
+
+msgid "3 months"
+msgstr ""
+
+msgid "3 months:"
+msgstr ""
+
+msgid "3-month average"
+msgstr ""
+
+msgid "3. Account, notices and forecast"
+msgstr ""
+
+msgid "3. Header rows"
+msgstr ""
+
+msgid "4. Columns"
+msgstr ""
+
+msgid "4. Holders"
+msgstr ""
+
+msgid "5 years"
+msgstr ""
+
+msgid "5. Formats"
+msgstr ""
+
+msgid "5Y"
+msgstr ""
+
+msgid "6 months"
+msgstr ""
+
+msgid "6. Type rules"
+msgstr ""
+
+msgid "6M"
+msgstr ""
+
+msgid "7. Review and save"
+msgstr ""
+
+msgid ""
+"A Home Assistant user appears here the first time they open Caudal. To give access to someone who"
+" has never opened it, use «Give access in advance» below."
+msgstr ""
+
+msgid "A bulk application is already running."
+msgstr ""
+
+msgid "A category with that name already exists."
+msgstr ""
+
+msgid "A cell can have at most 500 characters."
+msgstr ""
+
+msgid "A cell has characters that are not allowed. Nothing was applied."
+msgstr ""
+
+msgid "A change points to a row or column that does not exist. Nothing was applied."
+msgstr ""
+
+msgid "A charge looks like its withholding, but it is in another category."
+msgstr ""
+
+msgid ""
+"A charge that agrees with the usual percentage comes first. A charge without a category is only "
+"taken when it agrees; one marked as a tax is taken even if it does not, and a warning is shown."
+msgstr ""
+
+msgid "A check of the catalog failed."
+msgstr ""
+
+msgid ""
+"A column name, a rule text or the sheet name starts with =, +, - or @, and a spreadsheet could "
+"run it as a formula."
+msgstr ""
+
+msgid "A column of the profile is not in the file."
+msgstr ""
+
+msgid "A column of the profile matches more than one column of the file."
+msgstr ""
+
+msgid "A date of the asset is not valid."
+msgstr ""
+
+msgid "A date of the file is not valid."
+msgstr ""
+
+msgid "A delivery in the file needs a decision."
+msgstr ""
+
+msgid ""
+"A delivery moves securities without a payment. A transfer keeps cost and date; an adjustment only"
+" corrects the units."
+msgstr ""
+
+msgid "A different price already exists for that instrument and day."
+msgstr ""
+
+msgid ""
+"A disbursement must be after the signing, and there can be only one a day. What is paid out at "
+"the signing is the amount of the loan minus the later disbursements."
+msgstr ""
+
+msgid "A download is already running."
+msgstr ""
+
+msgid "A download ran a moment ago. Wait five minutes."
+msgstr ""
+
+msgid "A field is not allowed for this type of movement."
+msgstr ""
+
+msgid "A filter of the report is not valid."
+msgstr ""
+
+msgid "A guided list to load your wealth and its history. Each step is marked when it is done."
+msgstr ""
+
+msgid "A leg of this transfer has no positive value, so its cost cannot be shared out."
+msgstr ""
+
+msgid "A movement of cash cannot be paired with one of securities."
+msgstr ""
+
+msgid "A movement of zero cannot suggest a sign for a rule."
+msgstr ""
+
+msgid ""
+"A naive Bayes model, computed on this computer from your own categorised movements only. Nothing "
+"is downloaded or sent."
+msgstr ""
+
+msgid "A new institution"
+msgstr ""
+
+msgid "A new instrument"
+msgstr ""
+
+msgid "A new instrument needs its details first."
+msgstr ""
+
+msgid "A new valuation takes over from the estimate on its date."
+msgstr ""
+
+msgid "A new version was added as not verified. Keys that differ:"
+msgstr ""
+
+msgid "A number has too many decimals."
+msgstr ""
+
+msgid "A number is not valid."
+msgstr ""
+
+msgid "A number of shares of the file is not valid."
+msgstr ""
+
+msgid "A paired entry of the file is incomplete."
+msgstr ""
+
+msgid "A parameter for the provider is not valid."
+msgstr ""
+
+msgid "A planned item looks like a loan payment: it may be counted twice."
+msgstr ""
+
+msgid "A planned item needs a category of its own kind."
+msgstr ""
+
+msgid "A positive number, for example 1,234.56."
+msgstr ""
+
+msgid "A price already stored for that day was kept instead of the one in the file."
+msgstr ""
+
+msgid ""
+"A price you entered by hand is never replaced. Price jumps of more than 25 percent are kept for "
+"your review."
+msgstr ""
+
+msgid "A profile describes the layout of one kind of file. Profiles are data, never code."
+msgstr ""
+
+msgid "A profile holds no code, no paths and no URLs. It is validated strictly when you save or test it."
+msgstr ""
+
+msgid "A rate review has passed without its index value; the previous rate is kept."
+msgstr ""
+
+msgid "A rate review is coming soon."
+msgstr ""
+
+msgid "A recent file of positions checks that everything adds up."
+msgstr ""
+
+msgid "A reference inside the file is broken."
+msgstr ""
+
+msgid "A required field is missing."
+msgstr ""
+
+msgid "A row can have at most 200 columns."
+msgstr ""
+
+msgid "A row has both a debit and a credit."
+msgstr ""
+
+#, python-format
+msgid "A rule fits: %(category)s"
+msgstr ""
+
+msgid "A rule gives a category to the movements whose text fits. The first rule that fits wins."
+msgstr ""
+
+msgid "A rule of one account replaces the one of the country for it."
+msgstr ""
+
+msgid "A rule with that identifier already exists."
+msgstr ""
+
+msgid "A simulation with constant assumptions chosen by you. It is not a forecast or investment advice."
+msgstr ""
+
+msgid "A simulation, not a forecast: it extends your recent savings at the return you choose."
+msgstr ""
+
+msgid ""
+"A term deposit taken from a current or savings account: the withdrawal that opens it and the "
+"entry that brings it back. While it lasts its money still counts in your net worth, the balance "
+"of the account stays the bank's one, and only the interest counts as income."
+msgstr ""
+
+msgid "A text is too long or has characters that are not allowed."
+msgstr ""
+
+msgid ""
+"A text was longer than the field allows and was cut (descriptions to 500 characters, "
+"counterparties and names to 120, references to 100). Nothing else is needed unless the cut text "
+"matters to you."
+msgstr ""
+
+msgid "A text with no rule"
+msgstr ""
+
+msgid "A transaction type of the file is not supported."
+msgstr ""
+
+msgid ""
+"A transfer between funds can be split into several legs. Nothing changes unless you accept a "
+"proposal; accepted proposals are written when you confirm the import and can be undone later."
+msgstr ""
+
+msgid ""
+"A transfer group no longer meets its rules and is ignored: its legs count as unpaired. Undo it "
+"and match it again."
+msgstr ""
+
+msgid "A transfer is out of order."
+msgstr ""
+
+msgid "A trial preview saves nothing and cannot be confirmed."
+msgstr ""
+
+msgid "A trial without an account cannot be imported. Choose the account and import the file."
+msgstr ""
+
+msgid "A value in the profile is not valid."
+msgstr ""
+
+msgid "A value is out of range."
+msgstr ""
+
+msgid "A value of the file is not valid."
+msgstr ""
+
+msgid "A value of the projection is not valid."
+msgstr ""
+
+msgid "A value was ignored because that field does not apply to this kind of row."
+msgstr ""
+
+msgid ""
+"A zip file with one CSV per table and a complete JSON file. Cells that could be read as formulas "
+"are neutralised."
+msgstr ""
+
+msgid ""
+"A zip file with the four files of the community catalog: the profile, its description, an "
+"invented sample and the totals that the sample gives. It is built from the profile alone: nothing"
+" is taken from your files or your movements."
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "ARM: cap at later reviews (%)"
+msgstr ""
+
+msgid "ARM: cap at the first review (%)"
+msgstr ""
+
+msgid "ARM: lifetime cap over the initial rate (%)"
+msgstr ""
+
+msgid "About the download the profile reads"
+msgstr ""
+
+msgid "Absolute amount in the currency of the balance."
+msgstr ""
+
+msgid "Absolute amount in the currency of the position."
+msgstr ""
+
+msgid "Absolute number of units."
+msgstr ""
+
+msgid "Accept"
+msgstr ""
+
+msgid "Accept all proposals without ambiguity"
+msgstr ""
+
+msgid "Accept all the proposals of this period?"
+msgstr ""
+
+msgid "Accept all the units Caudal calculates"
+msgstr ""
+
+msgid "Accept all unambiguous proposals"
+msgstr ""
+
+msgid ""
+"Accept every proposal of this window that is not doubtful at once, or mark several below and "
+"accept the marked ones together. Each one stays in Applied, where you can undo it."
+msgstr ""
+
+#, python-format
+msgid "Accept the %(n)s confident suggestion"
+msgid_plural "Accept all %(n)s confident suggestions"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Accept the marked suggestions"
+msgstr ""
+
+msgid "Accept this and later"
+msgstr ""
+
+msgid "Accept this group"
+msgstr ""
+
+msgid "Accepted"
+msgstr ""
+
+msgid "Accepted in bulk"
+msgstr ""
+
+msgid "Access given in advance, not used yet"
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid ""
+"Account balance after each row. Optional: it is used to check that the rows are continuous (the "
+"table order must be known) and is kept as the reconciliation snapshot of the account."
+msgstr ""
+
+msgid "Account for"
+msgstr ""
+
+msgid "Account reference"
+msgstr ""
+
+msgid "Account the payments are charged to"
+msgstr ""
+
+msgid "Account total"
+msgstr ""
+
+msgid "Account type"
+msgstr ""
+
+msgid ""
+"Account whose cash pays for this one's buys and sells. It cannot change while bank charges of "
+"those operations are matched as duplicates: undo those matches first."
+msgstr ""
+
+msgid "Account whose cash pays for this one's operations."
+msgstr ""
+
+msgid "Accounts"
+msgstr ""
+
+msgid "Accounts of this holder"
+msgstr ""
+
+msgid "Accounts that lack an exchange rate are left out of these totals."
+msgstr ""
+
+msgid "Accounts the file names"
+msgstr ""
+
+msgid "Accounts to create"
+msgstr ""
+
+msgid "Accounts without holders are left out when you filter by holder."
+msgstr ""
+
+msgid "Accounts, holders and categories"
+msgstr ""
+
+msgid "Acknowledge the notice before enabling this provider."
+msgstr ""
+
+msgid "Acquired on"
+msgstr ""
+
+msgid "Acquisition cost of the position."
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Activate"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Actual"
+msgstr ""
+
+msgid "Actual/360"
+msgstr ""
+
+msgid "Actual/365"
+msgstr ""
+
+msgid "Adapt it to this file"
+msgstr ""
+
+msgid "Adapt the profile to this file"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Add a loan"
+msgstr ""
+
+msgid "Add a planned item"
+msgstr ""
+
+msgid "Add a rule"
+msgstr ""
+
+msgid "Add a type rule"
+msgstr ""
+
+msgid "Add a valuation"
+msgstr ""
+
+msgid "Add an asset"
+msgstr ""
+
+msgid "Add an event"
+msgstr ""
+
+msgid "Add an official series"
+msgstr ""
+
+msgid "Add or change a point"
+msgstr ""
+
+msgid "Add or confirm a series on the Indices screen."
+msgstr ""
+
+msgid "Add or edit a planned item"
+msgstr ""
+
+msgid "Add or edit a rule"
+msgstr ""
+
+msgid "Add or replace a rule"
+msgstr ""
+
+msgid "Add rows"
+msgstr ""
+
+msgid "Add the rule"
+msgstr ""
+
+msgid "Add the rule to the text"
+msgstr ""
+
+msgid "Add these rules to the profile"
+msgstr ""
+
+msgid "Add to the profile"
+msgstr ""
+
+msgid "Added as not verified. Verify it before using it."
+msgstr ""
+
+msgid "Adjustment"
+msgstr ""
+
+msgid "Administrator"
+msgstr ""
+
+msgid "Administrator by add-on option"
+msgstr ""
+
+msgid ""
+"Administrator set in the admins option of the add-on. To remove it: give the administrator level "
+"to someone else here first; then, in Home Assistant, open Settings > Apps > Caudal > "
+"Configuration, delete this name from admins, save and restart the add-on."
+msgstr ""
+
+msgid "After changing the header row, analyze the sample again to see the new column names."
+msgstr ""
+
+msgid "After payment"
+msgstr ""
+
+msgid ""
+"After saving, you can check the first payment and the total interest on the loan page, and link "
+"the assets it pays for."
+msgstr ""
+
+msgid "Age table"
+msgstr ""
+
+msgid "Agreed rate"
+msgstr ""
+
+msgid "Alert when a price falls by (%)"
+msgstr ""
+
+msgid "Alert when a price rises by (%)"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "All accounts"
+msgstr ""
+
+msgid "All assets"
+msgstr ""
+
+msgid "All columns"
+msgstr ""
+
+msgid "All data"
+msgstr ""
+
+msgid "All deposits"
+msgstr ""
+
+msgid "All holders"
+msgstr ""
+
+msgid "All indices"
+msgstr ""
+
+msgid "All institutions"
+msgstr ""
+
+msgid "All instruments"
+msgstr ""
+
+msgid "All loans"
+msgstr ""
+
+msgid "All movements"
+msgstr ""
+
+msgid "All time"
+msgstr ""
+
+msgid "Allocation"
+msgstr ""
+
+msgid "Already added"
+msgstr ""
+
+msgid ""
+"Alternative: a Portfolio Performance XML file covers steps 1 (partly), 2 and 4 (historical "
+"prices). Then continue with steps 4, 5 and 6."
+msgstr ""
+
+msgid "Always do this"
+msgstr ""
+
+msgid "Always positive; the type decides the sign"
+msgstr ""
+
+msgid "Ambiguous"
+msgstr ""
+
+msgid "Amount"
+msgstr ""
+
+msgid "Amount borrowed"
+msgstr ""
+
+msgid "Amount in base currency"
+msgstr ""
+
+msgid "Amount in base currency (optional)"
+msgstr ""
+
+msgid "Amount per month and 3-month moving average"
+msgstr ""
+
+msgid "Amount that counts"
+msgstr ""
+
+msgid "Amount type"
+msgstr ""
+
+msgid "Amounts of assets take at most two decimals."
+msgstr ""
+
+msgid "Amounts of loans take at most two decimals."
+msgstr ""
+
+msgid "An administrator has to create the accounts and import the movements."
+msgstr ""
+
+msgid "An amount of the file is not valid."
+msgstr ""
+
+msgid "An asset uses this series. Deactivate it instead."
+msgstr ""
+
+#, python-format
+msgid ""
+"An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. "
+"Enable the exchange rate source or wait for the next download."
+msgstr ""
+
+#, python-format
+msgid ""
+"An exchange rate is missing on %(d)s, so the value, the chart and the returns cannot be "
+"calculated. Enable the exchange rate source or wait for the next download."
+msgstr ""
+
+#, python-format
+msgid "An exchange rate is missing on %(d)s: the accounts that need it are left out of the figures."
+msgstr ""
+
+msgid ""
+"An exchange rate is missing, so some amounts cannot be converted to your base currency. Download "
+"the exchange rates or enter the missing one."
+msgstr ""
+
+msgid ""
+"An exchange rate is missing, so the value, the chart and the returns cannot be calculated. Enable"
+" the exchange rate source or wait for the next download."
+msgstr ""
+
+msgid "An exchange rate is missing: the accounts that need it are left out of the figures."
+msgstr ""
+
+msgid ""
+"An identifier the entity gives to the row. It helps to detect duplicates when you import the file"
+" again."
+msgstr ""
+
+msgid ""
+"An initial category cannot be moved, and an internal one cannot be renamed. Those of income and "
+"expenses can be renamed."
+msgstr ""
+
+msgid ""
+"An initial category: you can rename it (its rules and movements stay), but not move it. Type its "
+"original name to go back to it, translated."
+msgstr ""
+
+msgid "An item with linked movements cannot change between income and expense. Undo its links first."
+msgstr ""
+
+msgid "An item with that name already exists."
+msgstr ""
+
+msgid "Analyze the file"
+msgstr ""
+
+msgid "Another export is being prepared. Wait a few seconds and try again."
+msgstr ""
+
+msgid "Another reconciliation action is in progress."
+msgstr ""
+
+msgid "Another source already has that priority."
+msgstr ""
+
+msgid "Another tab has changed this import."
+msgstr ""
+
+msgid "Another tab has changed this import. Reload and try again."
+msgstr ""
+
+msgid "Another version added"
+msgstr ""
+
+msgid "Answer in the interest screen"
+msgstr ""
+
+msgid "Anticipated reconciliation"
+msgstr ""
+
+msgid "Any"
+msgstr ""
+
+msgid "Any account"
+msgstr ""
+
+msgid "Any amount"
+msgstr ""
+
+msgid "Any other code that identifies the instrument."
+msgstr ""
+
+msgid ""
+"Anyone who can see the sensors in Home Assistant, whatever their level and including guests, will"
+" see the published values. Turn this on only if every Home Assistant user may see them."
+msgstr ""
+
+msgid "Applied"
+msgstr ""
+
+msgid ""
+"Applies the rules to movements already in Caudal. You see how many would change before "
+"confirming. Categories you set by hand are never touched."
+msgstr ""
+
+msgid "Applies to"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Apply automatically"
+msgstr ""
+
+msgid "Apply changes"
+msgstr ""
+
+#, python-brace-format
+msgid "Apply changes ({n})"
+msgstr ""
+
+msgid "Apply every proposal of this window that is not doubtful? Balances change as each one says."
+msgstr ""
+
+msgid "Apply every safe proposal of this window"
+msgstr ""
+
+msgid "Apply my decisions and refresh the preview"
+msgstr ""
+
+#, python-format
+msgid "Apply the %(n)s safe proposal"
+msgid_plural "Apply the %(n)s safe proposals"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Apply the marked ones"
+msgstr ""
+
+msgid "Apply the pending changes of the File tab before confirming."
+msgstr ""
+
+msgid "Apply the rules in bulk"
+msgstr ""
+
+msgid "Apply these changes"
+msgstr ""
+
+msgid "Apply to the selected"
+msgstr ""
+
+msgid "Apply?"
+msgstr ""
+
+msgid "Applying the changes..."
+msgstr ""
+
+msgid "Appraisal"
+msgstr ""
+
+msgid "April"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "Archive account"
+msgstr ""
+
+msgid "Archive holder"
+msgstr ""
+
+msgid "Archive institution"
+msgstr ""
+
+msgid "Archive instrument"
+msgstr ""
+
+msgid "Archive this account? Its history is kept."
+msgstr ""
+
+msgid "Archive this holder?"
+msgstr ""
+
+msgid "Archive this institution?"
+msgstr ""
+
+msgid "Archive this instrument?"
+msgstr ""
+
+msgid "Archived"
+msgstr ""
+
+msgid "Archived accounts"
+msgstr ""
+
+msgid ""
+"Around the dates of this import there are still undecided possible transfers and charges, also "
+"between movements that were already stored:"
+msgstr ""
+
+msgid "Arrives gross"
+msgstr ""
+
+msgid "Arrives net"
+msgstr ""
+
+msgid ""
+"Arrows, Home, End, Page Up and Page Down move the active cell; with Shift they extend the "
+"selection."
+msgstr ""
+
+msgid "Asset"
+msgstr ""
+
+msgid "Asset class"
+msgstr ""
+
+msgid "Assets"
+msgstr ""
+
+msgid "Assets this loan pays for"
+msgstr ""
+
+msgid "Assets, debts and net worth over time"
+msgstr ""
+
+msgid "Assign"
+msgstr ""
+
+msgid "Assign a category to the selected movements"
+msgstr ""
+
+msgid "Assign a holder to every account of the file."
+msgstr ""
+
+msgid "Assign an account to every account of the file."
+msgstr ""
+
+msgid "Assign an institution to every account of the file."
+msgstr ""
+
+msgid "Assign an instrument to every security of the file."
+msgstr ""
+
+msgid "Assign at least one column before continuing."
+msgstr ""
+
+msgid "Assign each column to a field"
+msgstr ""
+
+msgid "Assigned level"
+msgstr ""
+
+msgid "Assumed annual return (%)"
+msgstr ""
+
+msgid "Assumed return"
+msgstr ""
+
+msgid "Assumed yearly return (%)"
+msgstr ""
+
+msgid "At least 12 characters. A passphrase of several words is best."
+msgstr ""
+
+msgid "At least one administrator must remain."
+msgstr ""
+
+#, python-format
+msgid "At most %(n)s legs, and a difference of at most %(pct)s %%."
+msgstr ""
+
+#, python-format
+msgid "At the end of the horizon (%(m)s): %(a)s with the assumed return, %(b)s with zero return."
+msgstr ""
+
+msgid "Audit log"
+msgstr ""
+
+msgid "Audit log entries older than this are deleted by the daily maintenance job."
+msgstr ""
+
+msgid "August"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Automatic and manual"
+msgstr ""
+
+msgid ""
+"Automatic and manual: the daily job and your own requests may use this provider. Only when I ask "
+"for it: it is used just when you refresh prices by hand."
+msgstr ""
+
+msgid "Automatic daily download of prices:"
+msgstr ""
+
+msgid "Automatic download"
+msgstr ""
+
+msgid "Automatic price download"
+msgstr ""
+
+msgid "Average deviation of the forecast"
+msgstr ""
+
+msgid "Average of the 12 months before"
+msgstr ""
+
+msgid "Average yearly change of the series"
+msgstr ""
+
+msgid "Average yearly change: historical data, not a forecast."
+msgstr ""
+
+msgid "Averages"
+msgstr ""
+
+msgid "Averages are historical data, not a forecast."
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Back to automatic"
+msgstr ""
+
+msgid "Back to imports"
+msgstr ""
+
+msgid "Back to profiles"
+msgstr ""
+
+msgid "Back to reconciliation"
+msgstr ""
+
+msgid "Back to the account"
+msgstr ""
+
+msgid "Back to the instrument"
+msgstr ""
+
+msgid "Back to the profile"
+msgstr ""
+
+msgid "Back to the start"
+msgstr ""
+
+msgid "Back to users"
+msgstr ""
+
+msgid "Balance"
+msgstr ""
+
+msgid ""
+"Balance check skipped: the profile does not say whether rows are oldest or newest first (table "
+"order). Set it in the profile to detect missing or duplicated rows."
+msgstr ""
+
+msgid "Balance of the file against the computed cash"
+msgstr ""
+
+msgid "Balance over time"
+msgstr ""
+
+msgid "Banks, brokers and managers where you hold accounts. Any name works; Caudal has no built-in list."
+msgstr ""
+
+msgid "Bars"
+msgstr ""
+
+msgid "Bars of income, expenses and savings per month with the 3 and 12 month moving averages of savings"
+msgstr ""
+
+msgid "Base currency"
+msgstr ""
+
+msgid "Before saving (nothing is saved yet)"
+msgstr ""
+
+msgid "Between -20 and 20."
+msgstr ""
+
+msgid "Between two dates"
+msgstr ""
+
+msgid "Boat"
+msgstr ""
+
+msgid "Bond"
+msgstr ""
+
+msgid "Borrowed"
+msgstr ""
+
+#, python-format
+msgid "Bracket %(n)s"
+msgstr ""
+
+msgid "Brackets"
+msgstr ""
+
+msgid "Brackets are counted"
+msgstr ""
+
+msgid "Breakdown"
+msgstr ""
+
+msgid "Brokerage"
+msgstr ""
+
+msgid "Browser"
+msgstr ""
+
+msgid "Browsers where you are signed in. Close the ones you do not recognise."
+msgstr ""
+
+msgid "Budget"
+msgstr ""
+
+msgid "Built from your answers. You can edit it; it is validated when you test or save."
+msgstr ""
+
+msgid "Bullet (interest only, principal at the end)"
+msgstr ""
+
+msgid ""
+"Business days. If the last price of an instrument is older than this, its value is flagged as "
+"outdated."
+msgstr ""
+
+msgid "Buy"
+msgstr ""
+
+msgid ""
+"Buying or selling an asset moves money but is not income or expense: give that movement the "
+"category «Between own accounts» (internal)."
+msgstr ""
+
+msgid "By account"
+msgstr ""
+
+msgid "By asset class"
+msgstr ""
+
+msgid "By hand"
+msgstr ""
+
+msgid "By holder"
+msgstr ""
+
+msgid "By institution"
+msgstr ""
+
+msgid "By month"
+msgstr ""
+
+msgid "By the order of the file"
+msgstr ""
+
+msgid "CSV file"
+msgstr ""
+
+msgid "CSV file of prices"
+msgstr ""
+
+msgid ""
+"CSV with the header series;date;value: the code of an own series, the first day of the period "
+"(YYYY-MM-DD) and the value with a decimal point."
+msgstr ""
+
+msgid ""
+"CSV, XLS, XLSX or HTML table. The file is read in an isolated process and deleted right after the"
+" preview is built."
+msgstr ""
+
+msgid "Calendar"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Cancel the edit"
+msgstr ""
+
+msgid "Cancel this access before it is used?"
+msgstr ""
+
+msgid "Candidates"
+msgstr ""
+
+msgid "Candidates found by the provider"
+msgstr ""
+
+msgid "Car"
+msgstr ""
+
+msgid "Cash"
+msgstr ""
+
+msgid "Cash account"
+msgstr ""
+
+msgid "Cash account (if it is another)"
+msgstr ""
+
+msgid "Cash account statement"
+msgstr ""
+
+msgid "Cash accounts"
+msgstr ""
+
+msgid "Cash amount"
+msgstr ""
+
+msgid "Cash balance (account currency)"
+msgstr ""
+
+#, python-format
+msgid "Cash balance at the bank (%(c)s)"
+msgstr ""
+
+#, python-format
+msgid "Cash balance at the bank or broker (%(c)s)"
+msgstr ""
+
+msgid "Cash statement"
+msgstr ""
+
+msgid ""
+"Catalog profiles are contributions without warranty. They are data, not code, and each one is "
+"added as not verified: check it with a file of your own before trusting it."
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Categories and rules"
+msgstr ""
+
+msgid "Categories and rules (optional)"
+msgstr ""
+
+msgid "Categories can only have two levels."
+msgstr ""
+
+msgid "Categories classify income and expenses. Two levels: a category and its subcategories."
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+#, python-format
+msgid "Category assigned: %(category)s."
+msgstr ""
+
+#, python-format
+msgid "Category for row %(n)s"
+msgstr ""
+
+msgid "Category for the selected movements"
+msgstr ""
+
+#, python-format
+msgid "Category of movement %(id)s"
+msgstr ""
+
+msgid "Category of the report"
+msgstr ""
+
+msgid "Category proposed for each row"
+msgstr ""
+
+msgid "Category removed"
+msgstr ""
+
+msgid "Category suggestions"
+msgstr ""
+
+msgid "Category suggestions are turned off."
+msgstr ""
+
+msgid ""
+"Caudal can make a copy of the profile for this file: it keeps the columns and rules, reads the "
+"date and number formats from the file and shows you a trial preview. The original profile does "
+"not change."
+msgstr ""
+
+msgid "Caudal cannot build it reliably, for this reason:"
+msgstr ""
+
+#, python-format
+msgid "Caudal computes %(v)s"
+msgstr ""
+
+msgid ""
+"Caudal connects to GitHub only when you press «Look for new profiles». It sends nothing about you"
+" or your data, and nothing is added or replaced by itself."
+msgstr ""
+
+msgid ""
+"Caudal downloads the whole table of the source and searches it on your machine. The text you "
+"search for is never sent. Sources are enabled in Price providers."
+msgstr ""
+
+msgid ""
+"Caudal has no administrators: a Home Assistant administrator must enter at least one username in "
+"the admins option of the add-on"
+msgstr ""
+
+msgid ""
+"Caudal is set to accept new keys: if they are lost again it will not stop. Turn off the add-on "
+"option «Accept new keys» (in Docker, remove CAUDAL_ACCEPT_NEW_KEYS) and restart."
+msgstr ""
+
+msgid "Caudal never forecasts an index: you type it at each review and future reviews keep the last rate."
+msgstr ""
+
+msgid ""
+"Caudal only proposes. Nothing changes until an administrator applies a proposal, and every "
+"applied match can be undone."
+msgstr ""
+
+msgid "Cell"
+msgstr ""
+
+#, python-brace-format
+msgid "Cell {col} of row {row}"
+msgstr ""
+
+msgid "Change"
+msgstr ""
+
+msgid "Change against other periods"
+msgstr ""
+
+msgid "Change category"
+msgstr ""
+
+msgid "Change in net worth (12 months)"
+msgstr ""
+
+msgid "Change in net worth = savings + returns + other, per month for the last 12 months."
+msgstr ""
+
+msgid "Change it in the settings."
+msgstr ""
+
+msgid "Change level"
+msgstr ""
+
+msgid "Change of term"
+msgstr ""
+
+#, python-format
+msgid "Change of the price by period, in %(ccy)s"
+msgstr ""
+
+msgid "Change password"
+msgstr ""
+
+msgid "Change the answer"
+msgstr ""
+
+msgid "Change the withholding"
+msgstr ""
+
+msgid "Changes apply immediately. Empty fields keep their current value."
+msgstr ""
+
+msgid "Changes in the errors"
+msgstr ""
+
+msgid "Changes to your credentials"
+msgstr ""
+
+msgid "Charge"
+msgstr ""
+
+msgid "Charge chosen by hand"
+msgstr ""
+
+msgid "Charge found automatically"
+msgstr ""
+
+msgid "Charge of the same account"
+msgstr ""
+
+msgid "Charges that may be counted twice"
+msgstr ""
+
+msgid "Chart type"
+msgstr ""
+
+msgid "Check"
+msgstr ""
+
+#, python-format
+msgid "Check %(name)s"
+msgstr ""
+
+msgid "Check and export"
+msgstr ""
+
+msgid "Checked with the bank"
+msgstr ""
+
+msgid "Checked with the bank or broker"
+msgstr ""
+
+msgid "Choose"
+msgstr ""
+
+msgid "Choose a category"
+msgstr ""
+
+msgid "Choose a category to see it month by month."
+msgstr ""
+
+msgid "Choose a file first."
+msgstr ""
+
+msgid "Choose a period of at most two years."
+msgstr ""
+
+msgid "Choose a series"
+msgstr ""
+
+msgid "Choose an account that records income and expenses."
+msgstr ""
+
+msgid "Choose at least one leg."
+msgstr ""
+
+msgid "Choose one"
+msgstr ""
+
+msgid "Choose one to continue. If none is right, create a profile from this file."
+msgstr ""
+
+msgid "Choose the account for this file."
+msgstr ""
+
+msgid "Choose the months, including the month of the first date."
+msgstr ""
+
+msgid "Choose the type of each text and add the rules to the profile; the trial runs again with them."
+msgstr ""
+
+msgid "Choose what this column holds. The explanation of the chosen field appears here."
+msgstr ""
+
+msgid "Choose your country in the general settings above to use the rules of a country."
+msgstr ""
+
+msgid "Choose your country in the general settings first."
+msgstr ""
+
+msgid "Choose..."
+msgstr ""
+
+msgid "Chosen months"
+msgstr ""
+
+msgid "Clear filters"
+msgstr ""
+
+msgid "Clear the form"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Close all sessions"
+msgstr ""
+
+msgid "Close all the sessions of this user?"
+msgstr ""
+
+msgid "Close session"
+msgstr ""
+
+msgid "Close this session?"
+msgstr ""
+
+msgid "Closed on"
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Code for support"
+msgstr ""
+
+msgid "Column"
+msgstr ""
+
+msgid "Column with the amounts coming in. Use it together with debit."
+msgstr ""
+
+msgid "Column with the amounts going out, written as positive numbers. Use it together with credit."
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Commercial premises"
+msgstr ""
+
+msgid "Commodity"
+msgstr ""
+
+msgid "Community"
+msgstr ""
+
+msgid "Community profile catalog"
+msgstr ""
+
+msgid ""
+"Community profiles are contributions without warranty. They are checked against your own file "
+"here."
+msgstr ""
+
+msgid "Compare and save"
+msgstr ""
+
+msgid "Compare with"
+msgstr ""
+
+msgid "Compare with your bank"
+msgstr ""
+
+msgid "Compare with your bank or broker"
+msgstr ""
+
+msgid "Compared with the previous month, the same month of last year and the 12-month average."
+msgstr ""
+
+msgid ""
+"Compares the cash balance of the statement with the balance Caudal calculates for the same "
+"account and currency. They match if they differ by no more than this amount."
+msgstr ""
+
+msgid ""
+"Compares the units of each instrument in the statement with the units Caudal calculates for that "
+"account. They match if they differ by no more than this number of units."
+msgstr ""
+
+msgid ""
+"Compares the value written in the statement with its units multiplied by the latest price. Only a"
+" warning is shown when they differ by more than this amount; it never makes a reconciliation "
+"fail. It is skipped when the statement and the instrument use different currencies."
+msgstr ""
+
+msgid "Comparison"
+msgstr ""
+
+msgid "Complete position"
+msgstr ""
+
+msgid "Compose by hand"
+msgstr ""
+
+msgid "Compose by hand: choose the legs of the other side"
+msgstr ""
+
+msgid "Compose transfer"
+msgstr ""
+
+msgid "Composed by hand"
+msgstr ""
+
+msgid "Computed"
+msgstr ""
+
+msgid "Computed cash"
+msgstr ""
+
+msgid "Computed units"
+msgstr ""
+
+msgid "Concept"
+msgstr ""
+
+msgid "Concept contains"
+msgstr ""
+
+msgid "Condition"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Confirm revert"
+msgstr ""
+
+msgid "Confirm the import"
+msgstr ""
+
+msgid "Confirm this match"
+msgstr ""
+
+msgid ""
+"Confirm where each new instrument gets its prices. Prices are then downloaded from the first "
+"movement."
+msgstr ""
+
+msgid "Confirm your password"
+msgstr ""
+
+msgid "Confirm your password to continue."
+msgstr ""
+
+msgid "Confirmed"
+msgstr ""
+
+msgid "Confirming writes everything in one go; discarding writes nothing."
+msgstr ""
+
+msgid "Conservative"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Contracted rate (gross) %"
+msgstr ""
+
+#, python-format
+msgid "Contracted rate (gross): %(r)s"
+msgstr ""
+
+msgid "Contribution"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copied."
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Corrected"
+msgstr ""
+
+msgid "Corrected errors"
+msgstr ""
+
+msgid "Cost"
+msgstr ""
+
+msgid "Cost of the units (optional)"
+msgstr ""
+
+msgid "Count again"
+msgstr ""
+
+msgid "Counterparties"
+msgstr ""
+
+msgid "Counterparty"
+msgstr ""
+
+msgid "Country"
+msgstr ""
+
+msgid "Country (2-letter code)"
+msgstr ""
+
+#, python-format
+msgid ""
+"Country: %(country)s. The rules of a country apply to the institutions of that country; a foreign"
+" one needs its own rule."
+msgstr ""
+
+msgid "Counts as liquidity"
+msgstr ""
+
+msgid "Counts for income and expenses"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Create a profile"
+msgstr ""
+
+msgid "Create a profile from a file"
+msgstr ""
+
+msgid "Create a profile from this file"
+msgstr ""
+
+msgid "Create account"
+msgstr ""
+
+msgid "Create holder"
+msgstr ""
+
+msgid "Create institution"
+msgstr ""
+
+msgid "Create instrument"
+msgstr ""
+
+msgid "Create it from the first row"
+msgstr ""
+
+msgid "Create rule"
+msgstr ""
+
+msgid "Create the first administrator"
+msgstr ""
+
+msgid "Create the institutions, the holders with their ownership percentage and the accounts."
+msgstr ""
+
+msgid "Create the planned item"
+msgstr ""
+
+msgid "Create the rule and apply it"
+msgstr ""
+
+msgid "Create user"
+msgstr ""
+
+msgid "Creates adjustment movements dated on the snapshot so that Caudal matches the declared position."
+msgstr ""
+
+msgid ""
+"Creates the opening balance of the account from the first row (balance minus amount) when the "
+"account has no movements yet. It is only applied when a balance column is mapped and the row "
+"order above is known."
+msgstr ""
+
+msgid "Creating a new movement."
+msgstr ""
+
+msgid "Creating a new planned item."
+msgstr ""
+
+msgid "Credit"
+msgstr ""
+
+msgid "Credit card"
+msgstr ""
+
+msgid "Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes, Ctrl+Enter applies the changes."
+msgstr ""
+
+msgid "Currency"
+msgstr ""
+
+msgid "Currency (ISO code)"
+msgstr ""
+
+msgid "Currency (empty: the account's)"
+msgstr ""
+
+msgid "Currency of the amounts."
+msgstr ""
+
+msgid "Currency of the price, when it differs from the currency of the amount."
+msgstr ""
+
+msgid "Current account"
+msgstr ""
+
+msgid "Current password"
+msgstr ""
+
+msgid "Current payment"
+msgstr ""
+
+msgid "Current rate"
+msgstr ""
+
+msgid "Current value"
+msgstr ""
+
+msgid "Cushion after planned expenses"
+msgstr ""
+
+msgid "Data and model"
+msgstr ""
+
+msgid "Data tools"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+#, python-format
+msgid "Date format %(n)s"
+msgstr ""
+
+msgid "Date formats (up to four; the first that fits is used)"
+msgstr ""
+
+msgid "Date of the figures"
+msgstr ""
+
+msgid "Date of the last price"
+msgstr ""
+
+msgid "Date of the movement (the booking date)."
+msgstr ""
+
+msgid "Date of the price, in files that list positions."
+msgstr ""
+
+msgid "Date the snapshot refers to, in files that list positions or cash balances."
+msgstr ""
+
+msgid "Day count"
+msgstr ""
+
+msgid "Day count of the interest-only payments"
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "Days before a price is considered old"
+msgstr ""
+
+msgid "Days the audit log is kept"
+msgstr ""
+
+msgid "Days to the next rate review"
+msgstr ""
+
+msgid "Deactivate"
+msgstr ""
+
+msgid "Debit"
+msgstr ""
+
+msgid "Debt"
+msgstr ""
+
+msgid "Debt above value"
+msgstr ""
+
+msgid "Debt as a percentage of the value (LTV) over time"
+msgstr ""
+
+msgid "Debt divided by value"
+msgstr ""
+
+msgid "Debts"
+msgstr ""
+
+msgid "December"
+msgstr ""
+
+msgid "Decide by the sign of the amount"
+msgstr ""
+
+msgid "Decide later"
+msgstr ""
+
+msgid "Decimal separator"
+msgstr ""
+
+msgid ""
+"Decisions you take above are saved when you press the button below. Confirming writes everything "
+"in one go; discarding writes nothing."
+msgstr ""
+
+msgid "Declared"
+msgstr ""
+
+msgid "Declared and computed values"
+msgstr ""
+
+msgid "Declared cash"
+msgstr ""
+
+msgid "Declared position against the computed one."
+msgstr ""
+
+msgid "Declared units"
+msgstr ""
+
+msgid "Declared value of the transfer (optional)"
+msgstr ""
+
+msgid "Default country"
+msgstr ""
+
+msgid "Default for new deposits"
+msgstr ""
+
+msgid "Default language"
+msgstr ""
+
+msgid "Default withholding of new deposits (%)"
+msgstr ""
+
+#, python-format
+msgid "Default: %(value)s"
+msgstr ""
+
+msgid "Deficit (from wealth)"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete all data"
+msgstr ""
+
+msgid "Delete all financial data"
+msgstr ""
+
+msgid "Delete empties the selected cells. Ctrl+C copies and Ctrl+V pastes."
+msgstr ""
+
+msgid "Delete row"
+msgstr ""
+
+msgid "Delete rows"
+msgstr ""
+
+msgid "Delete the key"
+msgstr ""
+
+msgid "Delete the series"
+msgstr ""
+
+msgid "Delete the stored key?"
+msgstr ""
+
+msgid "Delete this asset and its valuations?"
+msgstr ""
+
+msgid "Delete this event?"
+msgstr ""
+
+msgid "Delete this loan?"
+msgstr ""
+
+msgid "Delete this movement?"
+msgstr ""
+
+msgid "Delete this planned item?"
+msgstr ""
+
+msgid "Delete this point?"
+msgstr ""
+
+msgid "Delete this rate?"
+msgstr ""
+
+msgid "Delete this rule?"
+msgstr ""
+
+msgid "Delete this series and its points?"
+msgstr ""
+
+msgid "Delete this valuation?"
+msgstr ""
+
+#, python-brace-format
+msgid "Delete {n} row? You can undo it."
+msgstr ""
+
+#, python-brace-format
+msgid "Delete {n} rows? You can undo it."
+msgstr ""
+
+msgid "Delimiter"
+msgstr ""
+
+msgid "Deliveries to classify"
+msgstr ""
+
+msgid "Deposit"
+msgstr ""
+
+msgid "Deposit maturity"
+msgstr ""
+
+msgid "Deposits"
+msgstr ""
+
+msgid "Deposits maturing"
+msgstr ""
+
+msgid "Deposits that matured"
+msgstr ""
+
+msgid "Description"
+msgstr ""
+
+msgid "Detach the loans from the asset"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Detect automatically"
+msgstr ""
+
+msgid "Detected"
+msgstr ""
+
+msgid "Deviation"
+msgstr ""
+
+msgid "Difference"
+msgstr ""
+
+msgid "Difference against the reference, by category"
+msgstr ""
+
+msgid "Difference in %"
+msgstr ""
+
+msgid "Difference in interest"
+msgstr ""
+
+msgid "Difference in months"
+msgstr ""
+
+msgid "Difference in number of payments"
+msgstr ""
+
+msgid "Difference in the payment"
+msgstr ""
+
+#, python-format
+msgid "Difference of %(amount)s"
+msgstr ""
+
+msgid "Difference:"
+msgstr ""
+
+msgid "Differences"
+msgstr ""
+
+msgid "Differences by instrument and cash"
+msgstr ""
+
+msgid "Differences up to these amounts do not count as a mismatch when you reconcile an account."
+msgstr ""
+
+msgid "Differences with the last statement or figures"
+msgstr ""
+
+msgid "Different currencies"
+msgstr ""
+
+msgid "Differs"
+msgstr ""
+
+msgid "Differs from the schedule"
+msgstr ""
+
+msgid "Direction"
+msgstr ""
+
+msgid "Disable"
+msgstr ""
+
+msgid "Disable the exchange-rate download?"
+msgstr ""
+
+msgid "Disable this provider?"
+msgstr ""
+
+msgid "Disable this source?"
+msgstr ""
+
+msgid "Disable this user and close their sessions?"
+msgstr ""
+
+msgid "Disable user"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Disbursement"
+msgstr ""
+
+msgid ""
+"Disbursement: a loan paid out in phases (for example, a self-build mortgage). The amount of the "
+"loan is the whole loan; each disbursement is owed, and accrues interest, from its own date, on "
+"any day. During an interest-only period only interest is paid; after it, a disbursement "
+"recalculates the payment from the next one and keeps the end date."
+msgstr ""
+
+msgid "Discard"
+msgstr ""
+
+msgid "Discard these rows"
+msgstr ""
+
+msgid "Discarded"
+msgstr ""
+
+msgid "Dismiss"
+msgstr ""
+
+msgid "Dismissed"
+msgstr ""
+
+msgid "Dividend"
+msgstr ""
+
+msgid "Dividends"
+msgstr ""
+
+msgid "Do not create it"
+msgstr ""
+
+msgid "Do not import (it only has prices)"
+msgstr ""
+
+msgid "Document it covers"
+msgstr ""
+
+msgid "Does not match the usual withholding"
+msgstr ""
+
+msgid "Does this interest arrive already net, with the withholding taken off?"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Done."
+msgstr ""
+
+#, python-format
+msgid "Done: %(changed)s of %(scanned)s movements changed."
+msgstr ""
+
+msgid "Doubtful"
+msgstr ""
+
+#, python-format
+msgid "Doubtful: a value is estimated because there is no declared amount (difference of %(pct)s %%)."
+msgstr ""
+
+#, python-format
+msgid "Doubtful: difference of %(pct)s %% between the two sides."
+msgstr ""
+
+#, python-format
+msgid ""
+"Doubtful: different currencies, compared in %(ccy)s at the rate of each date (difference of "
+"%(pct)s %%)."
+msgstr ""
+
+msgid "Download all prices"
+msgstr ""
+
+#, python-format
+msgid "Download finished: %(n)s new or updated prices."
+msgstr ""
+
+msgid "Download the data"
+msgstr ""
+
+msgid "Download the folder (.zip)"
+msgstr ""
+
+msgid ""
+"Download the prices of every instrument now, without waiting for the daily download. Each "
+"instrument page also has a button for that instrument alone."
+msgstr ""
+
+msgid "Download the prices of this instrument"
+msgstr ""
+
+msgid "Download the profiles"
+msgstr ""
+
+msgid "Download the table:"
+msgstr ""
+
+msgid "Download the whole history"
+msgstr ""
+
+msgid "Downloaded"
+msgstr ""
+
+msgid "Downloaded from GitHub"
+msgstr ""
+
+msgid ""
+"Downloads only the prices of this instrument. To download every instrument at once, use «Download"
+" all prices» on the Portfolios page."
+msgstr ""
+
+msgid ""
+"Downloads, once, the whole history of every instrument with a confirmed source, also the ones you"
+" no longer hold (whole years, from the first to the last one with movements, so the provider does"
+" not learn when you bought or sold), so that the past evolution is complete. It uses one request "
+"per instrument, even if the daily download already ran today. Do it while your plan allows a long"
+" history and enough requests."
+msgstr ""
+
+msgid "Duplicate"
+msgstr ""
+
+msgid "Duplicates (already in Caudal)"
+msgstr ""
+
+msgid "ETC"
+msgstr ""
+
+msgid "ETF"
+msgstr ""
+
+msgid ""
+"Each account of the file becomes a new account. An account with the same name at the same "
+"institution stops the import."
+msgstr ""
+
+msgid ""
+"Each deposit keeps its own percentage, so changing this one never alters the deposits already "
+"created. If it was never set, a new deposit takes the percentage of its account or country."
+msgstr ""
+
+msgid ""
+"Each deposit keeps its own withholding percentage. It is used when the gross interest is not "
+"given."
+msgstr ""
+
+msgid "Each interest and its withholding"
+msgstr ""
+
+msgid "Each interest of your accounts with what was withheld from it."
+msgstr ""
+
+msgid ""
+"Each leg below has several possible counterparts, so Caudal does not propose one. Choose the "
+"right one or dismiss the wrong ones."
+msgstr ""
+
+msgid ""
+"Each loan payment can be linked to the charge of the account: only the interest then counts as an"
+" expense."
+msgstr ""
+
+msgid ""
+"Each pair is a withdrawal and a deposit that look like one transfer between your accounts. "
+"Accepted pairs keep their cost and date."
+msgstr ""
+
+msgid "Earlier dates without a movement"
+msgstr ""
+
+msgid "Earlier rules keep priority."
+msgstr ""
+
+msgid "Early repayment"
+msgstr ""
+
+msgid ""
+"Early repayments, interest-only periods and changes of term. Their date must be the date of a "
+"payment (or the signing date for an interest-only period from the start)."
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+#, python-format
+msgid "Edit %(name)s"
+msgstr ""
+
+msgid "Edit account"
+msgstr ""
+
+msgid "Edit holder"
+msgstr ""
+
+msgid "Edit institution"
+msgstr ""
+
+msgid "Edit instrument"
+msgstr ""
+
+#, python-format
+msgid "Edit movement %(id)s"
+msgstr ""
+
+msgid "Edit or undo"
+msgstr ""
+
+msgid "Edit the asset"
+msgstr ""
+
+msgid "Edit the conditions"
+msgstr ""
+
+msgid "Edit the profile"
+msgstr ""
+
+msgid "Edited"
+msgstr ""
+
+#, python-format
+msgid "Edited rows: %(edited)s. Inserted: %(inserted)s. Deleted: %(deleted)s."
+msgstr ""
+
+msgid "Editing a planned item."
+msgstr ""
+
+#, python-format
+msgid "Editing movement %(id)s. Its pair, if any, is kept while it stays valid."
+msgstr ""
+
+msgid "Effect"
+msgstr ""
+
+msgid "Effective level"
+msgstr ""
+
+msgid "Empty: the current one. A month as 2025-03, a quarter as 2025-q1, a year as 2025."
+msgstr ""
+
+msgid "Enable"
+msgstr ""
+
+msgid "Enable user"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Encoding"
+msgstr ""
+
+msgid "Enter a positive number; Caudal applies the sign of the type."
+msgstr ""
+
+msgid "Enter at least one figure."
+msgstr ""
+
+msgid "Enter or F2 edits the cell; typing replaces its text; Escape cancels."
+msgstr ""
+
+msgid "Enter the valuation date for this file."
+msgstr ""
+
+msgid "Entered"
+msgstr ""
+
+msgid "Entity reference"
+msgstr ""
+
+msgid "Equity"
+msgstr ""
+
+msgid "Equity in the asset"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+#, python-format
+msgid "Error %(status)s"
+msgstr ""
+
+msgid "Errors and warnings"
+msgstr ""
+
+msgid "Errors and warnings by row and field"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Errors: {errors}. Warnings: {warnings}. Edited rows: {edited}. Inserted: {inserted}. Deleted: "
+"{deleted}."
+msgstr ""
+
+msgid "Estimated"
+msgstr ""
+
+msgid "Estimated value"
+msgstr ""
+
+msgid "Estimated, low"
+msgstr ""
+
+msgid "European Central Bank"
+msgstr ""
+
+msgid "European Central Bank reference rates (no key needed): "
+msgstr ""
+
+msgid "Events"
+msgstr ""
+
+msgid "Every Home Assistant user can read this sensor, including those without access to Caudal."
+msgstr ""
+
+msgid "Every movement of every account. Filter, categorise and correct them here."
+msgstr ""
+
+msgid "Every payment on the last day of the month"
+msgstr ""
+
+msgid "Every six months"
+msgstr ""
+
+msgid "Evolution"
+msgstr ""
+
+msgid "Exact"
+msgstr ""
+
+msgid "Exact cents"
+msgstr ""
+
+msgid "Exchange rate missing"
+msgstr ""
+
+msgid "Exchange rates"
+msgstr ""
+
+msgid "Expected amount"
+msgstr ""
+
+msgid "Expected withholding"
+msgstr ""
+
+msgid "Expected:"
+msgstr ""
+
+msgid "Expense"
+msgstr ""
+
+msgid "Expenses"
+msgstr ""
+
+msgid "Expenses (negative)"
+msgstr ""
+
+msgid "Expenses by category"
+msgstr ""
+
+msgid "Expenses by category, with what was planned"
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Export profiles"
+msgstr ""
+
+msgid "Export what is filtered:"
+msgstr ""
+
+msgid "F8 goes to the next problem and Shift+F8 to the previous one. Tab leaves the grid."
+msgstr ""
+
+msgid "Failing"
+msgstr ""
+
+msgid "Failures"
+msgstr ""
+
+msgid "Fair"
+msgstr ""
+
+msgid "February"
+msgstr ""
+
+msgid "Fee"
+msgstr ""
+
+msgid "Fee (optional)"
+msgstr ""
+
+msgid "Fee refund"
+msgstr ""
+
+msgid "Fees"
+msgstr ""
+
+msgid "Fees charged on the movement."
+msgstr ""
+
+msgid "Fees included"
+msgstr ""
+
+msgid "Field"
+msgstr ""
+
+msgid "File"
+msgstr ""
+
+msgid "File editing tools"
+msgstr ""
+
+msgid "File of this format"
+msgstr ""
+
+msgid "File to import"
+msgstr ""
+
+msgid "File type detected:"
+msgstr ""
+
+msgid "File with a profile"
+msgstr ""
+
+msgid "Filled in when you create a deposit. 0 = do not estimate any."
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Filter assets"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Financial assets"
+msgstr ""
+
+msgid "Financial assets plus assets minus debts"
+msgstr ""
+
+msgid ""
+"Financial assets plus what you own, minus what you owe. Values of assets are estimates, not "
+"appraisals."
+msgstr ""
+
+msgid "Financial net worth"
+msgstr ""
+
+msgid "Financial net worth and net contributions"
+msgstr ""
+
+msgid "Find"
+msgstr ""
+
+msgid "Find and replace"
+msgstr ""
+
+msgid "Find withdrawals"
+msgstr ""
+
+msgid "Find withdrawals to mark"
+msgstr ""
+
+msgid "Fine"
+msgstr ""
+
+msgid "First access"
+msgstr ""
+
+msgid "First date"
+msgstr ""
+
+msgid "First day of the period"
+msgstr ""
+
+msgid "First payment"
+msgstr ""
+
+msgid "First payment date"
+msgstr ""
+
+msgid "First steps"
+msgstr ""
+
+msgid "First use"
+msgstr ""
+
+msgid "First use (optional)"
+msgstr ""
+
+msgid "First what Caudal can verify on its own, then the comparison with your bank or broker."
+msgstr ""
+
+msgid "First what Caudal can verify on its own, then the comparison with your bank."
+msgstr ""
+
+msgid "Fixed"
+msgstr ""
+
+msgid "Fixed and variable"
+msgstr ""
+
+msgid "Fixed and variable expenses"
+msgstr ""
+
+msgid "Fixed and variable expenses per month"
+msgstr ""
+
+#, python-format
+msgid "Fixed expenses of %(month)s"
+msgstr ""
+
+msgid "Fixed expenses of the last month"
+msgstr ""
+
+msgid "Fixed income"
+msgstr ""
+
+msgid "Fixed yearly rate"
+msgstr ""
+
+msgid "Flow"
+msgstr ""
+
+msgid "Flow diagram"
+msgstr ""
+
+msgid "Flow from income to expenses"
+msgstr ""
+
+msgid "Flow from income to expenses. The table below has the same figures."
+msgstr ""
+
+msgid "For a vehicle, its first registration. If empty, the acquisition date is used."
+msgstr ""
+
+msgid ""
+"For each account, import every statement the institution lets you download, from the oldest to "
+"the newest. Overlapping files are fine: duplicates are detected."
+msgstr ""
+
+msgid "For example: movements of a current account, as CSV. No account numbers or names."
+msgstr ""
+
+msgid "For information"
+msgstr ""
+
+msgid ""
+"For payments on 28 or 29 February, 31 March, 30 April and so on. It is proposed when the first "
+"payment falls on the last day of a month."
+msgstr ""
+
+msgid ""
+"For someone who has never opened Caudal: they get the «viewer» level on their first access. The "
+"administrator level is never given in advance; give it from the list once they have entered."
+msgstr ""
+
+msgid "Forecast"
+msgstr ""
+
+msgid "Forecast sections"
+msgstr ""
+
+msgid "Foreign institution: its usual percentage is not known. Add a rule for this account in Settings."
+msgstr ""
+
+msgid "Forget downloaded profiles"
+msgstr ""
+
+msgid "Formats"
+msgstr ""
+
+msgid "Found in the accounts, and on deposits known or estimated with the percentage of each one."
+msgstr ""
+
+msgid "Found:"
+msgstr ""
+
+msgid "Free text of the row. It is shown in the movement and can be used in rules."
+msgstr ""
+
+msgid "French (constant payment)"
+msgstr ""
+
+msgid ""
+"French: the payment stays the same while the rate does. German: you repay the same principal "
+"every time, so payments go down."
+msgstr ""
+
+msgid "Frequency"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "From a file"
+msgstr ""
+
+msgid "From account"
+msgstr ""
+
+msgid "From amount"
+msgstr ""
+
+msgid "From an import"
+msgstr ""
+
+msgid "From the sale date the asset is worth nothing. Selling does not repay its loans."
+msgstr ""
+
+msgid "From this screen"
+msgstr ""
+
+msgid "Fund"
+msgstr ""
+
+msgid "Fund account"
+msgstr ""
+
+msgid "Funds, ETFs, shares and other instruments Caudal knows about."
+msgstr ""
+
+msgid "Future"
+msgstr ""
+
+msgid "Gain"
+msgstr ""
+
+msgid "Gain of the year"
+msgstr ""
+
+msgid "Gains on fund redemptions"
+msgstr ""
+
+msgid "Garage"
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Generate a new initial password?"
+msgstr ""
+
+msgid "German (constant principal)"
+msgstr ""
+
+msgid "GitHub could not be reached. Nothing has changed."
+msgstr ""
+
+msgid "GitHub did not give the catalog. Nothing has changed."
+msgstr ""
+
+msgid "GitHub took too long to answer. Nothing has changed."
+msgstr ""
+
+msgid "Give access"
+msgstr ""
+
+msgid "Give access in advance"
+msgstr ""
+
+msgid "Give an ISIN, a ticker or another code."
+msgstr ""
+
+msgid "Give every asset a percentage adding up to 100, or none."
+msgstr ""
+
+msgid ""
+"Give every asset a percentage of the debt (they must add up to 100), or none to split it in "
+"proportion to their value."
+msgstr ""
+
+msgid "Give from 1 to 8 brackets: the first one from 0 and each one higher than the previous one."
+msgstr ""
+
+msgid "Given on"
+msgstr ""
+
+msgid "Go to a month"
+msgstr ""
+
+msgid "Good"
+msgstr ""
+
+msgid "Government debt"
+msgstr ""
+
+msgid "Gross"
+msgstr ""
+
+msgid "Gross interest"
+msgstr ""
+
+msgid "Gross interest (optional)"
+msgstr ""
+
+msgid "Gross interest of the year"
+msgstr ""
+
+msgid "Gross interest: no withholding has been taken off."
+msgstr ""
+
+msgid "Group by"
+msgstr ""
+
+msgid "Grouped by"
+msgstr ""
+
+msgid "Guest (no data)"
+msgstr ""
+
+msgid "HH:MM in the time zone above."
+msgstr ""
+
+msgid "Header"
+msgstr ""
+
+msgid "Header rows"
+msgstr ""
+
+msgid "Heat map"
+msgstr ""
+
+msgid "Heat map by category and month"
+msgstr ""
+
+#, python-format
+msgid "Help: %(field)s"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Hide archived"
+msgstr ""
+
+msgid "Hide subcategories of"
+msgstr ""
+
+msgid "High confidence"
+msgstr ""
+
+msgid "Highest month"
+msgstr ""
+
+msgid "Historical data, not a forecast."
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+msgid "Holder"
+msgstr ""
+
+msgid "Holders"
+msgstr ""
+
+msgid "Holders and ownership percentage"
+msgstr ""
+
+msgid "Holders are optional. If you give percentages, they must add up to 100."
+msgstr ""
+
+msgid "Home Assistant sensors (MQTT)"
+msgstr ""
+
+msgid "Home Assistant user ID or username"
+msgstr ""
+
+msgid "Home Assistant users"
+msgstr ""
+
+msgid "Homes, vehicles and other things you own. Estimated values are not appraisals."
+msgstr ""
+
+msgid "Horizon (months)"
+msgstr ""
+
+msgid "Horizon of planned expenses (months)"
+msgstr ""
+
+msgid "House price index sources"
+msgstr ""
+
+msgid "Household"
+msgstr ""
+
+msgid "How Caudal estimates the value between valuations."
+msgstr ""
+
+msgid "How many months ahead the planned expenses are counted when the liquidity you need is calculated."
+msgstr ""
+
+msgid "How many months into the future the projection is drawn."
+msgstr ""
+
+msgid "How much of the change in net worth comes from saving and how much from returns, and a projection."
+msgstr ""
+
+msgid "How negative numbers are written"
+msgstr ""
+
+msgid "How the amount is given"
+msgstr ""
+
+msgid "How the withholding is matched"
+msgstr ""
+
+msgid "How to show the portfolios"
+msgstr ""
+
+msgid "I have checked it: accept this doubtful proposal"
+msgstr ""
+
+msgid "I have checked it: accept this group even though it does not match exactly"
+msgstr ""
+
+msgid "I have checked the doubtful ones I marked"
+msgstr ""
+
+msgid "I have reviewed it: export anyway"
+msgstr ""
+
+msgid "I have reviewed the profiles and they contain no personal data"
+msgstr ""
+
+msgid "I have seen it and I want to continue"
+msgstr ""
+
+#, python-format
+msgid ""
+"I understand that %(p)s will receive the ISIN or ticker of my instruments (and my key, if it "
+"needs one)."
+msgstr ""
+
+#, python-format
+msgid "I understand that Caudal will contact %(p)s to download its index table."
+msgstr ""
+
+msgid "I understand that Caudal will contact the European Central Bank; it receives no data about me."
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "ISIN"
+msgstr ""
+
+msgid "ISIN code of the instrument."
+msgstr ""
+
+msgid "ISIN or ticker"
+msgstr ""
+
+msgid "Identifier"
+msgstr ""
+
+msgid ""
+"If a match applied afterwards depends on this import, the revert is refused. Undo it first in "
+"Possible transfers, Applied."
+msgstr ""
+
+msgid "If the interest movement carries the tax, that is its withholding."
+msgstr ""
+
+msgid "If there is debt on the asset"
+msgstr ""
+
+msgid ""
+"If those charges are already imported in that account, its balance counts them twice until you "
+"accept them. When you confirm this import, this page offers to accept the safe ones at once; you "
+"can also do it in Possible transfers."
+msgstr ""
+
+msgid "Ignore the row"
+msgstr ""
+
+msgid "Ignore this line and charge the operation to this account."
+msgstr ""
+
+msgid "Ignore this line: the operation already records it."
+msgstr ""
+
+msgid "Ignored"
+msgstr ""
+
+msgid "Ignored by the profile"
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "Import a file"
+msgstr ""
+
+msgid "Import a profile file"
+msgstr ""
+
+msgid "Import from Portfolio Performance"
+msgstr ""
+
+msgid "Import prices from a CSV file"
+msgstr ""
+
+msgid "Import profile"
+msgstr ""
+
+msgid "Import profiles"
+msgstr ""
+
+msgid "Import the profile"
+msgstr ""
+
+msgid "Imports"
+msgstr ""
+
+msgid "Imports that test a profile cannot be edited, so the test stays faithful to the file."
+msgstr ""
+
+msgid "In Home Assistant this is the language of the interface."
+msgstr ""
+
+msgid ""
+"In Movements, proposes a category for movements without one, from their texts, amount, date, "
+"account and whether they repeat. Nothing is changed until you accept it. Your rules come first. "
+"It is not a language model: with 50,000 movements it usually keeps under 10 MB in memory and uses"
+" about 30 MB for a few seconds after a change."
+msgstr ""
+
+msgid ""
+"In a cash account the money comes and goes, so a percentage says little: here is what it earned "
+"and what it cost."
+msgstr ""
+
+msgid "In a transfer of securities, units have to leave one account and arrive at the other."
+msgstr ""
+
+msgid "In deposit"
+msgstr ""
+
+msgid "In force from"
+msgstr ""
+
+msgid "In progress"
+msgstr ""
+
+msgid "In proportion to the value"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"In the last imports with this profile you fixed by hand errors of {field} ({message}): you may "
+"want to adjust the profile."
+msgstr ""
+
+msgid ""
+"In these accounts the withholding is charged apart, and what was found is not the usual one for "
+"the interest. Open each interest to choose its charge, put the charge under «Taxes» or say that "
+"it had no withholding; it will not be listed again."
+msgstr ""
+
+msgid "In transit"
+msgstr ""
+
+msgid "Inactive"
+msgstr ""
+
+msgid "Inbound"
+msgstr ""
+
+msgid "Include the payments in the forecast"
+msgstr ""
+
+msgid "Included in Caudal"
+msgstr ""
+
+msgid "Income"
+msgstr ""
+
+msgid "Income (positive)"
+msgstr ""
+
+msgid "Income and expenses"
+msgstr ""
+
+msgid ""
+"Income and expenses seen in different ways. Transfers between your own accounts do not count. "
+"Every figure links to its movements."
+msgstr ""
+
+msgid "Income and expenses that seem to repeat. Nothing is created until you accept it."
+msgstr ""
+
+msgid "Income and expenses you know are coming. They feed the forecast."
+msgstr ""
+
+msgid "Income by category"
+msgstr ""
+
+msgid "Income minus expenses of each month"
+msgstr ""
+
+msgid "Income of the period"
+msgstr ""
+
+msgid "Income or expense"
+msgstr ""
+
+msgid "Income, expenses and savings"
+msgstr ""
+
+msgid "Income, expenses and savings by month"
+msgstr ""
+
+msgid "Incoming leg"
+msgstr ""
+
+msgid "Incoming legs"
+msgstr ""
+
+msgid "Index plus spread"
+msgstr ""
+
+msgid "Index plus spread, before limits"
+msgstr ""
+
+msgid "Index series"
+msgstr ""
+
+msgid "Index value"
+msgstr ""
+
+msgid "Indices"
+msgstr ""
+
+msgid "Initial password (shown only once; the user must change it at the first sign-in):"
+msgstr ""
+
+msgid "Initial password (shown only once; the user must change it at the next sign-in):"
+msgstr ""
+
+msgid "Initial rate"
+msgstr ""
+
+msgid "Initial setup"
+msgstr ""
+
+msgid "Initial yearly rate (%)"
+msgstr ""
+
+msgid "Insert above"
+msgstr ""
+
+msgid "Insert below"
+msgstr ""
+
+msgid "Inside"
+msgstr ""
+
+msgid "Institution"
+msgstr ""
+
+msgid "Institutions"
+msgstr ""
+
+msgid "Instrument"
+msgstr ""
+
+msgid "Instrument (empty for cash)"
+msgstr ""
+
+msgid "Instrument name"
+msgstr ""
+
+msgid "Instruments"
+msgstr ""
+
+msgid "Instruments and price sources"
+msgstr ""
+
+msgid "Instruments matched by the file"
+msgstr ""
+
+msgid "Instruments the file names"
+msgstr ""
+
+msgid "Instruments with an old price"
+msgstr ""
+
+msgid "Instruments without a price"
+msgstr ""
+
+msgid "Instruments without movements in any account: watched, created by hand or waiting for an import."
+msgstr ""
+
+msgid "Interest"
+msgstr ""
+
+msgid "Interest and fees"
+msgstr ""
+
+msgid "Interest and fees by period"
+msgstr ""
+
+msgid "Interest and other income"
+msgstr ""
+
+msgid "Interest and withholdings that do not match"
+msgstr ""
+
+#, python-format
+msgid ""
+"Interest as the bank entered it: I do not know whether the withholding is already taken off in "
+"%(n)s account."
+msgid_plural ""
+"Interest as the bank entered it: I do not know whether the withholding is already taken off in "
+"%(n)s accounts."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Interest by account"
+msgstr ""
+
+msgid "Interest by month"
+msgstr ""
+
+msgid "Interest earned"
+msgstr ""
+
+msgid "Interest of accounts and deposits"
+msgstr ""
+
+msgid "Interest of the accounts"
+msgstr ""
+
+msgid "Interest of the first payment"
+msgstr ""
+
+msgid "Interest of the year"
+msgstr ""
+
+msgid "Interest only"
+msgstr ""
+
+msgid "Interest paid"
+msgstr ""
+
+msgid "Interest returned or corrected"
+msgstr ""
+
+msgid "Interest to come"
+msgstr ""
+
+msgid "Interest to come after"
+msgstr ""
+
+msgid "Interest to come before"
+msgstr ""
+
+msgid "Interest views"
+msgstr ""
+
+msgid "Interest-only payments at the start (optional)"
+msgstr ""
+
+msgid "Interest-only period"
+msgstr ""
+
+msgid "Interests that cause the difference"
+msgstr ""
+
+msgid "Internal"
+msgstr ""
+
+msgid "Internal charge"
+msgstr ""
+
+msgid "Internal charges"
+msgstr ""
+
+msgid "Internal review"
+msgstr ""
+
+msgid "Invested"
+msgstr ""
+
+msgid "Investments"
+msgstr ""
+
+msgid "Is it a deposit?"
+msgstr ""
+
+msgid "Issues found while reading the file"
+msgstr ""
+
+msgid ""
+"It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
+" above."
+msgstr ""
+
+msgid "It cannot be confirmed: the file has errors or no price to import."
+msgstr ""
+
+msgid "It cannot be confirmed: the file has errors."
+msgstr ""
+
+msgid "It cannot be reviewed now: an exchange rate is missing."
+msgstr ""
+
+msgid "It chooses its sheet in a way that cannot be reproduced."
+msgstr ""
+
+#, python-format
+msgid "It comes from a row corrected in the preview of import %(n)s."
+msgstr ""
+
+#, python-format
+msgid "It fits %(n)s of the %(t)s most recent movements checked."
+msgstr ""
+
+msgid "It had no withholding"
+msgstr ""
+
+msgid "It has conditions to ignore rows."
+msgstr ""
+
+msgid "It has no charge"
+msgstr ""
+
+msgid "It has section rows."
+msgstr ""
+
+msgid "It has several tables one after another (blocks)."
+msgstr ""
+
+msgid "It is"
+msgstr ""
+
+msgid ""
+"It is checked strictly and saved as not verified. Verify it with a file of your own before using "
+"it."
+msgstr ""
+
+msgid "It is needed after all"
+msgstr ""
+
+msgid "It is not a deposit"
+msgstr ""
+
+msgid "It is not the maturity"
+msgstr ""
+
+msgid "It is right: mark as verified"
+msgstr ""
+
+msgid "It looks like the withholding of an interest, but it is in another category."
+msgstr ""
+
+msgid ""
+"It must be the date of a payment. The new rate applies to the interest from that date, so from "
+"the next payment on: if the payment due on a date already carries the new rate, enter the date of"
+" the payment before it."
+msgstr ""
+
+msgid "It reads every sheet of the file."
+msgstr ""
+
+msgid "It recognises the file by the text of a particular cell."
+msgstr ""
+
+msgid "It skips rows at the end of the table."
+msgstr ""
+
+msgid "It takes values from cells outside the table."
+msgstr ""
+
+msgid "It tells the cash lines apart with a condition."
+msgstr ""
+
+msgid ""
+"It was made for another file type. A copy is made for this one; you check it with a trial preview"
+" before importing."
+msgstr ""
+
+msgid "It will be stored as:"
+msgstr ""
+
+#, python-format
+msgid "It would categorise %(n)s movement still without category."
+msgid_plural "It would categorise %(n)s movements still without category."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Its columns or its header cannot be written in a sample."
+msgstr ""
+
+msgid "Its header takes more than one row."
+msgstr ""
+
+msgid "January"
+msgstr ""
+
+msgid "July"
+msgstr ""
+
+msgid "June"
+msgstr ""
+
+msgid "Keep it up to date and offer it for assets"
+msgstr ""
+
+msgid "Keep the proposal"
+msgstr ""
+
+msgid "Keep tracking this instrument (watch list)"
+msgstr ""
+
+msgid "Keeps the differences and records that you looked at them."
+msgstr ""
+
+msgid "Key stored"
+msgstr ""
+
+msgid "Keyboard shortcuts"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Kind (top level only)"
+msgstr ""
+
+msgid "Kind of asset"
+msgstr ""
+
+msgid "Kind of income"
+msgstr ""
+
+msgid "Known withholding"
+msgstr ""
+
+msgid "LTV"
+msgstr ""
+
+msgid "Land"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Language of month names"
+msgstr ""
+
+msgid "Language used where there is no user choice, for example the names of the Home Assistant sensors."
+msgstr ""
+
+msgid "Last 12 full months"
+msgstr ""
+
+msgid "Last 12 months"
+msgstr ""
+
+msgid "Last 12 months of the household. Transfers between your own accounts are not income or expenses."
+msgstr ""
+
+msgid "Last 5 years"
+msgstr ""
+
+msgid "Last 6 months"
+msgstr ""
+
+msgid "Last access"
+msgstr ""
+
+msgid "Last activity"
+msgstr ""
+
+msgid "Last check:"
+msgstr ""
+
+msgid "Last digits (optional)"
+msgstr ""
+
+msgid "Last download"
+msgstr ""
+
+msgid "Last download:"
+msgstr ""
+
+msgid "Last import"
+msgstr ""
+
+msgid "Last month"
+msgstr ""
+
+msgid "Last payment after"
+msgstr ""
+
+msgid "Last payment before"
+msgstr ""
+
+msgid "Last payment date"
+msgstr ""
+
+msgid "Last price"
+msgstr ""
+
+msgid "Last sign-in"
+msgstr ""
+
+msgid "Latest movements"
+msgstr ""
+
+msgid "Latest point"
+msgstr ""
+
+msgid "Latest prices"
+msgstr ""
+
+msgid "Latest snapshot of each account"
+msgstr ""
+
+msgid "Leave From empty to see the last year. A long window takes longer."
+msgstr ""
+
+msgid "Left out for lack of an exchange rate"
+msgstr ""
+
+msgid "Leg that arrives"
+msgstr ""
+
+msgid "Leg that leaves"
+msgstr ""
+
+msgid "Leg with several candidates"
+msgstr ""
+
+#, python-format
+msgid "Legs chosen: %(n)s."
+msgstr ""
+
+msgid "Let the rules decide again"
+msgstr ""
+
+msgid "Level"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Link lists"
+msgstr ""
+
+msgid "Linked"
+msgstr ""
+
+msgid "Linked payments"
+msgstr ""
+
+msgid "Links with your movements"
+msgstr ""
+
+msgid "Liquidity"
+msgstr ""
+
+msgid "Liquidity after planned expenses"
+msgstr ""
+
+msgid "Liquidity at the end of each month in each scenario"
+msgstr ""
+
+msgid "Liquidity now"
+msgstr ""
+
+msgid "Literal text; upper and lower case are different."
+msgstr ""
+
+msgid "Load more"
+msgstr ""
+
+msgid "Load previous rows"
+msgstr ""
+
+msgid "Loading..."
+msgstr ""
+
+msgid "Loan"
+msgstr ""
+
+msgid "Loan payment"
+msgstr ""
+
+msgid "Loan sections"
+msgstr ""
+
+msgid "Loans"
+msgstr ""
+
+msgid "Loans on this asset"
+msgstr ""
+
+msgid "Look at the"
+msgstr ""
+
+msgid "Look at the columns again"
+msgstr ""
+
+msgid "Look for new profiles"
+msgstr ""
+
+msgid "Looking for possible transfers left undecided around these dates..."
+msgstr ""
+
+msgid "Looks like"
+msgstr ""
+
+#, python-format
+msgid "Lots of %(a)s"
+msgstr ""
+
+msgid "Lower the priority"
+msgstr ""
+
+msgid "Lowercase letters, digits and underscores. It names the Home Assistant sensor of this holder."
+msgstr ""
+
+msgid "Lowercase letters, numbers, - and _."
+msgstr ""
+
+msgid "Lowest month"
+msgstr ""
+
+msgid "Main home"
+msgstr ""
+
+msgid "Main menu"
+msgstr ""
+
+msgid "Manage payment links"
+msgstr ""
+
+msgid "Managed portfolio"
+msgstr ""
+
+msgid "Manual"
+msgstr ""
+
+msgid "Manual only"
+msgstr ""
+
+msgid "Manual price and tracking"
+msgstr ""
+
+msgid "Many duplicates"
+msgstr ""
+
+msgid "Map the texts of the type column to movement types. Rules are tried in order."
+msgstr ""
+
+msgid "Maps a text of the file to a movement type. The rule is added to the text above; save to keep it."
+msgstr ""
+
+msgid "March"
+msgstr ""
+
+msgid "Mark"
+msgstr ""
+
+msgid "Mark all as adjustments"
+msgstr ""
+
+msgid "Mark all as transfers"
+msgstr ""
+
+msgid "Mark as reviewed"
+msgstr ""
+
+msgid "Mark both movements as one transfer between your accounts."
+msgstr ""
+
+msgid "Mark deposits"
+msgstr ""
+
+msgid "Mark several below to undo them together."
+msgstr ""
+
+msgid "Mark the selected ones as deposits"
+msgstr ""
+
+msgid "Mark this match"
+msgstr ""
+
+msgid "Mark this proposal"
+msgstr ""
+
+msgid "Market (MIC code)"
+msgstr ""
+
+msgid "Market value"
+msgstr ""
+
+msgid "Market value of a position"
+msgstr ""
+
+msgid "Market value of the position."
+msgstr ""
+
+msgid "Matches"
+msgstr ""
+
+msgid "Matured"
+msgstr ""
+
+msgid "Maturities to confirm"
+msgstr ""
+
+msgid "Maturity"
+msgstr ""
+
+msgid "Maturity date"
+msgstr ""
+
+msgid "Maturity entry missing"
+msgstr ""
+
+msgid "Maximum (optional)"
+msgstr ""
+
+msgid "Maximum rate (optional, %)"
+msgstr ""
+
+msgid "Maximum requests per day"
+msgstr ""
+
+msgid "May"
+msgstr ""
+
+#, python-format
+msgid ""
+"Measured together: %(names)s. The portfolio is paid from the cash account, and its fees are "
+"charged there; together, the return is that of the money you put in."
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+msgid "Minimum (optional)"
+msgstr ""
+
+msgid "Minimum rate (optional, %)"
+msgstr ""
+
+msgid "Minus sign after (12.5-)"
+msgstr ""
+
+msgid "Minus sign before (-12.5)"
+msgstr ""
+
+msgid "Missing"
+msgstr ""
+
+msgid "Missing in Caudal"
+msgstr ""
+
+msgid "Missing in the file"
+msgstr ""
+
+msgid "Mixed"
+msgstr ""
+
+msgid "Mixed (fixed first, then variable)"
+msgstr ""
+
+msgid "Money market"
+msgstr ""
+
+msgid "Month"
+msgstr ""
+
+msgid "Month by month"
+msgstr ""
+
+msgid "Month you tested it with a real file"
+msgstr ""
+
+msgid "Monthly"
+msgstr ""
+
+msgid "Monthly average"
+msgstr ""
+
+#, python-format
+msgid "Monthly average of the last %(n)s full month, without what the planned items already cover."
+msgid_plural "Monthly average of the last %(n)s full months, without what the planned items already cover."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Monthly bridge"
+msgstr ""
+
+msgid ""
+"Monthly savings are what the planned items of the next 12 months leave over, per month, plus the "
+"average of what is not planned. Without active planned items it is the average savings of those "
+"months."
+msgstr ""
+
+msgid "Monthly savings used"
+msgstr ""
+
+msgid "Months"
+msgstr ""
+
+msgid "Months (include the month of the first date)"
+msgstr ""
+
+msgid "Months for the unplanned average"
+msgstr ""
+
+msgid "Months marked with * may change:"
+msgstr ""
+
+msgid "Months with the initial rate"
+msgstr ""
+
+#, python-format
+msgid ""
+"More than 1% of the rows were already imported before. Check that you are not importing the same "
+"file twice before confirming."
+msgstr ""
+
+msgid "Mortgage"
+msgstr ""
+
+msgid "Motorcycle"
+msgstr ""
+
+msgid "Move down"
+msgstr ""
+
+msgid "Move the opening balance to the start of this statement"
+msgstr ""
+
+msgid "Move up"
+msgstr ""
+
+msgid "Movement"
+msgstr ""
+
+msgid "Movement history"
+msgstr ""
+
+msgid "Movements"
+msgstr ""
+
+msgid "Movements imported"
+msgstr ""
+
+msgid "Movements of the charge account"
+msgstr ""
+
+msgid "Movements without a category this month"
+msgstr ""
+
+msgid "Moving averages of savings over 3 and 12 months. The table below has the same figures."
+msgstr ""
+
+msgid "Must change password"
+msgstr ""
+
+msgid "My account"
+msgstr ""
+
+msgid "My sessions"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name conflict"
+msgstr ""
+
+msgid "Name of the instrument."
+msgstr ""
+
+msgid "Name of the new institution"
+msgstr ""
+
+msgid "Near"
+msgstr ""
+
+msgid "Needed when the file does not name the account."
+msgstr ""
+
+msgid "Needed when the file does not say the date of the positions."
+msgstr ""
+
+msgid "Negative for an asset that loses value."
+msgstr ""
+
+msgid "Net"
+msgstr ""
+
+msgid "Net contributions"
+msgstr ""
+
+msgid "Net flows"
+msgstr ""
+
+msgid "Net income"
+msgstr ""
+
+msgid "Net interest"
+msgstr ""
+
+msgid "Net interest of the year"
+msgstr ""
+
+msgid "Net interest, after the withholding."
+msgstr ""
+
+msgid "Net worth"
+msgstr ""
+
+msgid "Net worth and net contributions"
+msgstr ""
+
+msgid "Net worth by type"
+msgstr ""
+
+msgid "Net worth by type at the end of each month"
+msgstr ""
+
+msgid "Net worth compared with the money contributed"
+msgstr ""
+
+#, python-format
+msgid "Net worth of %(name)s"
+msgstr ""
+
+#, python-brace-format
+msgid "Net worth of {name}"
+msgstr ""
+
+msgid "Net worth with assets and debts"
+msgstr ""
+
+msgid "Net yearly return"
+msgstr ""
+
+msgid "Net yearly return %"
+msgstr ""
+
+msgid "New account"
+msgstr ""
+
+msgid "New administrators"
+msgstr ""
+
+msgid "New category"
+msgstr ""
+
+msgid "New error"
+msgstr ""
+
+msgid "New errors"
+msgstr ""
+
+msgid "New holder"
+msgstr ""
+
+msgid "New institution"
+msgstr ""
+
+msgid "New instrument"
+msgstr ""
+
+msgid "New movement"
+msgstr ""
+
+msgid "New paired transfer"
+msgstr ""
+
+msgid "New password"
+msgstr ""
+
+msgid "New rows (will be imported)"
+msgstr ""
+
+msgid "New units (split to)"
+msgstr ""
+
+msgid "New user"
+msgstr ""
+
+#, python-format
+msgid "New: %(n)s"
+msgstr ""
+
+msgid "Newer"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Next date"
+msgstr ""
+
+msgid "Next days"
+msgstr ""
+
+msgid "Next month"
+msgstr ""
+
+msgid "Next period"
+msgstr ""
+
+msgid "Next problem"
+msgstr ""
+
+msgid "Next review"
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "No category"
+msgstr ""
+
+msgid "No charge found"
+msgstr ""
+
+msgid "No charge of this account can be chosen within 31 days."
+msgstr ""
+
+msgid "No charge, by your choice"
+msgstr ""
+
+msgid "No counterparty"
+msgstr ""
+
+msgid "No country is set, so no usual percentage is expected."
+msgstr ""
+
+msgid "No data"
+msgstr ""
+
+msgid "No deposit matured this year."
+msgstr ""
+
+msgid "No deposits yet. Find the withdrawal that opened one and mark it."
+msgstr ""
+
+msgid "No earlier deposit"
+msgstr ""
+
+msgid "No error changed."
+msgstr ""
+
+msgid "No expenses this month."
+msgstr ""
+
+msgid "No fixed expenses this month."
+msgstr ""
+
+msgid "No interest this year."
+msgstr ""
+
+msgid "No key"
+msgstr ""
+
+msgid "No model: keeps the last valuation"
+msgstr ""
+
+msgid "No name"
+msgstr ""
+
+msgid ""
+"No new prices: the providers were already asked today about these instruments, or they have "
+"nothing newer."
+msgstr ""
+
+msgid "No open position."
+msgstr ""
+
+msgid "No operations."
+msgstr ""
+
+msgid "No possible transfers are left undecided around the dates of this import."
+msgstr ""
+
+msgid "No price: valued at the last operation"
+msgstr ""
+
+msgid "No profiles have been downloaded."
+msgstr ""
+
+msgid "No recurring income or expenses were found."
+msgstr ""
+
+msgid "No sample row can be built from its type rules."
+msgstr ""
+
+msgid "No series matches that text."
+msgstr ""
+
+msgid "No source"
+msgstr ""
+
+msgid "No verified profile fits this file."
+msgstr ""
+
+msgid "No withdrawals found."
+msgstr ""
+
+msgid "No withholding rules yet."
+msgstr ""
+
+msgid "No, gross"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "None - cash"
+msgstr ""
+
+msgid "None, or the file says which"
+msgstr ""
+
+msgid "Not available"
+msgstr ""
+
+msgid "Not available."
+msgstr ""
+
+msgid "Not calculable"
+msgstr ""
+
+msgid "Not compared"
+msgstr ""
+
+msgid "Not computable"
+msgstr ""
+
+msgid "Not counted as income"
+msgstr ""
+
+msgid "Not enough history"
+msgstr ""
+
+#, python-format
+msgid "Not enough history: it starts on %(date)s."
+msgstr ""
+
+msgid "Not known"
+msgstr ""
+
+msgid "Not needed"
+msgstr ""
+
+msgid "Not reliable yet:"
+msgstr ""
+
+msgid "Not used"
+msgstr ""
+
+msgid "Not verified"
+msgstr ""
+
+msgid "Not yet"
+msgstr ""
+
+msgid "Notes"
+msgstr ""
+
+msgid "Nothing"
+msgstr ""
+
+msgid "Nothing can be imported while a row has errors. Fix the file and upload it again."
+msgstr ""
+
+msgid ""
+"Nothing is downloaded from a provider until you enable it here. You can switch each one off at "
+"any time."
+msgstr ""
+
+msgid "Nothing is planned in these days."
+msgstr ""
+
+msgid ""
+"Nothing is sent anywhere: it is a download. To propose the profile, attach the zip to the "
+"«Community profile» form in the issues of the Caudal project on GitHub."
+msgstr ""
+
+msgid "Nothing is withheld"
+msgstr ""
+
+msgid "Nothing ticked means everything."
+msgstr ""
+
+msgid ""
+"Nothing to download: an instrument is downloaded only with a confirmed, enabled price source and "
+"an open position or a place in the watch list."
+msgstr ""
+
+msgid "Nothing to show in this section."
+msgstr ""
+
+msgid "Nothing to show."
+msgstr ""
+
+msgid ""
+"Nothing was saved: on that date Caudal does not compute the units shown on the page. Reload the "
+"page or, for an earlier date, type the figures."
+msgstr ""
+
+msgid "November"
+msgstr ""
+
+#, python-brace-format
+msgid "Now: {message}"
+msgstr ""
+
+msgid "Number"
+msgstr ""
+
+msgid "Number of payments"
+msgstr ""
+
+msgid "Number of units or shares moved or held."
+msgstr ""
+
+msgid "Object"
+msgstr ""
+
+msgid "October"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Off schedule"
+msgstr ""
+
+msgid "Official index"
+msgstr ""
+
+msgid "Official interface"
+msgstr ""
+
+msgid ""
+"Official public series. Caudal only sends the identifier of the table and downloads all of it; "
+"the source sees your IP address. They are off until you enable them."
+msgstr ""
+
+msgid "Old exchange rate"
+msgstr ""
+
+msgid "Old price"
+msgstr ""
+
+msgid "Old units (split from)"
+msgstr ""
+
+msgid "Older"
+msgstr ""
+
+msgid "Oldest first"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Once"
+msgstr ""
+
+msgid "One category"
+msgstr ""
+
+msgid "One column with a sign"
+msgstr ""
+
+msgid "One leg to one"
+msgstr ""
+
+msgid "One leg to several"
+msgstr ""
+
+msgid ""
+"One of the movements cannot be part of a transfer: it has an income or expense category set by "
+"hand, it is already in a pair, it is a reconciliation adjustment, or its account does not keep "
+"its own cash."
+msgstr ""
+
+msgid "Only an administrator can save a comparison."
+msgstr ""
+
+msgid "Only for an account with no earlier movements: the declared position becomes its starting point."
+msgstr ""
+
+msgid "Only for positions, and optional in a trial: without it, today is used."
+msgstr ""
+
+msgid "Only matters with more than one bracket."
+msgstr ""
+
+msgid "Only movements without a category"
+msgstr ""
+
+msgid "Only movements without category"
+msgstr ""
+
+msgid ""
+"Only movements without category that were not categorized by hand count; untick «Only movements "
+"without category» to recalculate those assigned by rules, and check that the rule is saved and "
+"active."
+msgstr ""
+
+msgid "Only rows with problems"
+msgstr ""
+
+msgid ""
+"Only the ISIN or the ticker of this instrument is sent to the provider you choose. You confirm "
+"the match before any price is downloaded."
+msgstr ""
+
+msgid "Only the last digits, to tell similar accounts apart."
+msgstr ""
+
+msgid ""
+"Only the movements without category. Choose one in each row, or mark several and assign them "
+"together."
+msgstr ""
+
+msgid "Only the newest withdrawals are shown. Narrow the search to see the rest."
+msgstr ""
+
+msgid "Only to propose the maturity entry better. The interest always comes from the real entry."
+msgstr ""
+
+msgid ""
+"Only totals are published: net worth, per holder, return of the year and liquidity. Never "
+"movements or individual positions."
+msgstr ""
+
+msgid ""
+"Only verified profiles are listed. When none is chosen, Caudal proposes those whose signature "
+"fits the file; you accept the proposal."
+msgstr ""
+
+msgid "Only what the institution withholds when it pays you. Caudal does not consider your tax return."
+msgstr ""
+
+msgid "Only what the institution withholds when it pays; your tax return is not considered."
+msgstr ""
+
+msgid "Only when I ask for it"
+msgstr ""
+
+msgid "Open First steps"
+msgstr ""
+
+msgid "Open Import"
+msgstr ""
+
+msgid "Open Possible transfers"
+msgstr ""
+
+msgid "Open the movements"
+msgstr ""
+
+msgid "Open the payment links"
+msgstr ""
+
+msgid "Open the profile"
+msgstr ""
+
+msgid ""
+"Open your bank and type what it shows. Leave empty what you do not want to compare. The result is"
+" saved with its date."
+msgstr ""
+
+msgid ""
+"Open your bank or broker and type what it shows. Leave empty what you do not want to compare. The"
+" result is saved with its date."
+msgstr ""
+
+msgid "Opened"
+msgstr ""
+
+msgid "Opened on"
+msgstr ""
+
+msgid "Opening balance"
+msgstr ""
+
+msgid "Opening fee"
+msgstr ""
+
+msgid "Opening fee (optional)"
+msgstr ""
+
+msgid "Opening position (optional)"
+msgstr ""
+
+msgid "Operation"
+msgstr ""
+
+msgid "Operation number"
+msgstr ""
+
+#, python-brace-format
+msgid "Operation {n}."
+msgstr ""
+
+msgid "Operations"
+msgstr ""
+
+msgid "Operations (buys, sells, dividends...)"
+msgstr ""
+
+msgid "Optional"
+msgstr ""
+
+msgid ""
+"Optional in a trial. Without an account the file is read just the same, but it is not compared "
+"with your movements, so no duplicates are looked for."
+msgstr ""
+
+msgid "Or give the maturity date instead."
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Origin"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Other (12 months)"
+msgstr ""
+
+msgid "Other assets"
+msgstr ""
+
+msgid "Other code"
+msgstr ""
+
+msgid "Others"
+msgstr ""
+
+msgid ""
+"Otherwise Caudal looks for a charge in the same account, from the day of the interest to 7 days "
+"later, of at most half of the interest. Each charge answers for one interest only."
+msgstr ""
+
+msgid "Outbound"
+msgstr ""
+
+msgid "Outgoing leg"
+msgstr ""
+
+msgid "Outgoing legs"
+msgstr ""
+
+msgid "Outside the table"
+msgstr ""
+
+msgid "Outstanding"
+msgstr ""
+
+msgid "Outstanding by loan"
+msgstr ""
+
+msgid "Outstanding principal after each payment"
+msgstr ""
+
+msgid "Over time"
+msgstr ""
+
+msgid "Overdue"
+msgstr ""
+
+msgid "Own estimate"
+msgstr ""
+
+msgid "Own series"
+msgstr ""
+
+#, python-format
+msgid "Page %(p)s of %(n)s"
+msgstr ""
+
+msgid "Pagination"
+msgstr ""
+
+msgid ""
+"Pair a withdrawal with a contribution, or an outgoing transfer with an incoming one: one has to "
+"leave and the other arrive. To mix them, first change the type of one."
+msgstr ""
+
+msgid "Pair the selected movements"
+msgstr ""
+
+msgid "Pair two existing movements as a transfer"
+msgstr ""
+
+msgid "Paired"
+msgstr ""
+
+msgid "Parentheses ((12.5))"
+msgstr ""
+
+msgid "Partial position"
+msgstr ""
+
+msgid "Partial: up to today"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Payment"
+msgstr ""
+
+msgid "Payment after"
+msgstr ""
+
+msgid "Payment before"
+msgstr ""
+
+msgid "Payment links"
+msgstr ""
+
+msgid "Payments"
+msgstr ""
+
+#, python-format
+msgid "Payments of %(year)s"
+msgstr ""
+
+msgid ""
+"Payments of interest only from the signing, counted within the number of payments. You can change"
+" it later in the events of the loan."
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Pending confirmation"
+msgstr ""
+
+msgid "Pending movements"
+msgstr ""
+
+msgid "Pension plan"
+msgstr ""
+
+msgid "People who can sign in to this Caudal. The administrator chooses the level of each one."
+msgstr ""
+
+msgid "Percentage"
+msgstr ""
+
+msgid "Period"
+msgstr ""
+
+msgid "Period of the links"
+msgstr ""
+
+msgid "Period type"
+msgstr ""
+
+msgid "Personal loan"
+msgstr ""
+
+msgid "Plain text, without wildcards. Upper and lower case do not matter, but accents do."
+msgstr ""
+
+msgid "Planned"
+msgstr ""
+
+msgid "Planned against actual"
+msgstr ""
+
+msgid "Planned and actual amounts of the month"
+msgstr ""
+
+msgid "Planned expenses"
+msgstr ""
+
+msgid "Planned expenses (horizon)"
+msgstr ""
+
+msgid "Planned expenses in the horizon"
+msgstr ""
+
+msgid "Planned income"
+msgstr ""
+
+msgid "Planned income and expenses"
+msgstr ""
+
+msgid "Planned items"
+msgstr ""
+
+msgid "Points"
+msgstr ""
+
+msgid "Points of the series"
+msgstr ""
+
+msgid "Points to review"
+msgstr ""
+
+msgid "Portfolio Performance XML file"
+msgstr ""
+
+msgid "Portfolios"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Positions"
+msgstr ""
+
+msgid "Positions at a date"
+msgstr ""
+
+msgid "Positions by account"
+msgstr ""
+
+msgid ""
+"Positive; the sign is applied by the type. For a fee, tax or adjustment type the sign as entered "
+"(a negative charge, a positive refund). Leave it empty in a securities transfer."
+msgstr ""
+
+msgid "Possible counterparts"
+msgstr ""
+
+msgid "Possible duplicate movements from different imports"
+msgstr ""
+
+msgid "Possible personal data (a name, a number, an e-mail address)."
+msgstr ""
+
+msgid "Possible transfers"
+msgstr ""
+
+#, python-format
+msgid "Possible transfers, internal charges from %(from)s to %(to)s"
+msgstr ""
+
+msgid "Pre-fills the country of new institutions. You can still change it in each one."
+msgstr ""
+
+msgid "Prepare for the community"
+msgstr ""
+
+msgid "Press again to delete the rule."
+msgstr ""
+
+msgid "Press again to remove the source."
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Preview the changes"
+msgstr ""
+
+msgid "Preview views"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Previous month"
+msgstr ""
+
+msgid "Previous period"
+msgstr ""
+
+msgid "Previous problem"
+msgstr ""
+
+msgid "Previous rate kept"
+msgstr ""
+
+msgid "Price"
+msgstr ""
+
+msgid "Price CSV"
+msgstr ""
+
+msgid "Price alert"
+msgstr ""
+
+msgid "Price change"
+msgstr ""
+
+msgid "Price currency"
+msgstr ""
+
+msgid "Price date"
+msgstr ""
+
+msgid "Price index series used to estimate the value of real estate."
+msgstr ""
+
+msgid "Price of one unit."
+msgstr ""
+
+msgid "Price of the instrument with purchases and sales"
+msgstr ""
+
+msgid "Price per unit"
+msgstr ""
+
+msgid "Price per unit (optional)"
+msgstr ""
+
+msgid "Price providers"
+msgstr ""
+
+msgid "Price source"
+msgstr ""
+
+msgid "Price source:"
+msgstr ""
+
+msgid "Price sources"
+msgstr ""
+
+msgid "Price sources of the instrument, by priority"
+msgstr ""
+
+msgid "Prices"
+msgstr ""
+
+msgid "Prices in the file"
+msgstr ""
+
+msgid "Prices of the instrument"
+msgstr ""
+
+msgid "Prices to review"
+msgstr ""
+
+msgid "Prices waiting for review"
+msgstr ""
+
+msgid "Prices written"
+msgstr ""
+
+#, python-format
+msgid "Prices: %(new)s new, %(replaced)s replaced, %(kept)s kept."
+msgstr ""
+
+msgid "Pricing"
+msgstr ""
+
+msgid "Principal"
+msgstr ""
+
+msgid "Principal of the first payment"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Problem"
+msgstr ""
+
+msgid "Proceeds"
+msgstr ""
+
+msgid "Profile catalog"
+msgstr ""
+
+msgid "Profile editor"
+msgstr ""
+
+msgid "Profile file (YAML)"
+msgstr ""
+
+msgid "Profile name"
+msgstr ""
+
+msgid "Profile text"
+msgstr ""
+
+msgid "Profile text (YAML)"
+msgstr ""
+
+#, python-format
+msgid "Profile, %(key)s"
+msgstr ""
+
+msgid "Profiles"
+msgstr ""
+
+msgid "Profiles contributed by other users, by country and institution."
+msgstr ""
+
+#, python-format
+msgid "Profiles of %(c)s"
+msgstr ""
+
+msgid "Profiles that fit this file"
+msgstr ""
+
+msgid "Projected net worth with the assumed return and with zero return"
+msgstr ""
+
+msgid "Projection"
+msgstr ""
+
+msgid "Projection controls"
+msgstr ""
+
+msgid "Projection horizon (months)"
+msgstr ""
+
+msgid "Proposal lists"
+msgstr ""
+
+msgid "Proposals"
+msgstr ""
+
+msgid "Propose a profile from the file content"
+msgstr ""
+
+msgid "Propose again"
+msgstr ""
+
+msgid "Propose it again"
+msgstr ""
+
+msgid "Proposed categories"
+msgstr ""
+
+msgid "Proposed transfers"
+msgstr ""
+
+msgid "Provider"
+msgstr ""
+
+msgid "Publish sensors"
+msgstr ""
+
+msgid ""
+"Publishes the selected sensors to Home Assistant through MQTT. Needs the MQTT integration in Home"
+" Assistant."
+msgstr ""
+
+msgid "Purchase"
+msgstr ""
+
+msgid "Purchase or sale"
+msgstr ""
+
+msgid "Purchase price"
+msgstr ""
+
+msgid "Purchase price (optional)"
+msgstr ""
+
+msgid "Purpose"
+msgstr ""
+
+msgid "Put the charge under «Taxes»"
+msgstr ""
+
+msgid "Quarter"
+msgstr ""
+
+msgid "Quarterly"
+msgstr ""
+
+msgid "Raise the priority"
+msgstr ""
+
+msgid "Range of the estimate"
+msgstr ""
+
+msgid "Rate"
+msgstr ""
+
+msgid "Rate applied"
+msgstr ""
+
+msgid "Rate of 12 months"
+msgstr ""
+
+msgid "Rate of 12 months (%)"
+msgstr ""
+
+msgid "Rate reviews"
+msgstr ""
+
+msgid "Read the column mapping, the type rules and the sign handling below."
+msgstr ""
+
+msgid "Read the file and show the preview"
+msgstr ""
+
+msgid "Reading the file..."
+msgstr ""
+
+msgid "Real estate"
+msgstr ""
+
+msgid "Realised gain"
+msgstr ""
+
+msgid "Realised gains"
+msgstr ""
+
+msgid "Realised gains by year"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Rebuild from the steps"
+msgstr ""
+
+msgid "Received"
+msgstr ""
+
+msgid "Received:"
+msgstr ""
+
+msgid ""
+"Receiving a loan moves money but is not income: give that movement the category «Between own "
+"accounts» (internal)."
+msgstr ""
+
+msgid "Reconciliation"
+msgstr ""
+
+msgid "Reconciliation detail"
+msgstr ""
+
+msgid "Reconciliation tolerances"
+msgstr ""
+
+msgid "Record a review"
+msgstr ""
+
+msgid "Record the sale"
+msgstr ""
+
+msgid ""
+"Records both legs at once: the cost and the acquisition date of the units travel with the "
+"transfer."
+msgstr ""
+
+msgid "Redo"
+msgstr ""
+
+msgid "Reduce the payment"
+msgstr ""
+
+msgid "Reduce the term"
+msgstr ""
+
+msgid "Reference"
+msgstr ""
+
+#, python-format
+msgid "Reference for the log: %(cid)s"
+msgstr ""
+
+#, python-format
+msgid "Reference period: %(start)s to %(end)s"
+msgstr ""
+
+msgid "Reference price"
+msgstr ""
+
+msgid "Reference price when new"
+msgstr ""
+
+msgid "Reference price when new (optional)"
+msgstr ""
+
+msgid "Reference shared by the two sides of a transfer between accounts; it is used to pair them."
+msgstr ""
+
+msgid "Refuse the sale: I will record the repayment first"
+msgstr ""
+
+msgid "Rejected entries did not pass the checks of Caudal and are not offered."
+msgstr ""
+
+#, python-format
+msgid "Rejected: %(n)s"
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "Remind me to check with the bank after (months)"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Removed with their row"
+msgstr ""
+
+msgid "Renews"
+msgstr ""
+
+msgid "Repaid"
+msgstr ""
+
+msgid "Repayment system"
+msgstr ""
+
+msgid "Repeat the new password"
+msgstr ""
+
+msgid "Repeated rows"
+msgstr ""
+
+msgid "Repeats"
+msgstr ""
+
+msgid "Replace all"
+msgstr ""
+
+msgid "Replace with"
+msgstr ""
+
+msgid "Report an error"
+msgstr ""
+
+msgid "Reports"
+msgstr ""
+
+msgid "Reports of the month"
+msgstr ""
+
+msgid "Required for adjustments."
+msgstr ""
+
+msgid "Required for purchases, sales, dividends and splits."
+msgstr ""
+
+#, python-format
+msgid "Resembles %(n)s movement of %(category)s"
+msgid_plural "Resembles %(n)s movements of %(category)s"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Reset password"
+msgstr ""
+
+msgid "Resolve"
+msgstr ""
+
+msgid "Resolve the instruments of the file first."
+msgstr ""
+
+msgid "Restore"
+msgstr ""
+
+msgid "Restore account"
+msgstr ""
+
+msgid "Restore holder"
+msgstr ""
+
+msgid "Restore institution"
+msgstr ""
+
+msgid "Restore instrument"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Result of the trial"
+msgstr ""
+
+msgid "Resulting rate"
+msgstr ""
+
+msgid "Return of the year (TWR)"
+msgstr ""
+
+msgid "Return this year (TWR)"
+msgstr ""
+
+msgid "Returns"
+msgstr ""
+
+msgid "Returns (12 months)"
+msgstr ""
+
+msgid "Returns by period"
+msgstr ""
+
+msgid "Returns together with the cash account"
+msgstr ""
+
+msgid "Revert"
+msgstr ""
+
+msgid "Revert this import"
+msgstr ""
+
+msgid "Reverted"
+msgstr ""
+
+msgid "Reverting removes what this import created. Movements you changed by hand afterwards stop it."
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Review and save"
+msgstr ""
+
+msgid "Review date"
+msgstr ""
+
+msgid "Review dates"
+msgstr ""
+
+msgid "Review every (months)"
+msgstr ""
+
+msgid "Review the pending movements"
+msgstr ""
+
+msgid "Review them in Possible transfers"
+msgstr ""
+
+msgid "Review this interest"
+msgstr ""
+
+msgid "Reviewed"
+msgstr ""
+
+msgid "Revision"
+msgstr ""
+
+msgid "Revoke access"
+msgstr ""
+
+#, python-format
+msgid "Revoke the access of %(name)s? From their next page they will see only the home page."
+msgstr ""
+
+msgid "Ring"
+msgstr ""
+
+msgid "Round amounts to"
+msgstr ""
+
+msgid "Rounds the published amounts so that the sensors do not reveal exact figures."
+msgstr ""
+
+msgid "Row"
+msgstr ""
+
+msgid "Row order in the file"
+msgstr ""
+
+msgid "Row where the header starts (1 is the first row of the file)"
+msgstr ""
+
+#, python-brace-format
+msgid "Row {row}"
+msgstr ""
+
+msgid "Rows by state"
+msgstr ""
+
+msgid "Rows ignored"
+msgstr ""
+
+msgid "Rows not imported"
+msgstr ""
+
+msgid "Rows of the file"
+msgstr ""
+
+msgid "Rows read"
+msgstr ""
+
+msgid "Rows read well"
+msgstr ""
+
+msgid "Rows to add"
+msgstr ""
+
+msgid "Rows with errors"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Rule added to the text. Save to keep it."
+msgstr ""
+
+msgid "Rules"
+msgstr ""
+
+msgid "Rules by priority"
+msgstr ""
+
+msgid "Rules in the order they are tried"
+msgstr ""
+
+msgid "Run a trial preview"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Running..."
+msgstr ""
+
+msgid "SHA-256"
+msgstr ""
+
+msgid "Sale"
+msgstr ""
+
+msgid "Sale date"
+msgstr ""
+
+msgid "Sale price (optional)"
+msgstr ""
+
+msgid "Sales"
+msgstr ""
+
+msgid "Sales with their acquisition lot"
+msgstr ""
+
+msgid "Same instrument and date as an earlier row: only the first one counts."
+msgstr ""
+
+msgid "Same period a year earlier"
+msgstr ""
+
+msgid "Sample file"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save assets"
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "Save deposit settings"
+msgstr ""
+
+msgid "Save key"
+msgstr ""
+
+msgid "Save movement"
+msgstr ""
+
+msgid "Save projection settings"
+msgstr ""
+
+msgid "Save rule"
+msgstr ""
+
+msgid "Save sensor settings"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Save suggestion settings"
+msgstr ""
+
+msgid "Save the price"
+msgstr ""
+
+msgid "Save the profile"
+msgstr ""
+
+msgid "Save the rule"
+msgstr ""
+
+msgid "Save tolerances"
+msgstr ""
+
+msgid "Save transfer"
+msgstr ""
+
+msgid ""
+"Saved movements that look like one transfer between your accounts, like the charge of an "
+"investment already recorded, or like a securities transfer split into several legs."
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Saving a change sends the profile back to not verified: verify it again with a file of your own."
+msgstr ""
+
+msgid "Savings"
+msgstr ""
+
+msgid "Savings (12 months)"
+msgstr ""
+
+msgid "Savings account"
+msgstr ""
+
+msgid "Savings and net worth"
+msgstr ""
+
+msgid "Savings come from the movements; returns are the rest of the change in value."
+msgstr ""
+
+msgid "Savings of the current month"
+msgstr ""
+
+msgid "Savings of the last 6 months"
+msgstr ""
+
+msgid "Savings of the last full month"
+msgstr ""
+
+msgid "Savings of the previous month"
+msgstr ""
+
+msgid "Savings projection"
+msgstr ""
+
+msgid "Savings rate"
+msgstr ""
+
+msgid "Savings rate of 12 months"
+msgstr ""
+
+msgid "Savings rate of the month (%)"
+msgstr ""
+
+msgid "Savings rate per month and over the last 12 months"
+msgstr ""
+
+msgid "Savings, 12-month average"
+msgstr ""
+
+msgid "Savings, 3-month average"
+msgstr ""
+
+msgid "Say what each column of the file is. Leave the ones you do not need empty."
+msgstr ""
+
+msgid ""
+"Say which instrument each security is. An instrument that already exists with the same ISIN or "
+"ticker is selected for you."
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search text"
+msgstr ""
+
+msgid "Search the identifier again before confirming it."
+msgstr ""
+
+msgid "Search the identifier at a provider"
+msgstr ""
+
+msgid "Second home"
+msgstr ""
+
+msgid "Sections"
+msgstr ""
+
+msgid "Securities"
+msgstr ""
+
+msgid "Securities account"
+msgstr ""
+
+msgid "Securities accounts"
+msgstr ""
+
+msgid "Securities transfers"
+msgstr ""
+
+msgid ""
+"Securities transfers only: the amount your statement gives for this leg, in the currency of the "
+"movement. It moves no money; Caudal uses it to match the legs of a transfer."
+msgstr ""
+
+msgid "Securities transfers with several possibilities"
+msgstr ""
+
+msgid "Security"
+msgstr ""
+
+#, python-format
+msgid "See %(from)s to %(to)s"
+msgstr ""
+
+msgid "See all the movements of this account"
+msgstr ""
+
+msgid "See detail"
+msgstr ""
+
+msgid "See the interest"
+msgstr ""
+
+msgid "See the month"
+msgstr ""
+
+msgid "See the net worth with assets and debts"
+msgstr ""
+
+msgid "See the portfolios"
+msgstr ""
+
+msgid "See them in the list"
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "Select exactly two movements in the table."
+msgstr ""
+
+msgid ""
+"Select exactly two unpaired movements in the table above, for the same amount: a withdrawal and a"
+" contribution, or an outgoing and an incoming transfer. A withdrawal and a contribution become a "
+"transfer, which you can undo in Possible transfers. The entry can be up to 31 days after the "
+"exit, comparing also the value dates, or up to 3 days before it."
+msgstr ""
+
+#, python-format
+msgid "Select movement %(id)s"
+msgstr ""
+
+msgid "Sell"
+msgstr ""
+
+msgid "Sell the asset"
+msgstr ""
+
+msgid "Sensor name"
+msgstr ""
+
+msgid "Sensor name (optional)"
+msgstr ""
+
+msgid "Sensors"
+msgstr ""
+
+msgid "Separate debit and credit columns"
+msgstr ""
+
+msgid "September"
+msgstr ""
+
+msgid "Series"
+msgstr ""
+
+msgid "Series settings"
+msgstr ""
+
+msgid "Series, sources and review."
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Set the suggested category on every movement with a high confidence suggestion?"
+msgstr ""
+
+msgid "Set up categories and rules for income and expenses, and apply them to the history."
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Settings saved"
+msgstr ""
+
+msgid "Settle with an adjustment"
+msgstr ""
+
+msgid "Settlement account"
+msgstr ""
+
+msgid "Setup token"
+msgstr ""
+
+msgid "Several entries fit"
+msgstr ""
+
+msgid "Several legs to one"
+msgstr ""
+
+msgid "Severity"
+msgstr ""
+
+msgid "Share"
+msgstr ""
+
+msgid "Share bar"
+msgstr ""
+
+#, python-format
+msgid "Share of %(name)s (percent)"
+msgstr ""
+
+msgid "Share of its debt"
+msgstr ""
+
+msgid "Share of the debt (%)"
+msgstr ""
+
+msgid "Share of the selected holder"
+msgstr ""
+
+msgid "Sheet"
+msgstr ""
+
+#, python-format
+msgid "Sheet %(s)s"
+msgstr ""
+
+msgid "Sheet and table"
+msgstr ""
+
+#, python-brace-format
+msgid "Sheet {n}"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Show all the movements"
+msgstr ""
+
+msgid "Show archived"
+msgstr ""
+
+msgid "Show in the file"
+msgstr ""
+
+msgid "Show password"
+msgstr ""
+
+#, python-format
+msgid "Show row %(n)s in the file"
+msgstr ""
+
+msgid "Show subcategories of"
+msgstr ""
+
+msgid "Show the category of each row"
+msgstr ""
+
+msgid "Show the difference in interest and term"
+msgstr ""
+
+msgid "Show the first payment and total interest"
+msgstr ""
+
+msgid "Show the form"
+msgstr ""
+
+msgid "Show the new prices"
+msgstr ""
+
+msgid "Show the resulting rate"
+msgstr ""
+
+msgid "Side"
+msgstr ""
+
+msgid "Sign"
+msgstr ""
+
+msgid "Sign in"
+msgstr ""
+
+msgid "Sign out"
+msgstr ""
+
+msgid ""
+"Signed amount of the movement: negative for money going out. If the file has two columns, one for"
+" outflows and one for inflows, use debit and credit instead."
+msgstr ""
+
+msgid "Signing date"
+msgstr ""
+
+msgid "Since the beginning"
+msgstr ""
+
+msgid "Since the start"
+msgstr ""
+
+msgid "Single list"
+msgstr ""
+
+#, python-format
+msgid "Situation on %(date)s"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Skip to content"
+msgstr ""
+
+msgid "Skipped"
+msgstr ""
+
+msgid "Sold"
+msgstr ""
+
+msgid "Sold on"
+msgstr ""
+
+msgid "Sold or without units"
+msgstr ""
+
+msgid "Solve the point above first."
+msgstr ""
+
+msgid ""
+"Some banks count the interest of the interest-only payments by actual days and the rest by "
+"30/360. You can change it later without redoing the disbursements or the reviews."
+msgstr ""
+
+msgid "Some decisions of the preview were dropped because their rows changed. Review them again."
+msgstr ""
+
+msgid "Some exchange rates are out of date or missing."
+msgstr ""
+
+msgid "Some fields are not valid. Check the highlighted values."
+msgstr ""
+
+msgid "Some planned items have a currency without an exchange rate and are left out."
+msgstr ""
+
+msgid "Some positions have no price and are valued at cost or left out."
+msgstr ""
+
+msgid ""
+"Some positions in transit have no known cost yet: their value is counted, but not their cost or "
+"gain."
+msgstr ""
+
+msgid "Some prices are out of date. Values use the last known price."
+msgstr ""
+
+msgid "Some providers failed:"
+msgstr ""
+
+msgid "Soon"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Source code and licences"
+msgstr ""
+
+#, python-format
+msgid "Source: %(s)s"
+msgstr ""
+
+msgid "Space"
+msgstr ""
+
+msgid "Spanish vehicle age table"
+msgstr ""
+
+msgid "Spent"
+msgstr ""
+
+msgid "Split"
+msgstr ""
+
+msgid "Spread over the index (%)"
+msgstr ""
+
+msgid "Stacked bars of savings, returns and other per month"
+msgstr ""
+
+msgid ""
+"Start by creating your institutions, holders and accounts, and then import your movements. The "
+"guide takes you step by step."
+msgstr ""
+
+msgid "Started"
+msgstr ""
+
+msgid "Starting month"
+msgstr ""
+
+msgid "Starting net worth"
+msgstr ""
+
+msgid "State"
+msgstr ""
+
+msgid "Statement date"
+msgstr ""
+
+msgid "Statement line"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Step 1 of 3: choose the XML file. Nothing is saved until you confirm the preview."
+msgstr ""
+
+msgid ""
+"Step 1 of 3: choose the file, the profile and the account. Nothing is saved until you confirm the"
+" preview."
+msgstr ""
+
+msgid "Step 1 of 3: choose the file. Nothing is saved until you confirm the preview."
+msgstr ""
+
+msgid "Step 1. File"
+msgstr ""
+
+msgid "Step 1. File and profile"
+msgstr ""
+
+msgid "Step 2 of 3: review the preview. Nothing has been saved yet."
+msgstr ""
+
+msgid "Step 3. Confirm or discard"
+msgstr ""
+
+msgid "Steps"
+msgstr ""
+
+msgid "Still wrong"
+msgstr ""
+
+msgid "Stock"
+msgstr ""
+
+msgid "Stop watching"
+msgstr ""
+
+msgid "Storage room"
+msgstr ""
+
+msgid "Stored as:"
+msgstr ""
+
+msgid "Stored daily values that do not agree with the movements"
+msgstr ""
+
+msgid "Strong"
+msgstr ""
+
+msgid "Structure"
+msgstr ""
+
+msgid "Subtotal"
+msgstr ""
+
+msgid "Subtype"
+msgstr ""
+
+msgid "Suggest categories"
+msgstr ""
+
+#, python-format
+msgid "Suggested: %(category)s (%(percent)s %%)"
+msgstr ""
+
+msgid "Suggestions"
+msgstr ""
+
+#, python-format
+msgid "Sum %(sum)s; difference %(diff)s (%(pct)s)."
+msgstr ""
+
+msgid "Sum of the legs"
+msgstr ""
+
+msgid "Summary"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "TWR"
+msgstr ""
+
+msgid ""
+"TWR is the return of the period. The XIRR weighs how long each euro was invested: with less than "
+"a year it is shown over the period, and from a year on, per year."
+msgstr ""
+
+msgid ""
+"TWR is the time-weighted return (per year when the period lasts a year or more); XIRR is the "
+"annualised return of the money you invested."
+msgstr ""
+
+msgid ""
+"TWR is the time-weighted return. The XIRR weighs how long each euro was invested: with less than "
+"a year it is shown over the period, and from a year on, per year."
+msgstr ""
+
+msgid "Tab"
+msgstr ""
+
+msgid "Tax"
+msgstr ""
+
+msgid "Tax included"
+msgstr ""
+
+msgid "Tax refund"
+msgstr ""
+
+msgid "Taxes"
+msgstr ""
+
+msgid "Taxes withheld at source"
+msgstr ""
+
+msgid "Taxes withheld on the movement."
+msgstr ""
+
+msgid "Technical details"
+msgstr ""
+
+msgid "Term"
+msgstr ""
+
+msgid "Term deposit"
+msgstr ""
+
+msgid "Test"
+msgstr ""
+
+msgid "Test on a file"
+msgstr ""
+
+msgid "Test on the sample"
+msgstr ""
+
+msgid "Test the rule"
+msgstr ""
+
+msgid "Test with your file"
+msgstr ""
+
+msgid "Tested with"
+msgstr ""
+
+msgid "Tests the text above on the file without saving anything."
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Text in the file"
+msgstr ""
+
+msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+msgstr ""
+
+msgid "Text of the file and the type it becomes"
+msgstr ""
+
+msgid ""
+"Text that tells the kind of movement. You will link each distinct text to a movement type in a "
+"later step."
+msgstr ""
+
+msgid "That Home Assistant user is not known."
+msgstr ""
+
+msgid "That Portfolio Performance version is not supported."
+msgstr ""
+
+msgid "That access given in advance no longer exists. Reload the page."
+msgstr ""
+
+msgid "That account already has a position in this instrument."
+msgstr ""
+
+msgid "That action is not available here."
+msgstr ""
+
+msgid ""
+"That charge cannot be the withholding of this interest: it must be of the same account and "
+"currency, at most 31 days apart, not larger than the interest and not used by anything else."
+msgstr ""
+
+msgid "That charge was already chosen for another interest. Remove it there first."
+msgstr ""
+
+msgid "That date is not a review or payment date of the schedule."
+msgstr ""
+
+msgid ""
+"That deposit cannot be the one this renews: it must be an earlier deposit of the same account "
+"that no other one renews."
+msgstr ""
+
+msgid "That event is not possible with this repayment system."
+msgstr ""
+
+msgid "That instrument already exists."
+msgstr ""
+
+msgid "That instrument has no movements in this account."
+msgstr ""
+
+msgid "That item already exists."
+msgstr ""
+
+msgid "That movement already belongs to another deposit or to a loan payment."
+msgstr ""
+
+msgid "That movement cannot be linked to that planned date."
+msgstr ""
+
+msgid "That movement cannot be linked to this payment."
+msgstr ""
+
+msgid ""
+"That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or"
+" savings account and closes with a later income of the same account, of at least the principal."
+msgstr ""
+
+msgid "That movement is not an interest whose withholding can be chosen. Reload the page."
+msgstr ""
+
+msgid "That password is too common."
+msgstr ""
+
+msgid "That price source no longer exists."
+msgstr ""
+
+msgid "That profile is not in the catalog."
+msgstr ""
+
+msgid "That proposal is not in the list any more."
+msgstr ""
+
+msgid "That rule no longer exists. Reload the page."
+msgstr ""
+
+msgid "That subtype does not belong to this kind of asset."
+msgstr ""
+
+msgid "That type of movement cannot have a category."
+msgstr ""
+
+msgid "That user already has an access given in advance."
+msgstr ""
+
+msgid "That user has already opened Caudal: change their level in the list."
+msgstr ""
+
+msgid "That user name already exists."
+msgstr ""
+
+msgid "The CSV file could not be read."
+msgstr ""
+
+msgid "The CSV file is not valid."
+msgstr ""
+
+msgid "The CSV header is not valid."
+msgstr ""
+
+msgid ""
+"The ID is safer: a username can be renamed. It is shown in Home Assistant, in Settings > People >"
+" Users, in the details of the user (advanced mode). With a username, the access goes to the first"
+" user who enters with it. Text of 32 characters 0-9 and a-f is taken as an ID."
+msgstr ""
+
+msgid "The ISIN is not valid."
+msgstr ""
+
+msgid ""
+"The account already has an opening balance created by an earlier import, dated after the start of"
+" this statement. You can move it to the start of this statement (if the statement starts at zero,"
+" it is removed instead); otherwise the opening balance of this file is not created. Confirm to "
+"move it."
+msgstr ""
+
+msgid ""
+"The account already has an opening balance from an earlier import, dated after the start of this "
+"statement (W_OPENING_MOVABLE). If you do not move it, the opening balance of this file is not "
+"created and the balance may not match. If this statement starts at zero, moving it removes it."
+msgstr ""
+
+msgid "The account already has an opening position."
+msgstr ""
+
+msgid "The account already reconciles; there is nothing to adjust."
+msgstr ""
+
+msgid "The account does not exist."
+msgstr ""
+
+msgid "The account does not match."
+msgstr ""
+
+msgid "The account does not track cash."
+msgstr ""
+
+msgid "The account for the cash leg is not valid."
+msgstr ""
+
+msgid "The account has movements before that date, so it cannot be opened there."
+msgstr ""
+
+msgid "The account the row belongs to, for files that mix several accounts."
+msgstr ""
+
+msgid "The account's own"
+msgstr ""
+
+msgid "The acquisition cost of this opening position is an estimate."
+msgstr ""
+
+msgid "The active import profiles as YAML, to share them. Caudal looks for personal data first."
+msgstr ""
+
+msgid "The amount already converted into your base currency, if the file gives it."
+msgstr ""
+
+msgid "The amount cannot be zero."
+msgstr ""
+
+msgid ""
+"The amount was calculated from the units and the price because the file has no amount for this "
+"row."
+msgstr ""
+
+msgid "The asset does not exist."
+msgstr ""
+
+msgid "The asset has loans. Archive it instead of deleting it."
+msgstr ""
+
+msgid "The asset has too many valuations."
+msgstr ""
+
+msgid "The assistant steps are out of order."
+msgstr ""
+
+msgid "The averaging window is not valid."
+msgstr ""
+
+msgid "The balance does not match the movements."
+msgstr ""
+
+#, python-format
+msgid ""
+"The balance of %(account)s will go down by %(amount)s: this credit was counted twice, once by the"
+" operation and once by this line."
+msgstr ""
+
+#, python-format
+msgid ""
+"The balance of %(account)s will go up by %(amount)s: this charge was counted twice, once by the "
+"operation and once by this line."
+msgstr ""
+
+msgid ""
+"The balance or the units in the file do not match the movements Caudal has for that account on "
+"that date. The usual cause is a missing opening balance: the account has history before the first"
+" row of the file."
+msgstr ""
+
+msgid "The batch has too many items."
+msgstr ""
+
+msgid "The bulk application failed."
+msgstr ""
+
+msgid "The bulk application took too long and nothing was changed."
+msgstr ""
+
+msgid "The cap of later reviews was applied."
+msgstr ""
+
+msgid "The cap of the first review was applied."
+msgstr ""
+
+msgid "The catalog at GitHub is larger than Caudal accepts. Nothing has changed."
+msgstr ""
+
+msgid "The catalog could not be read."
+msgstr ""
+
+msgid "The catalog has no profiles yet."
+msgstr ""
+
+msgid "The catalog is already being checked. Wait for it to finish."
+msgstr ""
+
+msgid "The category does not exist."
+msgstr ""
+
+msgid "The category does not fit an income or an expense, or it is archived."
+msgstr ""
+
+msgid "The category is archived."
+msgstr ""
+
+msgid "The category is not valid."
+msgstr ""
+
+msgid "The category name is not valid."
+msgstr ""
+
+msgid "The category still has rules. Move or delete them first."
+msgstr ""
+
+msgid "The cell holds a formula; it is never calculated and its text was read as it is."
+msgstr ""
+
+msgid "The change is over a limit of the file editor. Nothing was applied."
+msgstr ""
+
+msgid "The change leaves linked payments that no longer fit. Undo those links first."
+msgstr ""
+
+msgid "The changes leave the file as it was."
+msgstr ""
+
+msgid "The charge account must track cash and use the currency of the loan."
+msgstr ""
+
+msgid "The charge differs from the scheduled payment."
+msgstr ""
+
+msgid "The chart could not be loaded."
+msgstr ""
+
+msgid "The check found possible personal data in this profile. Review it before sharing the file."
+msgstr ""
+
+msgid "The columns of the CSV file are not the expected ones."
+msgstr ""
+
+msgid "The currencies differ: the difference is checked when you accept."
+msgstr ""
+
+msgid "The currency differs from the instrument's: it cannot be confirmed."
+msgstr ""
+
+msgid ""
+"The currency in which totals, returns and charts are shown. Amounts in other currencies are "
+"converted with the exchange rates of the European Central Bank."
+msgstr ""
+
+msgid "The currency is not valid."
+msgstr ""
+
+msgid "The currency of that identifier differs from the instrument's."
+msgstr ""
+
+msgid "The currency of the instrument does not match."
+msgstr ""
+
+msgid "The currency of the planned item is not valid."
+msgstr ""
+
+msgid "The current month is not over: its bar is lighter and only counts up to today."
+msgstr ""
+
+msgid "The current password is not right."
+msgstr ""
+
+msgid "The daily request budget of this provider is used up."
+msgstr ""
+
+msgid "The daily request limit was reached for:"
+msgstr ""
+
+msgid "The data changed since the preview. Reload the preview and review it again."
+msgstr ""
+
+msgid "The data changed. Reload and review the proposal again."
+msgstr ""
+
+msgid "The data changed. Reload the page and try again."
+msgstr ""
+
+msgid "The data conflicts with existing data."
+msgstr ""
+
+msgid ""
+"The data was deleted, but a copy of the database could not be removed yet. Restart Caudal (in "
+"Home Assistant, restart the add-on): it tries again at every start and once a day."
+msgstr ""
+
+msgid "The date is not valid."
+msgstr ""
+
+msgid "The date is out of range."
+msgstr ""
+
+msgid "The date is too far in the future."
+msgstr ""
+
+msgid "The date must be the first day of a month or quarter."
+msgstr ""
+
+msgid "The date of the event must be a payment date."
+msgstr ""
+
+msgid "The date of the figures cannot be in the future."
+msgstr ""
+
+msgid ""
+"The dates are too far apart: the entry can be up to 31 days after the exit (comparing also the "
+"value dates), or up to 3 days before it."
+msgstr ""
+
+msgid "The dates of the planned item are not valid."
+msgstr ""
+
+msgid "The debit or credit indicator is not valid."
+msgstr ""
+
+msgid "The debt is higher than the estimated value."
+msgstr ""
+
+msgid "The debt on an asset is higher than its value."
+msgstr ""
+
+#, python-format
+msgid ""
+"The deduplication discards %(pct)s of the rows (W_DEDUPE_HIGH). This usually means the file "
+"overlaps a previous import. Check the counts above before continuing."
+msgstr ""
+
+msgid "The deposit no longer exists. Reload the page."
+msgstr ""
+
+msgid "The difference between the two sides is over 10 %."
+msgstr ""
+
+msgid ""
+"The disbursements add up to more than the amount of the loan. The amount of the loan is the whole"
+" loan, including what is disbursed later."
+msgstr ""
+
+msgid "The downloaded profiles could not be saved or removed."
+msgstr ""
+
+msgid "The edited file is too large."
+msgstr ""
+
+msgid "The estimated scenario needs at least three full months of movements."
+msgstr ""
+
+msgid "The event clashes with the term, another event or a full repayment."
+msgstr ""
+
+msgid "The expected return is not valid."
+msgstr ""
+
+msgid "The export contains all your financial data without protection. Keep the file somewhere safe."
+msgstr ""
+
+msgid "The export contains possible personal data. Confirm to continue."
+msgstr ""
+
+msgid ""
+"The export is checked for personal data (holder names, IBAN-like numbers) before the file is "
+"produced."
+msgstr ""
+
+msgid "The figures cannot be calculated with the current movements. Check the movements of the account."
+msgstr ""
+
+msgid "The file could not be read safely."
+msgstr ""
+
+msgid "The file encoding could not be read."
+msgstr ""
+
+msgid "The file encoding is not valid."
+msgstr ""
+
+msgid "The file is not a valid Portfolio Performance export."
+msgstr ""
+
+msgid "The file is not the one that was previewed."
+msgstr ""
+
+msgid "The file is too large or has too many rows or columns."
+msgstr ""
+
+msgid "The file is too large to edit here (more than 50,000 rows or 32 MiB). You can import it as usual."
+msgstr ""
+
+msgid "The file is too large."
+msgstr ""
+
+msgid "The file may use another delimiter. Check the columns in step 4."
+msgstr ""
+
+msgid "The file of this import cannot be edited."
+msgstr ""
+
+msgid "The file reader is busy. Try again in a moment."
+msgstr ""
+
+msgid "The file says which account (or ask me later)"
+msgstr ""
+
+msgid "The file type is not supported."
+msgstr ""
+
+msgid "The file was downloaded."
+msgstr ""
+
+msgid "The first payment must be after the signing date and within two periods of it."
+msgstr ""
+
+msgid "The first row is exactly this one:"
+msgstr ""
+
+msgid "The folder does not pass the catalog checks, so there is nothing to download."
+msgstr ""
+
+msgid "The guide of the community catalog explains how to write the folder."
+msgstr ""
+
+msgid "The header row of the profile was not found in the file."
+msgstr ""
+
+msgid "The holder does not exist."
+msgstr ""
+
+msgid "The holder percentages must add up to 100."
+msgstr ""
+
+msgid "The identifier is not valid for this provider."
+msgstr ""
+
+msgid "The identifier is not valid."
+msgstr ""
+
+msgid "The import conflicts with another one. Reload the preview."
+msgstr ""
+
+msgid "The import does not exist."
+msgstr ""
+
+msgid "The import is no longer in the state this action needs."
+msgstr ""
+
+msgid "The import is not ready to be confirmed."
+msgstr ""
+
+msgid "The import still has rows with errors. Fix or exclude them first."
+msgstr ""
+
+msgid "The index file has errors and nothing was imported."
+msgstr ""
+
+msgid "The index has no point for this date; the last known value is kept."
+msgstr ""
+
+msgid "The index series does not exist."
+msgstr ""
+
+msgid "The initial setup is already done."
+msgstr ""
+
+msgid "The institution withholds"
+msgstr ""
+
+msgid "The instrument does not exist."
+msgstr ""
+
+msgid ""
+"The instrument is its ISIN or ticker, the date is year-month-day, the price uses a decimal point "
+"and the currency is that of the instrument."
+msgstr ""
+
+msgid "The instrument matches more than one record."
+msgstr ""
+
+msgid ""
+"The interest before the withholding, as the bank states it. Without it, the withholding comes "
+"from the percentage of this deposit, if any."
+msgstr ""
+
+msgid "The interest of this year cannot be added up now: an exchange rate is missing."
+msgstr ""
+
+msgid ""
+"The interest percentage is used to recognise withholdings, to warn about unusual ones and for new"
+" deposits. The other kinds are recorded for reference only."
+msgstr ""
+
+msgid "The invented sample does not import without errors."
+msgstr ""
+
+msgid "The item does not exist."
+msgstr ""
+
+msgid "The key format is not valid."
+msgstr ""
+
+msgid "The key is never shown again."
+msgstr ""
+
+msgid "The key is not valid or cannot be read."
+msgstr ""
+
+msgid "The key is provided by the environment of the container and cannot be changed here."
+msgstr ""
+
+msgid "The key your provider gave you. It is sent only to this provider and never shown again."
+msgstr ""
+
+msgid "The kind of the category does not fit its parent or its movements."
+msgstr ""
+
+msgid "The language is not supported."
+msgstr ""
+
+msgid "The latest declared position of each account against what Caudal computes from the movements."
+msgstr ""
+
+msgid "The legs of the other side are not listed."
+msgstr ""
+
+msgid "The legs of this transfer have no value, so its cost cannot be shared out."
+msgstr ""
+
+msgid "The level of each Home Assistant user inside Caudal."
+msgstr ""
+
+msgid "The lifetime cap was applied."
+msgstr ""
+
+msgid "The limit of users has been reached."
+msgstr ""
+
+msgid "The link does not exist."
+msgstr ""
+
+msgid "The list is filtered as the figure you came from."
+msgstr ""
+
+msgid "The list of profiles at GitHub is not valid. Nothing has changed."
+msgstr ""
+
+msgid "The loan does not exist."
+msgstr ""
+
+msgid "The loan has linked payments. Undo them or archive the loan."
+msgstr ""
+
+msgid "The loan has too many reviews or events."
+msgstr ""
+
+msgid "The match does not exist."
+msgstr ""
+
+msgid "The maturity must be after the opening. Give the months or the maturity date."
+msgstr ""
+
+msgid "The maximum rate of the loan was applied."
+msgstr ""
+
+msgid "The metadata cells were not found in the file."
+msgstr ""
+
+msgid "The minimum and maximum must surround the expected amount, and only variable amounts have them."
+msgstr ""
+
+msgid "The minimum rate of the loan was applied."
+msgstr ""
+
+msgid "The money you can use now and how it may evolve with what you expect to receive and spend."
+msgstr ""
+
+msgid "The month is not valid."
+msgstr ""
+
+msgid "The more intense the colour, the larger the amount."
+msgstr ""
+
+msgid "The movement does not exist."
+msgstr ""
+
+msgid "The movement type is not recognised."
+msgstr ""
+
+msgid "The movements cannot be paired or the change would break a pair."
+msgstr ""
+
+msgid "The movements changed since the proposal was made. Reload the page and review the proposals again."
+msgstr ""
+
+msgid "The movements no longer qualify for this match. Reload the page."
+msgstr ""
+
+msgid "The movements or the rules changed since the preview. Preview again."
+msgstr ""
+
+msgid "The new order of the rules is not valid."
+msgstr ""
+
+msgid "The number of months is not valid."
+msgstr ""
+
+msgid "The number of payments or the term is not valid (at most 50 years)."
+msgstr ""
+
+msgid ""
+"The older opening balance of the account was kept: this file ends before that opening, so moving "
+"it would lose the movements between the end of the file and the opening. Import a statement that "
+"reaches that date to move it."
+msgstr ""
+
+msgid ""
+"The only network traffic of Caudal: public prices. A provider only receives the ISIN or ticker of"
+" an instrument (and your own API key, if it needs one); never positions, amounts or personal "
+"data."
+msgstr ""
+
+#, python-format
+msgid ""
+"The opening balance of %(n)s account(s) will be moved to the start of this statement when you "
+"confirm the import."
+msgstr ""
+
+msgid ""
+"The opening balance of the account cannot be moved because a reconciliation or a transfer depends"
+" on it. Clear the option and import again."
+msgstr ""
+
+msgid ""
+"The opening balance that the profile creates from the first row was not created because the "
+"account already has movements. Check that the account balance is right."
+msgstr ""
+
+msgid "The operation could not be completed."
+msgstr ""
+
+msgid "The operation would leave negative units."
+msgstr ""
+
+msgid "The others"
+msgstr ""
+
+msgid "The parent category is archived."
+msgstr ""
+
+msgid "The password is not valid."
+msgstr ""
+
+msgid "The password is too long."
+msgstr ""
+
+msgid "The password is too short."
+msgstr ""
+
+msgid "The passwords do not match."
+msgstr ""
+
+msgid "The pasted text is too large: at most 2,000 lines, 200 columns and 2 MiB."
+msgstr ""
+
+msgid "The payments on the last day of the month need a first payment on the last day of its month."
+msgstr ""
+
+msgid "The people who own the accounts. Each account says what share belongs to each holder."
+msgstr ""
+
+msgid "The percentages must add up to 100, or leave every holder empty."
+msgstr ""
+
+msgid "The percentages must add up to 100."
+msgstr ""
+
+msgid "The percentages must add up to 100. Leave all the holders empty to keep them as they are."
+msgstr ""
+
+msgid "The period has not finished yet: the figures are partial."
+msgstr ""
+
+msgid "The period is too long for this report."
+msgstr ""
+
+msgid "The period of the bridge is not valid."
+msgstr ""
+
+msgid "The period of the links is not valid (at most 731 days)."
+msgstr ""
+
+msgid "The period of the report is not valid."
+msgstr ""
+
+msgid "The period of the series is out of range."
+msgstr ""
+
+msgid "The planned amount must be greater than zero."
+msgstr ""
+
+msgid "The planned item does not exist."
+msgstr ""
+
+msgid "The preview of this import cannot be shown (it comes from another kind of file)."
+msgstr ""
+
+msgid "The price at the start of the period is too old."
+msgstr ""
+
+msgid "The price differs a lot from the previous one. Check that it is right."
+msgstr ""
+
+msgid "The price download is off. Turn it on in the settings."
+msgstr ""
+
+msgid "The price is not valid."
+msgstr ""
+
+msgid "The price must be greater than zero."
+msgstr ""
+
+msgid "The price provider does not exist."
+msgstr ""
+
+msgid "The price provider is disabled. Enable it in Settings."
+msgstr ""
+
+msgid "The priority must be between 1 and 9."
+msgstr ""
+
+msgid "The profile changed since you opened this page. Reload it and try again."
+msgstr ""
+
+msgid "The profile contradicts itself."
+msgstr ""
+
+msgid ""
+"The profile could not be adapted to this file: none of its tables has the header of the profile. "
+"Create a profile from this file."
+msgstr ""
+
+msgid "The profile does not exist."
+msgstr ""
+
+msgid "The profile does not recognise its file precisely enough: add more column headers to «match»."
+msgstr ""
+
+msgid "The profile does not recognise its own sample."
+msgstr ""
+
+msgid "The profile has a key that does not exist."
+msgstr ""
+
+msgid "The profile is not verified yet."
+msgstr ""
+
+msgid "The profile is too large."
+msgstr ""
+
+msgid "The profile text has an encoding that is not valid."
+msgstr ""
+
+msgid "The profile text is not valid YAML."
+msgstr ""
+
+msgid "The projection window is not valid."
+msgstr ""
+
+msgid "The provider address is not allowed."
+msgstr ""
+
+msgid "The provider answer could not be understood."
+msgstr ""
+
+msgid "The provider answer is not allowed."
+msgstr ""
+
+msgid "The provider answer is too large."
+msgstr ""
+
+msgid "The provider answered with an error."
+msgstr ""
+
+msgid "The provider cannot look up this kind of instrument."
+msgstr ""
+
+msgid "The provider could not be reached."
+msgstr ""
+
+msgid "The provider does not exist."
+msgstr ""
+
+msgid "The provider failed unexpectedly."
+msgstr ""
+
+msgid "The provider quota is used up."
+msgstr ""
+
+msgid "The provider rejected the API key."
+msgstr ""
+
+msgid "The provider request is not allowed."
+msgstr ""
+
+msgid "The provider returned a date that is not valid."
+msgstr ""
+
+msgid "The provider returned a number that is not valid."
+msgstr ""
+
+msgid "The provider returned a price that is not valid."
+msgstr ""
+
+msgid "The provider returned an unexpected currency."
+msgstr ""
+
+msgid "The provider returned no candidates."
+msgstr ""
+
+msgid "The provider took too long to answer."
+msgstr ""
+
+msgid "The provider tried to redirect the request."
+msgstr ""
+
+msgid "The range of the bulk change is not valid."
+msgstr ""
+
+msgid "The recurrence of the planned item is not valid."
+msgstr ""
+
+msgid "The report applies the ownership percentage of each account; the list shows the full amounts."
+msgstr ""
+
+msgid "The request could not be understood."
+msgstr ""
+
+msgid "The request failed."
+msgstr ""
+
+msgid "The request is not valid."
+msgstr ""
+
+msgid "The request is too large."
+msgstr ""
+
+msgid "The request type is not supported."
+msgstr ""
+
+msgid "The resulting rate is outside the range from -10 % to 100 %."
+msgstr ""
+
+msgid "The review took too long; try with fewer changes."
+msgstr ""
+
+msgid "The row could not be read."
+msgstr ""
+
+msgid "The row has the wrong number of columns."
+msgstr ""
+
+msgid "The rows of the file could not be loaded."
+msgstr ""
+
+msgid "The rule does not exist."
+msgstr ""
+
+msgid "The rule field is not valid."
+msgstr ""
+
+msgid "The rule operator is not valid."
+msgstr ""
+
+msgid "The rule priority is not valid."
+msgstr ""
+
+msgid "The rule sign is not valid."
+msgstr ""
+
+msgid "The rule text cannot be empty."
+msgstr ""
+
+msgid "The rule text has characters that are not allowed."
+msgstr ""
+
+msgid "The rule text is too long."
+msgstr ""
+
+msgid "The rule text looks like a personal number and cannot be saved."
+msgstr ""
+
+msgid "The rule text must be lower case, without extra spaces."
+msgstr ""
+
+msgid "The same as the loan"
+msgstr ""
+
+msgid "The sample file could not be used."
+msgstr ""
+
+msgid "The sample of this profile has to be prepared by hand."
+msgstr ""
+
+msgid ""
+"The savings projection adds the planned items of the next 12 months to the average of what is not"
+" planned over this recent period."
+msgstr ""
+
+msgid "The scope of the bridge is not valid."
+msgstr ""
+
+msgid ""
+"The sensor turns on when an instrument's latest price moves this much versus the previous price. "
+"0 turns the alert off."
+msgstr ""
+
+msgid "The series code is not valid."
+msgstr ""
+
+msgid "The series has no point on that date."
+msgstr ""
+
+msgid "The series has too many points."
+msgstr ""
+
+msgid "The server is busy. Try again in a moment."
+msgstr ""
+
+msgid "The setting value is not valid."
+msgstr ""
+
+msgid ""
+"The settlement account cannot change yet: some bank charges were removed as duplicates because "
+"this account already paid them from it. Undo those matches first in Possible transfers, Applied, "
+"type Internal charges."
+msgstr ""
+
+msgid "The setup token is not valid."
+msgstr ""
+
+msgid ""
+"The setup token is written to the log the first time Caudal starts (or taken from "
+"CAUDAL_SETUP_TOKEN)."
+msgstr ""
+
+msgid "The sheet of the profile is not in the file."
+msgstr ""
+
+msgid "The sign of the amount does not match its indicator."
+msgstr ""
+
+msgid "The sign of the amount is not valid for this type."
+msgstr ""
+
+msgid "The snapshot does not exist."
+msgstr ""
+
+msgid "The source no longer publishes this series."
+msgstr ""
+
+msgid "The split is not valid."
+msgstr ""
+
+msgid "The split of a linked payment does not add up to its amount."
+msgstr ""
+
+msgid "The split ratio is not valid."
+msgstr ""
+
+msgid ""
+"The splits of an instrument disagree between accounts, so the positions cannot be calculated. The"
+" instruments are listed below."
+msgstr ""
+
+msgid "The splits of this instrument disagree between accounts, so the change cannot be adjusted."
+msgstr ""
+
+msgid ""
+"The splits of this instrument disagree between accounts, so the position, the chart and the "
+"returns cannot be calculated. Check the splits recorded in each account."
+msgstr ""
+
+msgid "The stored keys could not be read."
+msgstr ""
+
+msgid "The suggestion changed. Reload the page and look again."
+msgstr ""
+
+msgid "The table below has the same figures."
+msgstr ""
+
+msgid "The table ends at a particular row, such as a totals row."
+msgstr ""
+
+msgid "The table has no header row"
+msgstr ""
+
+msgid "The term could not be reduced, so the payment was recalculated."
+msgstr ""
+
+msgid "The text had hidden direction-control characters; they were removed."
+msgstr ""
+
+msgid ""
+"The text has characters that are not allowed (control or invisible direction characters). Type it"
+" again."
+msgstr ""
+
+msgid "The transfer group is incomplete: one side has no legs or no acquisition lots."
+msgstr ""
+
+msgid "The two movements are in different currencies."
+msgstr ""
+
+msgid "The two movements are in the same account."
+msgstr ""
+
+msgid "The two movements are not for the same amount."
+msgstr ""
+
+msgid "The type of an assigned account does not fit."
+msgstr ""
+
+msgid "The types section has a style that cannot be edited here. Edit it in the text."
+msgstr ""
+
+msgid "The units of the legs of this transfer do not add up."
+msgstr ""
+
+msgid "The user does not exist."
+msgstr ""
+
+msgid "The user name is not valid."
+msgstr ""
+
+msgid "The valuation does not exist."
+msgstr ""
+
+msgid "The valuation has no valid lines."
+msgstr ""
+
+msgid "The valuation model or its settings are not valid for this asset."
+msgstr ""
+
+msgid "The whole country"
+msgstr ""
+
+msgid ""
+"The whole loan. If it is paid out in phases, record each later disbursement in the events of the "
+"loan: only what has been disbursed is owed."
+msgstr ""
+
+msgid "The window is not valid: the start must not be after the end, and it can span at most 30 years."
+msgstr ""
+
+msgid ""
+"The window is not valid: the start must not be after the end, and it can span at most 30 years. "
+"Change the dates and search again."
+msgstr ""
+
+msgid "The yearly return is simple, on a 365-day year, after the withholding."
+msgstr ""
+
+msgid ""
+"The zone used for dates and for the time of the daily price update. Pick the city that matches "
+"yours."
+msgstr ""
+
+msgid "Their concept is the one of a deposit already marked. Select the ones that are deposits too."
+msgstr ""
+
+msgid "There are already 200 withholding rules. Delete one you do not need first."
+msgstr ""
+
+msgid "There are no assets yet."
+msgstr ""
+
+msgid "There are no errors left that block the confirmation."
+msgstr ""
+
+msgid "There are no movements to summarize yet."
+msgstr ""
+
+msgid "There are no positions of this instrument."
+msgstr ""
+
+msgid "There are no prices."
+msgstr ""
+
+msgid "There are no rows with problems."
+msgstr ""
+
+msgid "There are no units on that day to split."
+msgstr ""
+
+msgid "There are too many Home Assistant users. Try again later."
+msgstr ""
+
+msgid "There are too many accesses given in advance and not used yet (at most 100). Cancel some first."
+msgstr ""
+
+msgid "There are too many assets."
+msgstr ""
+
+msgid "There are too many categories."
+msgstr ""
+
+msgid "There are too many index series."
+msgstr ""
+
+msgid "There are too many loans."
+msgstr ""
+
+msgid "There are too many movements around these dates to look for possible transfers here."
+msgstr ""
+
+msgid "There are too many movements in this period. Choose a shorter one."
+msgstr ""
+
+msgid "There are too many movements in this window to compare them. Choose a shorter window."
+msgstr ""
+
+msgid "There are too many movements to look for recurring ones."
+msgstr ""
+
+msgid "There are too many movements to propose links. Choose a shorter period."
+msgstr ""
+
+msgid "There are too many planned items."
+msgstr ""
+
+msgid "There are too many rows to export (more than 100 000). Narrow the filters first."
+msgstr ""
+
+msgid "There are too many rules."
+msgstr ""
+
+msgid "There are transfers without a counterpart."
+msgstr ""
+
+#, python-format
+msgid "There are undecided proposals before %(date)s, outside this window."
+msgstr ""
+
+#, python-format
+msgid "There is %(n)s more undecided proposal before %(date)s, outside this window."
+msgid_plural "There are %(n)s more undecided proposals before %(date)s, outside this window."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "There is no data to chart yet."
+msgstr ""
+
+msgid "There is no data yet"
+msgstr ""
+
+msgid "There is no leg that can go with this one within 31 days."
+msgstr ""
+
+msgid "There is no position to open."
+msgstr ""
+
+msgid "There is no price before the start of the period."
+msgstr ""
+
+msgid "There is no reference for this period: the comparison is not calculable."
+msgstr ""
+
+msgid "There is no value for this date: add a valuation or a purchase price."
+msgstr ""
+
+msgid "There is not enough history (three full months) for the estimated scenario."
+msgstr ""
+
+msgid "There is nothing to apply."
+msgstr ""
+
+msgid "There is still debt on this asset. Record the repayment first or detach the loans."
+msgstr ""
+
+#, python-format
+msgid "There was %(n)s failed sign-in attempt since your last successful sign-in."
+msgid_plural "There were %(n)s failed sign-in attempts since your last successful sign-in."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"These downloaded points change more than 25 percent from the previous one. They are not used "
+"until you accept them."
+msgstr ""
+
+msgid "These legs cannot form a transfer group (dates, institution, currency or number of legs)."
+msgstr ""
+
+msgid ""
+"These legs have several possible counterparts, so Caudal does not propose one. Choose the right "
+"one or compose it by hand."
+msgstr ""
+
+msgid ""
+"These operations of the file look like a bank charge or payment that is already recorded in a "
+"cash account. If you accept, the operation is paid from that account and the bank line is no "
+"longer counted on its own, so the money is not counted twice. Nothing changes unless you accept a"
+" proposal; accepted proposals are written when you confirm the import and can be undone later."
+msgstr ""
+
+msgid "These prices jump more than 25 percent from the previous one. Accept them or discard them."
+msgstr ""
+
+msgid ""
+"These rows have several possible counterparts, so Caudal does not propose one. Choose the right "
+"one or dismiss the wrong ones."
+msgstr ""
+
+msgid ""
+"These rows of the file look like a transfer between your accounts, or like the charge of an "
+"investment that is already recorded. Nothing changes unless you accept a proposal; accepted "
+"proposals are written when you confirm the import and can be undone later."
+msgstr ""
+
+msgid ""
+"These texts of the file have no rule in the profile. Add them to the profile and preview the file"
+" again."
+msgstr ""
+
+msgid ""
+"They are learned from your own categorised movements. Check the others, mark the right ones and "
+"accept them."
+msgstr ""
+
+msgid "This account holds no positions or cash of its own to compare."
+msgstr ""
+
+msgid "This account is archived."
+msgstr ""
+
+msgid "This action needs a recent confirmation of your password."
+msgstr ""
+
+msgid "This administrator comes from the add-on options and cannot be demoted here."
+msgstr ""
+
+msgid "This charge is right"
+msgstr ""
+
+msgid "This column is"
+msgstr ""
+
+msgid ""
+"This creates new accounts, so it is meant for the first load. In the preview you say where each "
+"account goes and which instrument each security is."
+msgstr ""
+
+msgid ""
+"This deletes every movement, account, instrument, price and profile. Users, settings (including "
+"categories and the withholding rules of a country) and the audit log stay. It cannot be undone; "
+"export first if in doubt."
+msgstr ""
+
+msgid "This exact version is already added."
+msgstr ""
+
+msgid ""
+"This file is not of the type the chosen profile was made for. For example, a bank's .xls is often"
+" a web page, and a profile made from the file converted to .xlsx does not read it."
+msgstr ""
+
+msgid ""
+"This file is not of the type the profile was made for. For example, a bank's .xls is often a web "
+"page, and a profile made from the file converted to .xlsx does not read it. Press «Adapt the "
+"profile to this file» to make a copy for this type, or create a profile from this file."
+msgstr ""
+
+msgid "This holder is archived."
+msgstr ""
+
+msgid "This import cannot be discarded."
+msgstr ""
+
+msgid ""
+"This import cannot be reverted because a match applied afterwards depends on its movements. Undo "
+"the match first in Possible transfers, Applied."
+msgstr ""
+
+msgid "This import cannot be reverted because a reconciliation depends on it."
+msgstr ""
+
+msgid "This import is being reviewed. Try again in a moment."
+msgstr ""
+
+msgid "This import is no longer in preview, so its file cannot be edited."
+msgstr ""
+
+msgid "This institution has no accounts."
+msgstr ""
+
+msgid "This institution is archived."
+msgstr ""
+
+msgid "This instrument is archived."
+msgstr ""
+
+msgid "This is"
+msgstr ""
+
+msgid "This is the maturity"
+msgstr ""
+
+msgid "This kind of import (Portfolio Performance or price file) cannot be edited here."
+msgstr ""
+
+msgid "This line will be ignored."
+msgstr ""
+
+msgid "This month"
+msgstr ""
+
+msgid "This movement belongs to an applied match. See Possible transfers, Applied."
+msgstr ""
+
+msgid "This movement belongs to an applied match. Undo it first in Possible transfers, Applied."
+msgstr ""
+
+msgid ""
+"This movement belongs to an applied match: its account, type, date, amount, currency, cash "
+"account and declared value are locked (in a transfer of several legs, also its units and "
+"instrument). Undo the match in Possible transfers, Applied, to change them. You can still edit "
+"the rest."
+msgstr ""
+
+msgid "This movement has no text to build a rule from."
+msgstr ""
+
+msgid ""
+"This movement is linked to a loan payment. Undo the link to change its amount, currency, account "
+"or type."
+msgstr ""
+
+msgid ""
+"This movement is linked to a loan payment: its account, type, amount and currency are locked. "
+"Undo the link in Payment links to change them. You can still edit the rest."
+msgstr ""
+
+msgid ""
+"This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, "
+"account or type."
+msgstr ""
+
+msgid "This operation needs an account that tracks cash."
+msgstr ""
+
+msgid "This preview was created before file editing existed. Upload the file again to edit it."
+msgstr ""
+
+msgid ""
+"This profile comes from outside or was edited. Check what it does with a file of your own before "
+"trusting it."
+msgstr ""
+
+msgid "This profile has no type rules section, so rules cannot be added here. Edit the profile."
+msgstr ""
+
+msgid "This profile is already verified."
+msgstr ""
+
+msgid "This proposal changed. Reload the page and review it again."
+msgstr ""
+
+msgid "This proposal is doubtful: confirm it explicitly to accept it."
+msgstr ""
+
+msgid "This provider does not use an API key."
+msgstr ""
+
+msgid ""
+"This provider has no official interface: it can change or stop working without notice, and its "
+"terms may limit personal use."
+msgstr ""
+
+msgid "This provider needs an API key. Add it in Settings."
+msgstr ""
+
+msgid "This report cannot be exported that way."
+msgstr ""
+
+msgid "This row is identical to another one of the file and was kept as a separate movement."
+msgstr ""
+
+msgid ""
+"This row was corrected or deleted by hand in an earlier import of this file, so it is not "
+"imported again."
+msgstr ""
+
+msgid "This rule is not saved yet: the block application only uses saved rules."
+msgstr ""
+
+msgid "This session"
+msgstr ""
+
+msgid "This year"
+msgstr ""
+
+#, python-format
+msgid "This year: %(net)s of net interest, after the withholding, and %(gross)s of gross interest."
+msgstr ""
+
+msgid "Those settings do not fit the repayment system."
+msgstr ""
+
+msgid "Thousands separator"
+msgstr ""
+
+msgid "Tick the values to publish. Each one becomes a sensor in Home Assistant."
+msgstr ""
+
+msgid "Ticker"
+msgstr ""
+
+msgid "Ticker symbol of the instrument."
+msgstr ""
+
+msgid "Time of the daily price update"
+msgstr ""
+
+msgid "Time to check again"
+msgstr ""
+
+msgid "Time zone"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "To account"
+msgstr ""
+
+msgid "To check"
+msgstr ""
+
+msgid ""
+"To fix it: undo the import and import again with the opening balance option of the profile, or, "
+"in Reconciliation, use \"Use as the opening position\" (only for an account without earlier "
+"movements: it creates the opening position from the file) or \"Settle with an adjustment\" (it "
+"creates adjustment movements for each difference)."
+msgstr ""
+
+msgid "To resolve before confirming"
+msgstr ""
+
+msgid "To review"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Too many attempts. Wait a few minutes and try again."
+msgstr ""
+
+msgid "Too many category changes in one go."
+msgstr ""
+
+msgid "Too many cells to read or write at once. Apply the changes in smaller batches."
+msgstr ""
+
+msgid "Too many combinations: the search was limited. Compose it by hand."
+msgstr ""
+
+msgid "Too many operations at once. Apply the changes in smaller batches."
+msgstr ""
+
+msgid "Too many possible combinations for one transfer: compose it by hand."
+msgstr ""
+
+msgid ""
+"Too many possible combinations in this window, so no securities transfers are proposed. Choose a "
+"shorter window."
+msgstr ""
+
+msgid "Too many requests. Try again in a few minutes."
+msgstr ""
+
+msgid "Too many rows."
+msgstr ""
+
+msgid ""
+"Too many saved movements look similar to the rows of this file, so no securities transfers are "
+"proposed here. Use Possible transfers with a shorter window."
+msgstr ""
+
+msgid ""
+"Too many saved movements look similar to the rows of this file, so no transfers or internal "
+"charges are proposed here. Use Possible transfers with a shorter window."
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Total assets"
+msgstr ""
+
+msgid "Total interest"
+msgstr ""
+
+msgid "Total interest after"
+msgstr ""
+
+msgid "Total interest before"
+msgstr ""
+
+msgid "Total net worth"
+msgstr ""
+
+msgid "Total of the investments"
+msgstr ""
+
+msgid "Total of the payments"
+msgstr ""
+
+msgid "Total of what is shown"
+msgstr ""
+
+msgid "Total outstanding debt"
+msgstr ""
+
+msgid "Totals"
+msgstr ""
+
+msgid "Totals by category and currency"
+msgstr ""
+
+msgid "Totals by currency, type and instrument"
+msgstr ""
+
+msgid "Totals of the month"
+msgstr ""
+
+msgid "Tracks its own cash"
+msgstr ""
+
+msgid "Transfer"
+msgstr ""
+
+msgid "Transfer between accounts"
+msgstr ""
+
+msgid "Transfer in"
+msgstr ""
+
+msgid "Transfer out"
+msgstr ""
+
+msgid "Transfer reference"
+msgstr ""
+
+msgid "Transfers and internal charges"
+msgstr ""
+
+msgid "Transfers between accounts"
+msgstr ""
+
+msgid "Transfers without a matched counterpart"
+msgstr ""
+
+msgid "Treat as"
+msgstr ""
+
+#, python-format
+msgid "Treat operation %(n)s as"
+msgstr ""
+
+msgid ""
+"Trial without an account: the file is read, but it is not compared with your movements, so no "
+"duplicates are looked for."
+msgstr ""
+
+msgid ""
+"Turns the daily download of prices on or off for every provider. Providers still have to be "
+"enabled one by one in the price providers page."
+msgstr ""
+
+msgid "Two letters, for example ES."
+msgstr ""
+
+msgid "Two lines: with the assumed return and with zero return (savings only)."
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Type in Caudal"
+msgstr ""
+
+msgid "Type mapping applied"
+msgstr ""
+
+msgid "Type of asset"
+msgstr ""
+
+msgid "Type of rate"
+msgstr ""
+
+msgid "Type rules"
+msgstr ""
+
+msgid "Type texts without a rule"
+msgstr ""
+
+msgid "Type the confirmation word to continue."
+msgstr ""
+
+msgid "Type the word «confirm» to continue"
+msgstr ""
+
+msgid "Typed"
+msgstr ""
+
+msgid "US adjustable rate (ARM)"
+msgstr ""
+
+msgid "US fixed rate"
+msgstr ""
+
+#, python-format
+msgid ""
+"UTF-8, separated by semicolons, up to %(max)s MiB and %(rows)s rows. The instruments must already"
+" exist: this file creates none."
+msgstr ""
+
+msgid "Uncategorized"
+msgstr ""
+
+msgid "Uncategorized, when categories are ticked"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Undo the decision"
+msgstr ""
+
+msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
+msgstr ""
+
+msgid "Undo the marked ones"
+msgstr ""
+
+msgid "Undo the match in Possible transfers to unpair or delete it."
+msgstr ""
+
+msgid "Undo this deposit? Its movements will count again as plain flows."
+msgstr ""
+
+msgid "Undo this group? The movements go back to how they were and the group stays in Dismissed."
+msgstr ""
+
+msgid "Undo this link?"
+msgstr ""
+
+msgid "Undo this match? The movements go back to how they were and the pair stays in Dismissed."
+msgstr ""
+
+msgid "Unexpected error. Try again."
+msgstr ""
+
+msgid "Units"
+msgstr ""
+
+msgid "Units below zero"
+msgstr ""
+
+msgid "Units held (shares or fund units)"
+msgstr ""
+
+#, python-format
+msgid "Units of %(name)s at the bank"
+msgstr ""
+
+#, python-format
+msgid "Units of %(name)s at the bank or broker"
+msgstr ""
+
+msgid "Unknown or mixed"
+msgstr ""
+
+msgid "Unlink the maturity entry? It will count again as a plain income."
+msgstr ""
+
+msgid "Unofficial interface"
+msgstr ""
+
+msgid "Unpair"
+msgstr ""
+
+msgid "Unpair this transfer?"
+msgstr ""
+
+msgid "Unplanned spending and income: average of the last"
+msgstr ""
+
+msgid "Unrealised gain"
+msgstr ""
+
+msgid "Unreliable"
+msgstr ""
+
+msgid "Until"
+msgstr ""
+
+msgid "Until (optional)"
+msgstr ""
+
+msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
+msgstr ""
+
+msgid "Unusual withholding"
+msgstr ""
+
+#, python-format
+msgid ""
+"Up to %(max)s MiB, saved by Portfolio Performance %(release)s or an earlier recent version. Files"
+" protected with a password are not read. The file is read in an isolated process and deleted "
+"right after the preview is built."
+msgstr ""
+
+msgid "Up to date"
+msgstr ""
+
+msgid "Update indices"
+msgstr ""
+
+msgid "Update the projection"
+msgstr ""
+
+#, python-format
+msgid "Updated: %(n)s"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid ""
+"Upload a sample and tell Caudal what each column means. The sample never leaves your machine and "
+"nothing is saved until the last step."
+msgstr ""
+
+msgid "Upload points from a file"
+msgstr ""
+
+msgid "Upper and lower case do not matter, but accents do: «Suscripción» does not match «SUSCRIPCION»."
+msgstr ""
+
+msgid ""
+"Upper limit of price requests Caudal makes to this provider each day. When it is reached, the "
+"rest wait until tomorrow."
+msgstr ""
+
+msgid "Use"
+msgstr ""
+
+msgid "Use a file with invented or anonymized data if you plan to share the profile."
+msgstr ""
+
+msgid "Use a long passphrase; length matters more than symbols."
+msgstr ""
+
+msgid "Use as the opening position"
+msgstr ""
+
+msgid "Use codes such as"
+msgstr ""
+
+msgid ""
+"Use it if the units below are the ones your bank or broker shows. It saves the check at once. A "
+"different figure you have typed is kept; cash is only compared if you type it."
+msgstr ""
+
+msgid ""
+"Use it if the units below are the ones your bank shows. It saves the check at once. A different "
+"figure you have typed is kept; cash is only compared if you type it."
+msgstr ""
+
+msgid "Use this charge"
+msgstr ""
+
+msgid "Use this profile"
+msgstr ""
+
+msgid "Used by:"
+msgstr ""
+
+msgid "User"
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Users"
+msgstr ""
+
+msgid "Usual income and expenses that are not planned"
+msgstr ""
+
+msgid "Usual percentages"
+msgstr ""
+
+msgid "Valuation"
+msgstr ""
+
+msgid "Valuation date"
+msgstr ""
+
+msgid "Valuation model"
+msgstr ""
+
+msgid "Valuations"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Value (%)"
+msgstr ""
+
+#, python-format
+msgid ""
+"Value and returns are in %(base)s, with the effect of the exchange rate; the price change is in "
+"%(ccy)s."
+msgstr ""
+
+msgid "Value at start"
+msgstr ""
+
+msgid "Value date"
+msgstr ""
+
+msgid "Value date of the movement, if the file has one. Optional."
+msgstr ""
+
+msgid "Value differs"
+msgstr ""
+
+msgid "Value minus debt"
+msgstr ""
+
+msgid "Value of the account compared with the money contributed"
+msgstr ""
+
+msgid "Value of the instrument compared with the money contributed"
+msgstr ""
+
+msgid "Value, debt and equity"
+msgstr ""
+
+msgid "Value, debt and equity by asset"
+msgstr ""
+
+msgid "Value, debt and equity of the asset over time"
+msgstr ""
+
+msgid "Value, unrealised gain and return of the year of every account, by institution."
+msgstr ""
+
+msgid "Valued on"
+msgstr ""
+
+msgid "Values you typed"
+msgstr ""
+
+msgid "Variable"
+msgstr ""
+
+msgid "Vehicle"
+msgstr ""
+
+msgid "Vehicle loan"
+msgstr ""
+
+msgid "Vehicles"
+msgstr ""
+
+msgid "Verified"
+msgstr ""
+
+msgid "Verify"
+msgstr ""
+
+msgid "Verify a profile"
+msgstr ""
+
+msgid "Verify it"
+msgstr ""
+
+msgid "Verify the profile with a trial preview of your own file first."
+msgstr ""
+
+msgid "Very weak"
+msgstr ""
+
+msgid "Viewer"
+msgstr ""
+
+msgid "Wait a minute before exporting again."
+msgstr ""
+
+msgid "Waiting to start..."
+msgstr ""
+
+msgid "Warn before a review (days, optional)"
+msgstr ""
+
+msgid "Warning"
+msgstr ""
+
+msgid "Warnings"
+msgstr ""
+
+msgid "Watch the price"
+msgstr ""
+
+msgid "Watch the price without holding it"
+msgstr ""
+
+msgid "Watched"
+msgstr ""
+
+msgid "Weak"
+msgstr ""
+
+msgid "Wealth"
+msgstr ""
+
+msgid "What does \"Differs\" mean?"
+msgstr ""
+
+msgid "What does the file contain?"
+msgstr ""
+
+msgid "What is coming in the next 60 days."
+msgstr ""
+
+msgid "What the file contains"
+msgstr ""
+
+msgid "What the profile does"
+msgstr ""
+
+msgid "What you choose or remove here is kept: the automatic matching never changes it."
+msgstr ""
+
+msgid "What you get"
+msgstr ""
+
+msgid ""
+"What you owe and how it is repaid. The schedule is calculated by Caudal from the conditions you "
+"type."
+msgstr ""
+
+msgid "What you planned for the month and what really came in and went out."
+msgstr ""
+
+msgid "What you type"
+msgstr ""
+
+msgid ""
+"What you typed does not match the movements Caudal has for that account on that date. Usually a "
+"movement or the opening balance is missing. Review the movements; if the figure of the bank is "
+"the right one, use \"Settle with an adjustment\"."
+msgstr ""
+
+msgid ""
+"What your accounts and deposits earned: the movements in «Account interest» and the net interest "
+"of the deposits that matured."
+msgstr ""
+
+msgid ""
+"Whatever you send to the Caudal project is public from that moment, before anyone reviews it. "
+"Check it first."
+msgstr ""
+
+msgid ""
+"Whatever you submit there is public from that moment, before anyone reviews it. Open the files "
+"and check them first."
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid ""
+"When Caudal downloads prices every day. The exact moment varies a few minutes to spread the "
+"requests."
+msgstr ""
+
+msgid "When it"
+msgstr ""
+
+msgid "When the last check of a portfolio is older than this, its page and the Summary say so."
+msgstr ""
+
+msgid "When the text"
+msgstr ""
+
+msgid "Where"
+msgstr ""
+
+msgid "Where it comes from"
+msgstr ""
+
+msgid "Where it goes"
+msgstr ""
+
+msgid ""
+"Where the history does not reach, import a file of positions and use it as the opening position "
+"from the reconciliation screen."
+msgstr ""
+
+msgid ""
+"Whether the oldest or the newest movement comes first. Knowing it lets Caudal check that the "
+"balance column follows the movements row by row and find missing or duplicated rows; with unknown"
+" order that check is skipped."
+msgstr ""
+
+msgid "Which document the download covers"
+msgstr ""
+
+msgid "Which pending movements"
+msgstr ""
+
+msgid "Who"
+msgstr ""
+
+msgid "Who changed what and when. Amounts and personal data are never recorded here."
+msgstr ""
+
+msgid "Who paid or received the money, if the file says so."
+msgstr ""
+
+msgid "Whole file"
+msgstr ""
+
+msgid "Whole history"
+msgstr ""
+
+msgid "Window and type"
+msgstr ""
+
+msgid ""
+"With an index, the rate is the index plus the spread, kept between the minimum and the maximum of"
+" the loan (or the ARM caps). An agreed rate applies as typed."
+msgstr ""
+
+msgid "With one bracket from 0, that percentage applies to every payment."
+msgstr ""
+
+msgid "With these conditions the payment would not cover the interest."
+msgstr ""
+
+msgid "Withdrawal"
+msgstr ""
+
+msgid ""
+"Withdrawals of current and savings accounts. Mark the ones that opened a term deposit: they stop "
+"counting as an expense and their money keeps counting in your net worth."
+msgstr ""
+
+msgid "Withdrawals that can open a deposit"
+msgstr ""
+
+msgid "Withdrawals with the concept of a deposit"
+msgstr ""
+
+msgid "Withholding"
+msgstr ""
+
+msgid "Withholding found"
+msgstr ""
+
+msgid "Withholding found in the movements"
+msgstr ""
+
+msgid "Withholding of this deposit (%)"
+msgstr ""
+
+msgid "Withholding rules"
+msgstr ""
+
+msgid "Withholding state"
+msgstr ""
+
+msgid "Without an account"
+msgstr ""
+
+msgid "Working"
+msgstr ""
+
+msgid "Working..."
+msgstr ""
+
+msgid "Write the Home Assistant user ID (32 characters) or the username."
+msgstr ""
+
+msgid ""
+"Write the username with letters, digits, spaces and punctuation only, without symbols, emoji, "
+"invisible or full-width characters, or use the 32-character user ID."
+msgstr ""
+
+msgid "Written in the movement"
+msgstr ""
+
+msgid "Wrong username or password."
+msgstr ""
+
+msgid "XIRR"
+msgstr ""
+
+msgid "YAML of the profile"
+msgstr ""
+
+msgid "YTD"
+msgstr ""
+
+msgid "Year"
+msgstr ""
+
+msgid "Year and month (YYYY-MM)."
+msgstr ""
+
+msgid "Year to date"
+msgstr ""
+
+msgid "Yearly"
+msgstr ""
+
+msgid "Yearly rate (%)"
+msgstr ""
+
+msgid "Yearly rate (%, optional)"
+msgstr ""
+
+msgid "Yearly return applied to your net worth in the projection. It is an assumption, not a forecast."
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "Yes, net"
+msgstr ""
+
+msgid "You"
+msgstr ""
+
+msgid "You cannot change your own level."
+msgstr ""
+
+msgid "You do not have permission to do this."
+msgstr ""
+
+msgid "You must change your password first."
+msgstr ""
+
+msgid "Your API key"
+msgstr ""
+
+msgid "Your data belongs to you: download it whenever you want."
+msgstr ""
+
+msgid "Your data is not lost. Other pages may still open: from Import you can revert the last import."
+msgstr ""
+
+#, python-format
+msgid ""
+"Your liquid money (%(liquid)s) minus the planned expenses of the coming months (%(planned)s). "
+"Horizon in months: %(n)s. It is for the whole household: the filters of this report do not change"
+" it."
+msgstr ""
+
+#, python-format
+msgid ""
+"Your password was changed on %(at)s (UTC). If it was not you, change it again and revoke your "
+"other sessions."
+msgstr ""
+
+#, python-format
+msgid "Your password was reset on %(at)s (UTC). If you did not ask for it, tell an administrator."
+msgstr ""
+
+msgid "Your profiles"
+msgstr ""
+
+msgid "Your session has expired. Sign in again."
+msgstr ""
+
+msgid "Yours"
+msgstr ""
+
+msgid "Zero return"
+msgstr ""
+
+msgid "a long number"
+msgstr ""
+
+msgid "accepted suggestion"
+msgstr ""
+
+#, python-format
+msgid "accounts %(a)s · deposits %(d)s"
+msgstr ""
+
+msgid "added"
+msgstr ""
+
+msgid "adjusted for a split"
+msgstr ""
+
+msgid "amount difference"
+msgstr ""
+
+msgid "an IBAN"
+msgstr ""
+
+msgid "an e-mail address"
+msgstr ""
+
+msgid "an identity document number"
+msgstr ""
+
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+msgid "changed"
+msgstr ""
+
+msgid "confirm"
+msgstr ""
+
+msgid "contains"
+msgstr ""
+
+msgid "cost of what you still hold"
+msgstr ""
+
+msgid "date"
+msgstr ""
+
+msgid "date and time"
+msgstr ""
+
+msgid "day"
+msgstr ""
+
+msgid "declared"
+msgstr ""
+
+msgid "disabled"
+msgstr ""
+
+msgid "early repayments"
+msgstr ""
+
+msgid "edited"
+msgstr ""
+
+msgid "enabled"
+msgstr ""
+
+msgid "estimated"
+msgstr ""
+
+msgid "expected:"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.bank_fees"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.education"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.food"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.food.groceries"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.food.restaurants"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.gifts_donations"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.health"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.housing"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.housing.community_fees"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.housing.maintenance"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.housing.rent_mortgage"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.housing.utilities"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.insurance"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.leisure"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.leisure.subscriptions"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.leisure.travel"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.loan_interest"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.other"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.shopping"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.taxes"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.transport"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.transport.fuel"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.transport.public_transport"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.transport.vehicle"
+msgstr ""
+
+msgid "fees"
+msgstr ""
+
+msgid "found:"
+msgstr ""
+
+#, python-format
+msgid "from %(amount)s"
+msgstr ""
+
+msgid "gross"
+msgstr ""
+
+msgid "hidden direction characters"
+msgstr ""
+
+msgid "in the period"
+msgstr ""
+
+msgctxt "category"
+msgid "income.interest"
+msgstr ""
+
+msgctxt "category"
+msgid "income.other"
+msgstr ""
+
+msgctxt "category"
+msgid "income.pension_benefits"
+msgstr ""
+
+msgctxt "category"
+msgid "income.refunds"
+msgstr ""
+
+msgctxt "category"
+msgid "income.salary"
+msgstr ""
+
+msgctxt "category"
+msgid "income.self_employment"
+msgstr ""
+
+msgid "interest"
+msgstr ""
+
+#, python-format
+msgid "interest-only payments: %(dc)s"
+msgstr ""
+
+msgctxt "category"
+msgid "internal.own_assets"
+msgstr ""
+
+msgid "is exactly"
+msgstr ""
+
+msgid "latest data"
+msgstr ""
+
+msgid "manual"
+msgstr ""
+
+#, python-format
+msgid "matures on %(date)s"
+msgstr ""
+
+msgid "month"
+msgstr ""
+
+msgid "month name"
+msgstr ""
+
+#, python-format
+msgid "movement #%(n)s"
+msgstr ""
+
+#, python-format
+msgid "movement %(id)s"
+msgstr ""
+
+msgid "net refund"
+msgstr ""
+
+#, python-brace-format
+msgid "new {n}"
+msgstr ""
+
+msgid "no price"
+msgstr ""
+
+msgid "not calculable"
+msgstr ""
+
+msgid "number"
+msgstr ""
+
+#, python-format
+msgid "number %(n)s"
+msgstr ""
+
+msgid "only the planned expenses, as if nothing came in."
+msgstr ""
+
+msgid "payments"
+msgstr ""
+
+msgid "pending"
+msgstr ""
+
+msgid "per payment"
+msgstr ""
+
+msgid "per year"
+msgstr ""
+
+msgid "per year and institution"
+msgstr ""
+
+msgid "planned income minus planned expenses."
+msgstr ""
+
+msgid "planned, plus the usual income and expenses that are not planned."
+msgstr ""
+
+msgid "principal"
+msgstr ""
+
+msgid "removed"
+msgstr ""
+
+msgid "renews an earlier deposit"
+msgstr ""
+
+msgid "repeats like them"
+msgstr ""
+
+msgid "row"
+msgstr ""
+
+#, python-format
+msgid "row %(n)s"
+msgstr ""
+
+msgid "rows"
+msgstr ""
+
+msgid "same account"
+msgstr ""
+
+msgid "similar amount"
+msgstr ""
+
+msgid "similar day of the month"
+msgstr ""
+
+msgid "since"
+msgstr ""
+
+#, python-format
+msgid "since %(date)s"
+msgstr ""
+
+msgid "starts with"
+msgstr ""
+
+#, python-format
+msgid "suggested (%(percent)s %%)"
+msgstr ""
+
+msgid "text"
+msgstr ""
+
+msgid "the account"
+msgstr ""
+
+msgid "the name of a person"
+msgstr ""
+
+msgid "to"
+msgstr ""
+
+msgid "true or false"
+msgstr ""
+
+msgid "units"
+msgstr ""
+
+msgid "up to today"
+msgstr ""
+
+msgid "username"
+msgstr ""
+
+msgid "usual:"
+msgstr ""
+
+msgid "vs 12-month average"
+msgstr ""
+
+msgid "vs previous month"
+msgstr ""
+
+msgid "vs same month last year"
+msgstr ""
+
+msgid "will be deleted"
+msgstr ""
+
+msgid "year"
+msgstr ""
+
+#, python-brace-format
+msgid "{n} new error"
+msgid_plural "{n} new errors"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} row fixed"
+msgid_plural "{n} rows fixed"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} row removed with its error"
+msgid_plural "{n} rows removed with their errors"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} still has an error"
+msgid_plural "{n} still have an error"
+msgstr[0] ""
+msgstr[1] ""
+

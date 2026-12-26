@@ -1,0 +1,71 @@
+#include <tunables/global>
+
+# AppArmor profile of the Caudal add-on (THREAT_MODEL CON-E3, F5-B9). The Supervisor loads it
+# because config.yaml has `apparmor: true` and renames the profile after the add-on slug.
+#
+# Shape recommended by the Home Assistant add-on documentation: reads allowed (`file,`), and
+# what matters denied explicitly. A first, read-by-path profile was tried on Home Assistant OS
+# (2026-12-21) and Python could not read its own standard library under it, with no audit line
+# to say which rule; the deny rules below keep the protection that matters: program trees not
+# writable, nothing writable executes or is mapped as code, no mounts, no tracing, no raw sockets.
+
+profile caudal flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Root only until drop.sh has switched to UID 10001 (D-04): chown of /data, then setpriv.
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability setuid,
+  capability setgid,
+  capability setpcap,
+
+  # Files: allowed by default (Home Assistant's documented shape); the deny rules below take
+  # away what matters. Writable trees left: /data, /tmp, /var (SQLite may use /var/tmp), /run and
+  # /dev/shm (multiprocessing semaphores of the import sandbox); none of them can execute or
+  # map code for execution.
+  file,
+
+  # Network: TCP, plus UDP for the DNS lookups of the price providers. No raw or packet sockets.
+  network inet tcp,
+  network inet6 tcp,
+  network inet udp,
+  network inet6 udp,
+  deny network raw,
+  deny network packet,
+
+  # Signals: the Supervisor (unconfined) stops the add-on; processes of the add-on signal each other.
+  signal (receive) peer=unconfined,
+  signal (send,receive) peer=@{profile_name},
+
+  # Never: writing the program trees, executing what can be written, mounting, tracing, kernel
+  # and device interfaces.
+  deny /opt/** wl,
+  deny /usr/** wl,
+  deny /bin/** wl,
+  deny /sbin/** wl,
+  deny /lib/** wl,
+  deny /etc/** wl,
+  deny /root/** wl,
+  deny /home/** wl,
+  deny /srv/** wl,
+  deny /mnt/** wl,
+  deny /media/** wl,
+  deny /data/** mx,
+  deny /tmp/** mx,
+  deny /var/** mx,
+  deny /run/** mx,
+  deny /dev/shm/** mx,
+  deny /home/** mx,
+  deny /root/** mx,
+  deny /sys/** wklx,
+  deny /proc/sys/** w,
+  deny /proc/sysrq-trigger rwklx,
+  deny /proc/kcore rwklx,
+  deny mount,
+  deny umount,
+  deny remount,
+  deny pivot_root,
+  deny ptrace,
+}

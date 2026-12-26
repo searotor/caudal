@@ -1,0 +1,120 @@
+{#-
+  Base layout of every authenticated page (contract: docs/WEB_FOUNDATION.md, SPEC 10).
+
+  Blocks (names are stable):
+    title    plain text of the <title> (without the application name)
+    content  the page body, inside <main id="main">
+    scripts  per-page <script src="..." nonce="{{ nonce }}"> tags. They run BEFORE Alpine starts,
+             so register components with document.addEventListener("alpine:init", ...).
+  Optional block: head_extra (extra <link>/<meta> with the nonce). Optional top-level variable in
+  a child template: {% set nav_current = "/import" %} forces the active menu entry.
+  Macros: always `{% import "_macros.html" as ui with context %}` (they need `_`, base_path...).
+
+  Static files live under {{ base_path }}/static/ (css/, js/, img/, vendor/).
+  Every script tag with a src and every stylesheet link MUST carry nonce="{{ nonce }}".
+-#}
+{%- import "_macros.html" as ui with context -%}
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{% endblock %} - Caudal</title>
+<link rel="icon" type="image/svg+xml" href="{{ base_path }}/static/img/caudal.svg">
+<link rel="stylesheet" href="{{ base_path }}/static/css/caudal.css?v={{ asset_v }}" nonce="{{ nonce }}">
+{% block head_extra %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}' data-base-path="{{ base_path }}" data-mode="{{ mode }}" data-locale="{{ locale }}">
+<a class="skip-link" href="#main">{{ _("Skip to content") }}</a>
+{%- set path = request.url.path -%}
+{%- set current = nav_current if nav_current is defined else path -%}
+<div class="app" x-data="navMenu" @keydown.escape.window="close">
+<header class="topbar">
+  <button type="button" class="nav-toggle" @click="toggle" :aria-expanded="expanded" aria-controls="site-nav">
+    <span class="sr-only">{{ _("Menu") }}</span><span aria-hidden="true" class="burger"></span>
+  </button>
+  <a class="brand" href="{{ base_path }}/"><img src="{{ base_path }}/static/img/caudal.svg" alt="" width="28" height="28"><span>Caudal</span></a>
+  <div class="topbar-user">
+    {% if user %}
+    <span class="user-name">{{ user.display_name or "" }}</span>
+    {% if mode == "standalone" %}
+    <form method="post" action="{{ base_path }}/logout" class="inline-form" data-json-form data-redirect="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-link">{{ _("Sign out") }}</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</header>
+<div class="layout">
+{%- set budget_items = [("/cashflow", _("Income and expenses")), ("/cashflow/projection", _("Savings and net worth")),
+  ("/reports", _("Reports")), ("/forecast", _("Forecast")), ("/categories", _("Categories and rules"))] -%}
+{%- set wealth_items = [("/networth", _("Net worth")), ("/assets", _("Assets")), ("/loans", _("Loans")),
+  ("/loans/links", _("Payment links")), ("/deposits", _("Deposits")), ("/interest", _("Interest")), ("/indices", _("Indices"))] -%}
+{%- set data_items = [("/reconciliation", _("Reconciliation")), ("/transfers/candidates", _("Possible transfers"))] -%}
+{%- if is_admin -%}
+{%- set data_items = data_items + [("/import", _("Import")), ("/profiles", _("Profiles")), ("/profiles/catalog", _("Profile catalog")), ("/welcome", _("First steps"))] -%}
+{%- endif -%}
+{%- set admin_items = [("/institutions", _("Institutions")), ("/holders", _("Holders")), ("/settings", _("Settings")), ("/settings/providers", _("Price providers")),
+  (("/users", _("Users")) if mode == "standalone" else ("/ha-users", _("Home Assistant users"))), ("/audit", _("Audit log")), ("/export", _("Export"))] -%}
+{%- set me_items = [("/me/sessions", _("My sessions")), ("/me/password", _("Change password"))] -%}
+{#- One current entry: the longest address of the menu that holds the page ("/loans/links" over "/loans"). -#}
+{%- set best = namespace(href="") -%}
+{%- for href, _label in [("/", ""), ("/accounts", ""), ("/instruments", ""), ("/movements", "")] + budget_items + wealth_items + data_items + admin_items + me_items -%}
+  {%- if (current == href or (href != "/" and current.startswith(href ~ "/"))) and href | length > best.href | length -%}{%- set best.href = href -%}{%- endif -%}
+{%- endfor -%}
+{%- macro nav_link(href, label) -%}
+  {%- set active = href == best.href -%}
+  <li><a href="{{ base_path }}{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+{%- endmacro %}
+{%- macro nav_group(gid, title, items) -%}
+  {%- set ns = namespace(open=false) -%}
+  {%- for href, label in items -%}
+    {%- if href == best.href -%}{%- set ns.open = true -%}{%- endif -%}
+  {%- endfor -%}
+  <div class="nav-group" x-data="navGroup" data-open="{{ 'true' if ns.open else 'false' }}">
+    <h2 class="nav-title"><button type="button" class="nav-group-btn" @click="toggle" :aria-expanded="expanded" aria-expanded="{{ 'true' if ns.open else 'false' }}" aria-controls="nav-{{ gid }}">{{ title }}</button></h2>
+    <ul id="nav-{{ gid }}"{% if not ns.open %} hidden{% endif %} :hidden="collapsed">
+      {%- for href, label in items %}
+      {{ nav_link(href, label) }}
+      {%- endfor %}
+    </ul>
+  </div>
+{%- endmacro %}
+<nav id="site-nav" class="sidenav" :data-open="expanded" aria-label="{{ _('Main menu') }}">
+  {% if is_viewer %}
+  <ul>
+    {{ nav_link("/", _("Summary")) }}
+    {{ nav_link("/accounts", _("Accounts")) }}
+    {{ nav_link("/instruments", _("Portfolios")) }}
+    {{ nav_link("/movements", _("Movements")) }}
+  </ul>
+  {{ nav_group("budget", _("Budget"), budget_items) }}
+  {{ nav_group("wealth", _("Wealth"), wealth_items) }}
+  {{ nav_group("data", _("Data tools"), data_items) }}
+  {% endif %}
+  {% if is_admin %}
+  {{ nav_group("admin", _("System"), admin_items) }}
+  {% endif %}
+  {% if mode == "standalone" and user %}
+  {{ nav_group("me", _("My account"), me_items) }}
+  {% endif %}
+  <p class="nav-version">Caudal {{ version }}{% if source_url is defined %} · <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">{{ _("Source code and licences") }}</a>{% endif %}</p>
+</nav>
+<main id="main" class="content" tabindex="-1">
+{% if is_admin and accept_new_keys|default(false) %}<div class="alert alert-warning" role="status" id="accept-new-keys-notice">{{ _("Caudal is set to accept new keys: if they are lost again it will not stop. Turn off the add-on option «Accept new keys» (in Docker, remove CAUDAL_ACCEPT_NEW_KEYS) and restart.") }}</div>{% endif %}
+{% block content %}{% endblock %}
+<div id="messages" class="messages" role="status" aria-live="polite"></div>
+</main>
+</div>
+</div>
+{% include "_i18n_data.html" %}
+<script src="{{ base_path }}/static/vendor/htmx.min.js" nonce="{{ nonce }}" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
+<script src="{{ base_path }}/static/vendor/chart.umd.js" nonce="{{ nonce }}" integrity="sha384-TX/f1lZ1ZdNiOfK82U+1WdqZ2ROz/gZ1YoyFc8Dpf0ufPTgbFQHjAG1Ef1U5hGGo" defer></script>
+<script src="{{ base_path }}/static/js/app.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% block scripts %}{% endblock %}
+<script src="{{ base_path }}/static/vendor/alpine-csp.min.js" nonce="{{ nonce }}" integrity="sha384-ZhqDvbMi8/X+HL8i7aCYebHXgRRPShaPu/q79YlMyhkNawHdYdgmdAiASCiEVaZ8" defer></script>
+</body>
+</html>

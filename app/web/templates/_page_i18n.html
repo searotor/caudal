@@ -1,0 +1,25 @@
+{#- Texts for the scripts of the import, profile, reconciliation, cashflow, categories, planned
+    and price screens (merged by static/js/page.js with the #i18n-data of base.html). -#}
+<script type="application/json" id="page-i18n" nonce="{{ nonce }}">{{ {
+  "ui": {
+    "reading": _("Reading the file..."),
+    "no_candidates": _("The provider returned no candidates."),
+    "failed_job": _("The bulk application failed."),
+    "job_done": _("Done."),
+    "job_running": _("Running..."),
+    "job_queued": _("Waiting to start..."),
+    "none": _("None"),
+    "no_profile": _("No verified profile fits this file."),
+    "edit_by_hand": _("The types section has a style that cannot be edited here. Edit it in the text."),
+    "rule_added": _("Rule added to the text. Save to keep it."),
+    "refresh_done": _("Download finished: %(n)s new or updated prices.") % {"n": "{n}"},
+    "refresh_none_new": _("No new prices: the providers were already asked today about these instruments, or they have nothing newer."),
+    "refresh_nothing": _("Nothing to download: an instrument is downloaded only with a confirmed, enabled price source and an open position or a place in the watch list."),
+    "refresh_off": _("The price download is off. Turn it on in the settings."),
+    "refresh_review": _("%(n)s prices jump more than 25 percent and wait for your review on the page of their instrument.") % {"n": "{n}"},
+    "refresh_failed": _("Some providers failed:"),
+    "refresh_budget": _("The daily request limit was reached for:"),
+    "refresh_reload": _("Show the new prices"),
+    "provider_ecb": _("European Central Bank"),
+  }
+} | tojson }}</script>

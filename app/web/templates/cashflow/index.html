@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/cashflow" %}
+{% block title %}{{ _("Income and expenses") }}{% endblock %}
+{% block content %}
+{% set account_id = request.query_params.get("account_id", "") %}{% set account_id = account_id if account_id.isdigit() else "" %}
+{% set last = data.months[-1] if data.months else none %}
+<div data-page="cashflow" data-account-id="{{ account_id }}">
+{% call ui.page_header(_("Income and expenses"), _("Last 12 months of the household. Transfers between your own accounts are not income or expenses.")) %}{% endcall %}
+
+<form class="form form-inline filters" method="get" action="{{ base_path }}/cashflow" aria-label="{{ _('Filters') }}">
+  <div class="field">
+    <label for="cf-account">{{ _("Account") }}</label>
+    <select id="cf-account" name="account_id" data-lazy="accounts" data-selected="{{ account_id }}">
+      <option value="">{{ _("All accounts") }}</option>
+    </select>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
+</form>
+<form class="form form-inline filters" method="get" id="cf-month-form" action="{{ base_path }}/cashflow" data-submit="cashflow-month" aria-label="{{ _('Go to a month') }}">
+  <div class="field">
+    <label for="cf-month">{{ _("Month") }}</label>
+    <input type="month" id="cf-month" name="month"{% if last %} value="{{ last.month[:7] }}"{% endif %}>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("See the month") }}</button></div>
+</form>
+
+{% if not data.months %}
+{{ ui.empty(_("There are no movements to summarize yet.")) }}
+{% else %}
+{% if last %}
+<div class="stats">
+  {% call ui.stat(_("Income"), month_label(last.month, locale)) %}{{ ui.money(last.income) }}{% endcall %}
+  {% call ui.stat(_("Expenses"), month_label(last.month, locale)) %}{{ ui.money(last.expense) }}{% endcall %}
+  {% call ui.stat(_("Savings"), month_label(last.month, locale)) %}{{ ui.money(last.savings, signed=true) }}{% endcall %}
+  {% call ui.stat(_("Savings rate"), month_label(last.month, locale)) %}{{ ui.pct(last.savings_rate, 1) }}{% endcall %}
+</div>
+{% endif %}
+
+{% call ui.card(_("Income, expenses and savings"), id="cashflow-chart-card") %}
+<figure class="chart-box">
+  <div class="chart-canvas"><canvas id="cashflow-chart" data-url="{{ base_path }}/cashflow/series.json?months=24{% if account_id %}&amp;account_id={{ account_id }}{% endif %}" role="img" aria-label="{{ _('Bars of income, expenses and savings per month with the 3 and 12 month moving averages of savings') }}"></canvas></div>
+  <p class="chart-status muted" id="cashflow-chart-status" role="status" hidden></p>
+  <figcaption class="muted">{{ _("Moving averages of savings over 3 and 12 months. The table below has the same figures.") }}</figcaption>
+</figure>
+{% endcall %}
+
+{% call ui.card(_("By month"), id="cashflow-table") %}
+{% call ui.table(_("Income, expenses and savings by month"), [(_("Month"), false), (_("Income"), true), (_("Expenses"), true), (_("Savings"), true), (_("Savings rate"), true)]) %}
+{% for r in data.months | reverse %}
+<tr>
+  <td><a href="{{ base_path }}/cashflow/{{ r.month[:7] }}{% if account_id %}?account_id={{ account_id }}{% endif %}">{{ month_label(r.month, locale) }}</a></td>
+  <td class="num">{{ ui.money(r.income) }}</td>
+  <td class="num">{{ ui.money(r.expense) }}</td>
+  <td class="num">{{ ui.money(r.savings, signed=true) }}</td>
+  <td class="num">{{ ui.pct(r.savings_rate, 1) }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+<template id="tpl-cashflow-msgs">
+  <span data-k="income">{{ _("Income") }}</span>
+  <span data-k="expense">{{ _("Expenses") }}</span>
+  <span data-k="savings">{{ _("Savings") }}</span>
+  <span data-k="ma3">{{ _("Savings, 3-month average") }}</span>
+  <span data-k="ma12">{{ _("Savings, 12-month average") }}</span>
+  <span data-k="failed">{{ _("The chart could not be loaded.") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/cashflow.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

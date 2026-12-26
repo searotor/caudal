@@ -1,0 +1,42 @@
+{#- Flow from income to expenses (SPEC 5.11.1): a Sankey drawn as SVG from the geometry the
+    server computed, with presentation attributes and classes only, and the same figures as a
+    table. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% macro node_name(kind, name, id) -%}
+{%- if kind == "period" -%}{{ _("Income of the period") }}
+{%- elif kind == "savings" -%}{{ _("Savings") }}
+{%- elif kind == "deficit" -%}{{ _("Deficit (from wealth)") }}
+{%- elif kind == "others" -%}{{ _("Others") }}
+{%- elif kind == "uncategorized" -%}{{ _("Uncategorized") }}
+{%- elif kind == "refund" -%}{{ name or rp.category_name(categories, id) }} ({{ _("net refund") }})
+{%- else -%}{{ name or rp.category_name(categories, id) }}{%- endif -%}
+{%- endmacro %}
+{% macro sankey(g) %}
+
+<div class="sankey-wrap" role="region" aria-label="{{ _('Flow diagram') }}" tabindex="0">
+<svg class="sankey" viewBox="-4 -14 {{ g.width + 8 }} {{ g.height + 28 }}" role="img" aria-label="{{ _('Flow from income to expenses. The table below has the same figures.') }}">
+  {% for link in g.links %}<path class="link" d="{{ link.d }}"></path>{% endfor %}
+  {% for n in g.nodes %}
+  <rect class="node node-{{ n.label_kind }}" x="{{ n.x }}" y="{{ n.y }}" width="{{ n.width }}" height="{{ n.height }}"><title>{{ node_name(n.label_kind, n.get("name"), n.category_id) }}</title></rect>
+  {% if n.column == "left" %}<text x="{{ (n.x | float) + (n.width | float) + 6 }}" y="{{ n.label_y }}"{% if n.small %} class="small-node"{% endif %} dominant-baseline="middle">{{ node_name(n.label_kind, n.get("name"), n.category_id) }}</text>
+  {% elif n.column == "right" %}<text x="{{ (n.x | float) - 6 }}" y="{{ n.label_y }}"{% if n.small %} class="small-node"{% endif %} text-anchor="end" dominant-baseline="middle">{{ node_name(n.label_kind, n.get("name"), n.category_id) }}</text>
+  {% else %}<text x="{{ (n.x | float) + (n.width | float) / 2 }}" y="{{ (n.y | float) - 4 }}" class="middle-node" text-anchor="middle">{{ node_name(n.label_kind, none, none) }}</text>{% endif %}
+  {% endfor %}
+</svg>
+</div>
+{% endmacro %}
+{% call ui.card(_("Flow from income to expenses"), id="flow-card") %}
+{% if not data.left and not data.right %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{{ sankey(data.geometry) }}
+{% for side, title in [("left", _("Where it comes from")), ("right", _("Where it goes"))] %}
+<h3>{{ title }}</h3>
+{% call ui.table(title, [(_("Concept"), false), (_("Amount"), true)], rows=data[side] | length) %}
+{% for n in data[side] %}<tr><th scope="row">{{ node_name(n.label_kind, n.get("name"), n.category_id) }}</th><td class="num">{{ rp.figure(n.value, n.get("href")) }}</td></tr>{% endfor %}
+<tr><th scope="row">{{ _("Total") }}</th><td class="num">{{ ui.money(data.total) }}</td></tr>
+{% endcall %}
+{% endfor %}
+{% endif %}
+{% endcall %}
+{{ rp.export_links("flow", export_query) }}

@@ -1,0 +1,65 @@
+{#- The common filters of the reports (SPEC 5.11): a plain GET form. -#}
+{% import "_macros.html" as ui with context %}
+{% set q = request.query_params %}
+{% set series = tab in ["savings_rate", "fixed_variable"] %}
+<form class="card form form-wide report-filters" method="get" action="{{ base_path }}/reports" data-clean-get aria-label="{{ _('Filters') }}">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  {% if series %}{% for k in ["end", "months"] %}{% if q.get(k) %}<input type="hidden" name="{{ k }}" value="{{ q.get(k) }}">{% endif %}{% endfor %}{% endif %}
+  {% if tab == "category" and q.get("category_id") %}<input type="hidden" name="category_id" value="{{ q.get('category_id') }}">{% endif %}
+  {% if tab in ["heatmap", "counterparties"] and q.get("side") %}<input type="hidden" name="side" value="{{ q.get('side') }}">{% endif %}
+  {% if not series %}
+  {% set kind = q.get("period") or "month" %}
+  <div class="form-grid">
+    {{ ui.select("period", _("Period type"), [("month", _("Month")), ("quarter", _("Quarter")), ("year", _("Year")), ("last12", _("Last 12 months")), ("range", _("Between two dates"))], selected=kind, id="rf-period") }}
+    <div data-period="month quarter year last12"{% if kind == "range" %} hidden{% endif %}>
+      {{ ui.field("ref", _("Period"), type="month" if kind in ["month", "last12"] else "text", value=q.get("ref") or "", id="rf-ref", help=_("Empty: the current one. A month as 2025-03, a quarter as 2025-q1, a year as 2025.")) }}
+    </div>
+    <div data-period="range"{% if kind != "range" %} hidden{% endif %}>{{ ui.field("from", _("From"), type="date", value=q.get("from") or "", id="rf-from") }}</div>
+    <div data-period="range"{% if kind != "range" %} hidden{% endif %}>{{ ui.field("to", _("To"), type="date", value=q.get("to") or "", id="rf-to") }}</div>
+    {{ ui.select("compare", _("Compare with"), [("none", _("Nothing")), ("prev", _("Previous period")), ("prev_year", _("Same period a year earlier")), ("avg12", _("Average of the 12 months before"))], selected=q.get("compare") or ("prev" if tab == "compare" else "none"), id="rf-compare") }}
+  </div>
+  {% endif %}
+  {% set chosen_accounts = q.getlist("account") %}
+  {% set chosen_holders = q.getlist("holder") %}
+  {% set chosen_categories = q.getlist("category") %}
+  <details{% if chosen_accounts or chosen_holders or chosen_categories %} open{% endif %}>
+    <summary>{{ _("Accounts, holders and categories") }}</summary>
+    <p class="help">{{ _("Nothing ticked means everything.") }}</p>
+    <div class="grid grid-3">
+      <fieldset>
+        <legend>{{ _("Accounts") }}</legend>
+        <div class="check-list">
+          {% set hnames = {} %}{% for h in holders %}{% set _h = hnames.update({h.id: h.name}) %}{% endfor %}
+          {% set short = holders | short_names %}
+          {% for a in accounts %}
+          <div class="field field-check"><input type="checkbox" id="rf-a-{{ a.id }}" name="account" value="{{ a.id }}"{% if (a.id | string) in chosen_accounts %} checked{% endif %}>
+            <label for="rf-a-{{ a.id }}">{{ a.name }}{% if a.get("holders") %} <span class="muted">({% for h in a.holders %}{{ ui.holder_share(h.holder_id, h.share_pct, hnames, short) }}{{ ", " if not loop.last }}{% endfor %})</span>{% endif %}</label></div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{{ _("Holders") }}</legend>
+        <div class="check-list">
+          {% for h in holders %}
+          <div class="field field-check"><input type="checkbox" id="rf-h-{{ h.id }}" name="holder" value="{{ h.id }}"{% if (h.id | string) in chosen_holders %} checked{% endif %}><label for="rf-h-{{ h.id }}">{{ h.name }}</label></div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% if not series %}
+      <fieldset>
+        <legend>{{ _("Categories") }}</legend>
+        <div class="check-list">
+          {% for c in categories if c.kind != "internal" %}
+          <div class="field field-check{{ ' child' if c.parent_id }}"><input type="checkbox" id="rf-c-{{ c.id }}" name="category" value="{{ c.id }}"{% if (c.id | string) in chosen_categories %} checked{% endif %}><label for="rf-c-{{ c.id }}">{{ c.name }}</label></div>
+          {% endfor %}
+          <div class="field field-check"><input type="checkbox" id="rf-uncat" name="uncat" value="1"{% if q.get("uncat") == "1" %} checked{% endif %}><label for="rf-uncat">{{ _("Uncategorized, when categories are ticked") }}</label></div>
+        </div>
+      </fieldset>
+      {% endif %}
+    </div>
+  </details>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ _("Filter") }}</button>
+    <a class="btn btn-secondary" href="{{ base_path }}/reports?tab={{ tab }}">{{ _("Clear filters") }}</a>
+  </div>
+</form>

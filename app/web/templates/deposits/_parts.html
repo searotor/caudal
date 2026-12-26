@@ -1,0 +1,41 @@
+{#- Pieces shared by the deposit screens (0.1.0.dev13). -#}
+{% import "_macros.html" as ui with context %}
+
+{#- "19.0000" -> "19" -#}
+{% macro trim_pct(value) -%}
+{%- if value is not none and value != "" -%}{{ value.rstrip("0").rstrip(".") if "." in value else value }}{%- endif -%}
+{%- endmacro %}
+
+{% macro mark_fields(fid, pct=none) %}
+<fieldset class="field"><legend>{{ _("Term") }}</legend>
+  {{ ui.field("term_months", _("Months"), type="number", id=fid ~ "-months", attrs={"min": "1", "max": "120"}, help=_("Or give the maturity date instead.")) }}
+  {{ ui.field("matures_on", _("Maturity date"), type="date", id=fid ~ "-matures") }}
+</fieldset>
+{{ ui.field("rate_pct", _("Yearly rate (%, optional)"), id=fid ~ "-rate", attrs={"inputmode": "decimal", "pattern": "[0-9]{1,3}([.,][0-9]{1,4})?"}, help=_("Only to propose the maturity entry better. The interest always comes from the real entry.")) }}
+{{ ui.field("withholding_pct", _("Withholding of this deposit (%)"), value=trim_pct(pct), id=fid ~ "-withholding", attrs={"inputmode": "decimal", "pattern": "[0-9]{1,3}([.,][0-9]{1,4})?"}, help=_("0 = nothing is withheld. Empty = the usual one of the account: its own or the one of the country. For a foreign institution, check it.")) }}
+{% endmacro %}
+
+{% macro candidates_table(rows, amap, fid, pct=none) %}
+<div class="table-wrap" role="region" aria-label="{{ _("Withdrawals that can open a deposit") }}" tabindex="0">
+<table class="data">
+  <caption class="sr-only">{{ _("Withdrawals that can open a deposit") }}</caption>
+  <thead><tr><th scope="col"><span class="sr-only">{{ _("Select") }}</span></th><th scope="col">{{ _("Date") }}</th><th scope="col">{{ _("Account") }}</th><th scope="col">{{ _("Concept") }}</th><th scope="col" class="num">{{ _("Amount") }}</th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+  <tr>
+    <td>{% if is_admin %}<input type="checkbox" name="movement_ids[]" value="{{ c.id }}" form="{{ fid }}" aria-label="{{ _('Select movement %(id)s') % {'id': c.id} }}">{% endif %}</td>
+    <td>{{ ui.fdate(c.trade_date) }}</td>
+    <td>{{ amap.get(c.account_id, c.account_id) }}</td>
+    <td>{{ (c.description or "") | free_text }}{% if c.counterparty %} <span class="muted">{{ c.counterparty | free_text }}</span>{% endif %}</td>
+    <td class="num">{{ ui.money(c.amount, c.currency, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if is_admin %}
+{% call ui.form("/deposits/bulk", id=fid, submit=_("Mark the selected ones as deposits"), redirect="/deposits") %}
+{{ mark_fields(fid, pct) }}
+{% endcall %}
+{% endif %}
+{% endmacro %}

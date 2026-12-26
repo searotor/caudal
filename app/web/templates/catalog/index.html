@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles/catalog" %}
+{% block title %}{{ _("Profile catalog") }}{% endblock %}
+{% block content %}
+<div data-page="catalog">
+{% call ui.page_header(_("Community profile catalog"), _("Profiles contributed by other users, by country and institution.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles">{{ _("Your profiles") }}</a>
+<button type="button" class="btn btn-primary" data-action="catalog-check">{{ _("Look for new profiles") }}</button>
+{% endcall %}
+{{ ui.alert("warning", _("Catalog profiles are contributions without warranty. They are data, not code, and each one is added as not verified: check it with a file of your own before trusting it.")) }}
+<section class="card catalog-source">
+  <p class="muted">{{ _("Caudal connects to GitHub only when you press «Look for new profiles». It sends nothing about you or your data, and nothing is added or replaced by itself.") }}</p>
+  <div aria-live="polite">
+  {% set last = data.last_check %}
+  {% if last %}
+    <p>{{ _("Last check:") }} {{ ui.fdate(last.checked_at) }} <span class="num">{{ last.checked_at[11:16] }} UTC</span></p>
+    <p class="catalog-counts">{{ ui.badge(_("New: %(n)s") % {"n": last.new}, "ok" if last.new else "neutral") }} {{ ui.badge(_("Updated: %(n)s") % {"n": last.updated}, "info" if last.updated else "neutral") }} {{ ui.badge(_("Rejected: %(n)s") % {"n": last.rejected}, "warn" if last.rejected else "neutral") }}</p>
+    {% if last.rejected %}<p class="muted">{{ _("Rejected entries did not pass the checks of Caudal and are not offered.") }}</p>{% endif %}
+    <button type="button" class="btn btn-secondary btn-sm" data-action="catalog-clear">{{ _("Forget downloaded profiles") }}</button>
+  {% else %}
+    <p class="muted">{{ _("No profiles have been downloaded.") }}</p>
+  {% endif %}
+  </div>
+</section>
+{% if data.skipped %}{{ ui.alert("info", _("%(n)s catalog entries were skipped because they are not valid.") % {"n": data.skipped}) }}{% endif %}
+
+{% if data.entries | length == 0 %}
+{{ ui.empty(_("The catalog has no profiles yet.")) }}
+{% else %}
+{% for country, group in data.entries | groupby("country") %}
+<section class="card" aria-labelledby="cat-{{ country }}">
+  <h2 id="cat-{{ country }}">{{ country | upper }}</h2>
+  {% call ui.table(_("Profiles of %(c)s") % {"c": country | upper}, [(_("Institution"), false), (_("Document it covers"), false), (_("Kind"), false), (_("Tested with"), false), (_("Origin"), false), (_("SHA-256"), false, "col-sha"), (_("Actions"), false)], cls="row-cards catalog-table") %}
+  {% for e in group | sort(attribute="institution") %}
+  <tr data-ref="{{ e.ref }}" data-origin="{{ e.origin }}">
+    <td class="cell-title">{{ e.institution }}</td>
+    <td>{{ e.document }}</td>
+    <td data-label="{{ _("Kind") }}">{{ ui.import_label(e.kind) }}</td>
+    <td data-label="{{ _("Tested with") }}">{{ ui.fdate(e.tested_with) }}</td>
+    <td data-label="{{ _("Origin") }}">{{ ui.badge(_("Downloaded from GitHub"), "warn") if e.origin == "download" else ui.badge(_("Included in Caudal"), "info") }}</td>
+    <td class="col-sha"><code class="sha">{{ e.sha256[:12] }}</code></td>
+    <td>
+      <span class="installed-badge" data-installed-for="{{ e.ref }}"{% if not e.added %} hidden{% endif %}>{{ ui.badge(_("Another version added"), "neutral") if e.added == "other" else ui.badge(_("Already added"), "ok") }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="catalog-add" data-ref="{{ e.ref }}" data-sha="{{ e.sha256 }}"{% if e.added == "same" %} hidden{% endif %}>{{ _("Add") }}</button>
+      <div class="add-result" data-result-for="{{ e.ref }}" aria-live="polite"></div>
+    </td>
+  </tr>
+  {% endfor %}
+  {% endcall %}
+</section>
+{% endfor %}
+{% endif %}
+<template id="tpl-catalog-msgs">
+  <span data-k="created">{{ _("Added as not verified. Verify it before using it.") }}</span>
+  <span data-k="same">{{ _("This exact version is already added.") }}</span>
+  <span data-k="newer">{{ _("A new version was added as not verified. Keys that differ:") }}</span>
+  <span data-k="added">{{ _("added") }}</span>
+  <span data-k="removed">{{ _("removed") }}</span>
+  <span data-k="changed">{{ _("changed") }}</span>
+  <span data-k="verify">{{ _("Verify it") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/catalog.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

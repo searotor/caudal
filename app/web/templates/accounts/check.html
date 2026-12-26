@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/accounts" %}
+{% block title %}{{ _("Check %(name)s") % {"name": data.name} }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Check %(name)s") % {"name": data.name}, _("First what Caudal can verify on its own, then the comparison with your bank or broker.") if data.securities else _("First what Caudal can verify on its own, then the comparison with your bank.")) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/accounts/{{ data.id }}">{{ _("Back to the account") }}</a>
+{% endcall %}
+
+{% set TEXTS = {
+  "negative_units": (_("Units below zero"), "/movements?account_id=" ~ data.id),
+  "unmatched_transfers": (_("Transfers without a matched counterpart"), "/transfers/candidates"),
+  "charged_twice": (_("Charges that may be counted twice"), "/transfers/candidates"),
+  "duplicates": (_("Possible duplicate movements from different imports"), "/movements?account_id=" ~ data.id),
+  "missing_prices": (_("Instruments without a price"), "/instruments"),
+  "old_prices": (_("Instruments with an old price"), "/instruments"),
+  "statement": (_("Differences with the last statement or figures"), "/reconciliation"),
+  "stored_values": (_("Stored daily values that do not agree with the movements"), "/settings")
+} %}
+{% call ui.card(_("Internal review"), id="check-internal") %}
+{% if data.findings is none %}
+{{ ui.alert("warning", _("It cannot be reviewed now: an exchange rate is missing.")) }}
+{% else %}
+<ul class="list-plain">
+  {% for f in data.findings %}{% set label, href = TEXTS[f.code] %}
+  <li>
+    {% if f.count %}{{ ui.badge(_("Review"), "warn") }} <a href="{{ base_path }}{{ href }}">{{ label }}: {{ f.count }}</a>
+    {% else %}{{ ui.badge(_("Fine"), "ok") }} {{ label }}: 0{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endcall %}
+
+{% set securities = data.securities %}
+{% call ui.card(_("Compare with your bank or broker") if securities else _("Compare with your bank"), id="check-bank") %}
+{% if data.figures is none %}
+<p class="muted">{{ _("Solve the point above first.") }}</p>
+{% else %}
+{% set fig = data.figures %}
+<p class="help">{{ _("Open your bank or broker and type what it shows. Leave empty what you do not want to compare. The result is saved with its date.") if securities else _("Open your bank and type what it shows. Leave empty what you do not want to compare. The result is saved with its date.") }}</p>
+{% if not fig.positions and not fig.own_cash %}
+{{ ui.empty(_("This account holds no positions or cash of its own to compare.")) }}
+{% elif is_admin %}
+{% call ui.form("/accounts/" ~ data.id ~ "/check", id="bank-check", redirect="/reconciliation/{id}", submit=_("Compare and save"), cls="form-wide") %}
+  {{ ui.field("as_of", _("Date of the figures"), type="date", value=fig.date, required=true, attrs={"max": fig.date}) }}
+  {% if fig.positions %}
+  <div class="check-accept">
+    <button type="button" class="btn btn-secondary" data-action="check-accept" data-account="{{ data.id }}" aria-describedby="check-accept-help">{{ _("Accept all the units Caudal calculates") }}</button>
+    <p class="help" id="check-accept-help">{{ _("Use it if the units below are the ones your bank or broker shows. It saves the check at once. A different figure you have typed is kept; cash is only compared if you type it.") if securities else _("Use it if the units below are the ones your bank shows. It saves the check at once. A different figure you have typed is kept; cash is only compared if you type it.") }}</p>
+  </div>
+  {% endif %}
+  <div class="check-rows">
+  {% if fig.own_cash %}
+  <div class="check-row">
+    <div>
+      <label for="f-cash">{{ (_("Cash balance at the bank or broker (%(c)s)") if securities else _("Cash balance at the bank (%(c)s)")) % {"c": data.currency} }}</label>
+      {% set figure %}<strong class="check-figure">{{ ui.money(fig.cash, data.currency) }}</strong>{% endset %}
+      <p class="check-computed" id="f-cash-help">{{ (_("Caudal computes %(v)s") | e) % {"v": figure} }}</p>
+    </div>
+    <input type="text" id="f-cash" name="cash" data-grouped inputmode="decimal" maxlength="19" autocomplete="off" aria-describedby="f-cash-help">
+  </div>
+  {% endif %}
+  {% for p in fig.positions %}
+  {% set fid = "units-" ~ p.instrument_id %}
+  <div class="check-row">
+    <div>
+      <label for="{{ fid }}">{{ (_("Units of %(name)s at the bank or broker") if securities else _("Units of %(name)s at the bank")) % {"name": p.name} }}</label>
+      {% set figure %}<strong class="check-figure">{{ ui.num(p.units, 0, 6) }}</strong>{% endset %}
+      <p class="check-computed" id="{{ fid }}-help">{{ (_("Caudal computes %(v)s") | e) % {"v": figure} }}</p>
+    </div>
+    <input type="text" id="{{ fid }}" name="units.i{{ p.instrument_id }}" data-grouped data-computed="{{ p.shown }}" inputmode="decimal" maxlength="24" autocomplete="off" aria-describedby="{{ fid }}-help">
+  </div>
+  {% endfor %}
+  </div>
+{% endcall %}
+{% else %}
+<dl class="facts">
+  {% if fig.own_cash %}<dt>{{ _("Cash") }}</dt><dd><strong class="check-figure">{{ ui.money(fig.cash, data.currency) }}</strong></dd>{% endif %}
+  {% for p in fig.positions %}<dt>{{ p.name }}</dt><dd><strong class="check-figure">{{ ui.num(p.units, 0, 6) }}</strong></dd>{% endfor %}
+</dl>
+<p class="muted">{{ _("Only an administrator can save a comparison.") }}</p>
+{% endif %}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block scripts %}{% include "_page_i18n.html" %}<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/bank_check.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

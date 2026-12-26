@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="utf-8">
+<title>Caudal</title>
+</head>
+<body>
+<h1>Caudal</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ base_path }}{{ action }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+{% for f in fields %}
+<label>{{ f.label }}
+<input name="{{ f.name }}" type="{{ f.type }}" {% if f.autocomplete %}autocomplete="{{ f.autocomplete }}"{% endif %} required>
+</label>
+{% endfor %}
+<button type="submit">OK</button>
+</form>
+</body>
+</html>

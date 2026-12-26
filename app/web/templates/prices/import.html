@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/import" %}
+{% block title %}{{ _("Import prices from a CSV file") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Import prices from a CSV file"), _("Step 1 of 3: choose the file. Nothing is saved until you confirm the preview.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Back to imports") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Step 1. File"), id="price-upload-card") %}
+<form id="price-upload" class="form" method="post" action="{{ base_path }}/prices/upload" enctype="multipart/form-data" data-submit="file-upload">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="price-file">{{ _("CSV file of prices") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="file" id="price-file" name="file" accept=".csv" required aria-describedby="price-file-help">
+    <p class="help" id="price-file-help">{{ _("UTF-8, separated by semicolons, up to %(max)s MiB and %(rows)s rows. The instruments must already exist: this file creates none.") % {"max": data.max_mib, "rows": data.max_rows} }}</p>
+  </div>
+  <p>{{ _("The first row is exactly this one:") }} <code>instrument;date;price;currency</code></p>
+  <p class="muted">{{ _("The instrument is its ISIN or ticker, the date is year-month-day, the price uses a decimal point and the currency is that of the instrument.") }}</p>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Read the file and show the preview") }}</button></div>
+</form>
+{% endcall %}
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/file_imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

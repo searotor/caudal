@@ -1,0 +1,19 @@
+# Example categorization rules of the invented demo (SPEC 5.10, phase 4b). See demo/README.md.
+# Literal matching only (equals, starts_with, contains) on the normalized description or
+# counterparty (IMPORT_PROFILES § 2). sign: any, positive or negative. account: a demo account code
+# (CC01, AH01, TC01) or null for every household account (track_cashflow = 1). The lowest priority
+# wins; ties go to the earlier rule. Category codes are the SPEC 4.2 initial set.
+schema: 1
+rules:
+  - {priority: 10, field: description, op: starts_with, value: "Nomina mensual", sign: positive, account: CC01, category: income.salary}
+  - {priority: 20, field: description, op: starts_with, value: "Recibo alquiler", sign: negative, account: CC01, category: expense.housing.rent_mortgage}
+  - {priority: 30, field: counterparty, op: equals, value: "QZ Market Demo", sign: any, account: CC01, category: expense.food.groceries}
+  - {priority: 40, field: description, op: starts_with, value: "Cargo suscripcion fondo", sign: negative, account: CC01, category: internal.own_assets}
+  - {priority: 50, field: description, op: starts_with, value: "Comision", sign: negative, account: null, category: expense.bank_fees}
+  - {priority: 60, field: description, op: starts_with, value: "Intereses", sign: positive, account: null, category: income.interest}
+  - {priority: 70, field: description, op: starts_with, value: "Retencion sobre intereses", sign: negative, account: AH01, category: income.interest}
+  - {priority: 100, field: counterparty, op: equals, value: "Streaming Ficticio SL", sign: negative, account: TC01, category: expense.leisure.subscriptions}
+  - {priority: 110, field: description, op: starts_with, value: "Restaurante", sign: negative, account: TC01, category: expense.food.restaurants}
+  - {priority: 120, field: counterparty, op: contains, value: "Gasolinera", sign: negative, account: TC01, category: expense.transport.fuel}
+  - {priority: 130, field: description, op: contains, value: "tienda de moda", sign: any, account: TC01, category: expense.shopping}
+  - {priority: 140, field: counterparty, op: equals, value: "Farmacia Demo", sign: negative, account: TC01, category: expense.health}

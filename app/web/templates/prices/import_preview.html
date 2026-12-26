@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/import" %}
+{% block title %}{{ _("Import") }} #{{ data.batch_id }}{% endblock %}
+{% block content %}
+{% from "_error_texts.html" import ERROR_TEXTS, FIELD_LABELS with context %}
+{% set file = data.price_file %}
+{% set pv = file.preview %}
+<div data-page="import-batch" data-batch-id="{{ data.batch_id }}">
+{% call ui.page_header(_("Import") ~ " #" ~ data.batch_id, _("Step 2 of 3: review the preview. Nothing has been saved yet.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Back to imports") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Rows by state"), id="price-counts") %}
+<dl class="facts counts">
+  <dt>{{ _("Prices in the file") }}</dt><dd class="num">{{ pv.counts.ok }}</dd>
+  <dt>{{ _("Repeated rows") }}</dt><dd class="num">{{ pv.counts.duplicate }}</dd>
+  <dt>{{ _("Skipped") }}</dt><dd class="num">{{ pv.counts.skipped }}</dd>
+  <dt>{{ _("Rows with errors") }}</dt><dd class="num">{{ pv.counts.error }}</dd>
+  <dt>{{ _("From") }}</dt><dd>{{ ui.fdate(file.first) }}</dd>
+  <dt>{{ _("To") }}</dt><dd>{{ ui.fdate(file.last) }}</dd>
+</dl>
+<p>{{ _("Prices: %(new)s new, %(replaced)s replaced, %(kept)s kept.") % {"new": pv.price_counts.get("new", 0), "replaced": pv.price_counts.get("replaced", 0), "kept": pv.price_counts.get("kept", 0)} }}</p>
+{% if pv.flagged_for_review %}
+{{ ui.alert("warning", _("%(n)s prices jump more than 25 %% and will be stored for review.") % {"n": pv.flagged_for_review}) }}
+{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Instruments"), id="price-instruments") %}
+{% call ui.table(_("Instruments matched by the file"), [(_("Instrument"), false), (_("ISIN or ticker"), false), (_("Currency"), false), (_("Prices"), true), (_("From"), false), (_("To"), false)], rows=file.instruments | length) %}
+{% for i in file.instruments %}
+<tr>
+  <th scope="row">{{ i.name | free_text }}</th>
+  <td>{{ i.isin or i.ticker or "-" }}</td>
+  <td>{{ i.currency }}</td>
+  <td class="num">{{ i.prices }}</td>
+  <td>{{ ui.fdate(i.first) }}</td>
+  <td>{{ ui.fdate(i.last) }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% if pv.issues %}
+{% call ui.card(_("Rows not imported"), id="price-issues") %}
+{% if pv.counts.error %}<p>{{ _("Nothing can be imported while a row has errors. Fix the file and upload it again.") }}</p>{% endif %}
+{% call ui.table(_("Rows not imported"), [(_("Row"), true), (_("Field"), false), (_("Reason"), false)]) %}
+{% for i in pv.issues %}
+<tr>
+  <td class="num">{{ i.row_number }}</td>
+  <td>{{ _("Instrument") if i.field == "instrument" else (FIELD_LABELS[i.field] if i.field in FIELD_LABELS else "-") }}</td>
+  <td>{% if i.code == "E_DUPLICATE" %}{{ _("Same instrument and date as an earlier row: only the first one counts.") }}{% else %}{{ ERROR_TEXTS[i.code] if i.code in ERROR_TEXTS else _("The row could not be read.") }}{% endif %} <small class="muted"><code>{{ i.code }}</code></small></td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% set omitted = pv.counts.error + pv.counts.duplicate - (pv.issues | length) %}
+{% if omitted > 0 %}<p class="muted">{{ _("%(n)s more issues are not shown.") % {"n": omitted} }}</p>{% endif %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Step 3. Confirm or discard"), id="import-confirm") %}
+<p>{{ _("Confirming writes everything in one go; discarding writes nothing.") }}</p>
+<div class="form-actions">
+  <button type="button" class="btn btn-primary" data-action="confirm" data-sha="{{ file.file_sha256 }}"{% if not pv.can_commit %} disabled aria-describedby="confirm-blocked"{% endif %}>{{ _("Confirm the import") }}</button>
+  <button type="button" class="btn btn-danger" data-action="discard">{{ _("Discard") }}</button>
+</div>
+{% if not pv.can_commit %}<p class="muted" id="confirm-blocked">{{ _("It cannot be confirmed: the file has errors or no price to import.") }}</p>{% endif %}
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

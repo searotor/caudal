@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles" %}
+{% block title %}{{ _("Verify a profile") }}{% endblock %}
+{% block content %}
+<div data-page="profile-verify" data-profile-id="{{ data.id }}" data-revision="{{ data.revision }}">
+{#- Labels of the trial result (counts and movement types), translated here for the page script. -#}
+<script type="application/json" id="trial-labels" nonce="{{ nonce }}">{{ {
+  "counts": {"ok": _("Rows read well"), "duplicate": _("Duplicates (already in Caudal)"), "skipped": _("Skipped"), "ignored": _("Ignored by the profile"), "error": _("Rows with errors")},
+  "types": dict(ui.MOVEMENT_LABELS, ignore=_("Ignore the row")),
+} | tojson }}</script>
+{% call ui.page_header(_("Verify a profile"), data.name) %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles/{{ data.id }}">{{ _("Edit the profile") }}</a>
+{% endcall %}
+
+{% if data.status == "verified" %}
+{{ ui.alert("success", _("This profile is already verified.")) }}
+{% else %}
+{{ ui.alert("warning", _("This profile comes from outside or was edited. Check what it does with a file of your own before trusting it.")) }}
+{% endif %}
+{% if data.origin == "community" %}
+{{ ui.alert("info", _("Community profiles are contributions without warranty. They are checked against your own file here.")) }}
+{% endif %}
+
+{% call ui.card(_("What the profile does"), id="verify-yaml") %}
+<p>{{ _("Read the column mapping, the type rules and the sign handling below.") }}</p>
+<pre class="code" tabindex="0"><code>{{ data.yaml }}</code></pre>
+{% endcall %}
+
+{% call ui.card(_("Test with your file"), id="verify-test") %}
+<form class="form" method="post" action="{{ base_path }}/import/upload" enctype="multipart/form-data" data-submit="profile-trial">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="trial-file">{{ _("File of this format") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="file" id="trial-file" name="file" required>
+  </div>
+  <div class="field">
+    <label for="trial-account">{{ _("Account") }}</label>
+    <select id="trial-account" name="account_id" data-lazy="accounts" aria-describedby="trial-account-help"><option value="">{{ _("None, or the file says which") }}</option></select>
+    <p class="help" id="trial-account-help">{{ _("Optional in a trial. Without an account the file is read just the same, but it is not compared with your movements, so no duplicates are looked for.") }}</p>
+  </div>
+  <div class="field">
+    <label for="trial-as-of">{{ _("Valuation date") }}</label>
+    <input type="date" id="trial-as-of" name="as_of" aria-describedby="trial-as-of-help">
+    <p class="help" id="trial-as-of-help">{{ _("Only for positions, and optional in a trial: without it, today is used.") }}</p>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary" id="trial-submit">{{ _("Run a trial preview") }}</button></div>
+</form>
+<p class="muted">{{ _("A trial preview saves nothing and cannot be confirmed.") }}</p>
+<div id="trial-result" class="result" hidden aria-live="polite">
+  <h3>{{ _("Result of the trial") }}</h3>
+  <dl class="facts" id="trial-counts"></dl>
+  <h4>{{ _("Type mapping applied") }}</h4>
+  <ul id="trial-types"></ul>
+  <h4>{{ _("Type texts without a rule") }}</h4>
+  <p class="help" id="trial-unknown-help" hidden>{{ _("Choose the type of each text and add the rules to the profile; the trial runs again with them.") }}</p>
+  <ul id="trial-unknown" class="trial-unknown"></ul>
+  <div class="form-actions" id="trial-rules-actions" hidden><button type="button" class="btn btn-secondary" data-action="add-type-rules" id="trial-add-rules">{{ _("Add these rules to the profile") }}</button></div>
+  <h4>{{ _("Errors and warnings") }}</h4>
+  <ul id="trial-issues"></ul>
+  <div class="form-actions"><button type="button" class="btn btn-primary" data-action="mark-verified" id="mark-verified">{{ _("It is right: mark as verified") }}</button></div>
+</div>
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/profiles.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

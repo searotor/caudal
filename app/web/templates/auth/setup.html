@@ -1,0 +1,18 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Initial setup") }}{% endblock %}
+{% block content %}
+<section class="card" id="setup"><h1>{{ _("Create the first administrator") }}</h1>
+  <p>{{ _("The setup token is written to the log the first time Caudal starts (or taken from CAUDAL_SETUP_TOKEN).") }}</p>
+  {% call ui.form("/setup", id="setup-form", redirect="/", submit=_("Create account")) %}
+    {{ ui.field("token", _("Setup token"), type="password", required=true, autocomplete="off") }}
+    {{ ui.field("username", _("Username"), required=true, autocomplete="username", attrs={"autocapitalize": "none", "spellcheck": "false"}) }}
+    {{ ui.field("password", _("Password"), type="password", required=true, autocomplete="new-password", attrs={"data-strength": "meter-setup", "minlength": "12", "maxlength": "128"}, help=_("At least 12 characters. A passphrase of several words is best.")) }}
+    <div class="strength" data-strength-box="meter-setup">
+      <meter min="0" max="4" value="0" aria-hidden="true"></meter>
+      <p class="help" role="status" aria-live="polite"></p>
+    </div>
+    {{ ui.select("locale", _("Language"), [("es", "Español"), ("en", "English")], selected=locale) }}
+  {% endcall %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/auth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/cashflow" %}
+{% set st = data.stats %}
+{% block title %}{{ _("Income and expenses") }}: {{ month_label(st.month, locale, true) }}{% endblock %}
+{% block content %}
+{% set account_id = request.query_params.get("account_id", "") %}{% set account_id = account_id if account_id.isdigit() else "" %}
+{% set ym = st.month[:7] %}
+{% set year = ym[:4] | int %}
+{% set mon = ym[5:7] | int %}
+{% set prev_year = year - 1 if mon == 1 else year %}
+{% set prev_mon = 12 if mon == 1 else mon - 1 %}
+{% set next_year = year + 1 if mon == 12 else year %}
+{% set next_mon = 1 if mon == 12 else mon + 1 %}
+{% set prev_ym = "%04d-%02d" % (prev_year, prev_mon) %}
+{% set next_ym = "%04d-%02d" % (next_year, next_mon) %}
+{% set leap = (year % 4 == 0 and year % 100 != 0) or year % 400 == 0 %}
+{% set days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mon - 1] %}
+{% set acc_q = ("&account_id=" ~ account_id) if account_id else "" %}
+<div data-page="cashflow-month" data-month="{{ ym }}">
+{% call ui.page_header(_("Income and expenses") ~ ": " ~ month_label(ym, locale, true), _("Compared with the previous month, the same month of last year and the 12-month average.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ prev_ym }}{% if account_id %}?account_id={{ account_id }}{% endif %}" rel="prev">{{ _("Previous month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ next_ym }}{% if account_id %}?account_id={{ account_id }}{% endif %}" rel="next">{{ _("Next month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow{% if account_id %}?account_id={{ account_id }}{% endif %}">{{ _("12-month summary") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/reports?period=month&amp;ref={{ ym }}{% if account_id %}&amp;account={{ account_id }}{% endif %}">{{ _("Reports of the month") }}</a>
+{% endcall %}
+
+{% for w in data.warnings %}{{ ui.alert("warning", w) }}{% endfor %}
+
+<div class="stats">
+  {% call ui.stat(_("Income")) %}{{ ui.money(st.income) }}{% endcall %}
+  {% call ui.stat(_("Expenses")) %}{{ ui.money(st.expense) }}{% endcall %}
+  {% call ui.stat(_("Savings")) %}{{ ui.money(st.savings, signed=true) }}{% endcall %}
+  {% call ui.stat(_("Savings rate")) %}{{ ui.pct(st.savings_rate, 1) }}{% endcall %}
+</div>
+
+{% call ui.card(_("Comparison"), id="month-compare") %}
+{% call ui.table(_("Change against other periods"), [(_("Concept"), false), (_("This month"), true), (_("vs previous month"), true), (_("vs same month last year"), true), (_("vs 12-month average"), true)]) %}
+{% for key, label in [("income", _("Income")), ("expense", _("Expenses")), ("savings", _("Savings"))] %}
+<tr>
+  <th scope="row">{{ label }}</th>
+  <td class="num">{{ ui.money(st[key]) }}</td>
+  {% for period in ["prev", "prev_year", "avg12"] %}
+  {% set c = data.compare[period] %}
+  <td class="num{{ ' up-bad' if key == 'expense' }}">{{ ui.money(c[key], signed=true) }} <span class="muted">({{ ui.pct(c[key ~ "_pct"], 1, signed=true) }})</span></td>
+  {% endfor %}
+</tr>
+{% endfor %}
+<tr>
+  <th scope="row">{{ _("Savings rate") }}</th>
+  <td class="num">{{ ui.pct(st.savings_rate, 1) }}</td>
+  {% for period in ["prev", "prev_year", "avg12"] %}
+  <td class="num">{{ ui.pct(data.compare[period].savings_rate, 1, signed=true) }}</td>
+  {% endfor %}
+</tr>
+<tr>
+  <th scope="row">{{ _("Averages") }}</th>
+  <td colspan="4" class="muted">{{ _("3 months:") }} {{ ui.money(data.rolling3.avg_savings) }} &middot; {{ _("12 months:") }} {{ ui.money(data.rolling12.avg_savings) }} {{ _("(average savings)") }}</td>
+</tr>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Expenses by category"), id="month-categories") %}
+<div class="table-wrap"><table class="data tree" id="category-table">
+  <caption class="sr-only">{{ _("Expenses by category, with what was planned") }}</caption>
+  <thead><tr><th scope="col">{{ _("Category") }}</th><th scope="col" class="num">{{ _("Spent") }}</th><th scope="col" class="num">{{ _("Planned") }}</th></tr></thead>
+  <tbody id="category-rows">
+    <tr><td colspan="3" class="muted">{{ _("Loading...") }}</td></tr>
+  </tbody>
+</table></div>
+<p><a href="{{ base_path }}/movements?uncategorized=true&amp;date_from={{ ym }}-01&amp;date_to={{ ym }}-{{ '%02d' % days }}{{ acc_q }}">{{ _("Movements without a category this month") }}</a></p>
+{% endcall %}
+
+<script type="application/json" id="month-data" nonce="{{ nonce }}">{{ {"expense": st.expense_by_category, "income": st.income_by_category, "planned": st.planned_by_category} | tojson }}</script>
+<template id="tpl-month-msgs">
+  <span data-k="uncategorized">{{ _("Uncategorized") }}</span>
+  <span data-k="expand">{{ _("Show subcategories of") }}</span>
+  <span data-k="collapse">{{ _("Hide subcategories of") }}</span>
+  <span data-k="none">{{ _("No expenses this month.") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/cashflow.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

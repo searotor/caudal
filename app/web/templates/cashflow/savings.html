@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/cashflow/projection" %}
+{% block title %}{{ _("Savings and net worth") }}{% endblock %}
+{% block content %}
+{% set pj = data.projection %}
+{#- `currency` (base currency) is optional until the route sends it (in data or in the projection). -#}
+{% set cur = pj.currency if pj.currency is defined else (data.currency if data.currency is defined else none) %}
+<div data-page="savings">
+{% call ui.page_header(_("Savings and net worth"), _("How much of the change in net worth comes from saving and how much from returns, and a projection.")) %}{% endcall %}
+
+{% call ui.card(_("Monthly bridge"), id="bridge-card") %}
+<p>{{ _("Change in net worth = savings + returns + other, per month for the last 12 months.") }}</p>
+<figure class="chart-box">
+  <div class="chart-canvas"><canvas id="bridge-chart" data-url="{{ base_path }}/cashflow/bridge.json?months=12" role="img" aria-label="{{ _('Stacked bars of savings, returns and other per month') }}"></canvas></div>
+  <p class="chart-status muted" id="bridge-status" role="status" hidden></p>
+  <figcaption class="muted">{{ _("Savings come from the movements; returns are the rest of the change in value.") }}</figcaption>
+</figure>
+<dl class="facts" id="bridge-total" hidden>
+  <dt>{{ _("Change in net worth (12 months)") }}</dt><dd class="num" data-total="delta_value"></dd>
+  <dt>{{ _("Savings (12 months)") }}</dt><dd class="num" data-total="savings"></dd>
+  <dt>{{ _("Returns (12 months)") }}</dt><dd class="num" data-total="returns"></dd>
+  <dt>{{ _("Other (12 months)") }}</dt><dd class="num" data-total="other"></dd>
+</dl>
+{% endcall %}
+
+{% call ui.card(_("Projection"), id="projection-card") %}
+<p id="simulation-text" class="alert alert-warning" role="note">{{ data.simulation_text }}</p>
+<form class="form form-inline filters" method="get" action="{{ base_path }}/cashflow/projection" aria-label="{{ _('Projection controls') }}">
+  <div class="field">
+    <label for="pj-return">{{ _("Assumed annual return (%)") }}</label>
+    <input type="number" id="pj-return" name="r" step="0.01" min="-50" max="100" value="{{ pj.return_pct }}" inputmode="decimal">
+  </div>
+  <div class="field">
+    <label for="pj-window">{{ _("Unplanned spending and income: average of the last") }}</label>
+    <select id="pj-window" name="s_window">
+      <option value="3"{% if pj.savings_window == 3 %} selected{% endif %}>{{ _("3 months") }}</option>
+      <option value="12"{% if pj.savings_window == 12 %} selected{% endif %}>{{ _("12 months") }}</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="pj-months">{{ _("Horizon (months)") }}</label>
+    <input type="number" id="pj-months" name="months" min="1" max="600" step="1" value="{{ pj.horizon_months }}">
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Update the projection") }}</button></div>
+</form>
+<p class="muted">{{ _("Monthly savings are what the planned items of the next 12 months leave over, per month, plus the average of what is not planned. Without active planned items it is the average savings of those months.") }}</p>
+<dl class="facts">
+  <dt>{{ _("Starting net worth") }}</dt><dd class="num">{{ ui.money(pj.p0, cur) }}</dd>
+  <dt>{{ _("Monthly savings used") }}</dt><dd class="num">{{ ui.money(pj.monthly_savings, cur) }}</dd>
+  <dt>{{ _("Starting month") }}</dt><dd>{{ month_label(pj.start, locale, true) }}</dd>
+</dl>
+<figure class="chart-box">
+  <div class="chart-canvas"><canvas id="projection-chart" role="img" aria-label="{{ _('Projected net worth with the assumed return and with zero return') }}"></canvas></div>
+  <p class="chart-status muted" id="projection-status" role="status" hidden></p>
+  <figcaption class="muted">{{ _("Two lines: with the assumed return and with zero return (savings only).") }}</figcaption>
+</figure>
+{% if pj.points %}
+{% set end = pj.points[-1] %}
+<p>{{ _("At the end of the horizon (%(m)s): %(a)s with the assumed return, %(b)s with zero return.") % {"m": month_label(end.month, locale, true), "a": ui.money(end.value, cur) | striptags, "b": ui.money(end.value_zero_return, cur) | striptags} }}</p>
+{% endif %}
+{% endcall %}
+
+<script type="application/json" id="projection-data" nonce="{{ nonce }}">{{ pj | tojson }}</script>
+<template id="tpl-savings-msgs">
+  <span data-k="savings">{{ _("Savings") }}</span>
+  <span data-k="returns">{{ _("Returns") }}</span>
+  <span data-k="other">{{ _("Other") }}</span>
+  <span data-k="assumed">{{ _("Assumed return") }}</span>
+  <span data-k="zero">{{ _("Zero return") }}</span>
+  <span data-k="failed">{{ _("The chart could not be loaded.") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/cashflow.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

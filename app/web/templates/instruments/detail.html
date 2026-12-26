@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% set nav_current = "/instruments" %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+{% set L = data.lookups %}
+{% set amap = {} %}{% for a in L.accounts %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
+{% set last = data.prices[0] if data.prices else none %}
+{% call ui.page_header(data.name, (data.isin or data.ticker or data.other_code or "") ~ " - " ~ data.currency) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/instruments">{{ _("All instruments") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/movements?instrument_id={{ data.id }}">{{ _("Movements") }}</a>
+{% endcall %}
+{% if data.archived %}{{ ui.alert("info", _("This instrument is archived.")) }}{% endif %}
+
+<div class="grid grid-4 mb">
+  {% call ui.card() %}{% call ui.stat(_("Kind")) %}{{ ui.instrument_kind(data.kind) }}{% endcall %}{% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Asset class")) %}{{ ui.asset_class(data.asset_class) }}{% endcall %}{% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Last price"), (_("Source: %(s)s") % {"s": (last.provider or last.source)}) if last else none) %}{% if last %}{{ ui.num(last.price, 2, 4) }} {{ last.currency }}{% else %}-{% endif %}{% endcall %}{% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Date of the last price")) %}{% if last %}{{ ui.fdate(last.on_date) }}{% else %}-{% endif %}{% endcall %}{% endcall %}
+</div>
+
+{#- SPEC 10.1: aggregate position, evolution, returns and price change. Data keys of the route:
+    position {open, units, value_base, cost_base, unrealized_base, flags{unpriced, stale_price, stale_fx}},
+    returns {ytd, year, since_start} (each a period view or none), price_changes (list of dicts),
+    fx_error {code, on} or none, base_currency, foreign_currency, chart {enabled, default_range}. -#}
+{% set base_ccy = data.base_currency | default(none) %}
+{% set pos = data.position | default({}) %}
+{% set fx = data.fx_error | default(none) %}
+{% set ce = data.calc_error | default(none) %}
+{% set blocked = fx or ce %}
+{% if data.foreign_currency | default(false) %}
+{{ ui.alert("info", _("Value and returns are in %(base)s, with the effect of the exchange rate; the price change is in %(ccy)s.") % {"base": base_ccy, "ccy": data.currency}) }}
+{% endif %}
+{% if ce %}
+{{ ui.alert("error", _("The splits of this instrument disagree between accounts, so the position, the chart and the returns cannot be calculated. Check the splits recorded in each account.")) }}
+{% endif %}
+{% if fx %}
+{{ ui.alert("error", (_("An exchange rate is missing on %(d)s, so the value, the chart and the returns cannot be calculated. Enable the exchange rate source or wait for the next download.") % {"d": fx.on}) if fx.on else _("An exchange rate is missing, so the value, the chart and the returns cannot be calculated. Enable the exchange rate source or wait for the next download.")) }}
+<p><a href="{{ base_path }}/settings/providers">{{ _("Price providers") }}</a></p>
+{% endif %}
+
+{% call ui.card(_("Position"), id="position") %}
+{% if blocked %}
+<p class="muted">{{ _("Not available.") }}</p>
+{% elif pos.open %}
+<div class="grid grid-4">
+  {% call ui.stat(_("Units")) %}{{ ui.num(pos.units, 0, 6) }}{% endcall %}
+  {% call ui.stat(_("Value")) %}{{ ui.money(pos.value_base, base_ccy) }}{% endcall %}
+  {% call ui.stat(_("Cost")) %}{{ ui.money(pos.cost_base, base_ccy) }}{% endcall %}
+  {% call ui.stat(_("Unrealised gain")) %}{{ ui.money(pos.unrealized_base, base_ccy, signed=true) }}{% endcall %}
+</div>
+{% set pf = pos.flags | default({}) %}
+{% if pf.unpriced %}<p>{{ ui.badge(_("No price: valued at the last operation"), "warn") }}</p>{% endif %}
+{% if pf.stale_price %}<p>{{ ui.badge(_("Old price"), "warn") }}</p>{% endif %}
+{% if pf.stale_fx %}<p>{{ ui.badge(_("Old exchange rate"), "warn") }}</p>{% endif %}
+{% else %}
+{{ ui.empty(_("No open position.")) }}
+{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Evolution"), id="evolution") %}
+{% if blocked %}
+<p class="muted">{{ _("Not available.") }}</p>
+{% elif (data.chart | default({})).enabled | default(data.movement_count | default(0) > 0) %}
+  {{ ui.chart("chart-instrument", "/charts/instrument/" ~ data.id ~ "/series.json", "networth", _("Value of the instrument compared with the money contributed"), ranges=["1m", "6m", "ytd", "1y", "5y", "all"]) }}
+{% else %}
+{{ ui.empty(_("No operations.")) }}
+{% endif %}
+{% endcall %}
+
+{% set returns = data.returns | default({}) %}
+{% if returns and not blocked %}
+{% call ui.card(_("Returns"), id="returns") %}
+{% call ui.table(_("Returns by period"), [(_("Period"), false), (_("Value at start"), true), (_("Net flows"), true), (_("Gain"), true), (_("Realised gain"), true), (_("Net income"), true), (_("TWR"), true), (_("XIRR"), true)], cls="dense") %}
+  {% for key, label in [("ytd", _("This year")), ("year", _("Last 12 months")), ("since_start", _("Since the beginning"))] %}
+  {% set p = returns.get(key) %}
+  {% set history = data.history | default({"since": none, "short": [], "late_ytd": false}) %}
+  {% if p and key in history.short %}
+  <tr>
+    <th scope="row">{{ label }}</th>
+    <td colspan="7"><span class="muted">{{ _("Not enough history: it starts on %(date)s.") % {"date": ui.fdate(history.since) | striptags} }}</span></td>
+  </tr>
+  {% elif p %}
+  {% set long_period = p.twr_annualized is defined and p.twr_annualized is not none %}
+  <tr>
+    <th scope="row">{{ label }}{% if history.since and (key == "since_start" or (key == "ytd" and history.late_ytd)) %}<br><small class="muted">{{ _("since %(date)s") % {"date": ui.fdate(history.since) | striptags} }}</small>{% endif %}{% if p.unreliable %} {{ ui.badge(_("Unreliable"), "warn") }}{% endif %}</th>
+    {% if p.empty %}
+    <td class="num" colspan="7"><span class="muted">&mdash;</span></td>
+    {% else %}
+    <td class="num">{{ ui.money(p.value_start, base_ccy) }}</td>
+    <td class="num">{{ ui.money(p.net_flows, base_ccy, signed=true) }}</td>
+    <td class="num">{{ ui.money(p.gain, base_ccy, signed=true) }}</td>
+    <td class="num">{{ ui.money(p.realized, base_ccy, signed=true) }}</td>
+    <td class="num">{{ ui.money(p.income_net, base_ccy, signed=true) }}</td>
+    <td class="num">{{ ui.pct(p.twr_annualized if long_period else p.twr, signed=true) }}{% if long_period %} <small class="muted">{{ _("per year") }}</small>{% endif %}</td>
+    <td class="num">{% if p.xirr_computable | default(p.xirr is not none) %}{% if p.xirr_period is defined and p.xirr_period is not none %}{{ ui.pct(p.xirr_period, signed=true) }} <small class="muted">{{ _("in the period") }}</small>{% elif p.xirr is not none %}{{ ui.pct(p.xirr, signed=true) }} <small class="muted">{{ _("per year") }}</small>{% else %}{{ ui.pct(none) }}{% endif %}{% else %}<span class="muted">{{ _("Not computable") }}</span>{% endif %}</td>
+    {% endif %}
+  </tr>
+  {% endif %}
+  {% endfor %}
+{% endcall %}
+<p class="help mt">{{ _("TWR is the time-weighted return (per year when the period lasts a year or more); XIRR is the annualised return of the money you invested.") }}</p>
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Price change"), id="price-change") %}
+{% set reasons = {"no_price": _("There are no prices."), "no_reference": _("There is no price before the start of the period."), "reference_too_old": _("The price at the start of the period is too old."), "split_conflict": _("The splits of this instrument disagree between accounts, so the change cannot be adjusted.")} %}
+{% call ui.table(_("Change of the price by period, in %(ccy)s") % {"ccy": data.currency}, [(_("Period"), false), (_("Reference"), false), (_("Last price"), false), (_("Change"), true)], rows=(data.price_changes | default([])) | length) %}
+  {% for c in data.price_changes | default([]) %}
+  <tr>
+    <th scope="row">{{ {"1m": _("1 month"), "6m": _("6 months"), "ytd": _("This year"), "1y": _("1 year")}.get(c.period, c.period) }}</th>
+    {% if c.change is none %}
+    <td colspan="2"><span class="muted">{{ _("No data") }}{% if c.reason %}: {{ reasons.get(c.reason, c.reason) }}{% endif %}</span></td>
+    <td class="num"><span class="muted">-</span></td>
+    {% else %}
+    <td>{{ ui.fdate(c.reference_on) }} - {{ ui.num(c.reference_price, 2, 4) }}</td>
+    <td>{{ ui.fdate(c.end_on) }} - {{ ui.num(c.end_price, 2, 4) }}{% if c.stale_end %} {{ ui.badge(_("Old price"), "warn") }}{% endif %}</td>
+    <td class="num">{{ ui.pct(c.change, signed=true) }}{% if c.split_factor is defined and c.split_factor != 1 %} <small class="muted">{{ _("adjusted for a split") }}</small>{% endif %}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Price"), id="price-card") %}
+{% set pts = [] %}{% for p in data.prices | reverse %}{% set _p = pts.append({"on": p.on_date, "value": p.price}) %}{% endfor %}
+{% set mk = [] %}{% for x in data.markers %}{% if x.price is not none %}{% set _m = mk.append({"on": x.on, "kind": x.kind, "price": x.price}) %}{% endif %}{% endfor %}
+<script type="application/json" id="price-data" nonce="{{ nonce }}">{{ {"points": pts, "markers": mk, "currency": data.currency, "buy_label": _("Purchase"), "sell_label": _("Sale")} | tojson }}</script>
+{{ ui.chart_inline("chart-price", "price", _("Price of the instrument with purchases and sales"), "price-data") }}
+{% endcall %}
+
+{% call ui.card(_("Positions by account"), id="positions") %}
+{% if data.positions %}
+{% for pos in data.positions %}
+{% set acc = amap[pos.account_id] if pos.account_id in amap else none %}
+<h3><a href="{{ base_path }}/accounts/{{ pos.account_id }}">{{ acc.name if acc else pos.account_id }}</a> - {{ ui.num(pos.units, 0, 6) }} {{ _("units") }}</h3>
+{% call ui.table(_("Lots of %(a)s") % {"a": (acc.name if acc else pos.account_id)}, [(_("Acquired on"), false), (_("Units"), true), (_("Cost"), true)], rows=pos.lots | length) %}
+  {% for lot in pos.lots %}<tr><td>{{ ui.fdate(lot.acquired_on) }}</td><td class="num">{{ ui.num(lot.units, 0, 6) }}</td><td class="num">{{ ui.money(lot.cost_base) }}</td></tr>{% endfor %}
+{% endcall %}
+{% endfor %}
+{% else %}{{ ui.empty(_("There are no positions of this instrument.")) }}{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Realised gains"), id="realized") %}
+{% call ui.table(_("Realised gains by year"), [(_("Year"), false), (_("Gain"), true)], rows=data.realized_by_year | length) %}
+  {% for y in data.realized_by_year %}<tr><th scope="row">{{ y.year }}</th><td class="num">{{ ui.money(y.gain, signed=true) }}</td></tr>{% endfor %}
+{% endcall %}
+{% if data.realized %}
+<details class="mt"><summary>{{ _("Sales with their acquisition lot") }}</summary>
+{% call ui.table(_("Sales"), [(_("Date"), false), (_("Account"), false), (_("Acquired on"), false), (_("Units"), true), (_("Proceeds"), true), (_("Cost"), true), (_("Gain"), true)]) %}
+  {% for g in data.realized %}
+  <tr>
+    <td>{{ ui.fdate(g.on) }}</td>
+    <td>{{ amap[g.account_id].name if g.account_id in amap else g.account_id }}</td>
+    <td>{{ ui.fdate(g.acquired_on) }}</td>
+    <td class="num">{{ ui.num(g.units, 0, 6) }}</td>
+    <td class="num">{{ ui.money(g.proceeds_base) }}</td>
+    <td class="num">{{ ui.money(g.cost_base) }}</td>
+    <td class="num">{{ ui.money(g.gain_base, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+</details>
+{% endif %}
+{% endcall %}
+
+{% include "prices/source_panel.html" ignore missing %}
+
+{% if is_admin %}
+{% call ui.card(_("Edit instrument"), id="edit-instrument") %}
+  {% call ui.form("/instruments/" ~ data.id, id="instrument-edit", submit=_("Save changes"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), value=data.name, required=true, attrs={"maxlength": "120"}) }}
+    {{ ui.select("kind", _("Kind"), ui.KINDS, selected=data.kind) }}
+    {{ ui.select("asset_class", _("Asset class"), ui.ASSET_CLASSES | rejectattr(0, "equalto", "cash") | list, selected=data.asset_class) }}
+    {{ ui.select("pricing", _("Pricing"), [("auto", ui.pricing_name("auto")), ("manual", ui.pricing_name("manual"))], selected=data.pricing) }}
+  </div>
+  {% endcall %}
+  <div class="row mt">
+    {{ ui.action_button("/instruments/" ~ data.id ~ "/watch", _("Stop watching") if data.watch else _("Watch the price"), "secondary", none, "reload", {"watch": ("false" if data.watch else "true")}) }}
+    {{ ui.action_button("/instruments/" ~ data.id, _("Restore instrument") if data.archived else _("Archive instrument"), "secondary" if data.archived else "danger", none if data.archived else _("Archive this instrument?"), "reload", {"archived": ("false" if data.archived else "true")}) }}
+  </div>
+{% endcall %}
+{% endif %}
+{% endblock %}

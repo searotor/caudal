@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/import" %}
+{% block title %}{{ _("Import from Portfolio Performance") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Import from Portfolio Performance"), _("Step 1 of 3: choose the XML file. Nothing is saved until you confirm the preview.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Back to imports") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Step 1. File"), id="pp-upload-card") %}
+<form id="pp-upload" class="form" method="post" action="{{ base_path }}/import/pp/upload" enctype="multipart/form-data" data-submit="file-upload">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="pp-file">{{ _("Portfolio Performance XML file") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="file" id="pp-file" name="file" accept=".xml" required aria-describedby="pp-file-help">
+    <p class="help" id="pp-file-help">{{ _("Up to %(max)s MiB, saved by Portfolio Performance %(release)s or an earlier recent version. Files protected with a password are not read. The file is read in an isolated process and deleted right after the preview is built.") % {"max": data.max_mib, "release": data.release} }}</p>
+  </div>
+  <p class="muted">{{ _("This creates new accounts, so it is meant for the first load. In the preview you say where each account goes and which instrument each security is.") }}</p>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Read the file and show the preview") }}</button></div>
+</form>
+{% endcall %}
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/file_imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

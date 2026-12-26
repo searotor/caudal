@@ -1,0 +1,66 @@
+name: nightly
+
+# Re-checks, every night, what a green CI run cannot see: new advisories against the locked
+# dependencies and the freshly built images. It only reads and fails on findings; it publishes nothing.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+
+jobs:
+  pip-audit:
+    name: pip-audit against uv.lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: pip-audit
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uv run pip-audit --strict --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  trivy-image:
+    name: Trivy on freshly built images (fixable HIGH and CRITICAL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build both images without cache
+        run: |
+          docker build --pull --no-cache -f docker/Dockerfile --target standalone -t caudal:nightly .
+          docker build --pull --no-cache -f docker/Dockerfile --target addon -t caudal-addon:nightly .
+      - name: Install trivy
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+      - name: Trivy image, both targets
+        run: |
+          for image in caudal:nightly caudal-addon:nightly; do
+            "$RUNNER_TEMP/trivy" image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+              --scanners vuln,secret "$image"
+          done

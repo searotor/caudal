@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Accounts") }}{% endblock %}
+{% block content %}
+{% set L = data.lookups %}
+{% set hmap = {} %}{% for h in L.holders %}{% set _h = hmap.update({h.id: h.name}) %}{% endfor %}
+{% set short = L.holders | short_names %}
+{% call ui.page_header(_("Accounts"), _("Value, unrealised gain and return of the year of every account, by institution.")) %}
+  {% if is_admin %}{{ ui.reveal_button("new-account-panel", _("New account")) }}{% endif %}
+{% endcall %}
+
+{% if data.fx_missing %}{{ ui.alert("error", _("An exchange rate is missing for %(c)s, so the accounts that need it are left out of the figures. Enable the exchange rate source or wait for the next download.") % {"c": data.fx_missing | join(", ")}) }}{% endif %}
+{% set q = request.query_params %}
+{% set holder_opts = [] %}{% for h in L.holders %}{% set _o = holder_opts.append((h.id, h.name)) %}{% endfor %}
+<form method="get" action="{{ base_path }}/accounts" class="filters" data-clean-get aria-label="{{ _('Filters') }}">
+  {{ ui.select("holder_id", _("Holder"), holder_opts, selected=q.get("holder_id"), blank=_("All")) }}
+  {{ ui.select("type", _("Type"), ui.ACCOUNT_TYPES, selected=q.get("type"), blank=_("All")) }}
+  {{ ui.select("archived", _("Archived accounts"), [("false", _("Hide")), ("true", _("Show"))], selected=q.get("archived") or "false") }}
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
+</form>
+
+{#- `data.currency` (base currency of the value columns) is optional until the route sends it. -#}
+{% set cur = data.currency if data.currency is defined else none %}
+{% set hid = q.get("holder_id") | int(0) %}
+{% set cols = [(_("Account"), false), (_("Type"), false, "col-wide"), (_("Holders"), false, "col-wide"), (_("Value"), true)] %}
+{% if hid %}{% set _c = cols.append((_("Share of the selected holder"), true)) %}{% endif %}
+{% set _c = cols.extend([(_("Unrealised gain"), true), (_("Return this year (TWR)"), true)]) %}
+{% call ui.table(_("Accounts"), cols, rows=data.accounts | length, cls="accounts-table") %}
+  {% set KINDS = {"cash": _("Cash accounts"), "securities": _("Securities accounts")} %}
+  {% for g in data.groups %}
+  <tr class="group-row"><th scope="colgroup" colspan="{{ cols | length }}">{{ g.institution or "-" }}</th></tr>
+  {% for sec in g.sections %}
+  <tr class="section-row"><th scope="colgroup" colspan="{{ cols | length }}">{{ KINDS[sec.kind] }}</th></tr>
+  {% for a in sec.accounts %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/accounts/{{ a.id }}">{{ a.name }}</a>{% if a.archived %} {{ ui.badge(_("Archived")) }}{% endif %}<span class="acct-holders">{% for h in a.holders %}<span class="nowrap">{{ ui.holder_share(h.holder_id, h.share_pct, hmap, short) }}{% if not loop.last %},{% endif %}</span> {% endfor %}</span></th>
+    <td class="col-wide">{{ ui.account_type(a.type) }}</td>
+    <td class="col-wide">{% for h in a.holders %}<span class="nowrap">{{ ui.holder_share(h.holder_id, h.share_pct, hmap, short) }}{% if not loop.last %},{% endif %}</span> {% endfor %}</td>
+    <td class="num">{{ ui.money(a.value, cur) if a.value is defined else "-" }}</td>
+    {% if hid %}
+    {% set ns2 = namespace(pct=none) %}{% for h in a.holders %}{% if h.holder_id == hid %}{% set ns2.pct = h.share_pct %}{% endif %}{% endfor %}
+    <td class="num">{{ ui.money(ui.share_of(a.value, ns2.pct) | trim, cur) if (a.value is defined and ns2.pct is not none) else "-" }}</td>
+    {% endif %}
+    <td class="num">{{ ui.money(a.unrealized, cur, signed=true) if a.unrealized is defined else "-" }}</td>
+    <td class="num">{{ ui.pct(a.twr_ytd, signed=true) if a.twr_ytd is defined else "-" }}</td>
+  </tr>
+  {% endfor %}
+  <tr class="total">
+    <th scope="row">{{ _("Subtotal") }}{% if not sec.complete %} <span class="muted">{{ _("(accounts without figures left out)") }}</span>{% endif %}</th><td class="col-wide"></td><td class="col-wide"></td>
+    <td class="num">{{ ui.money(sec.value, cur) }}</td>
+    {% if hid %}<td class="num">{{ ui.money(sec.share, cur) }}</td>{% endif %}
+    <td class="num">{{ ui.money(sec.unrealized, cur, signed=true) }}</td>
+    <td></td>
+  </tr>
+  {% endfor %}
+  {% endfor %}
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.reveal_panel("new-account-panel") %}
+{% call ui.card(_("New account"), id="new-account", cls="mt") %}
+  {% call ui.form("/accounts", id="account-create", cancel=true, redirect="/accounts/{id}", submit=_("Create account"), cls="form-wide") %}
+  {% set inst_opts = [] %}{% for i in L.institutions %}{% set _i = inst_opts.append((i.id, i.name)) %}{% endfor %}
+  <div class="form-grid">
+    {{ ui.select("institution_id", _("Institution"), inst_opts, required=true, blank=_("Choose...")) }}
+    {{ ui.field("name", _("Name"), required=true, attrs={"maxlength": "80"}) }}
+    {{ ui.select("type", _("Type"), ui.ACCOUNT_TYPES, required=true, selected="current") }}
+    {{ ui.field("currency", _("Currency (ISO code)"), required=true, attrs={"maxlength": "3", "minlength": "3", "pattern": "[A-Z]{3}", "placeholder": "EUR"}) }}
+    {{ ui.field("number_hint", _("Last digits (optional)"), attrs={"maxlength": "8"}, help=_("Only the last digits, to tell similar accounts apart.")) }}
+    {{ ui.field("opened_on", _("Opened on"), type="date") }}
+    {{ ui.select("cash_tracking", _("Tracks its own cash"), [("true", _("Yes")), ("false", _("No"))], blank=_("Automatic")) }}
+    {{ ui.select("counts_as_liquidity", _("Counts as liquidity"), [("true", _("Yes")), ("false", _("No"))], blank=_("Automatic")) }}
+    {% set cash_accounts = [] %}{% for a in L.accounts %}{% set _c = cash_accounts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endfor %}
+    {{ ui.select("settlement_account_id", _("Settlement account"), cash_accounts, blank=_("None"), help=_("Account whose cash pays for this one's operations.")) }}
+  </div>
+  <fieldset class="field">
+    <legend>{{ _("Holders and ownership percentage") }}</legend>
+    <div class="form-grid">
+    {% for i in range(3) %}
+      {% set hopts = [] %}{% for h in L.holders %}{% if not h.archived %}{% set _o = hopts.append((h.id, h.name)) %}{% endif %}{% endfor %}
+      {{ ui.select("holders." ~ i ~ ".holder_id", _("Holder") ~ " " ~ (i + 1), hopts, blank=_("None"), id="new-holder-" ~ i) }}
+      {{ ui.field("holders." ~ i ~ ".share_pct", _("Percentage") ~ " " ~ (i + 1), type="number", id="new-share-" ~ i, attrs={"min": "0.0001", "max": "100", "step": "0.0001"}) }}
+    {% endfor %}
+    </div>
+    <p class="help">{{ _("The percentages must add up to 100.") }}</p>
+  </fieldset>
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

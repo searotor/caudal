@@ -1,0 +1,51 @@
+amount:
+  invert: false
+  mode: signed
+columns:
+  amount:
+    header: IMPORTE
+  date:
+    header: FECHA
+  description:
+    header: DESCRIPCION
+  value_date:
+    header: FECHA VALOR
+description: Movimientos de una cuenta, descargados desde la app móvil en Excel (.xlsx)
+file:
+  sheets:
+    index: 1
+  type: xlsx
+fill_down: []
+formats:
+  date:
+  - '%d/%m/%Y'
+  decimal: ','
+  empty_values: []
+  excel_serial_dates: false
+  month_names: es
+  negative:
+  - leading_minus
+  strip: []
+  thousands: .
+ignore_rows: []
+kind: cash
+match:
+  cells: []
+  headers:
+  - FECHA
+  - FECHA VALOR
+  - DESCRIPCION
+  - IMPORTE
+name: Pibank - cuenta desde la app (XLSX)
+schema: 1
+skip_if_empty: []
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    row: 3
+    rows: 1
+  order: descending

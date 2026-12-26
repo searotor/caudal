@@ -1,0 +1,43 @@
+# Dependency updates run inside GitHub (Dependabot, GITHUB_TOKEN only): no external service.
+# Weekly, one grouped pull request per ecosystem.
+# Limits: Dependabot does not read base images declared through `ARG ... FROM ${ARG}` (the
+# Dockerfile pins them by digest through ARG); those are re-checked by the nightly Trivy scan
+# and bumped by hand (docs/OPERATIONS.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /.github/tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      ci-tools:
+        patterns: ["*"]

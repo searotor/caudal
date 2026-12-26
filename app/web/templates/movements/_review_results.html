@@ -1,0 +1,78 @@
+{#- The pending movements: the part the filter and the pages replace (#review-results). -#}
+{% import "_macros.html" as ui with context %}
+{% import "movements/_explain.html" as explain with context %}
+{% set L = data.lookups %}
+{% set amap = {} %}{% for a in L.accounts %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
+{% set cmap = {} %}{% for c in L.categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
+<div id="review-results" aria-live="polite">
+<nav class="tabs" aria-label="{{ _('Which pending movements') }}">
+  {% for key, label in [("all", _("All")), ("confident", _("High confidence")), ("other", _("The others"))] %}
+  {% set url = base_path ~ "/movements/review?show=" ~ key %}
+  <a href="{{ url }}" hx-get="{{ url }}" hx-target="#review-results" hx-swap="outerHTML" hx-push-url="true"{% if data.show == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<p class="muted">{{ ngettext("%(n)s movement pending.", "%(n)s movements pending.", data.pending) % {"n": data.pending} }}
+  {% if data.suggestions_on %}{{ ngettext("%(n)s with high confidence.", "%(n)s with high confidence.", data.confident) % {"n": data.confident} }}{% else %}{{ _("Category suggestions are turned off.") }}{% endif %}</p>
+{% if is_admin and data["items"] %}
+<div class="review-bar card">
+  <form id="review-bulk" method="post" action="{{ base_path }}/movements/category" class="review-bar-form" data-json-form data-redirect="reload" aria-label="{{ _('Assign a category to the selected movements') }}">
+    {{ ui.csrf() }}
+    <label for="review-bulk-category">{{ _("Category for the selected movements") }}</label>
+    <select id="review-bulk-category" name="category_id" required>
+      <option value="">{{ _("Choose a category") }}</option>
+      {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endif %}{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">{{ _("Apply to the selected") }}</button>
+    {{ ui.error_box() }}
+  </form>
+  {% if data.confident %}{{ ui.action_button("/movements/suggestions/accept-all", ngettext("Accept the %(n)s confident suggestion", "Accept all %(n)s confident suggestions", data.confident) % {"n": data.confident}, "secondary", _("Set the suggested category on every movement with a high confidence suggestion?")) }}{% endif %}
+</div>
+{% endif %}
+{% set headers = [(_("Date"), false), (_("Description"), false), (_("Amount"), true), (_("Category"), false)] %}
+{% if is_admin %}{% set headers = [(_("Select"), false)] + headers %}{% endif %}
+{% call ui.table(_("Pending movements"), headers, rows=data["items"] | length, cls="review") %}
+  {% for r in data["items"] %}
+  {% set sg = r.suggestion %}
+  {% set acc = amap.get(r.account_id) %}
+  <tr>
+    {% if is_admin %}<td><input type="checkbox" id="sel-{{ r.id }}" name="ids[]" value="{{ r.id }}" form="review-bulk"><label class="sr-only" for="sel-{{ r.id }}">{{ _("Select") }} {{ _("movement %(id)s") % {"id": r.id} }}</label></td>{% endif %}
+    <td>{{ ui.fdate(r.trade_date) }}{% if acc %}<br><span class="muted">{{ acc.name }}{% if acc.institution %}, {{ acc.institution }}{% endif %}</span>{% endif %}</td>
+    <td>{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}</td>
+    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
+    <td class="review-category">
+      {% set proposed = sg.category_id if sg and sg.category_id in cmap else none %}
+      {% set preset = r.rule_category_id if r.rule_category_id is not none else proposed %}
+      {% if is_admin %}
+      {% set kinds = [("expense", _("Expense")), ("income", _("Income")), ("internal", _("Internal"))] %}
+      {% if not r.amount.startswith("-") %}{% set kinds = [("income", _("Income")), ("expense", _("Expense")), ("internal", _("Internal"))] %}{% endif %}
+      {% set assign = base_path ~ "/movements/review/" ~ r.id ~ "/category" %}
+      <form method="post" action="{{ assign }}" class="review-assign" hx-post="{{ assign }}" hx-target="closest tr" hx-swap="outerHTML">
+        {{ ui.csrf() }}
+        {% if proposed is not none %}<input type="hidden" name="suggested" value="{{ proposed }}">{% endif %}
+        <label class="sr-only" for="cat-{{ r.id }}">{{ _("Category of movement %(id)s") % {"id": r.id} }}</label>
+        <select id="cat-{{ r.id }}" name="category_id" required>
+          <option value="">{{ _("Choose a category") }}</option>
+          {% for kind, label in kinds %}
+          <optgroup label="{{ label }}">
+            {% for c in L.categories %}{% if c.kind == kind and not c.archived %}<option value="{{ c.id }}"{% if c.id == preset %} selected{% endif %}>{{ ("- " if c.parent_id else "") ~ c.name }}</option>{% endif %}{% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">{{ _("Assign") }}<span class="sr-only"> {{ _("movement %(id)s") % {"id": r.id} }}</span></button>
+      </form>
+      {% endif %}
+      {% if r.rule_category_id is not none and r.rule_category_id in cmap %}
+      <span class="muted">{{ _("A rule fits: %(category)s") % {"category": cmap[r.rule_category_id].name} }}</span>
+      {% elif proposed is not none %}
+      <div class="suggestion">
+        <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[proposed].name, "percent": sg.percent} }}</span>
+        {% if not sg.confident %} {{ ui.badge(_("To check"), "warn") }}{% endif %}
+        <br>{{ explain.why(sg, cmap[proposed].name) }}
+      </div>
+      {% elif not is_admin %}-{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(data.page, data.page_size, data.total, "/movements/review", [("show", data.show)], target="#review-results") }}
+</div>

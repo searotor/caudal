@@ -1,0 +1,725 @@
+"""Movements: list, manual create/edit/delete, categories and transfer pairing (SPEC 9)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+
+from pydantic import Field, field_validator, model_validator
+from sqlalchemy import REAL, ColumnElement, and_, cast, func, or_, select
+from sqlalchemy.orm import Session
+from starlette.requests import Request
+from starlette.responses import Response
+
+from app.api.access import A, V
+from app.api.body import Model, parse, parse_query, read_body
+from app.api.errors import ApiError
+from app.api.render import respond
+from app.api.routes.common import actor_of, created, me, ok, path_id, run, run_export, sv
+from app.api.routes.lookups import reference_names
+from app.api.routing import route
+from app.cashflow.counted import counted_condition
+from app.cashflow.errors import CashflowDomainError
+from app.cashflow.keys import cp_key, text_key
+from app.cashflow.suggestions import MAX_PICKS
+from app.core.calc.reports import MAX_RANGE_DAYS
+from app.core.categorize import categorizable_fields
+from app.core.numbers import NumberError, parse_scaled
+from app.core.roles import require_viewer
+from app.core.suggest import Suggestion
+from app.core.textnorm import normalize_text, search_fold
+from app.core.types import MovementType
+from app.db import models as m
+from app.db.audit import AuditAction, write_audit
+from app.db.repository import uncategorized_condition
+from app.forecast.present import money
+from app.i18n import translations
+from app.imports.manual import MovementInput
+from app.reports.export import ReportTable, export_table, money_cell
+from app.wealth.splits import load_splits
+
+PAGE_SIZE = 50
+SEARCH_MAX_CHARS = 100
+CP_SCAN_MAX = 20_000  # movements that the `cp` filter reads
+MAX_BATCH_IDS = 500
+
+
+class MovementsQuery(Model):
+    account_id: int | None = Field(default=None, ge=1)
+    instrument_id: int | None = Field(default=None, ge=1)
+    type: MovementType | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    batch_id: int | None = Field(default=None, ge=1)
+    category_id: int | None = Field(default=None, ge=1)
+    # `income` / `expense` (phase 8a), or a flag: every categorizable movement without category.
+    uncategorized: str | None = Field(default=None, pattern=r"^(income|expense|true|false|1|0)$")
+    page: int = Field(default=1, ge=1, le=100_000)
+    # Phase 8a: the filters of the links of the reports (SPEC 5.11).
+    from_: date | None = Field(default=None, alias="from")
+    to: date | None = None
+    account: list[int] = Field(default_factory=list, max_length=50)
+    holder: list[int] = Field(default_factory=list, max_length=20)
+    category: list[int] = Field(default_factory=list, max_length=200)
+    children: int | None = Field(default=None, ge=0, le=1)
+    counted: int | None = Field(default=None, ge=0, le=1)
+    cp: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    side: Literal["income", "expense"] | None = None
+    planned_item: int | None = Field(default=None, ge=1)
+    # 0.1.0.dev11: text in the concept or the counterparty, or an amount (either sign)
+    search: str | None = Field(default=None, max_length=SEARCH_MAX_CHARS)
+
+    @field_validator("account", "holder", "category", mode="before")
+    @classmethod
+    def _lists(cls, value: object) -> object:
+        return value if isinstance(value, list) else [value]
+
+    @field_validator("account", "holder", "category")
+    @classmethod
+    def _ids(cls, value: list[int]) -> list[int]:
+        if any(not 1 <= v <= 2**62 for v in value):
+            raise ValueError("id")
+        return value
+
+
+def _linked_matches(session: Session, ids: list[int]) -> dict[int, int]:
+    """Movement id -> id of the applied `movement_match` it belongs to (SPEC 6.6.5, label)."""
+    out: dict[int, int] = {}
+    if not ids:
+        return out
+    rows = session.execute(
+        select(m.MovementMatch.id, m.MovementMatch.first_id, m.MovementMatch.second_id).where(
+            m.MovementMatch.status == m.MatchStatus.APPLIED,
+            or_(m.MovementMatch.first_id.in_(ids), m.MovementMatch.second_id.in_(ids)),
+        )
+    )
+    wanted = set(ids)
+    for match_id, first_id, second_id in rows:
+        for movement_id in (first_id, second_id):
+            if movement_id in wanted:
+                out[movement_id] = match_id
+    for match_id, movement_id in session.execute(
+        select(m.MovementMatchLeg.match_id, m.MovementMatchLeg.movement_id).where(
+            m.MovementMatchLeg.movement_id.in_(ids)  # every leg of a securities group (6.8.13)
+        )
+    ):
+        out[movement_id] = match_id
+    return out
+
+
+def _category_condition(session: Session, ids: list[int]) -> ColumnElement[bool]:
+    """Movements that count in one of `ids`: a linked loan payment counts as interest (and as
+    a bank fee), not in its own category (SPEC 5.10)."""
+    linked = select(m.LoanPaymentLink.movement_id).where(
+        m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
+    )
+    splits = load_splits(session)
+    closes = list(splits.deposit_of)
+    parts = [
+        and_(
+            m.Movement.category_id.in_(ids),
+            m.Movement.id.not_in(linked),
+            m.Movement.id.not_in(closes),
+        )
+    ]
+    interest = [mid for mid, s in splits.by_movement.items() if s.interest_category in ids]
+    if interest:
+        parts.append(m.Movement.id.in_([i for i in interest if splits.by_movement[i].interest > 0]))
+    for category, value in (
+        (splits.interest_category, m.LoanPaymentLink.interest),
+        (splits.fees_category, m.LoanPaymentLink.fee),
+    ):
+        if category in ids:
+            parts.append(m.Movement.id.in_(linked.where(cast(value, REAL) > 0)))
+    return or_(*parts)
+
+
+def search_amount(text: str) -> Decimal | None:
+    """The amount a search text is, if it is one: «25», «-25,50», «1.234,56», «1234.56», «12 €».
+    Only «.» with groups of three digits is a thousands separator."""
+    raw = text.replace("€", "").replace(" ", "").replace("\u00a0", "")
+    if not raw or len(raw) > 30:
+        return None
+    if "," in raw and "." in raw:
+        decimal_sep = "," if raw.rfind(",") > raw.rfind(".") else "."
+        raw = raw.replace("." if decimal_sep == "," else ",", "").replace(decimal_sep, ".")
+    elif "," in raw:
+        raw = raw.replace(",", ".")
+    elif re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+", raw):
+        raw = raw.replace(".", "")
+    try:
+        value = parse_scaled(raw, 4)
+    except NumberError:
+        return None
+    return abs(value)
+
+
+def _search(text: str) -> ColumnElement[bool] | None:
+    """Concept or counterparty containing `text` (case and accents aside), or the amount."""
+    needle = search_fold(text)
+    if not needle:
+        return None
+    found: list[ColumnElement[bool]] = [
+        func.caudal_fold(m.Movement.description).contains(needle, autoescape=True),
+        func.caudal_fold(m.Movement.counterparty).contains(needle, autoescape=True),
+    ]
+    amount = search_amount(text)
+    if amount is not None and amount != 0:
+        found.append(m.Movement.amount.in_([amount, -amount]))
+    return or_(*found)
+
+
+def _conditions(session: Session, query: MovementsQuery) -> list[ColumnElement[bool]]:
+    """Every filter of the list but `cp`, which needs the keys (see `_cp_ids`)."""
+    out: list[ColumnElement[bool]] = []
+    if query.search:
+        found = _search(query.search)
+        if found is not None:
+            out.append(found)
+    if query.account_id:
+        out.append(m.Movement.account_id == query.account_id)
+    if query.instrument_id:
+        out.append(m.Movement.instrument_id == query.instrument_id)
+    if query.type:
+        out.append(m.Movement.type == query.type)
+    if query.date_from:
+        out.append(m.Movement.trade_date >= query.date_from)
+    if query.date_to:
+        out.append(m.Movement.trade_date <= query.date_to)
+    if query.from_:
+        out.append(m.Movement.trade_date >= query.from_)
+    if query.to:
+        out.append(m.Movement.trade_date <= query.to)
+    if query.batch_id:
+        out.append(m.Movement.import_batch_id == query.batch_id)
+    if query.category_id:
+        out.append(_category_condition(session, [query.category_id]))
+    if query.account:
+        out.append(m.Movement.account_id.in_(query.account))
+    if query.holder:
+        owned = select(m.AccountHolder.account_id).where(
+            m.AccountHolder.holder_id.in_(query.holder)
+        )
+        out.append(m.Movement.account_id.in_(owned))
+    # `category` and `uncategorized` add up: the figure of a report has both.
+    chosen: list[ColumnElement[bool]] = []
+    if query.category:
+        ids = list(query.category)
+        if query.children:
+            ids += session.scalars(
+                select(m.Category.id).where(m.Category.parent_id.in_(query.category))
+            )
+        chosen.append(_category_condition(session, ids))
+    if query.uncategorized in ("income", "expense"):
+        sign = cast(m.Movement.amount, REAL)
+        wanted = sign > 0 if query.uncategorized == "income" else sign < 0
+        unlinked = m.Movement.id.not_in(
+            select(m.LoanPaymentLink.movement_id).where(
+                m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
+            )
+        )
+        chosen.append(and_(uncategorized_condition(), wanted, unlinked))
+    elif query.uncategorized in ("true", "1"):
+        out.append(uncategorized_condition())
+    if chosen:
+        out.append(or_(*chosen))
+    if query.counted:
+        out.append(counted_condition())
+    if query.planned_item:
+        linked = select(m.PlannedLink.movement_id).where(
+            m.PlannedLink.item_id == query.planned_item,
+            m.PlannedLink.status == m.PlannedLinkStatus.APPLIED,
+        )
+        out.append(m.Movement.id.in_(linked))
+    return out
+
+
+def _cp_ids(
+    session: Session, secret: bytes, query: MovementsQuery, conditions: list[ColumnElement[bool]]
+) -> list[int]:
+    """Ids, newest first, of the movements of the interval whose key is `cp` (the counterparty,
+    or else the description), and on `side` if given. The interval is mandatory and bounded."""
+    start, end = query.from_ or query.date_from, query.to or query.date_to
+    if start is None or end is None or not 0 <= (end - start).days < MAX_RANGE_DAYS:
+        raise ApiError(400, "E_REPORT_RANGE")
+    kinds = dict(
+        (cid, kind) for cid, kind in session.execute(select(m.Category.id, m.Category.kind))
+    )
+    keys: dict[tuple[str, str], str] = {}
+    stripped: dict[tuple[str | None, str | None], str | None] = {}
+    found: list[int] = []
+    rows = session.execute(
+        select(
+            m.Movement.id,
+            m.Movement.counterparty,
+            m.Movement.description,
+            m.Movement.category_id,
+            m.Movement.amount,
+        )
+        .where(*conditions)
+        .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+        .limit(CP_SCAN_MAX + 1)
+    ).all()
+    if len(rows) > CP_SCAN_MAX:  # a shorter interval is needed: no partial (wrong) total
+        raise ApiError(400, "E_REPORT_RANGE")
+    for movement_id, party, concept, category_id, amount in rows:
+        field: Literal["cp", "desc"] = "cp"
+        value = party
+        if value is None or not normalize_text(value):
+            field, value = "desc", concept
+        if value is None or not normalize_text(value):
+            continue
+        key = keys.get((field, value))
+        if key is None:
+            key = keys[(field, value)] = cp_key(secret, value, field=field)
+        if key != query.cp:
+            if (party, concept) not in stripped:
+                stripped[(party, concept)] = text_key(secret, party, concept)
+            if stripped[(party, concept)] != query.cp:
+                continue
+        if query.side is not None:
+            kind = kinds.get(category_id)
+            if kind is None:
+                side = "income" if amount > 0 else "expense"
+            else:
+                side = "income" if kind == m.CategoryKindEnum.INCOME else "expense"
+            if side != query.side:
+                continue
+        found.append(movement_id)
+    return found
+
+
+def suggestion_data(found: Suggestion | None) -> dict[str, Any] | None:
+    if found is None:
+        return None
+    return {
+        "evidence": None if found.evidence is None else asdict(found.evidence),
+        "category_id": found.category_id,
+        "percent": min(99, int(found.confidence * 100)),  # never shown as a certainty
+        "confident": found.confident,
+    }
+
+
+@route("GET", "/movements", V)
+async def movements_list(request: Request) -> Response:
+    query = parse_query(MovementsQuery, request)
+    services, actor = sv(request), actor_of(request)
+    locale = me(request).locale
+
+    def load() -> dict[str, Any]:
+        require_viewer(actor)
+        with services.factory() as session:
+            conditions = _conditions(session, query)
+            first = (query.page - 1) * PAGE_SIZE
+            if query.cp is not None:
+                matching = _cp_ids(session, services.secret, query, conditions)
+                total = len(matching)
+                conditions = [m.Movement.id.in_(matching[first : first + PAGE_SIZE])]
+                first = 0
+            else:
+                total = (
+                    session.scalar(select(func.count()).select_from(m.Movement).where(*conditions))
+                    or 0
+                )
+            tracked = set(
+                session.scalars(select(m.Account.id).where(m.Account.track_cashflow.is_(True)))
+            )
+            rows = session.scalars(
+                select(m.Movement)
+                .where(*conditions)
+                .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+                .limit(PAGE_SIZE)
+                .offset(first)
+            )
+            page_rows = list(rows)
+            linked = _linked_matches(session, [r.id for r in page_rows])
+            splits = load_splits(session)
+            counted_in: set[int] | None = None
+            if query.category or query.category_id:
+                counted_in = {*query.category}
+                if query.category_id:
+                    counted_in.add(query.category_id)
+                if query.children:
+                    counted_in |= set(
+                        session.scalars(
+                            select(m.Category.id).where(m.Category.parent_id.in_(query.category))
+                        )
+                    )
+            proposed = services.suggestions.pending(actor)
+            items: list[dict[str, Any]] = [
+                {
+                    "id": r.id,
+                    "match_id": linked.get(r.id),
+                    "linked": r.id in linked,
+                    "account_id": r.account_id,
+                    "instrument_id": r.instrument_id,
+                    "type": r.type.value,
+                    "trade_date": r.trade_date,
+                    "value_date": r.value_date,
+                    "units": r.units,
+                    "price": r.price,
+                    "amount": r.amount,
+                    "currency": r.currency,
+                    "fee": r.fee,
+                    "tax": r.tax,
+                    "description": r.description,
+                    "counterparty": r.counterparty,
+                    "category_id": r.category_id,
+                    "categorizable": categorizable_fields(
+                        r.type, r.instrument_id, r.account_id in tracked
+                    ),
+                    "category_source": None
+                    if r.category_source is None
+                    else r.category_source.value,
+                    "category_suggested": r.category_suggested,
+                    "suggestion": suggestion_data(proposed.get(r.id)),
+                    "transfer_peer_id": r.transfer_peer_id,
+                    "transfer_value": r.transfer_value,
+                    "import_batch_id": r.import_batch_id,
+                    "edited_row": r.edited_row,
+                    "origin": r.origin.value,
+                    "amount_base": r.amount_base,
+                    "cash_account_id": r.cash_account_id,
+                    "cost_override": r.cost_override,
+                    "split_from": r.split_from,
+                    "split_to": r.split_to,
+                    "external_id": r.external_id,
+                }
+                for r in page_rows
+            ]
+            deposits: dict[int, dict[str, Any]] = {}
+            page_ids = [r.id for r in page_rows]
+            for did, open_id, close_id in session.execute(
+                select(m.Deposit.id, m.Deposit.open_movement_id, m.Deposit.close_movement_id).where(
+                    or_(
+                        m.Deposit.open_movement_id.in_(page_ids),
+                        m.Deposit.close_movement_id.in_(page_ids),
+                    )
+                )
+            ):
+                deposits[open_id] = {"id": did, "role": "open"}
+                if close_id is not None:
+                    deposits[close_id] = {"id": did, "role": "close"}
+            plain = [
+                (r.id, r.trade_date)
+                for r in page_rows
+                if r.type == MovementType.WITHDRAWAL and r.instrument_id is None
+                and r.amount < 0 and r.id not in deposits
+            ]  # fmt: skip
+            try:  # a tax or a withholding is not offered as a deposit (1.0.0rc7)
+                no_deposit = services.deposits.not_deposits(actor, plain)
+            except CashflowDomainError:  # a missing exchange rate: only the categories
+                no_deposit = set()
+            for item, r in zip(items, page_rows, strict=True):
+                split = splits.by_movement.get(r.id)
+                item["deposit"] = deposits.get(r.id)
+                item["not_deposit"] = r.id in no_deposit
+                item["loan_link"] = (
+                    None
+                    if split is None or r.id not in splits.loan_of
+                    else {
+                        "loan_id": splits.loan_of[r.id],
+                        "principal": money(split.principal),
+                        "interest": money(split.interest),
+                        "fee": money(split.fee),
+                    }
+                )
+                part = splits.counted(r.id, counted_in)
+                item["counted_amount"] = r.amount if part is None else part
+        return {
+            "items": items,
+            "total": total or 0,
+            "page": query.page,
+            "page_size": PAGE_SIZE,
+            "suggestions": {
+                "total": len(proposed),
+                "confident": sum(1 for s in proposed.values() if s.confident),
+            },
+            "lookups": reference_names(services, actor, locale, with_categories=True),
+        }
+
+    return respond(
+        request, await run(load), page="movements/list.html", fragment="movements/_results.html"
+    )
+
+
+class MovementBody(Model):
+    account_id: int = Field(ge=1)
+    type: MovementType
+    trade_date: date
+    amount: Decimal = Decimal(0)
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    instrument_id: int | None = Field(default=None, ge=1)
+    units: Decimal | None = None
+    price: Decimal | None = None
+    value_date: date | None = None
+    amount_base: Decimal | None = None
+    cash_account_id: int | None = Field(default=None, ge=1)
+    fee: Decimal | None = None
+    tax: Decimal | None = None
+    cost_override: Decimal | None = None
+    description: str | None = Field(default=None, max_length=500)
+    counterparty: str | None = Field(default=None, max_length=120)
+    external_id: str | None = Field(default=None, max_length=120)
+    split_from: int | None = Field(default=None, ge=1)
+    split_to: int | None = Field(default=None, ge=1)
+    transfer_value: Decimal | None = None  # securities transfers (SPEC 6.8.2)
+
+    def to_input(self) -> MovementInput:
+        # An edit that does not send the field keeps the stored value (`keep_transfer_value`).
+        return MovementInput(
+            **self.model_dump(),
+            keep_transfer_value="transfer_value" not in self.model_fields_set,
+        )
+
+
+class TransferBody(Model):
+    out: MovementBody
+    into: MovementBody
+
+
+@route("POST", "/movements", A)
+async def movement_create(request: Request) -> Response:
+    raw = await read_body(request)
+    services, actor = sv(request), actor_of(request)
+    if "out" in raw.fields:  # a paired transfer: {"out": {...}, "into": {...}}
+        pair = parse(TransferBody, raw)
+        ids = await run(
+            services.manual.create_transfer, pair.out.to_input(), pair.into.to_input(), actor
+        )
+        return created(ids=list(ids))
+    body = parse(MovementBody, raw)
+    return created(id=await run(services.manual.create, body.to_input(), actor))
+
+
+@route("POST", "/movements/{id:int}", A)
+async def movement_update(request: Request) -> Response:
+    body = parse(MovementBody, await read_body(request))
+    await run(sv(request).manual.update, path_id(request), body.to_input(), actor_of(request))
+    return ok()
+
+
+@route("POST", "/movements/{id:int}/delete", A)
+async def movement_delete(request: Request) -> Response:
+    await read_body(request)
+    await run(sv(request).manual.delete, path_id(request), actor_of(request))
+    return ok()
+
+
+# ----------------------------------------------------------------------------- categories
+
+
+class CategoryBody(Model):
+    category_id: int | None = Field(default=None, ge=1)
+
+
+class CategoryBatchBody(Model):
+    ids: list[int] = Field(min_length=1, max_length=MAX_BATCH_IDS)
+    category_id: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def _positive(self) -> CategoryBatchBody:
+        if any(i < 1 for i in self.ids):
+            raise ValueError("ids")
+        return self
+
+
+class ReleaseBatchBody(Model):
+    ids: list[int] = Field(min_length=1, max_length=MAX_BATCH_IDS)
+
+
+@route("POST", "/movements/category", A)
+async def movements_set_category(request: Request) -> Response:
+    body = parse(CategoryBatchBody, await read_body(request))
+    services = sv(request)
+    n = await run(services.categories.set_category, body.ids, body.category_id, actor_of(request))
+    return ok(changed=n)
+
+
+@route("POST", "/movements/category/release", A)
+async def movements_release(request: Request) -> Response:
+    body = parse(ReleaseBatchBody, await read_body(request))
+    n = await run(sv(request).categories.release_to_rules, body.ids, actor_of(request))
+    return ok(changed=n)
+
+
+@route("POST", "/movements/{id:int}/category", A)
+async def movement_set_category(request: Request) -> Response:
+    body = parse(CategoryBody, await read_body(request))
+    n = await run(
+        sv(request).categories.set_category, [path_id(request)], body.category_id, actor_of(request)
+    )
+    return ok(changed=n)
+
+
+@route("POST", "/movements/{id:int}/category/release", A)
+async def movement_release(request: Request) -> Response:
+    await read_body(request)
+    n = await run(sv(request).categories.release_to_rules, [path_id(request)], actor_of(request))
+    return ok(changed=n)
+
+
+# ----------------------------------------------------------------------------- suggestions
+
+
+class AcceptBody(Model):
+    # "<movement id>:<category id>", as the list showed them
+    picks: list[Annotated[str, Field(pattern=r"^[1-9][0-9]{0,17}:[1-9][0-9]{0,17}$")]] = Field(
+        min_length=1, max_length=MAX_PICKS
+    )
+
+
+class NoBody(Model):
+    pass
+
+
+@route("POST", "/movements/suggestions/accept", A)
+async def suggestions_accept(request: Request) -> Response:
+    body = parse(AcceptBody, await read_body(request))
+    picks = [(int(a), int(b)) for a, b in (p.split(":") for p in body.picks)]
+    n = await run(sv(request).suggestions.accept, picks, actor_of(request))
+    return ok(changed=n)
+
+
+@route("POST", "/movements/suggestions/accept-all", A)
+async def suggestions_accept_all(request: Request) -> Response:
+    parse(NoBody, await read_body(request))
+    n = await run(sv(request).suggestions.accept_confident, actor_of(request))
+    return ok(changed=n)
+
+
+# ----------------------------------------------------------------------------- transfers
+
+
+class PairBody(Model):
+    first_id: int = Field(ge=1)
+    second_id: int = Field(ge=1)
+
+
+@route("POST", "/transfers/pair", A)
+async def transfers_pair(request: Request) -> Response:
+    body = parse(PairBody, await read_body(request))
+    # a withdrawal and a contribution become a transfer as an applied match (0.1.0.dev10)
+    match_id = await run(
+        sv(request).matches.pair_cash, body.first_id, body.second_id, actor_of(request)
+    )
+    if match_id is None:
+        await run(sv(request).manual.pair, body.first_id, body.second_id, actor_of(request))
+    return ok()
+
+
+@route("POST", "/transfers/{id:int}/unpair", A)
+async def transfers_unpair(request: Request) -> Response:
+    await read_body(request)
+    await run(sv(request).manual.unpair, path_id(request), actor_of(request))
+    return ok()
+
+
+# ----------------------------------------------------------------------------- export (dev15)
+
+EXPORT_MAX_ROWS = 100_000
+
+
+class MovementsExportQuery(MovementsQuery):
+    format: Literal["csv", "xlsx", "ods"] = "csv"
+
+
+def movements_table(
+    session: Session, secret: bytes, query: MovementsQuery, locale: str, lookups: dict[str, Any]
+) -> ReportTable:
+    """Every movement that meets the filters and the search of the list, newest first, not only
+    the page shown. Refused above EXPORT_MAX_ROWS rows: no partial file."""
+    _ = translations(locale).gettext
+    conditions = _conditions(session, query)
+    if query.cp is not None:
+        conditions = [m.Movement.id.in_(_cp_ids(session, secret, query, conditions))]
+    accounts = {a["id"]: a["name"] for a in lookups.get("accounts", [])}
+    instruments = {i["id"]: i["name"] for i in lookups.get("instruments", [])}
+    categories = {c["id"]: c["name"] for c in lookups.get("categories", [])}
+    labels = {
+        "contribution": _("Contribution"), "withdrawal": _("Withdrawal"), "buy": _("Purchase"),
+        "sell": _("Sale"), "transfer_in": _("Transfer in"), "transfer_out": _("Transfer out"),
+        "dividend": _("Dividend"), "interest": _("Interest"), "fee": _("Fee"), "tax": _("Tax"),
+        "adjustment": _("Adjustment"), "split": _("Split"),
+    }  # fmt: skip
+    header = [
+        _("Date"), _("Value date"), _("Account"), _("Type"), _("Instrument"), _("Description"),
+        _("Counterparty"), _("Category"), _("Amount"), _("Currency"), _("Amount in base currency"),
+        _("Units"), _("Price"), _("Fee"), _("Tax"),
+    ]  # fmt: skip
+    # Only the columns of the file, read in blocks: no ORM entity per row (audit H-3).
+    columns = (
+        m.Movement.trade_date, m.Movement.value_date, m.Movement.account_id, m.Movement.type,
+        m.Movement.instrument_id, m.Movement.description, m.Movement.counterparty,
+        m.Movement.category_id, m.Movement.amount, m.Movement.currency, m.Movement.amount_base,
+        m.Movement.units, m.Movement.price, m.Movement.fee, m.Movement.tax,
+    )  # fmt: skip
+    found = session.execute(
+        select(*columns)
+        .where(*conditions)
+        .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+        .limit(EXPORT_MAX_ROWS + 1)
+        .execution_options(yield_per=2000)
+    )
+    body: list[list[str | Decimal | date | None]] = []
+    for r in found:
+        if len(body) >= EXPORT_MAX_ROWS:
+            raise ApiError(400, "E_EXPORT_TOO_LARGE")
+        body.append(
+            [
+                r.trade_date,
+                r.value_date,
+                accounts.get(r.account_id, str(r.account_id)),
+                labels.get(r.type.value, r.type.value),
+                None
+                if r.instrument_id is None
+                else instruments.get(r.instrument_id, str(r.instrument_id)),
+                r.description,
+                r.counterparty,
+                None
+                if r.category_id is None
+                else categories.get(r.category_id, str(r.category_id)),
+                money_cell(r.amount),
+                r.currency,
+                money_cell(r.amount_base),
+                None if r.units is None else r.units.normalize(),
+                None if r.price is None else r.price.normalize(),
+                money_cell(r.fee),
+                money_cell(r.tax),
+            ]
+        )
+    return ReportTable(header, body)
+
+
+@route("GET", "/movements/export", V)
+async def movements_export(request: Request) -> Response:
+    query = parse_query(MovementsExportQuery, request)
+    services, actor = sv(request), actor_of(request)
+    locale = me(request).locale
+
+    def work() -> tuple[bytes, str]:
+        require_viewer(actor)
+        lookups = reference_names(services, actor, locale, with_categories=True)
+        with services.factory() as session:
+            table = movements_table(session, services.secret, query, locale, lookups)
+        content, media = export_table("movements", table, query.format, locale=locale)
+        with services.factory.begin() as session:
+            write_audit(
+                session.connection(),
+                AuditAction.LIST_EXPORT,
+                object_type="movements",
+                detail={"format": query.format, "rows": len(table.rows)},
+                actor=actor,
+            )
+        return content, media
+
+    content, media = await run_export(actor, work)
+    name = f"caudal-{'movimientos' if locale == 'es' else 'movements'}.{query.format}"
+    return Response(
+        content,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

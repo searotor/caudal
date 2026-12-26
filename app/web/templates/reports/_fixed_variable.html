@@ -1,0 +1,24 @@
+{#- Fixed against variable expenses (SPEC 5.12). Data: /reports/fixed-variable.json. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% include "reports/_series_form.html" %}
+{% call ui.card(_("Fixed and variable expenses"), id="fixed-variable-card") %}
+{% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{{ rp.chart("chart-fixed-variable", {"type": "bar", "months": true, "stacked": true, "currency": data.get("currency"), "labels": data.points | map(attribute="month") | list, "datasets": [
+  {"label": _("Fixed"), "data": data.points | map(attribute="fixed") | list, "color": 0},
+  {"label": _("Variable"), "data": data.points | map(attribute="variable") | list, "color": 1}]}, _("Fixed and variable expenses per month")) }}
+{% call ui.table(_("Fixed and variable expenses per month"), [(_("Month"), false), (_("Fixed"), true), (_("Variable"), true), (_("Total"), true)]) %}
+{% for p in data.points | reverse %}
+<tr><th scope="row" class="nowrap">{{ month_label(p.month, locale) }}</th><td class="num">{{ ui.money(p.fixed) }}</td><td class="num">{{ ui.money(p.variable) }}</td><td class="num">{{ rp.figure(p.total, p.get("href")) }}</td></tr>
+{% endfor %}
+{% endcall %}
+<h3>{{ _("Fixed expenses of %(month)s") % {"month": month_label(data.points[-1].month, locale, true)} }}</h3>
+{% if not data.groups %}{{ ui.empty(_("No fixed expenses this month.")) }}{% else %}
+{% call ui.table(_("Fixed expenses of the last month"), [(_("Expense"), false), (_("Amount"), true)]) %}
+{% for g in data.groups %}<tr><th scope="row">{{ (g.label or (_("Planned items") if g.kind == "item" else _("No name"))) | free_text }}</th><td class="num">{{ rp.figure(g.value, g.href) }}</td></tr>{% endfor %}
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endcall %}
+{{ rp.export_links("fixed_variable", export_query) }}

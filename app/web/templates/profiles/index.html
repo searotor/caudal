@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles" %}
+{% block title %}{{ _("Profiles") }}{% endblock %}
+{% block content %}
+<div data-page="profiles">
+{% call ui.page_header(_("Import profiles"), _("A profile describes the layout of one kind of file. Profiles are data, never code.")) %}
+<a class="btn btn-primary" href="{{ base_path }}/profiles/new">{{ _("Create a profile from a file") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/profiles/catalog">{{ _("Profile catalog") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Your profiles"), id="profile-list") %}
+{% call ui.table(_("Import profiles"), [(_("Name"), false), (_("Kind"), false), (_("Origin"), false), (_("State"), false), (_("Revision"), true), (_("Actions"), false)], rows=data.profiles | length) %}
+{% for p in data.profiles %}
+<tr{% if p.archived %} class="archived"{% endif %}>
+  <td><a href="{{ base_path }}/profiles/{{ p.id }}">{{ p.name }}</a>{% if p.archived %} {{ ui.badge(_("Archived"), "neutral") }}{% endif %}</td>
+  <td>{{ ui.import_label(p.kind) }}</td>
+  <td>{{ ui.import_label(p.origin) }}</td>
+  <td>{% if p.status == "verified" %}{{ ui.badge(_("Verified"), "ok") }}{% else %}{{ ui.badge(_("Not verified"), "warn") }}{% endif %}</td>
+  <td class="num">{{ p.revision }}</td>
+  <td>
+    <a class="btn btn-secondary btn-sm" href="{{ base_path }}/profiles/{{ p.id }}">{{ _("Edit") }}</a>
+    {% if p.status != "verified" %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}/profiles/{{ p.id }}/verify">{{ _("Verify") }}</a>{% endif %}
+    <button type="button" class="btn btn-secondary btn-sm" data-action="archive-profile" data-id="{{ p.id }}" data-archived="{{ 'false' if p.archived else 'true' }}">{{ _("Restore") if p.archived else _("Archive") }}</button>
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Import a profile file"), id="profile-import") %}
+<form class="form" method="post" action="{{ base_path }}/profiles/import" enctype="multipart/form-data" data-submit="profile-import">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="profile-import-file">{{ _("Profile file (YAML)") }}</label>
+    <input type="file" id="profile-import-file" name="file" accept=".yaml,.yml,text/yaml" required aria-describedby="profile-import-help">
+    <p class="help" id="profile-import-help">{{ _("It is checked strictly and saved as not verified. Verify it with a file of your own before using it.") }}</p>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Import the profile") }}</button></div>
+</form>
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/profiles.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

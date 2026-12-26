@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% set nav_current = "/forecast" %}
+{% block scripts %}
+<script src="{{ base_path }}/static/js/reports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/forecast.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

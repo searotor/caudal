@@ -1,0 +1,42 @@
+{% extends "forecast/_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+{% block title %}{{ _("Calendar") }}{% endblock %}
+{% block content %}
+<div data-page="forecast-calendar">
+{% call ui.page_header(_("Calendar"), _("What is coming in the next 60 days.")) %}{% endcall %}
+{{ fp.tabs("/forecast/calendar") }}
+{{ fp.warnings(data.get("warnings", [])) }}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+<div class="stats">
+  {% call ui.stat(_("Planned income")) %}{{ ui.money(data.totals.income, data.currency) }}{% endcall %}
+  {% call ui.stat(_("Planned expenses")) %}{{ ui.money(data.totals.expense, data.currency) }}{% endcall %}
+  {% if data.totals.get("deposits") is not none and data.totals.deposits not in ["0", "0.00"] %}{% call ui.stat(_("Deposits maturing"), _("Not counted as income")) %}{{ ui.money(data.totals.deposits, data.currency) }}{% endcall %}{% endif %}
+</div>
+{% if data.past %}
+{% call ui.card(_("Earlier dates without a movement"), id="calendar-past") %}
+{% call ui.table(_("Earlier dates without a movement"), [(_("Date"), false), (_("Name"), false), (_("Type"), false), (_("Amount"), true), (_("Status"), false)]) %}
+{% for e in data.past %}
+<tr><td>{{ ui.fdate(e.date) }}</td><th scope="row">{{ e.name }}</th><td>{{ fp.kind(e.kind) }}</td><td class="num">{{ ui.money(e.expected) }}</td><td>{{ fp.status(e.status) }}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Next days"), id="calendar-days") %}
+<p class="muted">{{ ui.fdate(data.start) }} - {{ ui.fdate(data.end) }}</p>
+{% if not data.days %}{{ ui.empty(_("Nothing is planned in these days.")) }}{% endif %}
+{% for d in data.days %}
+<div class="calendar-day">
+  <h3>{{ ui.fdate(d.date) }}</h3>
+  <ul class="match-list">
+    {% for e in d.events %}
+    <li class="match-item"><strong>{{ e.name }}</strong> &middot; {{ fp.kind(e.kind) }} &middot; {{ ui.money(e.expected, data.currency) }}
+      {% if e.low != e.high %}<span class="muted">({{ ui.money(e.low) }} {{ _("to") }} {{ ui.money(e.high) }})</span>{% endif %}
+      {% if e.account_id in amap %}<span class="muted">&middot; {{ amap[e.account_id] }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% endcall %}
+</div>
+{% endblock %}

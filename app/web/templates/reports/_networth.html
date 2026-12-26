@@ -1,0 +1,34 @@
+{#- Net worth by type (SPEC 5.12). Data: /reports/networth.json. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% set range = request.query_params.get("range", "1y") %}
+{% set group = request.query_params.get("group", "kind") %}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/reports" aria-label="{{ _('Filters') }}">
+  <input type="hidden" name="tab" value="networth">
+  {{ ui.select("range", _("Period"), [("1y", _("1 year")), ("5y", _("5 years")), ("all", _("All"))], selected=range, id="nw-range") }}
+  {{ ui.select("group", _("Group by"), [("kind", _("Type of asset")), ("asset_class", _("Asset class"))], selected=group, id="nw-group") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% set names = {"asset_real_estate": _("Real estate"), "asset_vehicle": _("Vehicles"), "asset_other": _("Other assets"), "debt": _("Debts"), "cash": _("Cash"), "fund": _("Fund"), "etf": _("ETF"), "etc": _("ETC"), "stock": _("Stock"), "bond": _("Bond"), "pension_plan": _("Pension plan"), "other": _("Other"), "equity": _("Equity"), "fixed_income": _("Fixed income"), "money_market": _("Money market"), "mixed": _("Mixed"), "real_estate": _("Real estate"), "commodity": _("Commodity")} %}
+{% call ui.card(_("Net worth by type"), id="networth-card") %}
+{% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{% set datasets = [] %}
+{% for g in data.groups %}
+{% set values = [] %}{% for p in data.points %}{% set _v = values.append(p["values"].get(g)) %}{% endfor %}
+{% set _d = datasets.append({"label": names.get(g, g), "data": values, "fill": "origin" if loop.first else "-1"}) %}
+{% endfor %}
+{{ rp.chart("chart-networth", {"type": "line", "months": true, "stacked": true, "currency": data.get("currency"), "labels": data.points | map(attribute="date") | list, "datasets": datasets}, _("Net worth by type at the end of each month"), tall=true) }}
+<div class="table-wrap" role="region" aria-label="{{ _('Net worth by type at the end of each month') }}" tabindex="0">
+<table class="data">
+  <caption class="sr-only">{{ _("Net worth by type at the end of each month") }}</caption>
+  <thead><tr><th scope="col">{{ _("Date") }}</th>{% for g in data.groups %}<th scope="col" class="num">{{ names.get(g, g) }}</th>{% endfor %}<th scope="col" class="num">{{ _("Total") }}</th></tr></thead>
+  <tbody>
+  {% for p in data.points | reverse %}
+  <tr><th scope="row">{{ ui.fdate(p.date) }}</th>{% for g in data.groups %}<td class="num">{{ ui.money(p["values"].get(g)) }}</td>{% endfor %}<td class="num">{{ ui.money(p.total) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endcall %}

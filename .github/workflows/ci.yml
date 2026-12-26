@@ -1,0 +1,287 @@
+name: ci
+
+# Runs on every pull request, forks included (read-only token, no secrets), and by hand:
+# `gh workflow run ci.yml --ref <branch>`. Run it on `main` before pushing a `v*` tag.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  test:
+    name: lint, types and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: Ruff
+        run: uv run ruff check app tests demo scripts
+      - name: Ruff format
+        run: uv run ruff format --check app tests demo scripts
+      - name: No data files versioned (REP-I2)
+        run: uv run python scripts/check_versioned_extensions.py
+      - name: Mypy (strict)
+        run: uv run mypy app
+      - name: Bandit
+        run: uv run bandit -q -c pyproject.toml -r app scripts docker
+      - name: Migrations up and down
+        run: uv run pytest -q tests/db -k "migration"
+      - name: Tests with coverage (the slow ones run in their own job)
+        env:
+          # Coverage tracing and shared runners are slower than the reference machine.
+          CAUDAL_PERF_SLACK: "2"
+        # The import, integration and demo tests run in the parallel job below (the job had
+        # reached 25 of its 30 minutes at the end of phase 4b).
+        run: >-
+          uv run pytest -q -m "not slow" --cov=app --cov-branch --cov-report=term
+          --ignore=tests/imports --ignore=tests/integration --ignore=tests/demo --ignore=tests/web
+      - name: Branch coverage of app/core/calc >= 90 %
+        run: uv run coverage report --include='app/core/calc/*' --fail-under=90
+      - name: pip-audit
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uv run pip-audit --strict --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  imports:
+    # Second half of the fast tests, in parallel with the main job and without coverage.
+    name: tests (imports, integration, demo, web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: Import, integration, demo and web tests
+        env:
+          CAUDAL_PERF_SLACK: "2"
+        run: uv run pytest -q -m "not slow" tests/imports tests/integration tests/demo tests/web
+
+  slow:
+    # Fuzzing with 10 000 examples per reader, profile loader and Portfolio Performance XML,
+    # memory of the fuzzing, oracle with other seeds and the 10 000-row import (SPEC 13,
+    # phase 3 criteria 6, 7 and 16) and the browser tests of phase 5 (tests/e2e). In parallel
+    # with the main job, without coverage.
+    name: fuzzing and slow tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: Chromium for the browser tests
+        # The browser build is the one the locked playwright package pins; tests/e2e skip
+        # cleanly when it is missing, so a failure here is not hidden.
+        run: uv run playwright install --with-deps chromium
+      - name: Slow tests
+        env:
+          # Shared runners are slower than the reference machine; see DECISIONS.
+          CAUDAL_PERF_SLACK: "2"
+        run: uv run pytest -q -m slow --durations=15
+
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install semgrep (hash-pinned)
+        run: |
+          uv venv "$RUNNER_TEMP/tools/semgrep"
+          uv pip install --require-hashes --no-deps --python "$RUNNER_TEMP/tools/semgrep/bin/python" -r .github/tools/requirements-semgrep.txt
+      - name: Semgrep rules tests
+        run: |
+          "$RUNNER_TEMP/tools/semgrep/bin/semgrep" --test --config .semgrep/caudal.yml tests/semgrep/caudal.py
+          "$RUNNER_TEMP/tools/semgrep/bin/semgrep" --test --config .semgrep/caudal.yml tests/semgrep/calc/caudal.py
+      - name: Semgrep scan
+        # THREAT_MODEL 5.4: own rules plus the registry rulesets (python, secrets, OWASP,
+        # SQLAlchemy, language security and GitHub Actions).
+        run: >-
+          "$RUNNER_TEMP/tools/semgrep/bin/semgrep" scan --metrics=off --error
+          --config .semgrep
+          --config p/python --config p/secrets --config p/owasp-top-ten
+          --config r/python.sqlalchemy --config r/python.lang.security
+          --config p/github-actions --config p/dockerfile
+          app scripts docker addon .github
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Pinned gitleaks binary verified by SHA-256: no GITHUB_TOKEN, no API calls, no license.
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the whole history
+        run: '"$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --exit-code 1 .'
+
+  workflows:
+    name: workflow security (zizmor, actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install actionlint (pinned binary, SHA-256 verified)
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - name: Install zizmor (hash-pinned)
+        run: |
+          uv venv "$RUNNER_TEMP/tools/zizmor"
+          uv pip install --require-hashes --no-deps --python "$RUNNER_TEMP/tools/zizmor/bin/python" -r .github/tools/requirements-zizmor.txt
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint"'
+      - name: zizmor
+        run: '"$RUNNER_TEMP/tools/zizmor/bin/zizmor" --offline --min-severity low .github/workflows'
+
+  container:
+    # Phase 5/6: the image builds for both targets, passes hadolint, starts read-only as UID 10001
+    # with no capabilities and has no fixable HIGH/CRITICAL vulnerability (Trivy).
+    name: container image (hadolint, build, run, trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HADOLINT_VERSION: "2.17.0"
+      HADOLINT_SHA256: "f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3"
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install hadolint
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/hadolint" \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          echo "${HADOLINT_SHA256}  $RUNNER_TEMP/hadolint" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/hadolint"
+      - name: hadolint
+        run: '"$RUNNER_TEMP/hadolint" --failure-threshold warning docker/Dockerfile'
+      - name: Build the standalone image
+        run: docker build -f docker/Dockerfile --target standalone -t caudal:ci .
+      - name: Build the add-on image
+        run: docker build -f docker/Dockerfile --target addon -t caudal-addon:ci .
+      - name: Non-root, read-only, no capabilities
+        run: |
+          test "$(docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:size=64m,noexec,nosuid caudal:ci id -u)" = "10001"
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:size=64m,noexec,nosuid caudal:ci sh -c '! touch /opt/caudal/x 2>/dev/null'
+      - name: Start read-only and wait for the health check
+        run: |
+          docker volume create caudal-ci-data
+          docker run -d --name caudal-ci --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp:size=64m,noexec,nosuid \
+            -v caudal-ci-data:/data -p 127.0.0.1:8099:8099 caudal:ci
+          for _ in $(seq 1 30); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' caudal-ci)"
+            [ "$status" = "healthy" ] && exit 0
+            sleep 2
+          done
+          docker logs caudal-ci | tail -n 20
+          exit 1
+      - name: Install trivy
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+      - name: Trivy configuration (Dockerfile, compose and add-on; MEDIUM and above)
+        # trivy config takes a single directory: one run per folder.
+        run: |
+          "$RUNNER_TEMP/trivy" config --exit-code 1 --severity MEDIUM,HIGH,CRITICAL docker
+          "$RUNNER_TEMP/trivy" config --exit-code 1 --severity MEDIUM,HIGH,CRITICAL addon
+      - name: Trivy image, both targets (fixable HIGH and CRITICAL)
+        run: |
+          for image in caudal:ci caudal-addon:ci; do
+            "$RUNNER_TEMP/trivy" image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+              --scanners vuln,secret "$image"
+          done
+      - name: SBOM (CycloneDX) of both images
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom"
+          "$RUNNER_TEMP/trivy" image --format cyclonedx --output "$RUNNER_TEMP/sbom/caudal.cdx.json" caudal:ci
+          "$RUNNER_TEMP/trivy" image --format cyclonedx --output "$RUNNER_TEMP/sbom/caudal-addon.cdx.json" caudal-addon:ci
+      - name: Attach the SBOMs to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+  deployment:
+    # Phase 6 criteria 4 and 5: the standalone image run as docker/compose.example.yaml declares
+    # it (read-only root, tmpfs noexec, no capabilities, UID 10001) and the backup, restore and
+    # damaged-database checks, with the invented demo data. tests/deploy fails (it never skips)
+    # when Docker is missing here.
+    name: deployment (compose, backup, restore)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CAUDAL_DEPLOY_IMAGE: caudal:deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: Build the standalone image
+        run: docker build -f docker/Dockerfile --target standalone -t "$CAUDAL_DEPLOY_IMAGE" .
+      - name: Compose hardening, backup, restore and damaged database
+        run: uv run pytest -q -rs tests/deploy

@@ -1,0 +1,30 @@
+{#- Heat map (SPEC 5.11.1): a plain table, the intensity is a CSS class. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% set side = request.query_params.get("side", "expense") %}
+<nav class="row mb" aria-label="{{ _('Side') }}">
+  {% for value, label in [("expense", _("Expenses")), ("income", _("Income"))] %}
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports?{{ ([("tab", "heatmap"), ("side", value)] + export_query | rejectattr("0", "equalto", "side") | list) | urlencode }}"{% if side == value %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% call ui.card(_("Heat map by category and month"), id="heatmap-card") %}
+{% if not data.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _('Heat map by category and month') }}" tabindex="0">
+<table class="data heatmap{{ ' heat-income' if side == 'income' }}">
+  <caption class="sr-only">{{ _("Heat map by category and month") }}. {{ _("The more intense the colour, the larger the amount.") }}</caption>
+  <thead><tr><th scope="col">{{ _("Category") }}</th>{% for m in data.months %}{% set label = month_label(m, locale) %}<th scope="col" class="num">{{ label[:-5] }} <span class="heat-year">{{ label[-4:] }}</span></th>{% endfor %}<th scope="col" class="num">{{ _("Total") }}</th></tr></thead>
+  <tbody>
+  {% for r in data.rows %}
+  <tr><th scope="row">{{ rp.category_name(categories, r.category_id, r.get("name")) }}</th>
+    {% for c in r.cells %}<td class="num heat-{{ c.heat | int }}">{% if (c.value | float) == 0 %}<span class="heat-none">&ndash;</span>{% else %}{{ rp.figure(c.value, c.get("href")) }}{% endif %}</td>{% endfor %}
+    <td class="num">{{ ui.money(r.total) }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row">{{ _("Total") }}</th>{% for t in data.col_totals %}<td class="num">{{ ui.money(t) }}</td>{% endfor %}<td class="num">{{ ui.money(data.total) }}</td></tr></tfoot>
+</table>
+</div>
+<p class="muted">{{ _("The more intense the colour, the larger the amount.") }}</p>
+{% endif %}
+{% endcall %}
+{{ rp.export_links("heatmap", export_query) }}

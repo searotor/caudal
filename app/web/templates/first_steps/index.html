@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/welcome" %}
+{% block title %}{{ _("First steps") }}{% endblock %}
+{% block content %}
+{% set s = data.steps %}
+{% set entries = [
+  {"n": 1, "title": _("Structure"), "done": s.institutions.done and s.holders.done and s.accounts.done,
+   "text": _("Create the institutions, the holders with their ownership percentage and the accounts."),
+   "status": _("%(i)s institutions, %(h)s holders, %(a)s accounts") % {"i": s.institutions.count, "h": s.holders.count, "a": s.accounts.count},
+   "links": [("/institutions", _("Institutions")), ("/holders", _("Holders")), ("/accounts", _("Accounts"))]},
+  {"n": 2, "title": _("Movement history"), "done": s.movements.done,
+   "text": _("For each account, import every statement the institution lets you download, from the oldest to the newest. Overlapping files are fine: duplicates are detected."),
+   "status": _("%(m)s movements, %(p)s profiles") % {"m": s.movements.count, "p": s.profiles.count},
+   "links": [("/profiles", _("Profiles")), ("/profiles/catalog", _("Profile catalog")), ("/import", _("Import"))]},
+  {"n": 3, "title": _("Opening position (optional)"), "done": s.opening.done, "skipped": s.opening.skipped,
+   "text": _("Where the history does not reach, import a file of positions and use it as the opening position from the reconciliation screen."),
+   "status": _("%(n)s opening movements") % {"n": s.opening.count},
+   "links": [("/import", _("Import")), ("/reconciliation", _("Reconciliation"))]},
+  {"n": 4, "title": _("Instruments and price sources"), "done": s.price_sources.done,
+   "text": _("Confirm where each new instrument gets its prices. Prices are then downloaded from the first movement."),
+   "status": _("%(i)s instruments, %(n)s without a confirmed source") % {"i": s.instruments.count, "n": s.price_sources.count},
+   "links": [("/instruments", _("Portfolios")), ("/settings/providers", _("Price providers"))]},
+  {"n": 5, "title": _("Reconciliation"), "done": s.reconciliation.done,
+   "text": _("A recent file of positions checks that everything adds up."),
+   "status": _("%(n)s position snapshots, %(d)s accounts with pending differences") % {"n": s.snapshots.count, "d": s.reconciliation.count},
+   "links": [("/reconciliation", _("Reconciliation"))]},
+  {"n": 6, "title": _("Categories and rules (optional)"), "done": none,
+   "text": _("Set up categories and rules for income and expenses, and apply them to the history."),
+   "status": none,
+   "links": [("/categories", _("Categories")), ("/categories/rules", _("Rules"))]},
+] %}
+<div data-page="first-steps">
+{% call ui.page_header(_("First steps"), _("A guided list to load your wealth and its history. Each step is marked when it is done.")) %}{% endcall %}
+<ol class="first-steps">
+  {% for step in entries %}
+  <li>
+    {% call ui.card(step.n ~ ". " ~ step.title, id="step-" ~ step.n) %}
+    <p>
+      {% if step.skipped is defined and step.skipped and not step.done %}{{ ui.badge(_("Not needed"), "ok") }}
+      {% elif step.done is none %}{{ ui.badge(_("Optional"), "neutral") }}
+      {% elif step.done %}{{ ui.badge(_("Done"), "ok") }}
+      {% else %}{{ ui.badge(_("Pending"), "warn") }}{% endif %}
+      {% if step.status %}<span class="muted">{{ step.status }}</span>{% endif %}
+    </p>
+    <p>{{ step.text }}</p>
+    <p>{% for href, label in step.links %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}{{ href }}">{{ label }}</a> {% endfor %}</p>
+    {% if step.n == 3 and not step.done %}
+      {% if step.skipped %}{{ ui.action_button("/settings", _("It is needed after all"), "link", body={"opening_step_skipped": "false"}) }}
+      {% else %}{{ ui.action_button("/settings", _("Not needed"), body={"opening_step_skipped": "true"}) }}{% endif %}
+    {% endif %}
+    {% endcall %}
+  </li>
+  {% endfor %}
+</ol>
+<p class="muted">{{ _("Alternative: a Portfolio Performance XML file covers steps 1 (partly), 2 and 4 (historical prices). Then continue with steps 4, 5 and 6.") }}</p>
+{% if is_admin %}<p><a class="btn btn-secondary btn-sm" href="{{ base_path }}/import/pp">{{ _("Import from Portfolio Performance") }}</a></p>{% endif %}
+</div>
+{% endblock %}

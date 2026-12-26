@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/categories" %}
+{% block title %}{{ _("Rules") }}{% endblock %}
+{% block content %}
+<div data-page="rules" data-admin="{{ 'true' if is_admin else 'false' }}">
+{% call ui.page_header(_("Categories and rules"), _("A rule gives a category to the movements whose text fits. The first rule that fits wins.")) %}{% if is_admin %}{{ ui.reveal_button("rule-panel", _("Add a rule"), open=(data.proposal is defined and data.proposal is not none)) }}{% endif %}{% endcall %}
+<nav class="tabs" aria-label="{{ _('Categories and rules') }}">
+  <a href="{{ base_path }}/categories">{{ _("Categories") }}</a>
+  <a href="{{ base_path }}/categories/rules" aria-current="page">{{ _("Rules") }}</a>
+</nav>
+
+{% call ui.card(_("Rules by priority"), id="rules-list") %}
+{% call ui.table(_("Rules in the order they are tried"), [(_("Order"), true), (_("Field"), false), (_("Condition"), false), (_("Text"), false), (_("Sign"), false), (_("Account"), false), (_("Category"), false), (_("Active"), false), (_("Actions"), false)], rows=data.rules | length) %}
+{% for r in data.rules %}
+<tr data-rule-id="{{ r.id }}" data-rule='{{ r | tojson }}'>
+  <td class="num">{{ loop.index }}</td>
+  <td>{{ _("Description") if r.field == "description" else _("Counterparty") }}</td>
+  <td>{% if r.op == "equals" %}{{ _("is exactly") }}{% elif r.op == "starts_with" %}{{ _("starts with") }}{% else %}{{ _("contains") }}{% endif %}</td>
+  <td><code>{{ r.value }}</code></td>
+  <td>{% if r.sign == "positive" %}{{ _("Income") }}{% elif r.sign == "negative" %}{{ _("Expense") }}{% else %}{{ _("Any") }}{% endif %}</td>
+  <td>{% if r.account_id %}<span data-account-id="{{ r.account_id }}">#{{ r.account_id }}</span>{% else %}{{ _("Any") }}{% endif %}</td>
+  <td><span data-category-id="{{ r.category_id }}">#{{ r.category_id }}</span></td>
+  <td>{{ ui.badge(_("Yes"), "ok") if r.active else ui.badge(_("No"), "neutral") }}</td>
+  <td>
+    {% if is_admin %}
+    <button type="button" class="btn btn-secondary btn-sm" data-action="rule-up" data-id="{{ r.id }}"{% if loop.first %} disabled{% endif %}><span class="sr-only">{{ _("Move up") }}</span><span aria-hidden="true">&uarr;</span></button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="rule-down" data-id="{{ r.id }}"{% if loop.last %} disabled{% endif %}><span class="sr-only">{{ _("Move down") }}</span><span aria-hidden="true">&darr;</span></button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="rule-edit" data-id="{{ r.id }}">{{ _("Edit") }}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="rule-toggle" data-id="{{ r.id }}">{{ _("Deactivate") if r.active else _("Activate") }}</button>
+    <button type="button" class="btn btn-danger btn-sm" data-action="rule-delete" data-id="{{ r.id }}">{{ _("Delete") }}</button>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+
+{% if is_admin %}
+{% set pr = data.proposal if data.proposal is defined else none %}
+{% call ui.reveal_panel("rule-panel", open=pr is not none) %}
+{% call ui.card(_("Add or edit a rule"), id="rule-form-card") %}
+<form id="rule-form" class="form" data-submit="rule-save" data-id=""{% if pr %} data-proposal{% endif %}>
+  <div class="field">
+    <label for="rule-field">{{ _("Look at the") }}</label>
+    <select id="rule-field"><option value="description"{% if pr and pr.field == "description" %} selected{% endif %}>{{ _("Description") }}</option><option value="counterparty"{% if pr and pr.field == "counterparty" %} selected{% endif %}>{{ _("Counterparty") }}</option></select>
+  </div>
+  <div class="field">
+    <label for="rule-op">{{ _("When it") }}</label>
+    <select id="rule-op"><option value="contains">{{ _("contains") }}</option><option value="starts_with"{% if pr and pr.op == "starts_with" %} selected{% endif %}>{{ _("starts with") }}</option><option value="equals"{% if pr and pr.op == "equals" %} selected{% endif %}>{{ _("is exactly") }}</option></select>
+  </div>
+  <div class="field">
+    <label for="rule-value">{{ _("Text") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="text" id="rule-value" maxlength="400" required aria-describedby="rule-value-help"{% if pr %} value="{{ pr.value }}"{% endif %}>
+    <p class="help" id="rule-value-help">{{ _("Plain text, without wildcards. Upper and lower case do not matter, but accents do.") }}</p>
+  </div>
+  <div class="field">
+    <label for="rule-sign">{{ _("Applies to") }}</label>
+    <select id="rule-sign"><option value="any">{{ _("Any amount") }}</option><option value="positive"{% if pr and pr.sign == "positive" %} selected{% endif %}>{{ _("Income (positive)") }}</option><option value="negative"{% if pr and pr.sign == "negative" %} selected{% endif %}>{{ _("Expenses (negative)") }}</option></select>
+  </div>
+  <div class="field">
+    <label for="rule-account">{{ _("Account") }}</label>
+    <select id="rule-account" data-lazy="accounts"{% if pr %} data-preselect="{{ pr.account_id }}"{% endif %}><option value="">{{ _("Any account") }}</option></select>
+  </div>
+  <div class="field">
+    <label for="rule-category">{{ _("Category") }} <span class="req" aria-hidden="true">*</span></label>
+    <select id="rule-category" data-lazy="categories" required><option value="">{{ _("Choose a category") }}</option></select>
+  </div>
+  <div class="field field-check"><input type="checkbox" id="rule-active" checked><label for="rule-active">{{ _("Active") }}</label></div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ _("Save the rule") }}</button>
+    <button type="button" class="btn btn-secondary" data-action="rule-test">{{ _("Test the rule") }}</button>
+    <button type="button" class="btn btn-secondary" data-reveal-close>{{ _("Cancel") }}</button>
+    <button type="button" class="btn btn-secondary" data-action="rule-reset">{{ _("Clear the form") }}</button>
+  </div>
+  <p id="rule-test-result" class="result" role="status" aria-live="polite"></p>
+</form>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(_("Apply the rules in bulk"), id="bulk-card") %}
+<p>{{ _("Applies the rules to movements already in Caudal. You see how many would change before confirming. Categories you set by hand are never touched.") }}</p>
+<form id="bulk-form" class="form form-inline" data-submit="bulk-preview">
+  <div class="field"><label for="bulk-from">{{ _("From") }}</label><input type="date" id="bulk-from"></div>
+  <div class="field"><label for="bulk-to">{{ _("To") }}</label><input type="date" id="bulk-to"></div>
+  <div class="field field-check"><input type="checkbox" id="bulk-only" checked><label for="bulk-only">{{ _("Only movements without a category") }}</label></div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary" id="bulk-preview-btn">{{ _("Preview the changes") }}</button></div>
+</form>
+<div id="bulk-preview" class="result" hidden aria-live="polite">
+  <p id="bulk-summary"></p>
+  <ul id="bulk-categories"></ul>
+  <button type="button" class="btn btn-primary" data-action="bulk-confirm" id="bulk-confirm-btn">{{ _("Apply these changes") }}</button>
+</div>
+<p id="bulk-status" role="status" aria-live="polite" class="result"></p>
+{% endcall %}
+{% endif %}
+
+<template id="tpl-rules-msgs">
+  <span data-k="uncategorized">{{ _("Uncategorized") }}</span>
+  <span data-k="removed">{{ _("Category removed") }}</span>
+  <span data-k="summary">{{ _("%(changes)s of %(scanned)s movements would change.") }}</span>
+  <span data-k="test">{{ _("It fits %(n)s of the %(t)s most recent movements checked.") }}</span>
+  <span data-k="test_free">{{ _("%(n)s without category: applying the rules in block would fill them.") }}</span>
+  <span data-k="test_assigned">{{ _("%(n)s already have a category: with «Only movements without category» ticked they are left as they are.") }}</span>
+  <span data-k="test_manual">{{ _("%(n)s were categorized by hand: rules never change them.") }}</span>
+  <span data-k="test_outside">{{ _("%(n)s are not categorized (investment operations, accounts without cash-flow tracking or types that are neither income nor expense).") }}</span>
+  <span data-k="test_unsaved">{{ _("This rule is not saved yet: the block application only uses saved rules.") }}</span>
+  <span data-k="bulk_none">{{ _("Only movements without category that were not categorized by hand count; untick «Only movements without category» to recalculate those assigned by rules, and check that the rule is saved and active.") }}</span>
+  <span data-k="job_done">{{ _("Done: %(changed)s of %(scanned)s movements changed.") }}</span>
+  <span data-k="confirm_delete">{{ _("Press again to delete the rule.") }}</span>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/categories.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

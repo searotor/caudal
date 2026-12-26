@@ -1,0 +1,25 @@
+{#- Monthly savings rate (SPEC 5.12). Data: /reports/savings-rate.json. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% include "reports/_series_form.html" %}
+{% if cushion is defined %}
+{% call ui.card(id="cushion") %}
+{% call ui.stat(_("Cushion after planned expenses")) %}{{ ui.money(cushion.coverage, cushion.currency) }}{% endcall %}
+<p class="help">{{ _("Your liquid money (%(liquid)s) minus the planned expenses of the coming months (%(planned)s). Horizon in months: %(n)s. It is for the whole household: the filters of this report do not change it.") % {"liquid": ui.money(cushion.liquidity, cushion.currency) | striptags, "planned": ui.money(cushion.planned_expenses_horizon, cushion.currency) | striptags, "n": cushion.horizon_months} }}</p>
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Savings rate"), id="savings-rate-card") %}
+{% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{{ rp.chart("chart-savings-rate", {"type": "bar", "months": true, "labels": data.points | map(attribute="month") | list, "datasets": [
+  {"label": _("Savings rate of the month (%)"), "data": data.points | map(attribute="rate") | list, "color": 0},
+  {"label": _("Rate of 12 months (%)"), "type": "line", "data": data.points | map(attribute="rate_12m") | list, "color": 1}]}, _("Savings rate per month and over the last 12 months")) }}
+{% call ui.table(_("Savings rate per month and over the last 12 months"), [(_("Month"), false), (_("Income"), true), (_("Expenses"), true), (_("Savings"), true), (_("Savings rate"), true), (_("Rate of 12 months"), true)]) %}
+{% for p in data.points | reverse %}
+<tr><th scope="row">{% if p.get("href") %}<a href="{{ base_path }}{{ p.href }}">{{ month_label(p.month, locale) }}</a>{% else %}{{ month_label(p.month, locale) }}{% endif %}</th><td class="num">{{ ui.money(p.income) }}</td><td class="num">{{ ui.money(p.expense) }}</td>
+  <td class="num">{{ ui.money(p.savings, signed=true) }}</td><td class="num">{{ rp.percent(p.rate) }}</td><td class="num">{{ rp.percent(p.rate_12m) }}</td></tr>
+{% endfor %}
+{% endcall %}
+{% endif %}
+{% endcall %}
+{{ rp.export_links("savings_rate", export_query) }}

@@ -1,0 +1,10 @@
+{#- "Download prices now" buttons and the place where their result is written (static/js/page.js).
+    Without instrument_id the button downloads every instrument; with it, only that one. Pages that
+    use them load static/js/page.js and _page_i18n.html. -#}
+{%- macro refresh_button(label, instrument_id=none, result_id="refresh-result", kind="secondary", history=false) -%}
+<button type="button" class="btn btn-{{ kind }}" data-action="prices-refresh" data-result="{{ result_id }}"{% if instrument_id %} data-instrument-id="{{ instrument_id }}"{% endif %}{% if history %} data-history="true"{% endif %}>{{ label }}</button>
+{%- endmacro -%}
+
+{%- macro refresh_result(result_id="refresh-result") -%}
+<div id="{{ result_id }}" class="result" role="status" aria-live="polite"></div>
+{%- endmacro -%}

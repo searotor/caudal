@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% import "loans/_form.html" as lf with context %}
+{% set nav_current = "/loans" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Loans") }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+<div data-page="loans">
+{% call ui.page_header(_("Loans"), _("What you owe and how it is repaid. The schedule is calculated by Caudal from the conditions you type.")) %}
+{% if is_admin %}{{ ui.reveal_button("loan-panel", _("Add a loan")) }}{% endif %}
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+{% call ui.card(_("Loans"), id="loan-list") %}
+{% call ui.table(_("Loans"), [(_("Name"), false), (_("Borrowed"), true), (_("Outstanding"), true), (_("Repaid"), true), (_("Current payment"), true), (_("Next review"), false), (_("Assets"), false)], rows=data["items"] | length) %}
+{% for l in data["items"] %}
+<tr>
+  <th scope="row"><a href="{{ base_path }}/loans/{{ l.id }}">{{ l.name }}</a>{{ wp.badges(l.get("warnings")) }}<span class="units-line">{{ wp.name_of(wp.PURPOSE_NAMES, l.purpose) }} {{ ui.badge(wp.name_of(wp.STATUS_NAMES, l.status) | string, "ok" if l.status == "active" else "neutral") }}</span></th>
+  <td class="num">{{ ui.money(l.principal, l.currency) }}</td>
+  <td class="num">{{ ui.money(l.outstanding, l.currency) }}</td>
+  <td class="num">{{ wp.pc(l.amortized_pct) }}</td>
+  <td class="num">{{ ui.money(l.get("payment"), l.currency) }}<span class="units-line">{{ _("Rate") }}: {{ wp.pc(l.get("rate")) }}</span></td>
+  <td>{% if l.get("next_review") %}{{ ui.fdate(l.next_review.date) }} <span class="muted">({{ ngettext("%(n)s day", "%(n)s days", l.next_review.days) % {"n": l.next_review.days} }})</span>{% if l.get("review_soon") %} {{ ui.badge(_("Soon"), "warn") }}{% endif %}{% else %}-{% endif %}</td>
+  <td>{% for a in l.get("assets", []) %}<a href="{{ base_path }}/assets/{{ a.asset_id }}">{{ a.name }}</a>{% if not loop.last %}, {% endif %}{% else %}-{% endfor %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+<p><a href="{{ base_path }}/loans/links">{{ _("Payment links") }}</a></p>
+{% endcall %}
+{% if is_admin %}
+{% call ui.reveal_panel("loan-panel") %}
+{% call ui.card(_("Add a loan"), id="loan-form-card") %}
+<p class="muted">{{ _("After saving, you can check the first payment and the total interest on the loan page, and link the assets it pays for.") }}</p>
+{{ lf.loan_form("loan-form", "/loans", {}, data.lookups, data.currency, redirect="/loans/{id}") }}
+{% endcall %}
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% import "_macros.html" as ui with context %}
+{% import "deposits/_parts.html" as dp with context %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+<div id="deposit-candidates">
+{% if not data.candidates %}{{ ui.empty(_("No withdrawals found.")) }}{% else %}
+{% if data.truncated %}{{ ui.alert("info", _("Only the newest withdrawals are shown. Narrow the search to see the rest.")) }}{% endif %}
+{{ dp.candidates_table(data.candidates, amap, "deposit-mark-form", data.withholding_pct) }}
+{% endif %}
+</div>

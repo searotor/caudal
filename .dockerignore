@@ -1,0 +1,24 @@
+# Everything is excluded except what the image build copies (see docker/Dockerfile).
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!LICENSE-EXCEPTION.md
+!THIRD_PARTY_NOTICES.md
+!THIRD_PARTY_LICENSES.txt
+!app/
+!docker/entrypoint.sh
+!docker/drop.sh
+!docker/dbtool.py
+!docker/healthcheck.py
+!profiles/community/
+# The catalog is text (YAML, JSON, sample.csv/.txt/.html): never a real statement or a stray dotfile
+# left in a working tree (the add-on bundle only takes tracked files anyway).
+profiles/community/**/.*
+profiles/community/**/*.xls
+profiles/community/**/*.xlsx
+profiles/community/**/*.ods
+profiles/community/**/*.pdf
+**/__pycache__
+**/*.pyc

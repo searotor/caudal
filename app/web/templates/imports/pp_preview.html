@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/import" %}
+{% block title %}{{ _("Import") }} #{{ data.batch_id }}{% endblock %}
+{% block content %}
+{% from "_error_texts.html" import ERROR_TEXTS, FIELD_LABELS with context %}
+{% set pp = data.pp.preview %}
+<div data-page="import-batch" data-batch-id="{{ data.batch_id }}">
+{% call ui.page_header(_("Import") ~ " #" ~ data.batch_id, _("Step 2 of 3: review the preview. Nothing has been saved yet.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Back to imports") }}</a>
+{% endcall %}
+
+{% call ui.card(_("What the file contains"), id="pp-counts") %}
+<dl class="facts counts">
+  <dt>{{ _("Accounts to create") }}</dt><dd class="num">{{ pp.accounts | length }}</dd>
+  <dt>{{ _("Securities") }}</dt><dd class="num">{{ pp.securities | length }}</dd>
+  {% for key, value in pp.counts.items() | sort %}
+  {% if key not in ["error", "prices", "skipped"] and not key.startswith("ignored:") %}
+  <dt>{{ ui.movement_type(key) }}</dt><dd class="num">{{ value }}</dd>
+  {% endif %}
+  {% endfor %}
+  <dt>{{ _("Prices") }}</dt><dd class="num">{{ pp.counts.get("prices", 0) }}</dd>
+  <dt>{{ _("Skipped") }}</dt><dd class="num">{{ pp.counts.get("skipped", 0) }}</dd>
+  <dt>{{ _("Rows with errors") }}</dt><dd class="num">{{ pp.counts.get("error", 0) }}</dd>
+</dl>
+<p class="muted">{{ _("A price you entered by hand is never replaced. Price jumps of more than 25 percent are kept for your review.") }}</p>
+{% endcall %}
+
+{% if pp.issues %}
+{% call ui.card(_("Errors and warnings by row and field"), id="pp-issues") %}
+<p>{{ _("Nothing can be imported while a row has errors. Fix the file and upload it again.") }}</p>
+{% call ui.table(_("Issues found while reading the file"), [(_("Operation number"), true), (_("Field"), false), (_("Problem"), false)], rows=pp.issues | length) %}
+{% for i in pp.issues %}
+<tr>
+  <td class="num">{{ i.ref.row }}</td>
+  <td>{{ (FIELD_LABELS[i.field] if i.field in FIELD_LABELS else i.field) if i.field else "-" }}</td>
+  <td>{{ ERROR_TEXTS[i.code] if i.code in ERROR_TEXTS else _("The row could not be read.") }} <small class="muted"><code>{{ i.code }}</code></small></td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Accounts"), id="pp-accounts") %}
+<p>{{ _("Each account of the file becomes a new account. An account with the same name at the same institution stops the import.") }}</p>
+{% if data.holders %}<p class="muted">{{ _("Holders are optional. If you give percentages, they must add up to 100.") }}</p>{% endif %}
+{% for a in pp.accounts %}
+{% set idx = loop.index %}
+<fieldset class="instrument-resolve" data-pp-account="{{ a.pp_key }}">
+  <legend>{{ a.name | free_text }} - {{ _("Securities account") if a.kind == "portfolio" else _("Cash account") }} ({{ a.currency }})</legend>
+  <div class="form-grid">
+    <div class="field"><label for="pp-inst-{{ idx }}">{{ _("Institution") }}</label>
+      <select id="pp-inst-{{ idx }}" data-role="institution">
+        {% if data.institutions %}<option value="">{{ _("Choose...") }}</option>{% endif %}
+        <option value="new">{{ _("A new institution") }}</option>
+        {% for i in data.institutions %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field" data-role="new-institution"{% if data.institutions %} hidden{% endif %}><label for="pp-inst-name-{{ idx }}">{{ _("Name of the new institution") }}</label><input type="text" id="pp-inst-name-{{ idx }}" data-role="institution-name" maxlength="80"></div>
+    <div class="field"><label for="pp-type-{{ idx }}">{{ _("Account type") }}</label>
+      <select id="pp-type-{{ idx }}" data-role="type">
+        {% for t in (["brokerage", "fund_account", "pension_plan", "managed_portfolio"] if a.kind == "portfolio" else ["current", "savings", "credit_card", "term_deposit"]) %}<option value="{{ t }}">{{ ui.account_type(t) }}</option>{% endfor %}
+      </select></div>
+    {% for h in data.holders %}
+    <div class="field"><label for="pp-holder-{{ idx }}-{{ h.id }}">{{ _("Share of %(name)s (percent)") % {"name": h.name} }}</label><input type="text" inputmode="decimal" id="pp-holder-{{ idx }}-{{ h.id }}" data-holder="{{ h.id }}" maxlength="8"></div>
+    {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}
+{% endcall %}
+
+{% set needed = data.pp.used_securities %}
+{% set listed = [] %}
+{% for s in pp.securities %}{% if s.pp_key in needed or s.price_count %}{% set _l = listed.append(s) %}{% endif %}{% endfor %}
+{% if listed %}
+{% call ui.card(_("Instruments"), id="pp-securities") %}
+<p>{{ _("Say which instrument each security is. An instrument that already exists with the same ISIN or ticker is selected for you.") }}</p>
+{% for s in listed %}
+{% set idx = loop.index %}
+{% set found = namespace(id=none) %}
+{% for i in data.instruments %}{% if found.id is none and i.currency == s.currency and ((s.isin and i.isin == s.isin) or (not s.isin and s.ticker and i.ticker == s.ticker)) %}{% set found.id = i.id %}{% endif %}{% endfor %}
+{% set match = found.id %}
+<fieldset class="instrument-resolve" data-pp-security="{{ s.pp_key }}" data-currency="{{ s.currency }}" data-isin="{{ s.isin or '' }}" data-ticker="{{ s.ticker or '' }}" data-match="{{ match or '' }}">
+  <legend>{{ s.name | free_text }}{% if s.isin %} <code>{{ s.isin }}</code>{% endif %}{% if s.ticker %} <code>{{ s.ticker }}</code>{% endif %} ({{ s.currency }})</legend>
+  <p class="help">{{ ngettext("%(n)s price in the file.", "%(n)s prices in the file.", s.price_count) % {"n": s.price_count} }}</p>
+  <div class="field"><label for="pp-sec-{{ idx }}">{{ _("This is") }}</label>
+    <select id="pp-sec-{{ idx }}" data-role="target">
+      {% if s.pp_key not in needed %}<option value="">{{ _("Do not import (it only has prices)") }}</option>{% endif %}
+      <option value="new"{% if s.pp_key in needed and match is none %} selected{% endif %}>{{ _("A new instrument") }}</option>
+    </select></div>
+  <div class="new-instrument form-grid" data-role="new-fields"{% if match is not none or s.pp_key not in needed %} hidden{% endif %}>
+    <div class="field"><label for="pp-name-{{ idx }}">{{ _("Name") }}</label><input type="text" id="pp-name-{{ idx }}" data-role="name" maxlength="120" value="{{ s.name[:120] }}"></div>
+    <div class="field"><label for="pp-kind-{{ idx }}">{{ _("Kind") }}</label>
+      <select id="pp-kind-{{ idx }}" data-role="kind">
+        {% for k, label in ui.KINDS %}<option value="{{ k }}"{% if k == "other" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="pp-class-{{ idx }}">{{ _("Asset class") }}</label>
+      <select id="pp-class-{{ idx }}" data-role="asset_class">
+        {% for k, label in ui.ASSET_CLASSES %}<option value="{{ k }}"{% if k == "other" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+  </div>
+</fieldset>
+{% endfor %}
+<template id="pp-instrument-options">
+  {% for i in data.instruments %}<option value="{{ i.id }}" data-currency="{{ i.currency }}">{{ i.name }}{% if i.isin %} ({{ i.isin }}){% elif i.ticker %} ({{ i.ticker }}){% endif %}</option>{% endfor %}
+</template>
+{% endcall %}
+{% endif %}
+
+{% if data.pp.delivery_lines %}
+{% call ui.card(_("Deliveries to classify"), id="pp-deliveries") %}
+<p>{{ _("A delivery moves securities without a payment. A transfer keeps cost and date; an adjustment only corrects the units.") }}</p>
+<div class="form-actions">
+  <button type="button" class="btn btn-secondary btn-sm" data-action="pp-deliveries-all" data-kind="transfer">{{ _("Mark all as transfers") }}</button>
+  <button type="button" class="btn btn-secondary btn-sm" data-action="pp-deliveries-all" data-kind="adjustment">{{ _("Mark all as adjustments") }}</button>
+</div>
+{% call ui.table(_("Deliveries to classify"), [(_("Date"), false), (_("Security"), false), (_("Direction"), false), (_("Units"), true), (_("Treat as"), false)]) %}
+{% for d in data.pp.delivery_lines %}
+<tr>
+  <td>{{ ui.fdate(d.day) }}</td>
+  <td>{{ d.security_name | free_text }}</td>
+  <td>{{ _("Inbound") if d.inbound else _("Outbound") }}</td>
+  <td class="num">{{ ui.num(d.units) }}</td>
+  <td>
+    <label class="sr-only" for="pp-del-{{ d.ref.row }}">{{ _("Treat operation %(n)s as") % {"n": d.ref.row} }}</label>
+    <select id="pp-del-{{ d.ref.row }}" data-pp-delivery="{{ d.ref.row }}" data-sheet="{{ d.ref.sheet }}">
+      <option value="">{{ _("Choose...") }}</option>
+      <option value="transfer">{{ _("Transfer") }}</option>
+      <option value="adjustment">{{ _("Adjustment") }}</option>
+    </select>
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Step 3. Confirm or discard"), id="import-confirm") %}
+<p>{{ _("Confirming writes everything in one go; discarding writes nothing.") }}</p>
+<div class="form-actions">
+  <button type="button" class="btn btn-primary" data-action="pp-confirm" data-sha="{{ data.pp.file_sha256 }}"{% if not pp.can_commit %} disabled aria-describedby="confirm-blocked"{% endif %}>{{ _("Confirm the import") }}</button>
+  <button type="button" class="btn btn-danger" data-action="discard">{{ _("Discard") }}</button>
+</div>
+{% if not pp.can_commit %}<p class="muted" id="confirm-blocked">{{ _("It cannot be confirmed: the file has errors.") }}</p>{% endif %}
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/file_imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

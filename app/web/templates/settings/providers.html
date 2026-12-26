@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% from "prices/_refresh.html" import refresh_button, refresh_result %}
+{% set nav_current = "/settings/providers" %}
+{% block title %}{{ _("Price providers") }}{% endblock %}
+{% block scripts %}{% if is_admin %}{% include "_page_i18n.html" %}<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% set names = {"yahoo": "Yahoo Finance", "eodhd": "EODHD"} %}
+{{ ui.page_header(_("Price providers"), _("The only network traffic of Caudal: public prices. A provider only receives the ISIN or ticker of an instrument (and your own API key, if it needs one); never positions, amounts or personal data.")) }}
+{{ ui.alert("info", _("Nothing is downloaded from a provider until you enable it here. You can switch each one off at any time.")) }}
+
+{% call ui.card(_("Automatic download"), id="auto") %}
+  <p>{{ _("Automatic daily download of prices:") }} <strong>{% if data.prices_auto %}{{ _("On") }}{% else %}{{ _("Off") }}{% endif %}</strong>.
+  <a href="{{ base_path }}/settings">{{ _("Change it in the settings.") }}</a></p>
+  {% if is_admin %}
+  <p>{{ _("Download the prices of every instrument now, without waiting for the daily download. Each instrument page also has a button for that instrument alone.") }}</p>
+  <div class="form-actions">{{ refresh_button(_("Download all prices"), result_id="refresh-all-result") }}</div>
+  {{ refresh_result("refresh-all-result") }}
+  <h3>{{ _("Whole history") }}</h3>
+  <p>{{ _("Downloads, once, the whole history of every instrument with a confirmed source, also the ones you no longer hold (whole years, from the first to the last one with movements, so the provider does not learn when you bought or sold), so that the past evolution is complete. It uses one request per instrument, even if the daily download already ran today. Do it while your plan allows a long history and enough requests.") }}</p>
+  <div class="form-actions">{{ refresh_button(_("Download the whole history"), result_id="refresh-history-result", history=true) }}</div>
+  {{ refresh_result("refresh-history-result") }}
+  {% endif %}
+{% endcall %}
+
+{% call ui.card(_("Exchange rates"), id="fx") %}
+  <p>{{ _("European Central Bank reference rates (no key needed): ") }}<strong>{% if data.ecb_enabled %}{{ _("enabled") }}{% else %}{{ _("disabled") }}{% endif %}</strong></p>
+  {% if data.ecb_enabled %}
+    {{ ui.action_button("/settings/providers/ecb", _("Disable"), "danger", _("Disable the exchange-rate download?"), "reload", {"enabled": "false"}) }}
+  {% else %}
+    {% call ui.form("/settings/providers/ecb", id="fx-enable", submit=_("Enable")) %}
+      <input type="hidden" name="enabled" value="true">
+      {{ ui.checkbox("acknowledged", _("I understand that Caudal will contact the European Central Bank; it receives no data about me."), id="ack-ecb") }}
+    {% endcall %}
+  {% endif %}
+{% endcall %}
+
+{% for p in data.providers %}
+{% set label = names[p.id] if p.id in names else p.id %}
+{% call ui.card(label, id="provider-" ~ p.id) %}
+  <p>
+    {% if p.enabled %}{{ ui.badge(_("Enabled"), "ok") }}{% else %}{{ ui.badge(_("Disabled")) }}{% endif %}
+    {% if p.official %}{{ ui.badge(_("Official interface"), "info") }}{% else %}{{ ui.badge(_("Unofficial interface"), "warn") }}{% endif %}
+    {% if p.manual_only %}{{ ui.badge(_("Manual only")) }}{% endif %}
+  </p>
+  {% if not p.official %}<p class="help">{{ _("This provider has no official interface: it can change or stop working without notice, and its terms may limit personal use.") }}</p>{% endif %}
+  {% if p.enabled %}
+    {{ ui.action_button("/settings/providers/" ~ p.id, _("Disable"), "danger", _("Disable this provider?"), "reload", {"enabled": "false"}) }}
+  {% else %}
+    {% call ui.form("/settings/providers/" ~ p.id, id="enable-" ~ p.id, submit=_("Enable")) %}
+      <input type="hidden" name="enabled" value="true">
+      {{ ui.checkbox("acknowledged", _("I understand that %(p)s will receive the ISIN or ticker of my instruments (and my key, if it needs one).") % {"p": label}, id="ack-" ~ p.id) }}
+    {% endcall %}
+  {% endif %}
+  {% call ui.form("/settings/providers/" ~ p.id, id="budget-" ~ p.id, redirect="none", saved=_("Settings saved"), submit=_("Save"), cls="form-wide") %}
+    <div class="form-grid">
+      {{ ui.field("daily_budget", _("Maximum requests per day"), value=p.daily_budget, id="budget-field-" ~ p.id, attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+|[1-9][0-9]{0,2}([.,][0-9]{3})+)"}, tip=_("Upper limit of price requests Caudal makes to this provider each day. When it is reached, the rest wait until tomorrow.")) }}
+      {{ ui.select("manual_only", _("Use"), [("false", _("Automatic and manual")), ("true", _("Only when I ask for it"))], selected=("true" if p.manual_only else "false"), id="manual-" ~ p.id, tip=_("Automatic and manual: the daily job and your own requests may use this provider. Only when I ask for it: it is used just when you refresh prices by hand.")) }}
+    </div>
+  {% endcall %}
+  {% if p.needs_api_key %}
+  <h3 class="mt">{{ _("API key") }}</h3>
+  {% if p.key_managed_outside %}
+    <p>{{ _("The key is provided by the environment of the container and cannot be changed here.") }}</p>
+  {% else %}
+    <p>{% if p.key_configured %}{{ ui.badge(_("Key stored"), "ok") }} {{ _("since") }} {{ ui.fdate(p.key_set_at) }}{% else %}{{ ui.badge(_("No key"), "warn") }}{% endif %} <span class="muted">{{ _("The key is never shown again.") }}</span></p>
+    {% call ui.form("/settings/providers/" ~ p.id ~ "/key", id="key-" ~ p.id, confirm="ingress", submit=_("Save key")) %}
+      {{ ui.field("key", _("Your API key"), type="password", required=true, autocomplete="off", id="key-field-" ~ p.id, attrs={"minlength": "8", "maxlength": "128"}, tip=_("The key your provider gave you. It is sent only to this provider and never shown again.")) }}
+    {% endcall %}
+    {% if p.key_configured %}
+      {{ ui.action_button("/settings/providers/" ~ p.id ~ "/key/delete", _("Delete the key"), "danger", _("Delete the stored key?"), "reload", none, "ingress") }}
+    {% endif %}
+  {% endif %}
+  {% endif %}
+{% endcall %}
+{% endfor %}
+{% set index_sources = data.get("index_sources", []) %}
+{% if index_sources %}
+<h2>{{ _("House price index sources") }}</h2>
+<p class="muted">{{ _("Official public series. Caudal only sends the identifier of the table and downloads all of it; the source sees your IP address. They are off until you enable them.") }}</p>
+{% set inames = {"ine_hpi": "INE (España)", "eurostat_hpi": "Eurostat", "fhfa_hpi": "FHFA (USA)"} %}
+{% for p in index_sources %}
+{% set label = inames.get(p.id, p.id) %}
+{% call ui.card(label, id="provider-" ~ p.id) %}
+  <p>{% if p.enabled %}{{ ui.badge(_("Enabled"), "ok") }}{% else %}{{ ui.badge(_("Disabled")) }}{% endif %} {{ ui.badge(_("Official interface"), "info") }}</p>
+  <p>{{ _("Last download:") }} {{ ui.fdate(p.get("last_ok_on")) }}</p>
+  {% if p.enabled %}
+    {{ ui.action_button("/settings/providers/" ~ p.id, _("Disable"), "danger", _("Disable this source?"), "reload", {"enabled": "false"}) }}
+  {% else %}
+    {% call ui.form("/settings/providers/" ~ p.id, id="enable-" ~ p.id, submit=_("Enable")) %}
+      <input type="hidden" name="enabled" value="true">
+      {{ ui.checkbox("acknowledged", _("I understand that Caudal will contact %(p)s to download its index table.") % {"p": label}, id="ack-" ~ p.id) }}
+    {% endcall %}
+  {% endif %}
+{% endcall %}
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{#- What an import leaves undecided around its dates (SPEC 6.6.4 bis), loaded by the import page.
+    Data: start, end, safe, doubtful, ambiguous (counts), truncated. -#}
+{% import "_macros.html" as ui with context %}
+{% set d = data %}
+{% set url = base_path ~ "/transfers/candidates?" ~ ({"from": d.start | string, "to": d.end | string, "section": "proposals"} | urlencode) %}
+{% if d.truncated %}
+<p class="alert alert-warning" role="status">{{ _("There are too many movements around these dates to look for possible transfers here.") }} <a href="{{ url }}">{{ _("Open Possible transfers") }}</a></p>
+{% elif d.safe or d.doubtful or d.ambiguous %}
+<div class="alert alert-warning" role="status">
+  <p>{{ _("Around the dates of this import there are still undecided possible transfers and charges, also between movements that were already stored:") }}
+  {{ ngettext("%(n)s safe proposal", "%(n)s safe proposals", d.safe) % {"n": d.safe} }},
+  {{ ngettext("%(n)s doubtful one", "%(n)s doubtful ones", d.doubtful) % {"n": d.doubtful} }},
+  {{ ngettext("%(n)s leg with several candidates.", "%(n)s legs with several candidates.", d.ambiguous) % {"n": d.ambiguous} }}
+  {{ _("Until you decide them, a charge already recorded in the cash account may be counted twice.") }}</p>
+  {% if is_admin and d.safe %}
+  <div class="form-actions">{{ ui.action_button("/transfers/candidates/apply-many", ngettext("Apply the %(n)s safe proposal", "Apply the %(n)s safe proposals", d.safe) % {"n": d.safe}, "primary", _("Apply every proposal of this window that is not doubtful? Balances change as each one says."), "reload", {"all_safe": "true", "from": d.start | string, "to": d.end | string}) }}</div>
+  {% endif %}
+  <p><a href="{{ url }}">{{ _("Review them in Possible transfers") }}</a></p>
+</div>
+{% else %}
+<p class="muted">{{ _("No possible transfers are left undecided around the dates of this import.") }}</p>
+{% endif %}

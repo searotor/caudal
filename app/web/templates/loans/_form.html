@@ -1,0 +1,53 @@
+{#- The add and edit form of a loan (LoanInput), in numbered groups. -#}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{%- macro loan_form(fid, action, v, lookups, currency, redirect="reload") -%}
+{% set dec = {"inputmode": "decimal", "pattern": "-?[0-9]+([.,][0-9]{1,4})?"} %}
+{% call ui.form(action, id=fid, redirect=redirect, cancel=not v, cls="form-wide wealth-loan-form", attrs={"data-empty-lists": "holders"}) %}
+  <fieldset class="field"><legend>{{ _("1. Conditions") }}</legend>
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), value=v.get("name", ""), required=true, id=fid ~ "-name", attrs={"maxlength": "80"}) }}
+    {{ ui.select("purpose", _("Purpose"), [("mortgage", _("Mortgage")), ("vehicle", _("Vehicle loan")), ("personal", _("Personal loan")), ("other", _("Other"))], selected=v.get("purpose", "mortgage"), required=true, id=fid ~ "-purpose") }}
+    {{ ui.field("currency", _("Currency"), value=v.get("currency") or currency, required=true, id=fid ~ "-currency", attrs={"maxlength": "3", "pattern": "[A-Z]{3}"}) }}
+    {{ ui.field("principal", _("Amount borrowed"), value=v.get("principal", ""), required=true, id=fid ~ "-principal", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}, help=_("The whole loan. If it is paid out in phases, record each later disbursement in the events of the loan: only what has been disbursed is owed.")) }}
+    {{ ui.field("signed_on", _("Signing date"), type="date", value=v.get("signed_on", ""), required=true, id=fid ~ "-signed_on") }}
+    {{ ui.field("first_payment_on", _("First payment"), type="date", value=v.get("first_payment_on", ""), required=true, id=fid ~ "-first_payment_on") }}
+    {{ ui.checkbox("month_end", _("Every payment on the last day of the month"), checked=v.get("month_end", false), id=fid ~ "-month_end", help=_("For payments on 28 or 29 February, 31 March, 30 April and so on. It is proposed when the first payment falls on the last day of a month.")) }}
+    {{ ui.field("n_payments", _("Number of payments"), type="number", value=v.get("n_payments", ""), required=true, id=fid ~ "-n_payments", attrs={"min": "1", "max": "600"}) }}
+    {% if not v %}{{ ui.field("initial_grace", _("Interest-only payments at the start (optional)"), type="number", id=fid ~ "-initial_grace", attrs={"min": "1", "max": "120"}, help=_("Payments of interest only from the signing, counted within the number of payments. You can change it later in the events of the loan.")) }}{% endif %}
+    {{ ui.select("frequency", _("Frequency"), [("monthly", _("Monthly")), ("quarterly", _("Quarterly")), ("semiannual", _("Every six months")), ("annual", _("Yearly"))], selected=v.get("frequency", "monthly"), id=fid ~ "-frequency") }}
+    {{ ui.select("system", _("Repayment system"), [("french", _("French (constant payment)")), ("german", _("German (constant principal)")), ("bullet", _("Bullet (interest only, principal at the end)")), ("us_fixed", _("US fixed rate")), ("us_arm", _("US adjustable rate (ARM)"))], selected=v.get("system", "french"), id=fid ~ "-system", help=_("French: the payment stays the same while the rate does. German: you repay the same principal every time, so payments go down.")) }}
+    {{ ui.select("day_count", _("Day count"), [("30_360", "30/360"), ("act_365", _("Actual/365")), ("act_360", _("Actual/360"))], selected=v.get("day_count", "30_360"), id=fid ~ "-day_count") }}
+    {{ ui.select("grace_day_count", _("Day count of the interest-only payments"), [("30_360", "30/360"), ("act_365", _("Actual/365")), ("act_360", _("Actual/360"))], selected=v.get("grace_day_count") or "", blank=_("The same as the loan"), id=fid ~ "-grace_day_count", help=_("Some banks count the interest of the interest-only payments by actual days and the rest by 30/360. You can change it later without redoing the disbursements or the reviews.")) }}
+  </div></fieldset>
+  <fieldset class="field"><legend>{{ _("2. Interest rate") }}</legend>
+  <div class="form-grid">
+    {{ ui.select("rate_type", _("Type of rate"), [("fixed", _("Fixed")), ("variable", _("Variable")), ("mixed", _("Mixed (fixed first, then variable)"))], selected=v.get("rate_type", "fixed"), id=fid ~ "-rate_type") }}
+    {{ ui.field("initial_rate_pct", _("Initial yearly rate (%)"), value=v.get("initial_rate_pct", ""), required=true, id=fid ~ "-initial_rate_pct", attrs=dec) }}
+    <div data-rate="variable mixed">{{ ui.field("spread_pct", _("Spread over the index (%)"), value=v.get("spread_pct") or "", required=true, id=fid ~ "-spread_pct", attrs=dec) }}</div>
+    <div data-rate="variable mixed">{{ ui.field("fixed_months", _("Months with the initial rate"), type="number", value=v.get("fixed_months") if v.get("fixed_months") is not none else "", required=true, id=fid ~ "-fixed_months", attrs={"min": "0", "max": "600"}) }}</div>
+    <div data-rate="variable mixed">{{ ui.field("review_months", _("Review every (months)"), type="number", value=v.get("review_months") or "", required=true, id=fid ~ "-review_months", attrs={"min": "1", "max": "120"}) }}</div>
+    <div data-rate="variable mixed">{{ ui.field("floor_pct", _("Minimum rate (optional, %)"), value=v.get("floor_pct") or "", id=fid ~ "-floor_pct", attrs=dec) }}</div>
+    <div data-rate="variable mixed" data-not-system="us_arm">{{ ui.field("cap_pct", _("Maximum rate (optional, %)"), value=v.get("cap_pct") or "", id=fid ~ "-cap_pct", attrs=dec) }}</div>
+    <div data-system="us_arm">{{ ui.field("arm_initial_cap_pct", _("ARM: cap at the first review (%)"), value=v.get("arm_initial_cap_pct") or "", required=true, id=fid ~ "-arm_initial_cap_pct", attrs=dec) }}</div>
+    <div data-system="us_arm">{{ ui.field("arm_periodic_cap_pct", _("ARM: cap at later reviews (%)"), value=v.get("arm_periodic_cap_pct") or "", required=true, id=fid ~ "-arm_periodic_cap_pct", attrs=dec) }}</div>
+    <div data-system="us_arm">{{ ui.field("arm_lifetime_cap_pct", _("ARM: lifetime cap over the initial rate (%)"), value=v.get("arm_lifetime_cap_pct") or "", required=true, id=fid ~ "-arm_lifetime_cap_pct", attrs=dec) }}</div>
+  </div></fieldset>
+  <fieldset class="field"><legend>{{ _("3. Account, notices and forecast") }}</legend>
+  <div class="form-grid">
+    <div class="field"><label for="{{ fid }}-charge_account_id">{{ _("Account the payments are charged to") }}</label>
+      <select id="{{ fid }}-charge_account_id" name="charge_account_id">
+        <option value="">{{ _("None") }}</option>
+        {% for a in lookups.accounts if (a.get("cash_tracking", true) and not a.archived) or a.id == v.get("charge_account_id") %}<option value="{{ a.id }}"{% if a.id == v.get("charge_account_id") %} selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select></div>
+    {{ ui.field("opening_fee", _("Opening fee (optional)"), value=v.get("opening_fee") or "", id=fid ~ "-opening_fee", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {{ ui.field("review_notice_days", _("Warn before a review (days, optional)"), type="number", value=v.get("review_notice_days") or "", id=fid ~ "-review_notice_days", attrs={"min": "1", "max": "90"}) }}
+  </div>
+  {{ ui.checkbox("include_in_forecast", _("Include the payments in the forecast"), checked=v.get("include_in_forecast", true), id=fid ~ "-include_in_forecast") }}
+  </fieldset>
+  <fieldset class="field"><legend>{{ _("4. Holders") }}</legend>
+  {{ wp.holder_rows(fid, lookups, v.get("holders") or []) }}
+  </fieldset>
+  {{ wp.preview_box("loan", _("Show the first payment and total interest"), v.get("currency") or currency, v.get("id")) }}
+{% endcall %}
+{%- endmacro -%}

@@ -1,0 +1,27 @@
+# Demo profile (invented format), schema v1. Binary .xls with one block per instrument: a row with
+# "ISIN: <code>" alone opens each block (sections). The currency is a cell above the table. A price
+# written as "-" is a missing quote (skipped); a cancelled quote is marked "Anulada" (ignored).
+# Only prices: the instruments must already exist; nothing is created.
+schema: 1
+name: Demo Gestora Inventada - cotizaciones (XLS binario, bloque por ISIN)
+kind: prices
+description: Cierres diarios de los fondos y del ETF de la demo, con cotizaciones anuladas y sin cotizar.
+file:
+  type: xls
+  sheets: {index: 1}
+metadata:
+  currency: {cell: {row: 2, column: 2}}
+table:
+  header: {find: {contains_all: ["Fecha", "Cierre"], within_rows: 10}}
+  order: ascending
+columns:
+  date: "Fecha"
+  price: "Cierre"
+formats:
+  date: ["%d/%m/%Y"]
+  empty_values: ["-"]
+sections: {column: 1, field: isin, strip_prefix: "ISIN:"}
+ignore_rows:
+  - {column: {header: "Observación"}, equals: "Anulada"}
+skip_if_empty: [price]
+prices: {on_conflict: replace}

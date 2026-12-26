@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/profiles" %}
+{% block title %}{{ _("Prepare for the community") }}{% endblock %}
+{% block content %}
+<div data-page="profile-community">
+{% call ui.page_header(_("Prepare for the community"), data.name) %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles/{{ data.id }}">{{ _("Back to the profile") }}</a>
+{% endcall %}
+
+{% if data.manual %}
+{% call ui.card(_("The sample of this profile has to be prepared by hand."), id="community-manual") %}
+<p>{{ _("Caudal cannot build it reliably, for this reason:") }}</p>
+<ul>
+  {% for reason in data.manual %}<li>{{ reason }}</li>{% endfor %}
+</ul>
+<p>{{ _("The guide of the community catalog explains how to write the folder.") }}</p>
+{{ ui.alert("warning", _("Whatever you send to the Caudal project is public from that moment, before anyone reviews it. Check it first.")) }}
+{% endcall %}
+{% else %}
+{% call ui.card(_("What you get"), id="community-what") %}
+<p>{{ _("A zip file with the four files of the community catalog: the profile, its description, an invented sample and the totals that the sample gives. It is built from the profile alone: nothing is taken from your files or your movements.") }}</p>
+<p>{{ _("Nothing is sent anywhere: it is a download. To propose the profile, attach the zip to the «Community profile» form in the issues of the Caudal project on GitHub.") }}</p>
+{{ ui.alert("warning", _("Whatever you submit there is public from that moment, before anyone reviews it. Open the files and check them first.")) }}
+{% endcall %}
+{% call ui.card(_("About the download the profile reads"), id="community-form") %}
+{% call ui.form("/profiles/" ~ data.id ~ "/community", id="community", submit=_("Download the folder (.zip)"), attrs={"data-download": "1"}) %}
+  <div class="field">
+    <label for="community-institution">{{ _("Institution") }}</label>
+    <input type="text" id="community-institution" name="institution" maxlength="80" required>
+  </div>
+  <div class="field">
+    <label for="community-country">{{ _("Country") }}</label>
+    <input type="text" id="community-country" name="country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" required aria-describedby="community-country-help">
+    <p class="help" id="community-country-help">{{ _("Two letters, for example ES.") }}</p>
+  </div>
+  <div class="field">
+    <label for="community-document">{{ _("Which document the download covers") }}</label>
+    <input type="text" id="community-document" name="document" maxlength="200" required aria-describedby="community-document-help">
+    <p class="help" id="community-document-help">{{ _("For example: movements of a current account, as CSV. No account numbers or names.") }}</p>
+  </div>
+  <div class="field">
+    <label for="community-tested">{{ _("Month you tested it with a real file") }}</label>
+    <input type="month" id="community-tested" name="tested_with" pattern="[0-9]{4}-[0-9]{2}" placeholder="2026-01" required aria-describedby="community-tested-help">
+    <p class="help" id="community-tested-help">{{ _("Year and month (YYYY-MM).") }}</p>
+  </div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

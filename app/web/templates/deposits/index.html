@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "deposits/_parts.html" as dp with context %}
+{% set nav_current = "/deposits" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Deposits") }}{% endblock %}
+{% block content %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set dmap = {} %}{% for d in data.deposits %}{% set _d = dmap.update({d.id: d}) %}{% endfor %}
+<div data-page="deposits">
+{% call ui.page_header(_("Deposits"), _("A term deposit taken from a current or savings account: the withdrawal that opens it and the entry that brings it back. While it lasts its money still counts in your net worth, the balance of the account stays the bank's one, and only the interest counts as income.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/deposits/candidates">{{ _("Find withdrawals to mark") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/interest">{{ _("Interest") }}</a>
+{% if data.deposits %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/deposits/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+
+{% if data.proposals %}
+{% call ui.card(_("Maturities to confirm"), id="deposit-proposals") %}
+<ul class="match-list">
+{% for p in data.proposals %}{% set d = dmap[p.deposit_id] %}
+  <li class="match-item">
+    <p><strong>{{ amap.get(d.account_id, d.account_id) }}</strong> &middot; {{ ui.money(d.principal, d.currency) }} &middot; {{ _("matures on %(date)s") % {"date": ui.fdate(d.matures_on) | striptags} }}
+    {% if p.status == "ambiguous" %} {{ ui.badge(_("Several entries fit"), "warn") }}{% endif %}</p>
+    <ul class="match-list">
+    {% for e in p.entries %}
+      <li class="match-item"><span>{{ ui.fdate(e.on) }} &middot; {{ ui.money(e.amount, e.currency, signed=true) }}</span>
+      {% if is_admin %}{{ ui.action_button("/deposits/" ~ d.id ~ "/close", _("This is the maturity") if p.status == "proposal" else _("Choose"), "primary", body={"movement_id": e.id}) }}{% endif %}</li>
+    {% endfor %}
+    </ul>
+  </li>
+{% endfor %}
+</ul>
+{% endcall %}
+{% endif %}
+
+{% if data.suggested %}
+{% call ui.card(_("Withdrawals with the concept of a deposit"), id="deposit-suggested") %}
+<p class="muted">{{ _("Their concept is the one of a deposit already marked. Select the ones that are deposits too.") }}</p>
+{{ dp.candidates_table(data.suggested, amap, "deposit-suggested-form", data.withholding_pct) }}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("All deposits"), id="deposit-list") %}
+<p class="muted">{{ _("Each deposit keeps its own withholding percentage. It is used when the gross interest is not given.") }} <a href="{{ base_path }}/settings#deposits">{{ _("Default for new deposits") }}</a></p>
+{% if not data.deposits %}{{ ui.empty(_("No deposits yet. Find the withdrawal that opened one and mark it.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _("All deposits") }}" tabindex="0">
+<table class="data">
+  <caption class="sr-only">{{ _("All deposits") }}</caption>
+  <thead><tr><th scope="col">{{ _("Account") }}</th><th scope="col">{{ _("Opened") }}</th><th scope="col">{{ _("Maturity") }}</th><th scope="col" class="num">{{ _("Principal") }}</th><th scope="col">{{ _("State") }}</th><th scope="col" class="num">{{ _("Net interest") }}</th><th scope="col" class="num">{{ _("Net yearly return") }}</th></tr></thead>
+  <tbody>
+  {% for d in data.deposits %}
+  <tr id="deposit-{{ d.id }}">
+    <td>{{ amap.get(d.account_id, d.account_id) }}{% if d.renewed_from_id %}<br><span class="muted">{{ _("renews an earlier deposit") }}</span>{% endif %}</td>
+    <td>{{ ui.fdate(d.opened_on) }}</td>
+    <td>{{ ui.fdate(d.matures_on) }}{% if d.rate_pct %}<br><span class="muted">{{ _("Contracted rate (gross): %(r)s") % {"r": ui.pct(d.rate_pct, points=true) | striptags} }}</span>{% endif %}</td>
+    <td class="num">{{ ui.money(d.principal, d.currency) }}</td>
+    <td>{% if d.status == "closed" %}{{ ui.badge(_("Matured"), "ok") }}{% elif d.status == "matured" %}{{ ui.badge(_("Maturity entry missing"), "warn") }}{% else %}{{ ui.badge(_("Running"), "info") }}{% endif %}</td>
+    <td class="num">{% if d.figures %}{{ ui.money(d.figures.net, d.currency) }}{% if d.figures.withholding not in ["0", "0.00"] %}<br><span class="muted">{{ _("gross") }} {{ ui.money(d.figures.gross, d.currency) }}</span>{% endif %}{% if d.figures.unusual %}<br>{{ ui.badge(_("Unusual withholding"), "warn") }}{% endif %}{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td class="num">{% if d.figures %}{{ ui.pct(d.figures.annual_pct, points=true) }}{% else %}<span class="muted">-</span>{% endif %}</td>
+  </tr>
+  {% if is_admin %}
+  <tr class="row-detail"><td colspan="7">
+    <details><summary>{{ _("Edit or undo") }}</summary>
+    {% call ui.form("/deposits/" ~ d.id, id="deposit-edit-" ~ d.id) %}
+      {{ ui.field("matures_on", _("Maturity date"), type="date", value=d.matures_on, required=true, id="deposit-" ~ d.id ~ "-matures") }}
+      {{ ui.field("rate_pct", _("Yearly rate (%, optional)"), value=d.rate_pct or "", id="deposit-" ~ d.id ~ "-rate", attrs={"inputmode": "decimal", "pattern": "[0-9]{1,3}([.,][0-9]{1,4})?"}) }}
+      {{ ui.field("gross_interest", _("Gross interest (optional)"), value=d.gross_interest or "", id="deposit-" ~ d.id ~ "-gross", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}, help=_("The interest before the withholding, as the bank states it. Without it, the withholding comes from the percentage of this deposit, if any.")) }}
+      {{ ui.field("withholding_pct", _("Withholding of this deposit (%)"), value=dp.trim_pct(d.withholding_pct), id="deposit-" ~ d.id ~ "-withholding", attrs={"inputmode": "decimal", "pattern": "[0-9]{1,3}([.,][0-9]{1,4})?"}, help=_("0 or empty = none is estimated.")) }}
+      {% set ropts = [] %}{% for o in data.deposits %}{% if o.id != d.id and o.account_id == d.account_id and o.opened_on < d.opened_on and (o.renewed_by_id is none or o.renewed_by_id == d.id) %}{% set _o = ropts.append((o.id, (ui.fdate(o.opened_on) ~ " · " ~ ui.money(o.principal, o.currency)) | striptags)) %}{% endif %}{% endfor %}
+      {% if ropts %}{{ ui.select("renewed_from_id", _("Renews"), ropts, selected=d.renewed_from_id, blank=_("No earlier deposit"), id="deposit-" ~ d.id ~ "-renews") }}{% endif %}
+    {% endcall %}
+    <div class="match-actions">
+    {% if d.close_movement %}{{ ui.action_button("/deposits/" ~ d.id ~ "/close", _("It is not the maturity"), "secondary", _("Unlink the maturity entry? It will count again as a plain income."), body={}) }}{% endif %}
+    {{ ui.action_button("/deposits/" ~ d.id ~ "/delete", _("It is not a deposit"), "danger", _("Undo this deposit? Its movements will count again as plain flows.")) }}
+    </div>
+    </details>
+  </td></tr>
+  {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+# Demo profile (invented format), schema v1. Cash statement of the term deposit account: CSV with
+# a header, comma delimiter, dd-mm-yyyy dates, point decimal and the running balance. The
+# constitution and the annual interest are also rows of the deposit statement (XLSX, same
+# reference), which creates their movements. The duplicate key of a batch includes the batch kind,
+# so this file cannot recognise them as duplicates: they are `ignore`d here, move the balance that
+# is checked, and importing the file only stores its last balance as a snapshot.
+schema: 1
+name: Demo Banco Ficticio - extracto de efectivo de depósito (CSV con saldo)
+kind: cash
+description: Saldo del depósito a plazo tras la constitución y cada liquidación de intereses.
+match:
+  headers: ["Fecha", "Referencia", "Operación", "Concepto", "Importe", "Saldo"]
+file:
+  type: csv
+  encoding: utf-8
+  delimiter: ","
+table:
+  header: {row: 1}
+  order: ascending
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Operación"
+  description: "Concepto"
+  amount: "Importe"
+  balance: "Saldo"
+  currency: {const: "EUR"}
+formats:
+  date: ["%d-%m-%Y"]
+  decimal: "."
+  thousands: none
+amount: {mode: signed}
+types:
+  rules:
+    - {equals: "CONSTITUCION DEPOSITO", type: ignore}
+    - {equals: "INTERES ANUAL", type: ignore}
+dedupe: [external_id]
+cash:
+  opening_balance: none
+  balance_check: true

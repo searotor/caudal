@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "duplicates": 0,
+    "ignored": 3,
+    "ignored_by_type": 0,
+    "opening": 0,
+    "rows": 6,
+    "skipped": 0,
+    "warnings": 0
+  },
+  "totals": {
+    "-": {
+      "contribution": {
+        "amount": "2000.00",
+        "count": 1
+      },
+      "fee": {
+        "amount": "-2.42",
+        "count": 2
+      },
+      "interest": {
+        "amount": "1.25",
+        "count": 1
+      },
+      "withdrawal": {
+        "amount": "-1000.00",
+        "count": 2
+      }
+    }
+  }
+}

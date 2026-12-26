@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Home Assistant users") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Home Assistant users"), _("The level of each Home Assistant user inside Caudal.")) }}
+{% if data.no_admins %}{{ ui.alert("warning", _("Caudal has no administrators: a Home Assistant administrator must enter at least one username in the admins option of the add-on")) }}{% endif %}
+{{ ui.alert("info", _("A Home Assistant user appears here the first time they open Caudal. To give access to someone who has never opened it, use «Give access in advance» below.")) }}
+{% call ui.table(_("Home Assistant users"), [(_("User"), false), (_("Effective level"), false), (_("Assigned level"), false), (_("First access"), false), (_("Last access"), false), (_("Change level"), false)], rows=data.users|length) %}
+  {% for u in data.users %}
+  {% set label = u.display_name or u.username or u.id %}
+  <tr>
+    <td>{{ u.display_name or u.username or "-" }}{% if u.username and u.display_name %} <span class="muted">({{ u.username }})</span>{% endif %}
+      {% if u.bound_admin %} {{ ui.badge(_("Administrator by add-on option"), "info") }}{% endif %}
+      {% if u.name_conflict %} {{ ui.badge(_("Name conflict"), "warn") }}{% endif %}
+      {% if data.self_id == u.id | string %} {{ ui.badge(_("You"), "neutral") }}{% endif %}</td>
+    <td>{{ ui.role_name(u.effective_role) }}</td>
+    <td>{{ ui.role_name(u.assigned_role) }}</td>
+    <td>{{ ui.fdate(u.first_seen_at) }}</td>
+    <td>{{ ui.fdate(u.last_seen_at) }}</td>
+    <td>
+      {% if u.bound_admin or u.source == "option" %}
+        <p class="muted">{{ _("Administrator set in the admins option of the add-on. To remove it: give the administrator level to someone else here first; then, in Home Assistant, open Settings > Apps > Caudal > Configuration, delete this name from admins, save and restart the add-on.") }}</p>
+      {% elif data.self_id == u.id | string %}
+        <span class="muted">{{ _("You cannot change your own level.") }}</span>
+      {% else %}
+      {% call ui.form("/ha-users/" ~ u.id ~ "/role", id="ha-role-" ~ u.id, confirm="always", submit=_("Apply"), cls="form-wide") %}
+        {{ ui.select("role", _("Level") ~ " (" ~ label ~ ")", [("guest", ui.role_name("guest")), ("viewer", ui.role_name("viewer")), ("admin", ui.role_name("admin"))], selected=u.assigned_role, id="ha-role-select-" ~ u.id) }}
+      {% endcall %}
+      {% if u.assigned_role != "guest" %}
+      {{ ui.action_button("/ha-users/" ~ u.id ~ "/revoke", _("Revoke access"), "danger", _("Revoke the access of %(name)s? From their next page they will see only the home page.") % {"name": label}, confirm="always") }}
+      {% endif %}
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+
+{% call ui.card(_("Give access in advance"), id="ha-grants") %}
+<p class="muted">{{ _("For someone who has never opened Caudal: they get the «viewer» level on their first access. The administrator level is never given in advance; give it from the list once they have entered.") }}</p>
+{% call ui.form("/ha-users/grants", id="ha-grant-form", confirm="always", submit=_("Give access"), cls="form-wide") %}
+  {{ ui.field("user", _("Home Assistant user ID or username"), required=true, id="ha-grant-user", attrs={"maxlength": "64", "autocomplete": "off"}, help=_("The ID is safer: a username can be renamed. It is shown in Home Assistant, in Settings > People > Users, in the details of the user (advanced mode). With a username, the access goes to the first user who enters with it. Text of 32 characters 0-9 and a-f is taken as an ID.")) }}
+{% endcall %}
+{% if data.grants %}
+{% call ui.table(_("Access given in advance, not used yet"), [(_("User"), false), (_("Level"), false), (_("Given on"), false), (_("Actions"), false)], rows=data.grants|length) %}
+  {% for g in data.grants %}
+  <tr>
+    <td>{% if g.ha_user_id %}<code>{{ g.ha_user_id }}</code> <span class="muted">({{ _("ID") }})</span>{% else %}{{ g.username }} <span class="muted">({{ _("username") }})</span>{% endif %}</td>
+    <td>{{ ui.role_name(g.role) }}</td>
+    <td>{{ ui.fdate(g.created_at) }}</td>
+    <td>{{ ui.action_button("/ha-users/grants/" ~ g.id ~ "/delete", _("Cancel"), "secondary", _("Cancel this access before it is used?")) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endif %}
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/reports" %}
+{% block title %}{{ _("Reports") }}{% endblock %}
+{% block content %}
+<div data-page="reports">
+{% call ui.page_header(_("Reports"), _("Income and expenses seen in different ways. Transfers between your own accounts do not count. Every figure links to its movements.")) %}{% endcall %}
+{% set pairs = request.query_params.multi_items() %}
+{% set common = ["period", "ref", "from", "to", "account", "holder", "category", "uncat", "compare"] %}
+<nav class="tabs tabs-scroll" aria-label="{{ _('Reports') }}">
+  {% for key, label in [("breakdown", _("Breakdown")), ("category", _("One category")), ("compare", _("Comparison")), ("flow", _("Flow")), ("heatmap", _("Heat map")), ("counterparties", _("Counterparties")), ("networth", _("Net worth by type")), ("savings_rate", _("Savings rate")), ("fixed_variable", _("Fixed and variable"))] %}
+  {% if key == "networth" %}{% set keep = [] %}
+  {% elif key in ["savings_rate", "fixed_variable"] %}{% set keep = ["account", "holder", "end", "months"] %}
+  {% elif key == "category" %}{% set keep = common + ["category_id"] %}
+  {% elif key in ["heatmap", "counterparties"] %}{% set keep = common + ["side"] %}
+  {% else %}{% set keep = common %}{% endif %}
+  {% set params = [("tab", key)] %}
+  {% for k, v in pairs if k in keep and v %}{% set _p = params.append((k, v)) %}{% endfor %}
+  <a href="{{ base_path }}/reports?{{ params | urlencode }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if tab != "networth" %}{% include "reports/_filters.html" %}{% endif %}
+{% include "reports/_" ~ tab ~ ".html" %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/reports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

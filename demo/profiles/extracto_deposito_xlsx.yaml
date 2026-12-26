@@ -1,0 +1,35 @@
+# Demo profile (invented format), schema v1. XLSX with a title block, a two-row merged header
+# found by its text, and amounts with the bank's sign (the opposite of the account's).
+# A merged label spans "Importe" over "Bruto" and "Neto": the header name is "Importe / Neto".
+schema: 1
+name: Demo Banco Ficticio - extracto de depósito (XLSX, dos filas de cabecera)
+kind: transactions
+description: Constitución y liquidación de intereses de un depósito a plazo ficticio.
+match:
+  headers: ["Fecha", "Referencia", "Concepto", "Importe / Bruto", "Importe / Neto", "Retención", "Divisa"]
+file:
+  type: xlsx
+  sheets: {index: 1}
+metadata:
+  account_ref: {label: {equals: "Cuenta"}, take: right}
+table:
+  header: {find: {contains_all: ["Fecha", "Referencia"], within_rows: 10}, rows: 2, fill: right}
+  order: ascending
+columns:
+  date: "Fecha"
+  external_id: "Referencia"
+  type: "Concepto"
+  description: "Concepto"
+  amount: "Importe / Neto"
+  tax: "Retención"
+  currency: "Divisa"
+formats:
+  date: ["%d/%m/%Y"]
+  decimal: "."
+  thousands: none
+amount: {mode: signed, invert: true}
+types:
+  rules:
+    - {equals: "CONSTITUCION DEPOSITO", type: contribution}
+    - {starts_with: "INTERES", type: interest}
+dedupe: [external_id]

@@ -1,0 +1,40 @@
+{#- The add and edit form of an asset (AssetInput). `v` holds the current values. -#}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{%- macro asset_form(fid, action, v, lookups, currency, submit=none, redirect="reload") -%}
+{% set creating = not v %}
+{% call ui.form(action, id=fid, submit=submit, redirect=redirect, cancel=creating, cls="form-wide wealth-asset-form", attrs={"data-empty-lists": "holders", "data-propose": "1" if creating else "0"}) %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), value=v.get("name", ""), required=true, id=fid ~ "-name", attrs={"maxlength": "80"}) }}
+    {{ ui.select("asset_class", _("Kind of asset"), [("real_estate", _("Real estate")), ("vehicle", _("Vehicle")), ("other", _("Other"))], selected=v.get("asset_class", "real_estate"), required=true, id=fid ~ "-asset_class") }}
+    <div class="field"><label for="{{ fid }}-subtype">{{ _("Subtype") }}</label>
+      <select id="{{ fid }}-subtype" name="subtype" required>
+        {% for value, classes in [("home", "real_estate"), ("second_home", "real_estate"), ("commercial", "real_estate"), ("garage", "real_estate"), ("storage", "real_estate"), ("land", "real_estate"), ("car", "vehicle"), ("motorcycle", "vehicle"), ("boat", "vehicle"), ("other", "real_estate vehicle other")] %}
+        <option value="{{ value }}" data-classes="{{ classes }}"{% if value == v.get("subtype", "home") %} selected{% endif %}>{{ wp.name_of(wp.SUBTYPE_NAMES, value) }}</option>
+        {% endfor %}
+      </select></div>
+    {{ ui.field("currency", _("Currency"), value=v.get("currency") or currency, required=true, id=fid ~ "-currency", attrs={"maxlength": "3", "pattern": "[A-Z]{3}"}) }}
+    {{ ui.field("acquired_on", _("Acquired on"), type="date", value=v.get("acquired_on", ""), required=true, id=fid ~ "-acquired_on") }}
+    {{ ui.field("acquisition_price", _("Purchase price (optional)"), value=v.get("acquisition_price") or "", id=fid ~ "-acquisition_price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {{ ui.select("model", _("Valuation model"), [("index", _("Official index")), ("age_table", _("Age table")), ("fixed_rate", _("Fixed yearly rate")), ("none", _("No model: keeps the last valuation"))], selected=v.get("model", "none"), required=true, id=fid ~ "-model", help=_("How Caudal estimates the value between valuations.")) }}
+    <div data-model="index">
+      <div class="field"><label for="{{ fid }}-series_id">{{ _("Index series") }}</label>
+        <select id="{{ fid }}-series_id" name="series_id" required aria-describedby="{{ fid }}-series-help">
+          <option value="">{{ _("Choose a series") }}</option>
+          {% for s in lookups.get("series", []) if s.get("active", true) or s.id == v.get("series_id") %}<option value="{{ s.id }}"{% if s.id == v.get("series_id") %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+        <p class="help" id="{{ fid }}-series-help">{{ _("Add or confirm a series on the Indices screen.") }} <a href="{{ base_path }}/indices">{{ _("Indices") }}</a></p></div>
+    </div>
+    <div data-model="age_table">
+      <div class="field"><label for="{{ fid }}-table_key">{{ _("Age table") }}</label>
+        <select id="{{ fid }}-table_key" name="table_key" required>
+          {% for t in lookups.get("tables", [{"key": "es_vehicle_age", "norm": _("Spanish vehicle age table")}]) %}<option value="{{ t.key }}"{% if t.key == v.get("table_key") %} selected{% endif %}>{{ t.get("norm") or t.key }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div data-model="age_table">{{ ui.field("use_start_on", _("First use (optional)"), type="date", value=v.get("use_start_on") or "", id=fid ~ "-use_start_on", help=_("For a vehicle, its first registration. If empty, the acquisition date is used.")) }}</div>
+    <div data-model="age_table">{{ ui.field("reference_price", _("Reference price when new (optional)"), value=v.get("reference_price") or "", id=fid ~ "-reference_price", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}</div>
+    <div data-model="fixed_rate">{{ ui.field("annual_rate_pct", _("Yearly rate (%)"), value=v.get("annual_rate_pct") or "", required=true, id=fid ~ "-annual_rate_pct", help=_("Negative for an asset that loses value."), attrs={"inputmode": "decimal", "pattern": "-?[0-9]{1,3}([.,][0-9]{1,4})?"}) }}</div>
+  </div>
+  {{ wp.holder_rows(fid, lookups, v.get("holders") or []) }}
+{% endcall %}
+{%- endmacro -%}

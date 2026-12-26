@@ -1,0 +1,46 @@
+{% extends "forecast/_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+{% block title %}{{ _("Planned items") }}{% endblock %}
+{% block content %}
+<div data-page="forecast-items">
+{% call ui.page_header(_("Planned items"), _("Income and expenses you know are coming. They feed the forecast.")) %}
+{% if is_admin %}{{ ui.reveal_button("item-panel", _("Add a planned item")) }}{% endif %}
+{% endcall %}
+{{ fp.tabs("/forecast/items") }}
+{% call ui.card(_("Planned items"), id="item-list") %}
+{% set headers = [(_("Name"), false), (_("Type"), false), (_("Amount"), true), (_("Repeats"), false), (_("Next date"), false), (_("Category"), false), (_("Account"), false), (_("Status"), false)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Planned income and expenses"), headers, rows=data["items"] | length) %}
+{% for p in data["items"] %}
+<tr id="planned-{{ p.id }}">
+  <th scope="row">{{ p.name }}</th>
+  <td>{{ fp.kind(p.direction) }}</td>
+  <td class="num">{{ ui.money(p.amount, p.currency) }}{% if p.amount_kind == "variable" %}<br><span class="muted">{{ _("Variable") }}{% if p.amount_min is not none or p.amount_max is not none %}: {{ ui.money(p.amount_min) }} {{ _("to") }} {{ ui.money(p.amount_max) }}{% endif %}</span>{% endif %}</td>
+  <td>{{ fp.recurrence(p.recurrence, p.months) }}{% if p.until %}<br><span class="muted">{{ _("Until") }} {{ ui.fdate(p.until) }}</span>{% endif %}</td>
+  <td>{{ ui.fdate(p.next_due) }}</td>
+  <td>{{ p.category_name or "-" }}</td>
+  <td>{{ p.account_name or "-" }}<br><span class="muted">{{ p.holder_name or _("Household") }}</span></td>
+  <td>{{ ui.badge(_("Active"), "ok") if p.active else ui.badge(_("Inactive"), "neutral") }}<br><span class="muted">{{ _("Detected") if p.origin == "detected" else _("Manual") }}</span></td>
+  {% if is_admin %}
+  <td>
+    <div class="row row-actions">
+      <button type="button" class="btn btn-secondary btn-sm" data-item-edit="{{ p | tojson | forceescape }}" aria-label="{{ _('Edit %(name)s') % {'name': p.name} }}">{{ _("Edit") }}</button>
+      {{ ui.action_button("/forecast/items/" ~ p.id ~ "/delete", _("Delete"), "danger", _("Delete this planned item?")) }}
+    </div>
+  </td>
+  {% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% if is_admin %}
+{% call ui.reveal_panel("item-panel") %}
+{% call ui.card(_("Add or edit a planned item"), id="item-form-card") %}
+<p class="muted" id="item-form-mode" data-new="{{ _('Creating a new planned item.') }}" data-edit="{{ _('Editing a planned item.') }}">{{ _("Creating a new planned item.") }}</p>
+{{ fp.item_form("item-form", "/forecast/items", {}, data.lookups, data.currency) }}
+{% endcall %}
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

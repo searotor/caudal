@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% import "assets/_form.html" as af with context %}
+{% set nav_current = "/assets" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Assets") }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+{% set q = request.query_params %}
+<div data-page="assets">
+{% call ui.page_header(_("Assets"), _("Homes, vehicles and other things you own. Estimated values are not appraisals.")) %}
+{% if is_admin %}{{ ui.reveal_button("asset-panel", _("Add an asset")) }}{% endif %}
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/assets" data-clean-get aria-label="{{ _('Filter assets') }}">
+  {{ ui.select("class", _("Kind of asset"), [("real_estate", _("Real estate")), ("vehicle", _("Vehicle")), ("other", _("Other"))], selected=q.get("class"), blank=_("All"), id="filter-class") }}
+  {{ ui.select("archived", _("Archived"), [("0", _("Hide")), ("1", _("Show"))], selected=q.get("archived", "0"), id="filter-archived") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+{% set rows = data["items"] %}
+{% set hmap = {} %}{% for h in data.lookups.holders %}{% set _h = hmap.update({h.id: h.name}) %}{% endfor %}
+{% set short = data.lookups.holders | short_names %}
+{% if not rows %}{{ ui.empty(_("There are no assets yet.")) }}{% endif %}
+{% for cls, label in [("real_estate", _("Real estate")), ("vehicle", _("Vehicles")), ("other", _("Other assets"))] %}
+{% set group = rows | selectattr("asset_class", "equalto", cls) | list %}
+{% if group %}
+{% call ui.card(label, id="assets-" ~ cls) %}
+{% call ui.table(label, [(_("Name"), false), (_("Subtype"), false), (_("Value"), true), (_("Debt"), true), (_("Equity in the asset"), true), (_("LTV"), true), (_("Holders"), false)]) %}
+{% for a in group %}
+<tr>
+  <th scope="row"><a href="{{ base_path }}/assets/{{ a.id }}">{{ a.name }}</a>{% if a.get("archived") %} {{ ui.badge(_("Archived")) }}{% endif %}{% if a.get("sold_on") %} {{ ui.badge(_("Sold")) }}{% endif %}{{ wp.badges(a.get("warnings")) }}</th>
+  <td>{{ wp.name_of(wp.SUBTYPE_NAMES, a.subtype) }}</td>
+  <td class="num">{{ wp.value_of(a, a.currency) }}</td>
+  <td class="num">{{ ui.money(a.get("debt"), a.currency) }}</td>
+  <td class="num">{{ ui.money(a.get("equity"), a.currency) }}</td>
+  <td class="num">{{ wp.pc(a.get("ltv")) }}</td>
+  <td>{% for h in a.get("holders", []) %}<span class="nowrap">{{ ui.holder_share(h.holder_id, h.share_pct, hmap, short) }}{% if not loop.last %},{% endif %}</span> {% else %}{{ _("Household") }}{% endfor %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endfor %}
+{% if is_admin %}
+{% call ui.reveal_panel("asset-panel") %}
+{% call ui.card(_("Add an asset"), id="asset-form-card") %}
+{{ af.asset_form("asset-form", "/assets", {}, data.lookups, data.currency, redirect="/assets/{id}") }}
+{% endcall %}
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

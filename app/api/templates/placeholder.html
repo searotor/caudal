@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+<title>Caudal</title>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+<h1>Caudal</h1>
+<p>{{ route_name }}</p>
+<script type="application/json" id="page-data" nonce="{{ nonce }}">{{ data | tojson }}</script>
+</body>
+</html>

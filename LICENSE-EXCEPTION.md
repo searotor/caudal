@@ -1,0 +1,6 @@
+# Additional permission under GNU AGPL version 3 section 7
+
+If you modify Caudal, or any covered work, by linking or combining it with xlrd (or a modified version of that library),
+containing parts covered by the terms of the licences of xlrd, including its original four-clause BSD licence, the
+licensors of Caudal grant you additional permission to convey the resulting work. Corresponding Source for a non-source
+form of such a combination shall include the source code for the parts of xlrd used as well as that of the covered work.

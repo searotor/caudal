@@ -1,0 +1,426 @@
+{#-
+  Shared components. ALWAYS import with context (the macros need `_`, `base_path`, `locale`,
+  `csrf_token` and `mode`):
+
+      {% import "_macros.html" as ui with context %}
+
+  The signatures below are stable. All text is escaped by autoescape; `caller()` bodies are
+  written by the page. Never pass user data through `|safe`.
+
+  FORMATTING (display only; amounts arrive as decimal strings and are never converted to float)
+    ui.money(value, currency=none, signed=false, decimals=2)   1.234,56 EUR / 1,234.56 EUR
+    ui.share_of(value, pct)                                    exact value * pct / 100 as decimal text (feed it to ui.money)
+    ui.num(value, min_dec=0, max_dec=6)                        units/prices, trailing zeros trimmed
+    ui.pct(value, decimals=2, signed=false, points=false)      a fraction (0.0123) as 1,23 %;
+                                                               points=true: a percentage (1.23) as 1,23 %
+    ui.fdate(value)                                            ISO date or datetime as 15/01/2026 (es) or 2026-01-15 (en)
+    All of them print "-" for none and add the class `neg` (negative) or `pos` (signed positive).
+
+  LAYOUT
+    {% call ui.page_header(title, subtitle=none) %}<a class="btn" ...>Actions</a>{% endcall %}
+        (the call body is optional: it holds the action buttons of the page)
+    {% call ui.card(title=none, id=none, cls="") %}...{% endcall %}
+    {% call ui.stat(label, hint=none) %}value markup{% endcall %}    big number with a label
+    ui.alert(kind, text)         kind: info | success | warning | error
+    ui.badge(text, kind="neutral")   kind: neutral | ok | warn | bad | info
+    ui.empty(text)               empty-state paragraph
+
+  TABLES AND PAGINATION
+    {% call ui.table(caption, headers, rows=none, cls="") %}<tr>..</tr>{% endcall %}
+        headers: list of (label, numeric) pairs, or (label, numeric, css class); `rows` is an optional count: 0 prints the empty
+        state instead of the table. The caption is read by screen readers.
+    ui.pagination(page, page_size, total, path, params, target=none)
+        params: dict (or list of pairs) of the active filters (no `page`, no none values);
+        with `target` (CSS selector) the links use hx-get/hx-push-url and swap the fragment
+        into it.
+
+  FORMS (submitted as JSON by static/js/app.js: data-json-form)
+    {% call ui.form(action, id=none, redirect="reload", confirm=none, submit=none, cls="", attrs=none, saved=none) %}
+        saved: text of an inline role=status message after a successful save (use with redirect="none").
+        fields
+    {% endcall %}
+        action: path WITHOUT base_path (the macro adds it). redirect: "reload" (default), "none"
+        (show the "saved" message), a path such as "/accounts/{id}" ({id} is the `id` of the
+        JSON answer) or "next" (the value of a hidden input named next).
+        confirm: "ingress" asks the typed word only in Home Assistant mode (A+R routes), "always"
+        in both (A+C routes). The form adds the CSRF field, the error area and the button.
+        attrs: dict of extra attributes of the <form>, e.g. {"data-empty-lists": "mqtt_sensors"}
+        (names of list fields sent as [] when no checkbox is ticked).
+        Controls named with a dotted path (holders.0.holder_id) become nested JSON; names ending in
+        [] become arrays; unnamed controls are never sent; blank text means "not given"; a submit
+        button with data-omit="field" drops that field from the body; data-confirm on the form
+        asks the browser to confirm first. The form fires `caudal:done` (cancelable) on success.
+        A 403 E_REAUTH_REQUIRED sends the browser to /reauth?next=<this page>.
+    ui.field(name, label, type="text", value="", required=false, autocomplete=none, help=none, id=none, attrs=none, tip=none, default=none)
+        tip: text of the "?" button (hidden until clicked); default: shown as placeholder and "Default: X" hint.
+    ui.textarea(name, label, value="", required=false, help=none, id=none, attrs=none)
+    ui.select(name, label, options, selected=none, required=false, blank=none, id=none, attrs=none, help=none, tip=none, default=none, groups=none)
+        options: list of (value, label); blank: label of an empty first option.
+    ui.checkbox(name, label, checked=false, id=none, help=none)    -> true/false in the JSON body
+    ui.csrf()                    hidden csrf_token input for hand-written <form>s
+    ui.action_button(action, label, kind="secondary", confirm_text=none, redirect="reload", body=none, confirm=none)
+        a one-button form that POSTs `body` (dict of constant fields) to `action`.
+
+  CHARTS (Chart.js, static/js/app.js)
+    ui.chart(id, url, kind, label, ranges=none)
+        url: JSON route (path WITHOUT base_path, may carry a query); kind: a name registered with
+        caudalChart.register (built in: networth, price, doughnut). `ranges`: list of range codes
+        (["1m","6m","ytd","1y","5y","all"]) that adds buttons which reload the chart with ?range=.
+    ui.chart_inline(id, kind, label, data_id)    data from the JSON data block whose id is data_id
+
+  LABELS (translated names of closed value lists; unknown values print as they are)
+    ui.role_name(role)  ui.movement_type(type)  ui.account_type(type)  ui.asset_class(cls)
+    ui.recurrence(value)  ui.pricing_name(value)  ui.instrument_kind(kind)
+    ui.import_label(code)    kind of file, source of an import, origin of a profile
+    ui.MOVEMENT_TYPES, ui.ACCOUNT_TYPES, ui.ASSET_CLASSES, ui.KINDS: lists of (value, label) for <select>.
+
+  ERRORS
+    ui.error_box(id=none)        an `role=alert` area the JS fills with translated messages
+-#}
+{%- set _sep = "." if locale == "es" else "," -%}
+{%- set _dec = "," if locale == "es" else "." -%}
+
+{#- internal: decimal string -> grouped text with `decimals` places, the point shifted by `shift` digits -#}
+{%- macro _fix(value, decimals=2, shift=0) -%}
+{%- set s = value | string | trim -%}
+{%- set neg = s.startswith("-") -%}
+{%- set s = s.lstrip("+-") -%}
+{%- set parts = s.split(".") -%}
+{%- set ip = parts[0] or "0" -%}
+{%- set fp = (parts[1] if parts | length > 1 else "") ~ ("0" * shift) -%}
+{%- set ip = ip ~ fp[:shift] if shift else ip -%}
+{%- set fp = fp[shift:] -%}
+{%- set fp = fp ~ ("0" * (decimals + 1)) -%}
+{%- set scaled = (ip ~ fp[:decimals]) | int -%}
+{%- if (fp[decimals:decimals + 1]) | int >= 5 -%}{%- set scaled = scaled + 1 -%}{%- endif -%}
+{%- set digits = scaled | string -%}
+{%- set digits = ("0" * (decimals + 1 - (digits | length))) ~ digits -%}
+{%- set whole = digits[:-decimals] if decimals else digits -%}
+{%- set frac = digits[-decimals:] if decimals else "" -%}
+{%- set ns = namespace(out="") -%}
+{%- for ch in whole -%}
+{%- if loop.index0 > 0 and ((whole | length) - loop.index0) % 3 == 0 -%}{%- set ns.out = ns.out ~ _sep -%}{%- endif -%}
+{%- set ns.out = ns.out ~ ch -%}
+{%- endfor -%}
+{{ "-" if (neg and scaled != 0) else "" }}{{ ns.out }}{{ (_dec ~ frac) if decimals else "" }}
+{%- endmacro -%}
+
+{#- internal: exact decimal text of value * pct / 100 (integer arithmetic; no floats) -#}
+{%- macro share_of(value, pct) -%}
+{%- set a = value | string | trim -%}
+{%- set b = pct | string | trim -%}
+{%- set neg = a.startswith("-") != b.startswith("-") -%}
+{%- set a = a.lstrip("+-").split(".") -%}
+{%- set b = b.lstrip("+-").split(".") -%}
+{%- set av = ((a[0] or "0") ~ (((a[1] if a | length > 1 else "") ~ "000000")[:6])) | int -%}
+{%- set bv = ((b[0] or "0") ~ (((b[1] if b | length > 1 else "") ~ "000000")[:6])) | int -%}
+{%- set digits = (av * bv) | string -%}
+{%- set digits = ("0" * (15 - (digits | length))) ~ digits -%}
+{{ "-" if neg else "" }}{{ digits[:-14] }}.{{ digits[-14:] }}
+{%- endmacro -%}
+
+{%- macro money(value, currency=none, signed=false, decimals=2) -%}
+{%- if value is none or value == "" -%}<span class="muted">-</span>
+{%- else -%}
+{%- set t = _fix(value, decimals) | trim -%}
+{%- set negative = t.startswith("-") -%}
+{%- set zero = (t | replace(_sep, "") | replace(_dec, "") | replace("0", "") | replace("-", "") | length) == 0 -%}
+<span class="num{{ ' neg' if negative else '' }}{{ ' pos' if (signed and not negative and not zero) else '' }}{{ ' num-long' if (t | length) >= 10 else '' }}">{{ "+" if (signed and not negative and not zero) else "" }}{{ t }}{% if currency %}&nbsp;{{ currency }}{% endif %}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro num(value, min_dec=0, max_dec=6) -%}
+{%- if value is none or value == "" -%}<span class="muted">-</span>
+{%- else -%}
+{%- set t = _fix(value, max_dec) | trim -%}
+{%- set pieces = t.split(_dec) -%}
+{%- set frac = pieces[1] if pieces | length > 1 else "" -%}
+{%- set kept = frac.rstrip("0") -%}
+{%- set kept = frac[:min_dec] if (kept | length) < min_dec else kept -%}
+<span class="num{{ ' neg' if t.startswith('-') else '' }}">{{ pieces[0] }}{{ (_dec ~ kept) if kept else "" }}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro pct(value, decimals=2, signed=false, points=false) -%}
+{%- if value is none or value == "" -%}<span class="muted">-</span>
+{%- else -%}
+{%- set t = _fix(value, decimals, 0 if points else 2) | trim -%}
+{%- set negative = t.startswith("-") -%}
+{%- set zero = (t | replace(_sep, "") | replace(_dec, "") | replace("0", "") | replace("-", "") | length) == 0 -%}
+<span class="num{{ ' neg' if negative else '' }}{{ ' pos' if (signed and not negative and not zero) else '' }}">{{ "+" if (signed and not negative and not zero) else "" }}{{ t }}&nbsp;%</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro fdate(value) -%}
+{%- if value is none or value == "" -%}<span class="muted">-</span>
+{%- else -%}
+{%- set d = value | string -%}
+{%- if d | length >= 10 and d[4] == "-" and d[7] == "-" -%}
+<time datetime="{{ d[:10] }}">{{ (d[8:10] ~ "/" ~ d[5:7] ~ "/" ~ d[:4]) if locale == "es" else d[:10] }}</time>
+{%- else -%}{{ d }}{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- "Ana 50 %": the first name, with the full one for screen readers. -#}
+{%- macro holder_share(holder_id, pct, full, short) -%}
+{%- set name = full[holder_id] if holder_id in full else holder_id | string -%}
+{%- set first = short[holder_id] if holder_id in short else name -%}
+{%- if first != name -%}<span class="sr-only">{{ name }}</span><span aria-hidden="true">{{ first }}</span>{%- else -%}{{ name }}{%- endif -%}
+&nbsp;{{ num(pct, 0, 2) }}&nbsp;%
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------- layout -#}
+{%- macro page_header(title, subtitle=none) -%}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro card(title=none, id=none, cls="") -%}
+<section class="card {{ cls }}"{% if id %} id="{{ id }}"{% endif %}{% if title and id %} aria-labelledby="{{ id }}-title"{% endif %}>
+  {% if title %}<h2{% if id %} id="{{ id }}-title"{% endif %}>{{ title }}</h2>{% endif %}
+  {{ caller() }}
+</section>
+{%- endmacro -%}
+
+{%- macro stat(label, hint=none) -%}
+<div class="stat">
+  <span class="stat-label">{{ label }}</span>
+  <span class="stat-value">{{ caller() }}</span>
+  {% if hint %}<span class="stat-hint muted">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro alert(kind, text) -%}
+<div class="alert alert-{{ kind }}" role="{{ 'alert' if kind in ['error', 'warning'] else 'status' }}">{{ text }}</div>
+{%- endmacro -%}
+
+{%- macro badge(text, kind="neutral") -%}
+<span class="badge badge-{{ kind }}">{{ text }}</span>
+{%- endmacro -%}
+
+{%- macro empty(text) -%}
+<p class="empty">{{ text }}</p>
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------- tables -#}
+{%- macro table(caption, headers, rows=none, cls="") -%}
+{%- if rows is not none and rows == 0 -%}
+<p class="empty">{{ _("Nothing to show.") }}</p>
+{%- else -%}
+<div class="table-wrap" role="region" aria-label="{{ caption }}" tabindex="0">
+<table class="data {{ cls }}">
+<caption class="sr-only">{{ caption }}</caption>
+<thead><tr>
+{%- for h in headers %}<th scope="col"{% if h[1] or h | length > 2 %} class="{{ 'num' if h[1] }}{{ ' ' ~ h[2] if h | length > 2 }}"{% endif %}>{{ h[0] }}</th>{% endfor -%}
+</tr></thead>
+<tbody>{{ caller() }}</tbody>
+</table>
+</div>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro pagination(page, page_size, total, path, params, target=none) -%}
+{%- set pages = ((total + page_size - 1) // page_size) if total else 1 -%}
+{%- if pages > 1 %}
+<nav class="pagination" aria-label="{{ _('Pagination') }}">
+  {%- set pairs = (params.items() | list) if params is mapping else (params | list) %}
+  {% if page > 1 -%}
+  {%- set prev_url = base_path ~ path ~ "?" ~ ((pairs + [("page", page - 1)]) | urlencode) -%}
+  <a class="btn btn-secondary" href="{{ prev_url }}" rel="prev"{% if target %} hx-get="{{ prev_url }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}>{{ _("Previous") }}</a>
+  {%- endif %}
+  <span class="muted">{{ _("Page %(p)s of %(n)s") % {"p": page, "n": pages} }}</span>
+  {% if page < pages -%}
+  {%- set next_url = base_path ~ path ~ "?" ~ ((pairs + [("page", page + 1)]) | urlencode) -%}
+  <a class="btn btn-secondary" href="{{ next_url }}" rel="next"{% if target %} hx-get="{{ next_url }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}>{{ _("Next") }}</a>
+  {%- endif %}
+</nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------- forms -#}
+{%- macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro -%}
+
+{%- macro error_box(id=none) -%}
+<div class="form-error alert alert-error" role="alert" hidden{% if id %} id="{{ id }}"{% endif %}></div>
+{%- endmacro -%}
+
+{#- A create form that stays hidden until its "New ..." button is pressed (static/js/app.js:
+    data-reveal-*). The button goes anywhere (usually in the page header), the panel wraps the card. -#}
+{%- macro reveal_button(panel, label, kind="primary", open=false) -%}
+<button type="button" class="btn btn-{{ kind }}" data-reveal-toggle aria-expanded="{{ 'true' if open else 'false' }}" aria-controls="{{ panel }}">{{ label }}</button>
+{%- endmacro -%}
+
+{%- macro reveal_panel(panel, open=false) -%}
+<div id="{{ panel }}" data-reveal-panel{% if not open %} hidden{% endif %}>{{ caller() }}</div>
+{%- endmacro -%}
+
+{%- macro reveal_cancel() -%}
+<button type="button" class="btn btn-secondary" data-reveal-close>{{ _("Cancel") }}</button>
+{%- endmacro -%}
+
+{%- macro form(action, id=none, redirect="reload", confirm=none, submit=none, cls="", attrs=none, saved=none, cancel=false, danger=false) -%}
+<form method="post" action="{{ base_path }}{{ action }}" class="form {{ cls }}" data-json-form data-redirect="{{ redirect }}"{% if id %} id="{{ id }}"{% endif %} {{ (attrs or {}) | xmlattr }}>
+  {{ csrf() }}
+  {{ caller() }}
+  {%- if confirm == "always" or (confirm == "ingress" and mode == "ingress") %}
+  {%- set cid = (id or "form") ~ "-confirmation" %}
+  <div class="field">
+    <label for="{{ cid }}">{{ _("Type the word «confirm» to continue") }}</label>
+    <input type="text" id="{{ cid }}" name="confirmation" autocomplete="off" required>
+  </div>
+  {%- endif %}
+  {{ error_box() }}
+  <div class="form-actions"><button type="submit" class="btn {{ "btn-danger" if danger else "btn-primary" }}">{{ submit or _("Save") }}</button>{% if cancel %}{{ reveal_cancel() }}{% endif %}{% if saved %}<p class="form-status" role="status" aria-live="polite" data-saved-text="{{ saved }}"></p>{% endif %}</div>
+</form>
+{%- endmacro -%}
+
+{#- internal: the "?" button of a field and (after the control) its hidden help text -#}
+{%- macro _tip_button(fid, label, tip) -%}
+{%- if tip -%}<button type="button" class="help-btn" data-help-toggle aria-expanded="false" aria-controls="{{ fid }}-tip" aria-label="{{ _('Help: %(field)s') % {'field': label} }}">?</button>{%- endif -%}
+{%- endmacro -%}
+
+{%- macro _notes(fid, help, default, tip) -%}
+{%- if help or default is not none %}<p class="help" id="{{ fid }}-help">{{ help or "" }}{% if help and default is not none %} {% endif %}{% if default is not none %}<span class="default-hint">{{ _("Default: %(value)s") % {"value": default} }}</span>{% endif %}</p>{% endif %}
+{%- if tip %}<p class="help help-tip" id="{{ fid }}-tip" hidden>{{ tip }}</p>{% endif -%}
+{%- endmacro -%}
+
+{%- macro _described(fid, help, default, tip) -%}
+{%- if help or default is not none or tip %} aria-describedby="{% if help or default is not none %}{{ fid }}-help{% endif %}{% if tip %}{% if help or default is not none %} {% endif %}{{ fid }}-tip{% endif %}"{% endif -%}
+{%- endmacro -%}
+
+{%- macro field(name, label, type="text", value="", required=false, autocomplete=none, help=none, id=none, attrs=none, tip=none, default=none) -%}
+{%- set fid = id or ("f-" ~ name) -%}
+<div class="field">
+  <div class="label-row"><label for="{{ fid }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>{{ _tip_button(fid, label, tip) }}</div>
+  <input type="{{ type }}" id="{{ fid }}" name="{{ name }}"{% if value is not none and value != "" %} value="{{ value }}"{% elif default is not none %} value="{{ default }}"{% endif %}{% if required %} required{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{{ _described(fid, help, default, tip) }} {{ (attrs or {}) | xmlattr }}>
+  {{ _notes(fid, help, default, tip) }}
+</div>
+{%- endmacro -%}
+
+{%- macro textarea(name, label, value="", required=false, help=none, id=none, attrs=none) -%}
+{%- set fid = id or ("f-" ~ name) -%}
+<div class="field">
+  <label for="{{ fid }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <textarea id="{{ fid }}" name="{{ name }}" rows="3"{% if required %} required{% endif %}{% if help %} aria-describedby="{{ fid }}-help"{% endif %} {{ (attrs or {}) | xmlattr }}>{{ value }}</textarea>
+  {% if help %}<p class="help" id="{{ fid }}-help">{{ help }}</p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- options: list of (value, label), or (when `groups` is given) the optgroups [(label, [(value, label)])] -#}
+{%- macro select(name, label, options, selected=none, required=false, blank=none, id=none, attrs=none, help=none, tip=none, default=none, groups=none) -%}
+{%- set fid = id or ("f-" ~ name) -%}
+<div class="field">
+  <div class="label-row"><label for="{{ fid }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>{{ _tip_button(fid, label, tip) }}</div>
+  <select id="{{ fid }}" name="{{ name }}"{% if required %} required{% endif %}{{ _described(fid, help, default, tip) }} {{ (attrs or {}) | xmlattr }}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {%- if groups is not none %}
+    {%- for g in groups %}
+    <optgroup label="{{ g[0] }}">
+    {%- for o in g[1] %}
+    <option value="{{ o[0] }}"{% if selected is not none and (o[0] | string) == (selected | string) %} selected{% endif %}>{{ o[1] }}</option>
+    {%- endfor %}
+    </optgroup>
+    {%- endfor %}
+    {%- else %}
+    {%- for o in options %}
+    <option value="{{ o[0] }}"{% if selected is not none and (o[0] | string) == (selected | string) %} selected{% endif %}>{{ o[1] }}</option>
+    {%- endfor %}
+    {%- endif %}
+  </select>
+  {{ _notes(fid, help, default, tip) }}
+</div>
+{%- endmacro -%}
+
+{%- macro checkbox(name, label, checked=false, id=none, help=none) -%}
+{%- set fid = id or ("f-" ~ name) -%}
+<div class="field field-check">
+  <input type="checkbox" id="{{ fid }}" name="{{ name }}" data-bool{% if checked %} checked{% endif %}{% if help %} aria-describedby="{{ fid }}-help"{% endif %}>
+  <label for="{{ fid }}">{{ label }}</label>
+  {% if help %}<p class="help" id="{{ fid }}-help">{{ help }}</p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro action_button(action, label, kind="secondary", confirm_text=none, redirect="reload", body=none, confirm=none) -%}
+<form method="post" action="{{ base_path }}{{ action }}" class="inline-form" data-json-form data-redirect="{{ redirect }}"{% if confirm_text %} data-confirm="{{ confirm_text }}"{% endif %}>
+  {{ csrf() }}
+  {%- for k, v in (body or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  {%- if confirm == "always" or (confirm == "ingress" and mode == "ingress") %}
+  <label class="sr-only" for="c-{{ action | replace('/', '-') }}">{{ _("Type the word «confirm» to continue") }}</label>
+  <input type="text" id="c-{{ action | replace('/', '-') }}" name="confirmation" autocomplete="off" required size="10" placeholder="{{ _('confirm') }}">
+  {%- endif %}
+  <button type="submit" class="btn btn-{{ kind }}">{{ label }}</button>
+  {{ error_box() }}
+</form>
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------- charts -#}
+{%- macro chart(id, url, kind, label, ranges=none) -%}
+<figure class="chart-box">
+  {% if ranges %}
+  <div class="chart-ranges" role="group" aria-label="{{ _('Period') }}">
+    {%- set names = {"1m": _("1M"), "6m": _("6M"), "ytd": _("YTD"), "1y": _("1Y"), "5y": _("5Y"), "all": _("All time")} %}
+    {%- for r in ranges %}
+    <button type="button" class="btn btn-secondary btn-sm" data-chart-range="{{ r }}" data-chart-target="{{ id }}" aria-pressed="false">{{ names.get(r, r | upper) }}</button>
+    {%- endfor %}
+  </div>
+  {% endif %}
+  <div class="chart-canvas"><canvas id="{{ id }}" data-chart-url="{{ base_path }}{{ url }}" data-chart-kind="{{ kind }}" role="img" aria-label="{{ label }}"></canvas></div>
+  <p class="chart-status muted" role="status" hidden></p>
+  <figcaption class="muted">{{ label }}</figcaption>
+</figure>
+{%- endmacro -%}
+
+{%- macro chart_inline(id, kind, label, data_id) -%}
+<figure class="chart-box">
+  <div class="chart-canvas"><canvas id="{{ id }}" data-chart-json="{{ data_id }}" data-chart-kind="{{ kind }}" role="img" aria-label="{{ label }}"></canvas></div>
+  <p class="chart-status muted" role="status" hidden></p>
+  <figcaption class="muted">{{ label }}</figcaption>
+</figure>
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------- labels -#}
+{%- macro _pick(table, key) -%}{{ table[key] if key in table else key }}{%- endmacro -%}
+
+{%- set ROLES = {"admin": _("Administrator"), "viewer": _("Viewer"), "guest": _("Guest (no data)")} -%}
+{%- set MOVEMENT_LABELS = {
+  "contribution": _("Contribution"), "withdrawal": _("Withdrawal"), "buy": _("Purchase"), "sell": _("Sale"),
+  "transfer_in": _("Transfer in"), "transfer_out": _("Transfer out"), "dividend": _("Dividend"),
+  "interest": _("Interest"), "fee": _("Fee"), "tax": _("Tax"), "adjustment": _("Adjustment"),
+  "split": _("Split")} -%}
+{%- set ACCOUNT_LABELS = {
+  "current": _("Current account"), "savings": _("Savings account"), "credit_card": _("Credit card"),
+  "term_deposit": _("Term deposit"), "brokerage": _("Brokerage"), "fund_account": _("Fund account"),
+  "pension_plan": _("Pension plan"), "managed_portfolio": _("Managed portfolio")} -%}
+{%- set CLASS_LABELS = {
+  "equity": _("Equity"), "fixed_income": _("Fixed income"), "money_market": _("Money market"),
+  "mixed": _("Mixed"), "real_estate": _("Real estate"), "commodity": _("Commodity"),
+  "other": _("Other"), "cash": _("Cash")} -%}
+{%- set KIND_LABELS = {
+  "fund": _("Fund"), "etf": _("ETF"), "etc": _("ETC"), "stock": _("Stock"), "bond": _("Bond"),
+  "pension_plan": _("Pension plan"), "other": _("Other")} -%}
+{%- set RECURRENCE_LABELS = {
+  "none": _("Once"), "monthly": _("Monthly"), "quarterly": _("Quarterly"),
+  "semiannual": _("Every six months"), "yearly": _("Yearly")} -%}
+{%- set PRICING_LABELS = {"auto": _("Automatic"), "manual": _("Manual")} -%}
+{%- macro role_name(role) -%}{{ _pick(ROLES, role) }}{%- endmacro -%}
+{%- macro movement_type(type) -%}{{ _pick(MOVEMENT_LABELS, type) }}{%- endmacro -%}
+{%- macro account_type(type) -%}{{ _pick(ACCOUNT_LABELS, type) }}{%- endmacro -%}
+{%- macro asset_class(cls) -%}{{ _pick(CLASS_LABELS, cls) }}{%- endmacro -%}
+{%- macro instrument_kind(kind) -%}{{ _pick(KIND_LABELS, kind) }}{%- endmacro -%}
+{%- macro recurrence(value) -%}{{ _pick(RECURRENCE_LABELS, value) }}{%- endmacro -%}
+{#- What a file holds, where an import comes from and who wrote a profile. -#}
+{%- set IMPORT_LABELS = {
+  "transactions": _("Operations"), "positions": _("Positions"), "cash": _("Cash account statement"),
+  "prices": _("Prices"), "profile": _("File with a profile"), "portfolio_performance": "Portfolio Performance",
+  "price_csv": _("Price CSV"), "user": _("Yours"), "community": _("Community")} -%}
+{%- macro import_label(code) -%}{{ _pick(IMPORT_LABELS, code) }}{%- endmacro -%}
+{%- macro pricing_name(value) -%}{{ _pick(PRICING_LABELS, value) }}{%- endmacro -%}
+{%- set MOVEMENT_TYPES = MOVEMENT_LABELS.items() | list -%}
+{%- set ACCOUNT_TYPES = ACCOUNT_LABELS.items() | list -%}
+{%- set ASSET_CLASSES = CLASS_LABELS.items() | list -%}
+{%- set KINDS = KIND_LABELS.items() | list -%}

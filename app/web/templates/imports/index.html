@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/import" %}
+{% block title %}{{ _("Import") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Import"), _("Step 1 of 3: choose the file, the profile and the account. Nothing is saved until you confirm the preview.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/profiles">{{ _("Profiles") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/import/pp">{{ _("Import from Portfolio Performance") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/prices/import">{{ _("Import prices from a CSV file") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Step 1. File and profile"), id="import-upload-card") %}
+<form id="import-upload" class="form" method="post" action="{{ base_path }}/import/upload" enctype="multipart/form-data" data-submit="import-upload">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="import-file">{{ _("File to import") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="file" id="import-file" name="file" required aria-describedby="import-file-help">
+    <p class="help" id="import-file-help">{{ _("CSV, XLS, XLSX or HTML table. The file is read in an isolated process and deleted right after the preview is built.") }}</p>
+  </div>
+  <div class="field">
+    <label for="import-profile">{{ _("Import profile") }}</label>
+    <select id="import-profile" name="profile_id" aria-describedby="import-profile-help">
+      <option value="">{{ _("Propose a profile from the file content") }}</option>
+      {% for p in data.profiles %}
+      <option value="{{ p.id }}">{{ p.name }} ({{ ui.import_label(p.kind) }})</option>
+      {% endfor %}
+    </select>
+    <p class="help" id="import-profile-help">{{ _("Only verified profiles are listed. When none is chosen, Caudal proposes those whose signature fits the file; you accept the proposal.") }}</p>
+  </div>
+  <div class="field">
+    <label for="import-account">{{ _("Account") }}</label>
+    <select id="import-account" name="account_id" data-lazy="accounts" aria-describedby="import-account-help">
+      <option value="">{{ _("The file says which account (or ask me later)") }}</option>
+    </select>
+    <p class="help" id="import-account-help">{{ _("Needed when the file does not name the account.") }}</p>
+  </div>
+  <div class="field">
+    <label for="import-as-of">{{ _("Valuation date") }}</label>
+    <input type="date" id="import-as-of" name="as_of" aria-describedby="import-as-of-help">
+    <p class="help" id="import-as-of-help">{{ _("Needed when the file does not say the date of the positions.") }}</p>
+  </div>
+  <div id="import-proposals" class="proposals" hidden>
+    <h3>{{ _("Profiles that fit this file") }}</h3>
+    <ul id="import-proposal-list"></ul>
+    <p class="muted">{{ _("Choose one to continue. If none is right, create a profile from this file.") }}</p>
+    <a class="btn btn-secondary" href="{{ base_path }}/profiles/new">{{ _("Create a profile from this file") }}</a>
+  </div>
+  <div id="import-adapt" class="proposals" hidden>
+    {{ ui.alert("warning", _("This file is not of the type the chosen profile was made for. For example, a bank's .xls is often a web page, and a profile made from the file converted to .xlsx does not read it.")) }}
+    <p>{{ _("Caudal can make a copy of the profile for this file: it keeps the columns and rules, reads the date and number formats from the file and shows you a trial preview. The original profile does not change.") }}</p>
+    <button type="button" class="btn btn-primary" data-action="adapt-profile" id="import-adapt-button">{{ _("Adapt the profile to this file") }}</button>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary" id="import-submit">{{ _("Read the file and show the preview") }}</button></div>
+</form>
+{% endcall %}
+
+{% call ui.card(_("History"), id="import-history") %}
+{% call ui.table(_("Imports"), [(_("Number"), true), (_("Kind"), false), (_("Origin"), false), (_("State"), false), (_("Date"), false), (_("Size"), true), (_("Actions"), false)], rows=data.batches | length) %}
+{% for b in data.batches %}
+<tr>
+  <td class="num"><a href="{{ base_path }}/import/{{ b.id }}{% if b.status == 'preview' %}?rows_offset=0{% endif %}">#{{ b.id }}</a></td>
+  <td>{{ ui.import_label(b.kind) }}</td>
+  <td>{{ ui.import_label(b.source) }}</td>
+  <td>
+    {%- if b.status == "committed" %}{{ ui.badge(_("Confirmed"), "ok") }}
+    {%- elif b.status == "preview" %}{{ ui.badge(_("Preview"), "warn") }}
+    {%- elif b.status == "rolled_back" %}{{ ui.badge(_("Reverted"), "neutral") }}
+    {%- else %}{{ ui.badge(b.status, "neutral") }}{% endif -%}
+    {%- if b.edit_counts is defined and b.edit_counts %}
+    <span class="help">{{ _("Edited rows: %(edited)s. Inserted: %(inserted)s. Deleted: %(deleted)s.") % b.edit_counts }}</span>
+    {%- endif %}
+  </td>
+  <td>{{ ui.fdate(b.created_at) }}</td>
+  <td class="num">{{ ui.num(b.file_size) }}</td>
+  <td>
+    {% if b.status == "preview" %}
+    <a class="btn btn-secondary btn-sm" href="{{ base_path }}/import/{{ b.id }}?rows_offset=0">{{ _("Continue") }}</a>
+    {% elif b.status == "committed" %}
+    <details class="confirm-inline">
+      <summary>{{ _("Revert") }}</summary>
+      <p>{{ _("Reverting removes what this import created. Movements you changed by hand afterwards stop it.") }}</p>
+      <p class="muted">{{ _("If a match applied afterwards depends on this import, the revert is refused. Undo it first in Possible transfers, Applied.") }} <a href="{{ base_path }}/transfers/candidates?section=applied">{{ _("Open Possible transfers") }}</a></p>
+      <button type="button" class="btn btn-danger btn-sm" data-action="rollback" data-batch-id="{{ b.id }}">{{ _("Confirm revert") }}</button>
+    </details>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endblock %}
+{% block scripts %}
+{% include "_page_i18n.html" %}
+<template id="tpl-proposal">
+  <li><span class="proposal-name"></span> <button type="button" class="btn btn-secondary btn-sm" data-action="use-profile">{{ _("Use this profile") }}</button></li>
+</template>
+<template id="tpl-proposal-adapt">
+  <li><span class="proposal-name"></span> <button type="button" class="btn btn-secondary btn-sm" data-action="adapt-profile">{{ _("Adapt it to this file") }}</button>
+    <span class="help">{{ _("It was made for another file type. A copy is made for this one; you check it with a trial preview before importing.") }}</span></li>
+</template>
+<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+<script src="{{ base_path }}/static/js/imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
+{% endblock %}

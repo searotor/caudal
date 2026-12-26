@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "interest/_tabs.html" as it with context %}
+{% set nav_current = "/interest" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Interest") }}{% endblock %}
+{% block content %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set sources = {"carried": _("Written in the movement"), "auto": _("Charge found automatically"), "manual": _("Charge chosen by hand"), "removed": _("No charge, by your choice"), "none": _("No charge found"), "charge": _("Interest returned or corrected")} %}
+{% set gaps = {} %}{% for g in data.gaps %}{% for x in g.entries %}{% set _g = gaps.update({x.id: x}) %}{% endfor %}{% endfor %}
+<div data-page="interest-list">
+{% call ui.page_header(_("Interest"), _("Each interest of your accounts with what was withheld from it.")) %}{% endcall %}
+{{ it.tabs("/interest/list", data.year) }}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/interest/list" data-clean-get aria-label="{{ _('Year') }}">
+  {% set yopts = [] %}{% for y in data.years %}{% set _y = yopts.append((y, y)) %}{% endfor %}
+  {{ ui.select("year", _("Year"), yopts, selected=data.year, id="interest-year") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+
+{% call ui.card(_("How the withholding is matched"), id="interest-how") %}
+<ul>
+  <li>{{ _("If the interest movement carries the tax, that is its withholding.") }}</li>
+  <li>{{ _("Otherwise Caudal looks for a charge in the same account, from the day of the interest to 7 days later, of at most half of the interest. Each charge answers for one interest only.") }}</li>
+  <li>{{ _("A charge that agrees with the usual percentage comes first. A charge without a category is only taken when it agrees; one marked as a tax is taken even if it does not, and a warning is shown.") }}</li>
+  <li>{{ _("What you choose or remove here is kept: the automatic matching never changes it.") }}</li>
+  <li>{{ _("Only what the institution withholds when it pays; your tax return is not considered.") }} {% if is_admin %}<a href="{{ base_path }}/settings#taxes">{{ _("Usual percentages") }}</a>{% endif %}</li>
+</ul>
+{% if not data.country %}{{ ui.alert("info", _("No country is set, so no usual percentage is expected.")) }}{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Interest of the accounts"), id="interest-entries") %}
+{% if not data.entries %}{{ ui.empty(_("No interest this year.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _('Interest of the accounts') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Interest of the accounts") }}</caption>
+  <thead><tr><th scope="col">{{ _("Date") }}</th><th scope="col">{{ _("Account") }}</th><th scope="col" class="num">{{ _("Gross") }}</th><th scope="col" class="num">{{ _("Withholding") }}</th><th scope="col" class="num">{{ _("Net") }}</th><th scope="col" class="num">%</th><th scope="col">{{ _("Origin") }}</th></tr></thead>
+  <tbody>
+  {% for e in data.entries %}
+  <tr id="interest-{{ e.id }}">
+    <td>{{ ui.fdate(e.on) }}</td>
+    <td>{{ amap.get(e.account_id, e.account_id) }}</td>
+    {% for v in [e.gross, e.withholding, e.net] %}<td class="num">{% if e.source == "charge" and v is none %}<span class="muted">-</span>{% elif v is none %}<span class="muted">{{ _("Not known") }}</span>{% else %}{{ ui.money(v, data.base) }}{% endif %}</td>{% endfor %}
+    <td class="num">{{ ui.pct(e.pct, points=true) }}</td>
+    <td>{{ sources[e.source] }}
+      {% if e.source in ["none", "removed"] and e.gross is none %}<br><span class="muted">{{ _("Received:") }} {{ ui.money(e.received, data.base) }}</span>{% endif %}
+      {% if e.looks_withheld %}<br>{{ _("It looks like the withholding of an interest, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ ui.action_button("/movements/" ~ e.id ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}{% endif %}
+      {% if e.charge %}<br><span class="muted">{{ ui.fdate(e.charge.on) }} &middot; {{ (e.charge.concept or "") | free_text }}</span>{% endif %}
+      {% if e.warning and e.id not in gaps %}<br>{{ ui.badge(_("Unusual withholding"), "warn") }}{% if e.expected is not none %} <span class="muted">{{ _("usual:") }} {{ ui.money(e.expected, data.base) }}</span>{% endif %}{% endif %}
+      {% if e.id in gaps %}<br>{{ ui.badge(_("Does not match the usual withholding"), "warn") }} <span class="muted">{{ _("expected:") }} {{ ui.money(gaps[e.id].expected, data.base) }}, {{ _("found:") }} {{ ui.money(gaps[e.id].located, data.base) }}</span>
+      {% if gaps[e.id].elsewhere %}<br>{{ _("A charge looks like its withholding, but it is in another category.") }}{% if is_admin and data.taxes_category_id %} {{ ui.action_button("/movements/" ~ gaps[e.id].elsewhere ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}{% endif %}{% endif %}
+      {% if e.no_rule == "foreign" %}<br><span class="muted">{{ _("Foreign institution: its usual percentage is not known. Add a rule for this account in Settings.") }}</span>{% endif %}
+    </td>
+  </tr>
+  {% if is_admin and e.source not in ["carried", "charge"] %}
+  <tr class="row-detail"><td colspan="7">
+    <details{% if e.id in gaps %} open{% endif %}><summary>{{ _("Change the withholding") }}</summary>
+    {% if e.choices %}
+    {% set copts = [] %}{% for c in e.choices %}{% set _c = copts.append((c.id, (ui.fdate(c.on) ~ " · " ~ ui.money(c.amount, data.base) ~ " · " ~ ((c.concept or "") | free_text)) | striptags)) %}{% endfor %}
+    {% call ui.form("/interest/links/" ~ e.id, id="interest-pick-" ~ e.id, submit=_("Use this charge")) %}
+      {{ ui.select("charge_id", _("Charge of the same account"), copts, selected=e.charge.id if e.charge else none, required=true, blank=_("Choose one"), id="interest-" ~ e.id ~ "-charge") }}
+    {% endcall %}
+    {% else %}<p class="muted">{{ _("No charge of this account can be chosen within 31 days.") }}</p>{% endif %}
+    <div class="match-actions">
+    {% if e.charge and e.id in gaps %}{{ ui.action_button("/interest/links/" ~ e.id, _("This charge is right"), "primary", body={"charge_id": e.charge.id}) }}{% endif %}
+    {% if e.charge %}{{ ui.action_button("/interest/links/" ~ e.id, _("It has no charge"), "secondary", body={}) }}
+    {% elif e.id in gaps %}{{ ui.action_button("/interest/links/" ~ e.id, _("It had no withholding"), "secondary", body={}) }}{% endif %}
+    {% if e.decided %}{{ ui.action_button("/interest/links/" ~ e.id ~ "/reset", _("Back to automatic"), "secondary", body={}) }}{% endif %}
+    {% if e.charge and e.charge.uncategorized and data.taxes_category_id %}{{ ui.action_button("/movements/" ~ e.charge.id ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}{% endif %}
+    </div>
+    </details>
+  </td></tr>
+  {% endif %}
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Deposits that matured"), id="interest-list-deposits") %}
+{% if not data.deposits %}{{ ui.empty(_("No deposit matured this year.")) }}{% else %}
+<div class="table-wrap" role="region" aria-label="{{ _('Deposits that matured') }}" tabindex="0"><table class="data">
+  <caption class="sr-only">{{ _("Deposits that matured") }}</caption>
+  <thead><tr><th scope="col">{{ _("Date") }}</th><th scope="col">{{ _("Account") }}</th><th scope="col" class="num">{{ _("Gross") }}</th><th scope="col" class="num">{{ _("Withholding") }}</th><th scope="col" class="num">{{ _("Net") }}</th><th scope="col" class="num">%</th><th scope="col">{{ _("Origin") }}</th></tr></thead>
+  <tbody>{% for d in data.deposits %}<tr>
+    <td>{{ ui.fdate(d.on) }}</td><td>{{ amap.get(d.account_id, d.account_id) }}</td>
+    <td class="num">{{ ui.money(d.gross, d.currency) }}</td><td class="num">{{ ui.money(d.withholding, d.currency) }}</td>
+    <td class="num">{{ ui.money(d.net, d.currency) }}</td><td class="num">{{ ui.pct(d.pct, points=true) }}</td>
+    <td><a href="{{ base_path }}/deposits#deposit-{{ d.id }}">{{ _("Deposit") }}</a>{% if d.warning %}<br>{{ ui.badge(_("Unusual withholding"), "warn") }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endcall %}
+</div>
+{% endblock %}

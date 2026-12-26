@@ -1,0 +1,439 @@
+rules:
+  # THREAT_MODEL WEB-T2: SQL is built only with the ORM or with bound parameters.
+  - id: caudal.no-sql-format
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL text must be a literal with bound parameters; never format, interpolate,
+      concatenate or %-substitute it (use the ORM or text("... :name") with parameters).
+    metadata:
+      threat: WEB-T2
+    pattern-either:
+      - pattern: text(f"...")
+      - pattern: text($A + $B)
+      - pattern: text($A % $B)
+      - pattern: text($A.format(...))
+      - pattern: sqlalchemy.text(f"...")
+      - pattern: sqlalchemy.text($A + $B)
+      - pattern: sqlalchemy.text($A % $B)
+      - pattern: sqlalchemy.text($A.format(...))
+      - pattern: |
+          $Q = f"..."
+          ...
+          text($Q)
+      - pattern: |
+          $Q = $A.format(...)
+          ...
+          text($Q)
+      - patterns:
+          - pattern-either:
+              - pattern: $C.$M(f"...", ...)
+              - pattern: $C.$M($A + $B, ...)
+              - pattern: $C.$M($A % $B, ...)
+              - pattern: $C.$M($A.format(...), ...)
+              - pattern: |
+                  $Q = f"..."
+                  ...
+                  $C.$M($Q, ...)
+              - pattern: |
+                  $Q = $A.format(...)
+                  ...
+                  $C.$M($Q, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(execute|executemany|executescript|exec_driver_sql)$
+
+  # SPEC 5.1: no float anywhere in the calculation engine.
+  - id: caudal.no-float-in-calc
+    languages: [python]
+    severity: ERROR
+    message: Do not use float (literals, float(), or float annotations) in app/core/calc; use Decimal.
+    paths:
+      include:
+        - app/core/calc/
+        - tests/semgrep/calc/
+    pattern-either:
+      - pattern: float(...)
+      - pattern: float
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[-+]?(\d+\.\d*|\.\d+)([eE][-+]?\d+)?$|^\d+[eE][-+]?\d+$
+
+  # THREAT_MODEL LCE-I1 / LCE-I4: nothing sensitive goes to logs.
+  - id: caudal.no-sensitive-log
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Do not pass amounts, ISIN, names, descriptions, counterparties, file names, headers or
+      cell values to a logger; log ids, counts, durations and codes only.
+    # String literals (message codes) and names ending in `_id` / `_ids` are not data: they are
+    # exempt, so that event codes and ids keep their real names (`category.create`,
+    # `category_id=`) instead of being renamed or aliased to dodge the rule (phase 4b review).
+    metadata:
+      threat: LCE-I1
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $LOG.$M(..., $ARG, ...)
+              - pattern: $LOG.$M(..., $KW=$ARG, ...)
+              - pattern: $LOG.$M(..., f"...{$ARG}...", ...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i)^(self\.)?_*(log|logger|logging)$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(debug|info|warning|warn|error|exception|critical|fatal|log)$
+          - metavariable-regex:
+              metavariable: $ARG
+              regex: (?i)^(?!.*__name__)(?!["'])(?![\w.\[\]"']*_ids?$)[\w.\[\]"']*(amount|units|price|iban|holder|alias|isin|name|description|concept|counterparty|category|rule|file_name|filename|header|row|cell|value|remote_user|api_key|token|secret|password|authorization)[\w.\[\]"']*$
+      - patterns:
+          - pattern-either:
+              - pattern: log_event(..., $ARG, ...)
+              - pattern: log_event(..., $KW=$ARG, ...)
+          - metavariable-regex:
+              metavariable: $ARG
+              regex: (?i)^(?!.*__name__)(?!["'])(?![\w.\[\]"']*_ids?$)[\w.\[\]"']*(amount|units|price|iban|holder|alias|isin|name|description|concept|counterparty|category|rule|file_name|filename|header|row|cell|value|remote_user|api_key|token|secret|password|authorization)[\w.\[\]"']*$
+
+  # THREAT_MODEL LCE-I1 / LCE-I4, phase 4b second review: the rule above only sees the
+  # expression written in the call. This one follows a sensitive attribute or key through local
+  # aliases and conversions (`t = mv.counterparty; log_event(..., target=t)`,
+  # `str(mv.description)`) within a function. Ids (`.id`, `*_id(s)`), `len()` and `bool()`
+  # are not data.
+  - id: caudal.no-sensitive-log-flow
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: >-
+      A sensitive value (amount, ISIN, name, description, counterparty, file name, header, cell
+      value or secret) reaches a logger through an alias or a conversion; log ids, counts,
+      durations and codes only.
+    metadata:
+      threat: LCE-I1
+    pattern-sources:
+      - patterns:
+          - pattern: $X.$F
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(amount|amount_base|units|price|iban|holder|alias|isin|name|description|concept|counterparty|file_name|filename|header|headers|cell|value|remote_user|api_key|token|secret|password|authorization)$
+      - patterns:
+          - pattern: $X[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: ^["'](amount|units|price|iban|holder|alias|isin|name|description|concept|counterparty|file_name|filename|header|cell|value|api_key|token|secret|password|authorization)["']$
+    pattern-sanitizers:
+      - pattern: len(...)
+      - pattern: bool(...)
+      - patterns:
+          - pattern: $X.$ID
+          - metavariable-regex:
+              metavariable: $ID
+              regex: ^(id|\w+_ids?)$
+    pattern-sinks:
+      - patterns:
+          - pattern: $LOG.$M(..., $ARG, ...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i)^(self\.)?_*(log|logger|logging)$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(debug|info|warning|warn|error|exception|critical|fatal|log)$
+          - focus-metavariable: $ARG
+      - patterns:
+          - pattern: log_event($L, $LVL, $CODE, ..., $KW=$ARG, ...)
+          - focus-metavariable: $ARG
+
+  # THREAT_MODEL PRE-T1: only GuardedHttpClient (app/prices/http.py) may open connections.
+  # The closed Supervisor exception (SUP-1) is app/mqtt/supervisor.py, checked by the rules
+  # `caudal.supervisor-only-literal` and `caudal.supervisor-literal-url` below.
+  - id: caudal.http-only-in-prices
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Network access outside app/prices/http.py: use GuardedHttpClient (hosts declared in code by
+      a provider of app/prices/registry.py).
+    metadata:
+      threat: PRE-T1
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+      exclude:
+        - app/prices/http.py
+        - app/mqtt/supervisor.py
+    pattern-either:
+      - pattern: import httpx
+      - pattern: import httpcore
+      - pattern: import aiohttp
+      - pattern: import socket
+      - pattern: import http.client
+      - pattern: import urllib3
+      - pattern: import ftplib
+      - pattern: import smtplib
+      - pattern: from httpx import $X
+      - pattern: from httpcore import $X
+      - pattern: from aiohttp import $X
+      - pattern: from socket import $X
+      - pattern: from http.client import $X
+      - pattern: from urllib3 import $X
+      - pattern: from urllib.request import $X
+      - pattern: import urllib.request
+      - pattern: from urllib import request
+      - pattern: from http import client
+      - pattern: import requests
+      - pattern: from requests import $X
+      - pattern: import websockets
+      - pattern: import pycurl
+      - pattern: asyncio.open_connection(...)
+      - pattern: $LOOP.create_connection(...)
+      - pattern: ssl.wrap_socket(...)
+
+  # THREAT_MODEL SUP-1 / D-15 a: the Supervisor query is one module with one literal URL; the
+  # token is read there only and nothing talks to the Core API.
+  - id: caudal.supervisor-only-literal
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SUPERVISOR_TOKEN or a Supervisor URL outside app/mqtt/supervisor.py (closed exception
+      SUP-1), or any URL of the Core API (http://supervisor/core, D-15 a).
+    metadata:
+      threat: SUP-1
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+      exclude:
+        - app/mqtt/supervisor.py
+        # Closed exception SUP-2: `detect_mode` only tests that the variable exists to choose the
+        # Ingress mode (SPEC 8.6, THREAT_MODEL ING-T1); it never reads or uses the value.
+        - app/auth/modes.py
+    pattern-either:
+      - pattern: '"SUPERVISOR_TOKEN"'
+      - patterns:
+          - pattern: '"$S"'
+          - metavariable-regex:
+              metavariable: $S
+              regex: ^https?://supervisor
+
+  - id: caudal.supervisor-literal-url
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The Supervisor request must use the constant SERVICES_MQTT_URL with method GET (SUP-1).
+    metadata:
+      threat: SUP-1
+    paths:
+      include:
+        - app/mqtt/supervisor.py
+        - tests/semgrep/
+    patterns:
+      - pattern-either:
+          - pattern: $C.stream($M, $U, ...)
+          - pattern: $C.request($M, $U, ...)
+          - pattern: client.get($U, ...)
+          - pattern: $C.post(...)
+          - pattern: $C.put(...)
+          - pattern: $C.delete(...)
+          - pattern: $C.patch(...)
+          - pattern: $C.send(...)
+      - pattern-not: $C.stream("GET", SERVICES_MQTT_URL, ...)
+      - pattern-not: $C.request("GET", SERVICES_MQTT_URL, ...)
+      - pattern-not: client.get(SERVICES_MQTT_URL, ...)
+
+  # THREAT_MODEL PRE-E2: the provider registry is static; no dynamic code loading in app/.
+  - id: caudal.no-dynamic-provider
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Dynamic code loading is forbidden (static PROVIDERS tuple in app/prices/registry.py).
+    metadata:
+      threat: PRE-E2
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+    pattern-either:
+      - pattern: import importlib
+      - pattern: import importlib.metadata
+      - pattern: from importlib import $X
+      - pattern: from importlib.metadata import $X
+      - pattern: import pkgutil
+      - pattern: from pkgutil import $X
+      - pattern: import runpy
+      - pattern: from runpy import $X
+      - pattern: __import__(...)
+      - pattern: $X.entry_points(...)
+
+  # THREAT_MODEL PRE-I2: the value of an API key never reaches a log, a message or an exception.
+  - id: caudal.no-secret-log
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Do not put a revealed API key in logs, exception messages, f-strings or str()/repr();
+      only GuardedHttpClient sends it, redacted everywhere else.
+    metadata:
+      threat: PRE-I2
+    pattern-either:
+      - patterns:
+          - pattern: $LOG.$M(..., <... $K.reveal() ...>, ...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i)^(self\.)?_*(log|logger|logging)$
+      - pattern: log_event(..., <... $K.reveal() ...>, ...)
+      - pattern: raise $E(..., <... $K.reveal() ...>, ...)
+      - pattern: f"...{$K.reveal()}..."
+      - pattern: str($K.reveal())
+      - pattern: repr($K.reveal())
+      - pattern: print(..., <... $K.reveal() ...>, ...)
+
+  # THREAT_MODEL SUB-T4 / B-5: a file-system path is never built from function parameters
+  # (a name from an upload, a profile or a request). Paths come from constants, from the data
+  # directory object or from `TmpFiles.path()`, which accepts only random hexadecimal tokens.
+  # Closed exceptions (the only modules that own raw paths and validate them themselves):
+  #   - app/db/datadir.py: opens the data-directory files it created, with O_NOFOLLOW.
+  #   - app/imports/tmpfiles.py: builds `tmp_dir / token` after the token regex check.
+  # Anywhere else, a justified `# nosemgrep: caudal.no-user-path` on the line is required.
+  - id: caudal.no-user-path
+    languages: [python]
+    severity: ERROR
+    message: >-
+      File-system path built from a function parameter: use TmpFiles / the data directory object,
+      or validate the value against a constant and mark the line with a justified nosemgrep.
+    metadata:
+      threat: SUB-T4
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+      exclude:
+        - app/db/datadir.py
+        - app/imports/tmpfiles.py
+    patterns:
+      - pattern-inside: |
+          def $F(..., $P, ...):
+              ...
+      - pattern-either:
+          - pattern: open($P, ...)
+          - pattern: io.open($P, ...)
+          - pattern: os.open($P, ...)
+          - pattern: Path($P)
+          - pattern: Path(..., $P, ...)
+          - pattern: pathlib.Path(..., $P, ...)
+          - pattern: os.path.join(..., $P, ...)
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?!self$|cls$).+
+
+  # THREAT_MODEL WEB-E2 / SPEC 8.6: every route declares its level. Routes exist only through
+  # `@route(method, path, access)` of app/api/routing.py, which has no default level; the FastAPI
+  # decorators and `add_api_route` are forbidden anywhere else.
+  - id: caudal.require-level
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Declare the route with @route(method, path, access) (app/api/routing.py): a route without
+      an access level must not exist.
+    metadata:
+      threat: WEB-E2
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+      exclude:
+        - app/api/routing.py
+    pattern-either:
+      - pattern: |
+          @$R.get(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.post(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.put(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.delete(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.patch(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.api_route(...)
+          def $F(...): ...
+      - pattern: |
+          @$R.get(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.post(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.put(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.delete(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.patch(...)
+          async def $F(...): ...
+      - pattern: $R.add_api_route(...)
+      - pattern: $R.add_route(...)
+      # Phase 5 review: other ways to expose a path without @route (a StaticFiles mount, the
+      # Starlette decorator, websockets and the less common HTTP verbs) are forbidden as well.
+      - pattern: $R.mount(...)
+      - pattern: $R.add_websocket_route(...)
+      - pattern: $R.add_api_websocket_route(...)
+      - patterns:
+          # The Starlette decorator, but not our own `route` (semgrep resolves the imported
+          # name to app.api.routing.route).
+          - pattern-either:
+              - pattern: |
+                  @$R.route(...)
+                  def $F(...): ...
+              - pattern: |
+                  @$R.route(...)
+                  async def $F(...): ...
+          - pattern-not: |
+              @app.api.routing.route(...)
+              def $F(...): ...
+          - pattern-not: |
+              @app.api.routing.route(...)
+              async def $F(...): ...
+      - pattern: |
+          @$R.websocket(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.head(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.options(...)
+          async def $F(...): ...
+      - pattern: |
+          @$R.trace(...)
+          async def $F(...): ...
+
+  - id: caudal.identity-headers-only-at-edge
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The Ingress identity headers (X-Remote-User-*, X-Ingress-Path) are read only by
+      EdgeMiddleware (app/api/edge.py), after the TCP peer check and with their validation; any
+      other code uses request.state (ha_user_id, ingress_path) or the Principal.
+    metadata:
+      threat: ING-S1, ING-S2
+    paths:
+      include:
+        - app/
+        - tests/semgrep/
+      exclude:
+        - app/api/edge.py
+    patterns:
+      - pattern-either:
+          - pattern: $X.get("$H", ...)
+          - pattern: $X.getlist("$H", ...)
+          - pattern: $X["$H"]
+          - pattern: $X.get(b"$H", ...)
+          - pattern: $F($S, b"$H")
+      - metavariable-regex:
+          metavariable: $H
+          regex: (?i)^x-(remote-user-(id|name|display-name)|ingress-path)$

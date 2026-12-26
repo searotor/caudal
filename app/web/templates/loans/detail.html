@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% import "loans/_form.html" as lf with context %}
+{% set nav_current = "/loans" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set S = data.schedule %}
+<div data-page="loan">
+{% call ui.page_header(data.name, wp.name_of(wp.PURPOSE_NAMES, data.purpose) | string) %}
+<a class="btn btn-secondary" href="{{ base_path }}/loans">{{ _("All loans") }}</a>
+{% endcall %}
+{{ wp.warnings(data.get("warnings")) }}
+<nav class="tabs tabs-scroll" data-tabs aria-label="{{ _('Loan sections') }}">
+  <a href="#tab-summary">{{ _("Summary") }}</a>
+  <a href="#tab-schedule">{{ _("Schedule") }}</a>
+  <a href="#tab-rates">{{ _("Rate reviews") }}</a>
+  <a href="#tab-events">{{ _("Events") }}</a>
+  <a href="#tab-links">{{ _("Linked payments") }}</a>
+</nav>
+
+<div id="tab-summary" data-tab>
+<div class="stats">
+  {% call ui.stat(_("Outstanding")) %}{{ ui.money(data.outstanding, cur) }}{% endcall %}
+  {% call ui.stat(_("Repaid")) %}{{ wp.pc(data.amortized_pct) }}{% endcall %}
+  {% call ui.stat(_("Current payment")) %}{{ ui.money(data.get("payment"), cur) }}{% endcall %}
+  {% call ui.stat(_("Current rate")) %}{{ wp.pc(data.get("rate")) }}{% endcall %}
+</div>
+{% call ui.card(_("Details"), id="loan-details") %}
+<dl class="facts">
+  <dt>{{ _("Amount borrowed") }}</dt><dd>{{ ui.money(data.principal, cur) }}</dd>
+  <dt>{{ _("Signing date") }}</dt><dd>{{ ui.fdate(data.signed_on) }}</dd>
+  <dt>{{ _("First payment") }}</dt><dd>{{ ui.fdate(data.first_payment_on) }}</dd>
+  <dt>{{ _("Number of payments") }}</dt><dd>{{ data.n_payments }} ({{ wp.name_of(wp.FREQUENCY_NAMES, data.frequency) }})</dd>
+  <dt>{{ _("Repayment system") }}</dt><dd>{{ wp.name_of(wp.SYSTEM_NAMES, data.system) }} &middot; {{ wp.name_of(wp.DAY_COUNT_NAMES, data.day_count) }}{% if data.get("grace_day_count") and data.grace_day_count != data.day_count %} ({{ _("interest-only payments: %(dc)s") % {"dc": wp.name_of(wp.DAY_COUNT_NAMES, data.grace_day_count)} }}){% endif %}</dd>
+  <dt>{{ _("Type of rate") }}</dt><dd>{{ wp.name_of(wp.RATE_TYPE_NAMES, data.rate_type) }}</dd>
+  {% if data.get("next_review") %}<dt>{{ _("Next review") }}</dt><dd>{{ ui.fdate(data.next_review.date) }} ({{ ngettext("%(n)s day", "%(n)s days", data.next_review.days) % {"n": data.next_review.days} }})</dd>{% endif %}
+  <dt>{{ _("Interest paid") }}</dt><dd>{{ ui.money(data.get("interest_paid"), cur) }}</dd>
+  <dt>{{ _("Interest to come") }}</dt><dd>{{ ui.money(data.get("interest_pending"), cur) }}</dd>
+  <dt>{{ _("Opening fee") }}</dt><dd>{{ ui.money(data.get("opening_fee"), cur) }}</dd>
+  <dt>{{ _("Holders") }}</dt><dd>{% for h in data.get("holders", []) %}{{ h.get("name") or h.holder_id }} ({{ ui.num(h.share_pct, 0, 4) }}&nbsp;%){% if not loop.last %}, {% endif %}{% else %}{{ _("Household") }}{% endfor %}</dd>
+  <dt>{{ _("Assets") }}</dt><dd>{% for a in data.get("assets", []) %}<a href="{{ base_path }}/assets/{{ a.asset_id }}">{{ a.name }}</a>{% if a.get("share_pct") is not none %} ({{ wp.pc(a.share_pct) }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}{{ _("None") }}{% endfor %}</dd>
+</dl>
+<p class="help">{{ _("Receiving a loan moves money but is not income: give that movement the category «Between own accounts» (internal).") }}{% if data.get("charge_account_id") %} <a href="{{ base_path }}/movements?account_id={{ data.charge_account_id }}">{{ _("Movements of the charge account") }}</a>{% endif %}</p>
+{% endcall %}
+{% if is_admin %}
+{% call ui.card(_("Assets this loan pays for"), id="loan-assets") %}
+{% set current = data.get("assets", []) %}
+{% call ui.form("/loans/" ~ data.id ~ "/assets", id="loan-assets-form", submit=_("Save assets"), attrs={"data-empty-lists": "assets"}) %}
+  <p class="help">{{ _("Give every asset a percentage of the debt (they must add up to 100), or none to split it in proportion to their value.") }}</p>
+  {% set aopts = [] %}{% for a in data.lookups.get("assets", []) if not a.get("archived") %}{% set _o = aopts.append((a.id, a.name)) %}{% endfor %}
+  <div class="form-grid">
+  {% for i in range(3) %}
+    {% set c = current[i] if current | length > i else none %}
+    {{ ui.select("assets." ~ i ~ ".asset_id", _("Asset") ~ " " ~ (i + 1), aopts, selected=(c.asset_id if c else none), blank=_("None"), id="loan-asset-" ~ i) }}
+    {{ ui.field("assets." ~ i ~ ".share_pct", _("Share of the debt (%)") ~ " " ~ (i + 1), type="number", value=(c.share_pct if c and c.get("share_pct") is not none else ""), id="loan-asset-share-" ~ i, attrs={"min": "0.0001", "max": "100", "step": "0.0001"}) }}
+  {% endfor %}
+  </div>
+{% endcall %}
+{% endcall %}
+{% call ui.card(_("Edit the conditions"), id="loan-edit") %}
+<details><summary>{{ _("Show the form") }}</summary>
+{{ lf.loan_form("loan-edit-form", "/loans/" ~ data.id, data, data.lookups, cur) }}
+</details>
+<div class="row mt">
+  {{ ui.action_button("/loans/" ~ data.id ~ "/archive", _("Restore") if data.get("archived") else _("Archive"), "secondary", none, "reload", {"archived": "false" if data.get("archived") else "true"}) }}
+  {{ ui.action_button("/loans/" ~ data.id ~ "/delete", _("Delete"), "danger", _("Delete this loan?"), "/loans") }}
+</div>
+{% endcall %}
+{% endif %}
+</div>
+
+<div id="tab-schedule" data-tab>
+{% call ui.card(_("Balance over time"), id="loan-chart") %}
+{{ ui.chart("chart-loan", "/loans/" ~ data.id ~ "/schedule.json", "loanBalance", _("Outstanding principal after each payment")) }}
+{% endcall %}
+{% call ui.card(_("Schedule"), id="loan-schedule") %}
+<p class="row"><a class="btn btn-secondary" href="{{ base_path }}/loans/{{ data.id }}/schedule/export?format=csv">CSV</a>
+<a class="btn btn-secondary" href="{{ base_path }}/loans/{{ data.id }}/schedule/export?format=xlsx">XLSX</a>
+<a class="btn btn-secondary" href="{{ base_path }}/loans/{{ data.id }}/schedule/export?format=ods">ODS</a></p>
+{% set years = S.years %}
+{% for y in years %}
+<details class="schedule-year"{% if loop.first %} open{% endif %}>
+  <summary>{{ y.year }}: {{ _("payments") }} {{ ui.money(y.payments, cur) }}, {{ _("interest") }} {{ ui.money(y.interest, cur) }}, {{ _("principal") }} {{ ui.money(y.principal, cur) }}{% if y.prepaid and y.prepaid not in ["0", "0.00"] %}, {{ _("early repayments") }} {{ ui.money(y.prepaid, cur) }} ({{ _("fees") }} {{ ui.money(y.prepayment_fees, cur) }}){% endif %}</summary>
+  {% call ui.table(_("Payments of %(year)s") % {"year": y.year}, [(_("Date"), false), (_("Rate"), true), (_("Payment"), true), (_("Interest"), true), (_("Principal"), true), (_("Outstanding"), true), (_("Link"), false)]) %}
+  {% for p in S.installments if (p.due[:4] | int) == (y.year | int) %}
+  <tr>
+    <td>{{ ui.fdate(p.due) }}{% if p.grace %} {{ ui.badge(_("Interest only"), "info") }}{% endif %}</td>
+    <td class="num">{{ wp.pc(p.rate) }}<br><span class="muted">{{ wp.name_of(wp.RATE_SOURCE_NAMES, p.get("rate_source")) }}</span></td>
+    <td class="num">{{ ui.money(p.payment) }}</td>
+    <td class="num">{{ ui.money(p.interest) }}</td>
+    <td class="num">{{ ui.money(p.principal) }}</td>
+    <td class="num">{{ ui.money(p.balance_after) }}</td>
+    <td>{% if p.get("link") %}{{ ui.badge(_("Linked"), "ok") }} <a href="{{ base_path }}/loans/links?loan={{ data.id }}&amp;section=applied">{{ _("movement %(id)s") % {"id": p.link.movement_id} }}</a>{% if p.link.differs %} {{ ui.badge(_("Differs from the schedule"), "warn") }}{% endif %}{% else %}-{% endif %}</td>
+  </tr>
+  {% endfor %}
+  {% endcall %}
+</details>
+{% endfor %}
+{% endcall %}
+</div>
+
+<div id="tab-rates" data-tab>
+{% call ui.card(_("Rate reviews"), id="loan-reviews") %}
+<p class="muted">{{ _("Caudal never forecasts an index: you type it at each review and future reviews keep the last rate.") }}</p>
+{% set reviews = S.get("reviews", []) %}
+{% call ui.table(_("Review dates"), [(_("Date"), false), (_("After payment"), true), (_("Status"), false), (_("Rate"), true)], rows=reviews | length) %}
+{% for r in reviews %}
+<tr><td>{{ ui.fdate(r.date) }}</td><td class="num">{{ r.after_seq }}</td><td>{{ ui.badge(wp.name_of(wp.REVIEW_STATUS, r.status) | string, "warn" if r.status == "missing" else "neutral") }}</td><td class="num">{{ wp.pc(r.rate) }}</td></tr>
+{% endfor %}
+{% endcall %}
+<p class="help">{{ _("With an index, the rate is the index plus the spread, kept between the minimum and the maximum of the loan (or the ARM caps). An agreed rate applies as typed.") }}</p>
+{% set rates = data.get("rates", []) %}
+{% set headers = [(_("From"), false), (_("Kind"), false), (_("Value"), true)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+<h3>{{ _("Values you typed") }}</h3>
+{% call ui.table(_("Values you typed"), headers, rows=rates | length) %}
+{% for r in rates %}
+<tr><td>{{ ui.fdate(r.effective_from) }}</td><td>{{ wp.name_of(wp.RATE_KINDS, r.kind) }}</td><td class="num">{{ wp.pc(r.value_pct) }}</td>
+{% if is_admin %}<td>{{ ui.action_button("/loans/" ~ data.id ~ "/rates/" ~ r.id ~ "/delete", _("Delete"), "danger", _("Delete this rate?")) }}</td>{% endif %}</tr>
+{% endfor %}
+{% endcall %}
+{% if is_admin %}
+<h3>{{ _("Record a review") }}</h3>
+{% call ui.form("/loans/" ~ data.id ~ "/rates", id="rate-add", submit=_("Save")) %}
+  <div class="form-grid">
+    {{ ui.field("effective_from", _("Review date"), type="date", required=true, id="rate-date", help=_("It must be the date of a payment. The new rate applies to the interest from that date, so from the next payment on: if the payment due on a date already carries the new rate, enter the date of the payment before it.")) }}
+    {{ ui.select("kind", _("What you type"), [("index", _("Index value")), ("rate", _("Rate applied"))], selected=("rate" if data.rate_type == "fixed" else "index"), id="rate-kind") }}
+    {{ ui.field("value_pct", _("Value (%)"), required=true, id="rate-value", attrs={"inputmode": "decimal", "pattern": "-?[0-9]+([.,][0-9]{1,4})?"}) }}
+  </div>
+  {{ wp.preview_box("rate", _("Show the resulting rate"), cur, data.id) }}
+{% endcall %}
+{% endif %}
+{% endcall %}
+</div>
+
+<div id="tab-events" data-tab>
+{% call ui.card(_("Events"), id="loan-events") %}
+<p class="muted">{{ _("Early repayments, interest-only periods and changes of term. Their date must be the date of a payment (or the signing date for an interest-only period from the start).") }}</p>
+<p class="help">{{ _("Disbursement: a loan paid out in phases (for example, a self-build mortgage). The amount of the loan is the whole loan; each disbursement is owed, and accrues interest, from its own date, on any day. During an interest-only period only interest is paid; after it, a disbursement recalculates the payment from the next one and keeps the end date.") }}</p>
+{% set evs = data.get("events", []) %}
+{% set headers = [(_("Date"), false), (_("Kind"), false), (_("Amount"), true), (_("Fees"), true), (_("Effect"), false), (_("Payments"), true)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Events"), headers, rows=evs | length) %}
+{% for e in evs %}
+<tr><td>{{ ui.fdate(e.on_date) }}</td><td>{{ wp.name_of(wp.EVENT_NAMES, e.kind) }}</td><td class="num">{{ ui.money(e.get("amount"), cur) }}</td><td class="num">{{ ui.money(e.get("fee"), cur) }}</td><td>{{ wp.name_of(wp.MODE_NAMES, e.get("mode")) }}</td><td class="num">{{ e.get("periods") or "-" }}</td>
+{% if is_admin %}<td>{{ ui.action_button("/loans/" ~ data.id ~ "/events/" ~ e.id ~ "/delete", _("Delete"), "danger", _("Delete this event?")) }}</td>{% endif %}</tr>
+{% endfor %}
+{% endcall %}
+{% if is_admin %}
+<h3>{{ _("Add an event") }}</h3>
+{% call ui.form("/loans/" ~ data.id ~ "/events", id="event-add", cls="wealth-event-form", submit=_("Save")) %}
+  <div class="form-grid">
+    {{ ui.select("kind", _("Kind"), [("prepayment", _("Early repayment")), ("grace", _("Interest-only period")), ("novation", _("Change of term")), ("disbursement", _("Disbursement"))], selected="prepayment", id="event-kind") }}
+    {{ ui.field("on_date", _("Date"), type="date", required=true, id="event-date") }}
+    <div data-event="prepayment disbursement">{{ ui.field("amount", _("Amount"), required=true, id="event-amount", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}</div>
+    <div data-event="prepayment">{{ ui.field("fee", _("Fee (optional)"), id="event-fee", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}</div>
+    <div data-event="prepayment">{{ ui.select("mode", _("Effect"), [("reduce_term", _("Reduce the term")), ("reduce_payment", _("Reduce the payment"))], selected="reduce_payment", id="event-mode") }}</div>
+    <div data-event="grace novation">{{ ui.field("periods", _("Number of payments"), type="number", required=true, id="event-periods", attrs={"min": "1", "max": "600"}) }}</div>
+  </div>
+  {{ wp.preview_box("event", _("Show the difference in interest and term"), cur, data.id) }}
+{% endcall %}
+{% endif %}
+{% endcall %}
+</div>
+
+<div id="tab-links" data-tab>
+{% call ui.card(_("Linked payments"), id="loan-linked") %}
+{% set linked = S.installments | selectattr("link") | list %}
+{% call ui.table(_("Linked payments"), [(_("Date"), false), (_("Payment"), true), (_("Interest"), true), (_("Principal"), true), (_("Movement"), false)], rows=linked | length) %}
+{% for p in linked %}
+<tr><td>{{ ui.fdate(p.due) }}</td><td class="num">{{ ui.money(p.payment, cur) }}</td><td class="num">{{ ui.money(p.interest, cur) }}</td><td class="num">{{ ui.money(p.principal, cur) }}</td>
+<td>{{ _("movement %(id)s") % {"id": p.link.movement_id} }}{% if p.link.differs %} {{ ui.badge(_("Differs from the schedule"), "warn") }}
+  {% if is_admin %} <a href="#tab-rates">{{ _("Record a review") }}</a>{% endif %}{% endif %}</td></tr>
+{% endfor %}
+{% endcall %}
+<p><a class="btn btn-secondary" href="{{ base_path }}/loans/links?loan={{ data.id }}">{{ _("Manage payment links") }}</a></p>
+{% endcall %}
+</div>
+</div>
+{% endblock %}

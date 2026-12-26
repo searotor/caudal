@@ -1,0 +1,61 @@
+{#- Shared pieces of the report screens. Import with context. Amounts and percentages arrive as
+    2-decimal strings (SPEC 9); hrefs are built by the server and used as they are. -#}
+{%- import "_macros.html" as ui with context -%}
+{%- from "_error_texts.html" import ERROR_TEXTS with context -%}
+
+{%- macro percent(value, signed=false) -%}
+{%- if value is none -%}<span class="muted">{{ _("not calculable") }}</span>
+{%- else -%}
+{%- set v = value | string -%}
+{%- set neg = v.startswith("-") -%}
+{%- set zero = not (v.strip("-+0.")) -%}
+<span class="num">{{ "+" if (signed and not neg and not zero) else "" }}{{ v.replace(".", ",") if locale == "es" else v }}&nbsp;%</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A figure that links to the movements behind it. `href` starts with "/" (server-built). -#}
+{%- macro figure(value, href=none, signed=false) -%}
+{%- if href and value is not none -%}<a class="figure" href="{{ base_path }}{{ href }}">{{ ui.money(value, signed=signed) }}</a>
+{%- else -%}{{ ui.money(value, signed=signed) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro category_name(categories, id, fallback=none) -%}
+{%- if id is none -%}{{ _("Uncategorized") }}
+{%- else -%}
+{%- set found = categories | selectattr("id", "equalto", id) | list -%}
+{{ found[0].name if found else (fallback or ("#" ~ id)) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro warnings(list) -%}
+{%- for w in list %}
+{%- set code = w if w is string else w.code %}
+{%- set count = none if w is string else w.get("count") %}
+<div class="alert alert-{{ 'info' if code == 'W_REPORT_IN_PROGRESS' else 'warning' }}" role="status">{{ ERROR_TEXTS.get(code, code) }}{% if count %} ({{ count }}){% endif %}</div>
+{%- endfor %}
+{%- endmacro -%}
+
+{%- macro export_links(report, query) -%}
+<p class="row">
+  <span class="muted">{{ _("Download the table:") }}</span>
+  {% for fmt, label in [("csv", "CSV"), ("xlsx", "XLSX"), ("ods", "ODS")] %}
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports/export?{{ ([("report", report), ("format", fmt)] + query) | urlencode }}" download>{{ label }}</a>
+  {% endfor %}
+</p>
+{%- endmacro -%}
+
+{#- A chart drawn by static/js/reports.js from the data block next to it. -#}
+{%- macro chart(id, spec, label, tall=false, ring=false) -%}
+<figure class="chart-box{{ ' chart-tall' if tall else '' }}">
+  {% if ring %}
+  <div class="row" role="group" aria-label="{{ _('Chart type') }}: {{ label }}" data-chart-views="{{ id }}" hidden>
+    <button type="button" class="btn btn-secondary btn-sm" data-chart-view="bar" aria-pressed="true">{{ _("Bars") }}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-chart-view="doughnut" aria-pressed="false">{{ _("Ring") }}</button>
+  </div>
+  {% endif %}
+  <div class="chart-canvas"><canvas id="{{ id }}" data-spec="{{ id }}-data" role="img" aria-label="{{ label }}"></canvas></div>
+  <p class="chart-status muted" role="status" hidden></p>
+  <figcaption class="muted">{{ label }}. {{ _("The table below has the same figures.") }}</figcaption>
+</figure>
+<script type="application/json" id="{{ id }}-data" nonce="{{ nonce }}">{{ spec | tojson }}</script>
+{%- endmacro -%}

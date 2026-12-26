@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Portfolios") }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% from "prices/_refresh.html" import refresh_button, refresh_result %}
+{% block scripts %}{% if is_admin %}{% include "_page_i18n.html" %}<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Portfolios"), _("Funds, ETFs, shares and other instruments Caudal knows about.")) %}
+  {% if is_admin %}{{ refresh_button(_("Download all prices"), result_id="refresh-all-result") }}{{ ui.reveal_button("new-instrument-panel", _("New instrument")) }}{% endif %}
+  {% if data.get("totals") %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/instruments/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{% if is_admin %}{{ refresh_result("refresh-all-result") }}{% endif %}
+{#- data: view (accounts | list), price (filter or none), price_counts, instruments (after the
+    filter), groups [{account_id, name, rows [{instrument, units, price, price_date, value_base,
+    cost_base, unrealized_base, flags}], total_base, totals}], totals (InvestmentTotals or none), sold, no_account, left_out, figures, fx_error, calc_error. -#}
+{% set PRICE_LABELS = {"none": _("No source"), "pending": _("Pending"), "failing": _("Failing"), "ok": _("Up to date"), "manual": _("Manual")} %}
+{% set PRICE_KINDS = {"none": "warning", "pending": "info", "failing": "error", "ok": "success", "manual": "neutral"} %}
+{%- macro state(i) -%}{{ ui.badge(PRICE_LABELS[i.price_state], PRICE_KINDS[i.price_state]) }}{%- endmacro -%}
+{%- macro last_price(i) -%}{% if i.last_price_on %}{{ ui.fdate(i.last_price_on) }}{% else %}-{% endif %}{%- endmacro -%}
+{%- macro name_cell(i) -%}<th scope="row"><a href="{{ base_path }}/instruments/{{ i.id }}">{{ i.name }}</a>{% if i.archived %} {{ ui.badge(_("Archived")) }}{% endif %}{% if i.watch %} {{ ui.badge(_("Watched"), "info") }}{% endif %}</th>{%- endmacro -%}
+{%- macro url(view, price) -%}{{ base_path }}/instruments?{{ ([("view", view)] + ([("price", price)] if price else [])) | urlencode }}{%- endmacro -%}
+{%- macro plain_table(caption, items) -%}
+{% call ui.table(caption, [(_("Name"), false), (_("ISIN or ticker"), false), (_("Kind"), false), (_("Currency"), false), (_("Price source"), false), (_("Last price"), false)], rows=items | length) %}
+  {% for i in items %}
+  <tr>
+    {{ name_cell(i) }}
+    <td>{{ i.isin or i.ticker or i.other_code or "-" }}</td>
+    <td>{{ ui.instrument_kind(i.kind) }}</td>
+    <td>{{ i.currency }}</td>
+    <td>{{ state(i) }}</td>
+    <td>{{ last_price(i) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{%- endmacro -%}
+
+<nav class="tabs" aria-label="{{ _('How to show the portfolios') }}">
+  <a href="{{ url('accounts', data.price) }}"{% if data.view == "accounts" %} aria-current="page"{% endif %}>{{ _("By account") }}</a>
+  <a href="{{ url('list', data.price) }}"{% if data.view == "list" %} aria-current="page"{% endif %}>{{ _("Single list") }}</a>
+</nav>
+<p class="filter-chips" id="price-filter"><span class="muted">{{ _("Price source:") }}</span>
+  <a href="{{ url(data.view, none) }}"{% if not data.price %} aria-current="true"{% endif %}>{{ _("All") }}</a>
+  {% for key in ["none", "failing", "pending", "ok", "manual"] %}
+  <a href="{{ url(data.view, key) }}"{% if data.price == key %} aria-current="true"{% endif %}>{{ PRICE_LABELS[key] }} ({{ data.price_counts[key] }})</a>
+  {% endfor %}
+</p>
+
+{% if data.view == "accounts" %}
+{% if data.calc_error %}
+{{ ui.alert("error", _("The splits of an instrument disagree between accounts, so the positions cannot be calculated. The instruments are listed below.")) }}
+{% endif %}
+{% if data.fx_error %}
+{{ ui.alert("warning", (_("An exchange rate is missing on %(d)s: the accounts that need it are left out of the figures.") % {"d": ui.fdate(data.fx_error.on) | striptags}) if data.fx_error.on else _("An exchange rate is missing: the accounts that need it are left out of the figures.")) }}
+{% endif %}
+{% if not data.figures %}
+{{ plain_table(_("Instruments"), data.instruments) }}
+{% else %}
+{% if data.totals %}{% set t = data.totals %}
+<section class="card" id="portfolio-totals" aria-labelledby="portfolio-totals-title">
+  <h2 id="portfolio-totals-title">{{ _("Total of what is shown") if data.totals_filtered else _("Total of the investments") }}</h2>
+  {% include "instruments/_totals.html" %}
+</section>
+{% endif %}
+{% for g in data.groups %}
+<section class="card portfolio-group" aria-labelledby="group-{{ g.account_id }}">
+  <h2 id="group-{{ g.account_id }}"><a href="{{ base_path }}/accounts/{{ g.account_id }}">{{ g.name }}</a> <span class="muted">{{ ui.money(g.total_base) }}</span></h2>
+  {% call ui.table(g.name, [(_("Name"), false), (_("Units"), true), (_("Price"), true), (_("Price date"), false), (_("Invested"), true), (_("Value"), true), (_("Unrealised gain"), true), (_("Price source"), false)]) %}
+    {% for r in g.rows %}
+    <tr>
+      {{ name_cell(r.instrument) }}
+      <td class="num">{% if r.units is none %}{{ _("In transit") }}{% else %}{{ ui.num(r.units, 0, 6) }}{% endif %}</td>
+      <td class="num">{% if r.price is none %}-{% else %}{{ ui.num(r.price, 2, 6) }} {{ r.instrument.currency }}{% endif %}</td>
+      <td>{% if r.price_date %}{{ ui.fdate(r.price_date) }}{% else %}-{% endif %}</td>
+      <td class="num">{{ ui.money(r.cost_base) }}</td>
+      <td class="num">{{ ui.money(r.value_base) }}</td>
+      <td class="num">{{ ui.money(r.unrealized_base, signed=true) }}</td>
+      <td>{{ state(r.instrument) }}</td>
+    </tr>
+    {% endfor %}
+    {% set t = g.totals %}
+    <tr class="total"><th scope="row">{{ _("Account total") }}</th><td></td><td></td><td></td><td class="num">{{ ui.money(t.cost) }}</td><td class="num">{{ ui.money(g.total_base) }}</td><td class="num">{{ ui.money(t.unrealized, signed=true) }}{% if t.unrealized_pct is not none %}<br>{{ ui.pct(t.unrealized_pct, signed=true) }}{% endif %}</td><td></td></tr>
+  {% endcall %}
+</section>
+{% endfor %}
+{% if data.left_out %}
+<section class="card portfolio-group" aria-labelledby="group-left-out">
+  <h2 id="group-left-out">{{ _("Left out for lack of an exchange rate") }}</h2>
+  {{ plain_table(_("Left out for lack of an exchange rate"), data.left_out) }}
+</section>
+{% endif %}
+{% if data.sold %}
+<section class="card portfolio-group" aria-labelledby="group-sold">
+  <h2 id="group-sold">{{ _("Sold or without units") }}</h2>
+  {{ plain_table(_("Sold or without units"), data.sold) }}
+</section>
+{% endif %}
+{% if data.no_account %}
+<section class="card portfolio-group" aria-labelledby="group-no-account">
+  <h2 id="group-no-account">{{ _("Without an account") }}</h2>
+  <p class="help">{{ _("Instruments without movements in any account: watched, created by hand or waiting for an import.") }}</p>
+  {{ plain_table(_("Without an account"), data.no_account) }}
+</section>
+{% endif %}
+{% if not data.groups and not data.sold and not data.no_account and not data.left_out %}{{ ui.empty(_("Nothing to show.")) }}{% endif %}
+{% endif %}
+{% else %}
+{% call ui.table(_("Instruments"), [(_("Name"), false), (_("ISIN or ticker"), false), (_("Kind"), false), (_("Asset class"), false), (_("Currency"), false), (_("Pricing"), false), (_("Price source"), false), (_("Last price"), false)], rows=data.instruments | length) %}
+  {% for i in data.instruments %}
+  <tr>
+    {{ name_cell(i) }}
+    <td>{{ i.isin or i.ticker or i.other_code or "-" }}</td>
+    <td>{{ ui.instrument_kind(i.kind) }}</td>
+    <td>{{ ui.asset_class(i.asset_class) }}</td>
+    <td>{{ i.currency }}</td>
+    <td>{{ ui.pricing_name(i.pricing) }}</td>
+    <td>{{ state(i) }}</td>
+    <td>{{ last_price(i) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endif %}
+{% if is_admin %}
+{% call ui.reveal_panel("new-instrument-panel") %}
+{% call ui.card(_("New instrument"), id="new-instrument", cls="mt") %}
+  {% call ui.form("/instruments", id="instrument-create", cancel=true, redirect="/instruments/{id}", submit=_("Create instrument"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), required=true, attrs={"maxlength": "120"}) }}
+    {{ ui.field("isin", _("ISIN"), attrs={"maxlength": "12", "minlength": "12", "pattern": "[A-Z0-9]{12}", "autocapitalize": "characters"}) }}
+    {{ ui.field("ticker", _("Ticker"), attrs={"maxlength": "20", "autocapitalize": "characters"}) }}
+    {{ ui.field("exchange_mic", _("Market (MIC code)"), attrs={"maxlength": "4", "pattern": "[A-Z0-9]{4}"}) }}
+    {{ ui.field("other_code", _("Other code"), attrs={"maxlength": "20"}) }}
+    {{ ui.select("kind", _("Kind"), ui.KINDS, required=true, selected="fund") }}
+    {{ ui.select("asset_class", _("Asset class"), ui.ASSET_CLASSES | rejectattr(0, "equalto", "cash") | list, required=true, selected="equity") }}
+    {{ ui.field("currency", _("Currency (ISO code)"), required=true, attrs={"maxlength": "3", "minlength": "3", "pattern": "[A-Z]{3}", "placeholder": "EUR"}) }}
+    {{ ui.select("pricing", _("Pricing"), [("auto", ui.pricing_name("auto")), ("manual", ui.pricing_name("manual"))], selected="auto") }}
+  </div>
+  <p class="help">{{ _("Give an ISIN, a ticker or another code.") }}</p>
+  {{ ui.checkbox("watch", _("Watch the price without holding it"), id="new-watch") }}
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

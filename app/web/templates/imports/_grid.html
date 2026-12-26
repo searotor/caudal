@@ -1,0 +1,192 @@
+{#- "File" tab of an import preview (SPEC 10.2): toolbar, empty grid and its configuration. Served
+    inside imports/batch.html and, on its own, to HTMX. The rows are fetched from grid.json and
+    drawn by static/js/import_grid.js with textContent only.
+    data.batch_id, data.grid = {version, reason?, profile_id?, sheets?, limits?, field_columns?} -#}
+{% from "_error_texts.html" import ERROR_TEXTS, FIELD_LABELS with context %}
+{% set g = data.grid %}
+{% set reason = g.reason | default(none) %}
+{% if reason %}
+<div class="alert alert-info" role="status">
+  <p>{{ ERROR_TEXTS[reason] if reason in ERROR_TEXTS else _("The file of this import cannot be edited.") }} <code>{{ reason }}</code></p>
+</div>
+{% else %}
+{% set config = {
+  "batch_id": data.batch_id,
+  "version": g.version,
+  "profile_id": g.profile_id | default(none),
+  "sheets": g.sheets | default([]),
+  "limits": g.limits | default({}),
+  "field_columns": g.field_columns | default({}),
+  "fields": FIELD_LABELS,
+  "errors": ERROR_TEXTS,
+  "texts": {
+    "row": _("Row"),
+    "new_row": _("new {n}"),
+    "load_failed": _("The rows of the file could not be loaded."),
+    "counts": _("Errors: {errors}. Warnings: {warnings}. Edited rows: {edited}. Inserted: {inserted}. Deleted: {deleted}."),
+    "apply": _("Apply changes"),
+    "apply_n": _("Apply changes ({n})"),
+    "applying": _("Applying the changes..."),
+    "edited": _("edited"),
+    "pending": _("pending"),
+    "deleted_pending": _("will be deleted"),
+    "duplicate": _("Duplicate"),
+    "status_outside": _("Outside the table"),
+    "status_ignored": _("Ignored"),
+    "status_skipped": _("Skipped"),
+    "error": _("Error"),
+    "warning": _("Warning"),
+    "diff_fixed": _("Corrected"),
+    "diff_persisting": _("Still wrong"),
+    "diff_new": _("New error"),
+    "kind_n": _("number"),
+    "kind_d": _("date"),
+    "kind_t": _("date and time"),
+    "kind_b": _("true or false"),
+    "bidi": _("hidden direction characters"),
+    "cell_of": _("Cell {col} of row {row}"),
+    "row_menu_for": _("Row {row}"),
+    "all_columns": _("All columns"),
+    "sheet_of": _("Sheet {n}"),
+    "delete_confirm_one": _("Delete {n} row? You can undo it."),
+    "delete_confirm_many": _("Delete {n} rows? You can undo it."),
+    "no_problem": _("There are no rows with problems."),
+    "no_changes": _("The changes leave the file as it was."),
+    "fixed_one": ngettext("{n} row fixed", "{n} rows fixed", 1),
+    "fixed_many": ngettext("{n} row fixed", "{n} rows fixed", 2),
+    "persisting_one": ngettext("{n} still has an error", "{n} still have an error", 1),
+    "persisting_many": ngettext("{n} still has an error", "{n} still have an error", 2),
+    "new_one": ngettext("{n} new error", "{n} new errors", 1),
+    "new_many": ngettext("{n} new error", "{n} new errors", 2),
+    "removed_one": ngettext("{n} row removed with its error", "{n} rows removed with their errors", 1),
+    "removed_many": ngettext("{n} row removed with its error", "{n} rows removed with their errors", 2),
+    "more": _("and {n} more"),
+    "whole_file": _("Whole file"),
+    "row_link": _("Row {row}"),
+    "now": _("Now: {message}"),
+    "no_errors_changed": _("No error changed."),
+    "can_commit": _("There are no errors left that block the confirmation."),
+    "op_at": _("Operation {n}."),
+    "limit_rows": _("Too many rows."),
+    "limit_bytes": _("The edited file is too large."),
+    "limit_columns": _("A row can have at most 200 columns."),
+    "limit_cell": _("A cell can have at most 500 characters."),
+    "limit_ops": _("Too many operations at once. Apply the changes in smaller batches."),
+    "limit_cells": _("Too many cells to read or write at once. Apply the changes in smaller batches."),
+    "limit_paste": _("The pasted text is too large: at most 2,000 lines, 200 columns and 2 MiB."),
+    "limit_body": _("The request is too large."),
+    "stale": _("Another tab has changed this import."),
+    "reader_killed": _("The review took too long; try with fewer changes."),
+    "hint": _("In the last imports with this profile you fixed by hand errors of {field} ({message}): you may want to adjust the profile."),
+  }
+} %}
+<div class="gridx" x-data="importGrid">
+  <script type="application/json" class="grid-config" nonce="{{ nonce }}">{{ config | tojson }}</script>
+
+  <div class="alert alert-warning grid-hint" role="status" hidden>
+    <p class="grid-hint-text"></p>
+    {% if g.profile_id | default(none) %}<p><a href="{{ base_path }}/profiles/{{ g.profile_id }}">{{ _("Open the profile") }}</a></p>{% endif %}
+  </div>
+  <div class="alert alert-error grid-error" role="alert" hidden>
+    <p class="grid-error-text"></p>
+    <button type="button" class="btn btn-secondary grid-reload" data-grid="reload" hidden>{{ _("Reload") }}</button>
+  </div>
+
+  <div class="grid-toolbar" role="group" aria-label="{{ _('File editing tools') }}">
+    <div class="field grid-sheet" hidden>
+      <label for="grid-sheet">{{ _("Sheet") }}</label>
+      <select id="grid-sheet"></select>
+    </div>
+    <div class="field field-check">
+      <input type="checkbox" id="grid-problems">
+      <label for="grid-problems">{{ _("Only rows with problems") }}</label>
+    </div>
+    <p class="grid-counts muted" role="status"></p>
+    <div class="row">
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>{{ _("Undo") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>{{ _("Redo") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="insert-before">{{ _("Insert above") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="insert-after">{{ _("Insert below") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="delete-rows">{{ _("Delete rows") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="find">{{ _("Find and replace") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="previous-problem" aria-keyshortcuts="Shift+F8">{{ _("Previous problem") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="next-problem" aria-keyshortcuts="F8">{{ _("Next problem") }}</button>
+    </div>
+    <div class="row">
+      <label for="grid-add-count">{{ _("Rows to add") }}</label>
+      <input type="number" id="grid-add-count" class="grid-add-count" min="1" max="1000" value="1">
+      <button type="button" class="btn btn-secondary btn-sm" data-grid="append">{{ _("Add rows") }}</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-primary grid-apply" data-grid="apply" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>{{ _("Apply changes") }}</button>
+      <div class="field field-check">
+        <input type="checkbox" id="grid-auto" checked>
+        <label for="grid-auto">{{ _("Apply automatically") }}</label>
+      </div>
+    </div>
+  </div>
+
+  <details class="grid-help">
+    <summary>{{ _("Keyboard shortcuts") }}</summary>
+    <ul>
+      <li>{{ _("Arrows, Home, End, Page Up and Page Down move the active cell; with Shift they extend the selection.") }}</li>
+      <li>{{ _("Enter or F2 edits the cell; typing replaces its text; Escape cancels.") }}</li>
+      <li>{{ _("Delete empties the selected cells. Ctrl+C copies and Ctrl+V pastes.") }}</li>
+      <li>{{ _("Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes, Ctrl+Enter applies the changes.") }}</li>
+      <li>{{ _("F8 goes to the next problem and Shift+F8 to the previous one. Tab leaves the grid.") }}</li>
+    </ul>
+  </details>
+
+  <p><button type="button" class="btn btn-secondary btn-sm grid-previous-rows" data-grid="load-previous" hidden>{{ _("Load previous rows") }}</button></p>
+  <div class="grid-wrap">
+    <table class="grid-table" role="grid" aria-label="{{ _('Rows of the file') }}" aria-multiselectable="true">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p><button type="button" class="btn btn-secondary btn-sm grid-more" data-grid="load-more" hidden>{{ _("Load more") }}</button></p>
+
+  <div class="grid-editor" hidden>
+    <label for="grid-editor-input" class="grid-editor-label">{{ _("Cell") }}</label>
+    <input type="text" id="grid-editor-input" maxlength="500" autocomplete="off">
+    <div class="row">
+      <button type="button" class="btn btn-primary" data-grid="editor-save">{{ _("Save") }}</button>
+      <button type="button" class="btn btn-secondary" data-grid="editor-cancel">{{ _("Cancel") }}</button>
+      <details class="grid-row-menu">
+        <summary class="btn btn-secondary">{{ _("Row") }}</summary>
+        <div class="row">
+          <button type="button" class="btn btn-secondary" data-grid="insert-before">{{ _("Insert above") }}</button>
+          <button type="button" class="btn btn-secondary" data-grid="insert-after">{{ _("Insert below") }}</button>
+          <button type="button" class="btn btn-danger" data-grid="delete-rows">{{ _("Delete row") }}</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <section class="grid-diff" aria-labelledby="grid-diff-title" hidden>
+    <h3 id="grid-diff-title">{{ _("Changes in the errors") }}</h3>
+    <p class="grid-diff-summary" role="status" aria-live="polite"></p>
+    {% for key, title in [("fixed", _("Corrected errors")), ("persisting", _("Still wrong")), ("new", _("New errors")), ("removed", _("Removed with their row"))] %}
+    <div class="grid-diff-group" data-group="{{ key }}" hidden>
+      <h4>{{ title }} (<span class="grid-diff-count">0</span>)</h4>
+      <ul></ul>
+      <p class="muted grid-diff-more" hidden></p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <dialog class="grid-find" aria-labelledby="grid-find-title">
+    <form method="dialog" class="form">
+      <h3 id="grid-find-title">{{ _("Find and replace") }}</h3>
+      <p class="help">{{ _("Literal text; upper and lower case are different.") }}</p>
+      <div class="field"><label for="grid-find-text">{{ _("Find") }}</label><input type="text" id="grid-find-text" maxlength="100" autocomplete="off"></div>
+      <div class="field"><label for="grid-replace-text">{{ _("Replace with") }}</label><input type="text" id="grid-replace-text" maxlength="500" autocomplete="off"></div>
+      <div class="field"><label for="grid-find-column">{{ _("Column") }}</label><select id="grid-find-column"></select></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" value="replace">{{ _("Replace all") }}</button>
+        <button type="submit" class="btn btn-secondary" value="cancel">{{ _("Cancel") }}</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+{% endif %}

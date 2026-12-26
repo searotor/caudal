@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Audit log") }}{% endblock %}
+{% block content %}
+{% set q = request.query_params %}
+{{ ui.page_header(_("Audit log"), _("Who changed what and when. Amounts and personal data are never recorded here.")) }}
+<form method="get" action="{{ base_path }}/audit" class="filters card" data-clean-get aria-label="{{ _('Filters') }}">
+  {{ ui.field("action", _("Action"), value=q.get("action") or "", attrs={"pattern": "[a-z_.]+", "maxlength": "64", "placeholder": "role.change"}) }}
+  {{ ui.field("date_from", _("From"), type="date", value=q.get("date_from") or "") }}
+  {{ ui.field("date_to", _("To"), type="date", value=q.get("date_to") or "") }}
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
+</form>
+{% call ui.table(_("Audit log"), [(_("When"), false), (_("Who"), false), (_("Action"), false), (_("Object"), false), (_("Result"), false), (_("Detail"), false)], rows=data["items"] | length) %}
+  {% for r in data["items"] %}
+  <tr>
+    <td class="nowrap">{{ ui.fdate(r.at) }} <span class="muted">{{ r.at[11:19] }}</span></td>
+    <td>{{ r.actor_kind }}{% if r.actor_id %} <span class="muted">{{ r.actor_id }}</span>{% endif %}</td>
+    <td><code>{{ r.action }}</code></td>
+    <td>{{ r.object_type or "-" }}{% if r.object_id %} <span class="muted">#{{ r.object_id }}</span>{% endif %}</td>
+    <td>{% if r.outcome == "success" or r.outcome == "ok" %}{{ ui.badge(r.outcome, "ok") }}{% else %}{{ ui.badge(r.outcome, "bad") }}{% endif %}</td>
+    <td>{% if r.detail %}{% for k, v in r.detail.items() %}<span class="nowrap">{{ k }}={{ v if v is string else (v | tojson) }}</span>{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% set base_params = {} %}
+{% for k in ["action", "date_from", "date_to"] %}{% if q.get(k) %}{% set _p = base_params.update({k: q.get(k)}) %}{% endif %}{% endfor %}
+<nav class="pagination" aria-label="{{ _('Pagination') }}">
+  {% if data.offset > 0 %}<a class="btn btn-secondary" rel="prev" href="{{ base_path }}/audit?{{ dict(base_params, offset=[data.offset - data.limit, 0] | max, limit=data.limit) | urlencode }}">{{ _("Newer") }}</a>{% endif %}
+  {% if data["items"] | length == data.limit %}<a class="btn btn-secondary" rel="next" href="{{ base_path }}/audit?{{ dict(base_params, offset=data.offset + data.limit, limit=data.limit) | urlencode }}">{{ _("Older") }}</a>{% endif %}
+</nav>
+{% endblock %}

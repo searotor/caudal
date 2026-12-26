@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/instruments" %}
+{% block title %}{{ _("Prices") }}{% endblock %}
+{% block content %}
+{% call ui.page_header(_("Prices of the instrument"), _("Series, sources and review.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/instruments/{{ data.instrument_id }}">{{ _("Back to the instrument") }}</a>
+{% if is_admin %}<a class="btn btn-secondary" href="{{ base_path }}/prices/import">{{ _("Import prices from a CSV file") }}</a>{% endif %}
+{% endcall %}
+{% call ui.card(_("Latest prices"), id="price-series") %}
+{% call ui.table(_("Latest prices"), [(_("Date"), false), (_("Price"), true), (_("Source"), false), (_("State"), false)], rows=data.prices | length) %}
+{% for p in data.prices[:60] %}
+<tr>
+  <td>{{ ui.fdate(p.on_date) }}</td>
+  <td class="num">{{ ui.num(p.price, 2, 8) }} {{ p.currency }}</td>
+  <td>{{ p.provider or p.source }}</td>
+  <td>{% if p.needs_review %}{{ ui.badge(_("To review"), "warn") }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% include "prices/source_panel.html" %}
+{% endblock %}

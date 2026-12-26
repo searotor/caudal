@@ -1,0 +1,55 @@
+{#- Breakdown of the period (SPEC 5.11.1). Data: /reports/breakdown.json. -#}
+{% import "_macros.html" as ui with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% include "reports/_head.html" %}
+{% set cmp = data.get("compare") %}
+<div class="stats">
+  {% call ui.stat(_("Income")) %}{{ ui.money(data.income.total, data.currency) }}{% endcall %}
+  {% call ui.stat(_("Expenses")) %}{{ ui.money(data.expense.total, data.currency) }}{% endcall %}
+  {% call ui.stat(_("Savings")) %}{{ ui.money(data.savings, data.currency, signed=true) }}{% endcall %}
+  {% call ui.stat(_("Savings rate")) %}{{ rp.percent(data.savings_rate) }}{% endcall %}
+</div>
+{% if cmp %}<p class="muted">{{ _("Reference period: %(start)s to %(end)s") % {"start": ui.fdate(cmp.start) | striptags, "end": ui.fdate(cmp.end) | striptags} }}</p>{% endif %}
+{% for side, title in [("expense", _("Expenses by category")), ("income", _("Income by category"))] %}
+{% set rows = data[side].rows %}
+{% call ui.card(title, id="breakdown-" ~ side) %}
+{% if not rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+{#- A ring cannot draw negative amounts (refunds above the spending of a category). -#}
+{% set labels = [] %}{% set values = [] %}{% set negative = namespace(found=false) %}
+{% for r in rows %}{% set _l = labels.append(rp.category_name(categories, r.category_id, r.get("name")) | string) %}{% set _v = values.append(r.value) %}{% if (r.value | string).startswith("-") %}{% set negative.found = true %}{% endif %}{% endfor %}
+{{ rp.chart("chart-breakdown-" ~ side, {"type": "bar", "horizontal": true, "currency": data.currency, "labels": labels, "datasets": [{"label": title, "data": values, "color": 1 if side == "expense" else 2}]}, title, tall=(rows | length) > 8, ring=not negative.found) }}
+<div class="table-wrap" role="region" aria-label="{{ title }}" tabindex="0">
+<table class="data">
+  <caption class="sr-only">{{ title }}</caption>
+  <thead><tr>
+    <th scope="col">{{ _("Category") }}</th><th scope="col" class="num">{{ _("Amount") }}</th><th scope="col" class="num">{{ _("Share") }}</th>
+    {% if cmp %}<th scope="col" class="num">{{ _("Reference") }}</th><th scope="col" class="num">{{ _("Difference") }}</th><th scope="col" class="num">{{ _("Difference in %") }}</th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  {% set key = side ~ "-" ~ (r.category_id if r.category_id is not none else "none") %}
+  {% set name = rp.category_name(categories, r.category_id, r.get("name")) %}
+  {% set kids = r.get("children") or [] %}
+  <tr>
+    <th scope="row">{% if kids %}<button type="button" class="btn btn-link tree-toggle" data-toggle-rows="{{ key }}" aria-expanded="false" hidden><span class="sr-only">{{ _("Show subcategories of") }} </span>{{ name }}</button><noscript>{{ name }}</noscript>{% else %}{{ name }}{% endif %}</th>
+    <td class="num">{{ rp.figure(r.value, r.get("href")) }}</td>
+    <td class="num">{{ rp.percent(r.pct) }}</td>
+    {% if cmp %}<td class="num">{{ ui.money(r.get("ref")) }}</td><td class="num{{ ' up-bad' if side == 'expense' }}">{{ ui.money(r.get("diff"), signed=true) }}</td><td class="num">{{ rp.percent(r.get("diff_pct"), signed=true) }}</td>{% endif %}
+  </tr>
+  {% for c in kids %}
+  <tr class="tree-child" data-parent="{{ key }}">
+    <th scope="row">{{ rp.category_name(categories, c.category_id, c.get("name")) }}</th>
+    <td class="num">{{ rp.figure(c.value, c.get("href")) }}</td>
+    <td class="num">{{ rp.percent(c.pct) }}</td>
+    {% if cmp %}<td class="num">{{ ui.money(c.get("ref")) }}</td><td class="num{{ ' up-bad' if side == 'expense' }}">{{ ui.money(c.get("diff"), signed=true) }}</td><td class="num">{{ rp.percent(c.get("diff_pct"), signed=true) }}</td>{% endif %}
+  </tr>
+  {% endfor %}
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row">{{ _("Total") }}</th><td class="num">{{ ui.money(data[side].total) }}</td><td></td>{% if cmp %}<td></td><td></td><td></td>{% endif %}</tr></tfoot>
+</table>
+</div>
+{% endif %}
+{% endcall %}
+{% endfor %}
+{{ rp.export_links("breakdown", export_query) }}

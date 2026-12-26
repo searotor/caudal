@@ -1,0 +1,14 @@
+{#- A pending row after its category was set in place. -#}
+{% import "_macros.html" as ui with context %}
+{% set name = "" %}{% set names = {} %}{% for c in data.lookups.categories %}{% set _c = names.update({c.id: c.name}) %}{% endfor %}
+<tr class="review-done">
+  <td colspan="5">
+    <span role="status">{{ _("Category assigned: %(category)s.") % {"category": names.get(data.category_id, "-")} }}</span>
+    <form method="post" action="{{ base_path }}/movements/review/{{ data.id }}/rule" class="inline-form" hx-post="{{ base_path }}/movements/review/{{ data.id }}/rule" hx-target="#rule-of-{{ data.id }}" hx-swap="innerHTML">
+      {{ ui.csrf() }}
+      <input type="hidden" name="category_id" value="{{ data.category_id }}">
+      <button type="submit" class="btn btn-secondary btn-sm">{{ _("Always do this") }}<span class="sr-only"> {{ _("movement %(id)s") % {"id": data.id} }}</span></button>
+    </form>
+    <div id="rule-of-{{ data.id }}"></div>
+  </td>
+</tr>
