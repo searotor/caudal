@@ -14,6 +14,7 @@ from app.imports.catalog_ci import (
     check_folder,
     has_yaml_comment,
     is_formula_cell,
+    leaves_quote_open,
 )
 from app.imports.sample_spec import SampleSpecError, parse_sample_spec
 from scripts.check_community_profiles import build_binary, main
@@ -72,7 +73,29 @@ def mutate(path: Path, name: str, fn: Callable[[str], str]) -> None:
 
 @pytest.mark.parametrize(
     "cell",
-    ["=1+1", "@SUM(1)", "+cmd|x", "-2+3", "-A1", "\tx", "\rx", " =1", "a;=1", "a,@x", "--1"],
+    [
+        "=1+1",
+        "@SUM(1)",
+        "+cmd|x",
+        "-2+3",
+        "-A1",
+        "\tx",
+        "\rx",
+        " =1",
+        "a;=1",
+        "a,@x",
+        "--1",
+        '"=1+1"',
+        "'=1+1'",
+        '""=1+1',
+        '" =1"',
+        'a;"@x"',
+        '"-2+3"',
+        "a|=1",
+        "a\n=1",
+        "\u2003=1",
+        "\u3000=1",
+    ],
 )
 def test_formula_like_cells(cell: str) -> None:
     assert is_formula_cell(cell)
@@ -80,8 +103,24 @@ def test_formula_like_cells(cell: str) -> None:
 
 @pytest.mark.parametrize(
     "cell",
+    ['-1,2*HYPERLINK("x")', "+1|A1", "-|A1", "-1\n*A1", "+1\n*cmd|'/c calc'!A0", "\uff1d1+1",
+     "\uff0b1*A1", "\uff201"],
+)  # fmt: skip
+def test_a_figure_or_a_wide_sign_does_not_hide_a_formula(cell: str) -> None:
+    assert is_formula_cell(cell)
+
+
+def test_an_unpaired_double_quote_joins_cells_only_with_another_quote() -> None:
+    for quote in ("'", "none"):
+        assert leaves_quote_open('"-1', quote) and not leaves_quote_open('"Memo"', quote)
+    assert not leaves_quote_open('5" pipe', '"') and not leaves_quote_open('5" pipe', None)
+
+
+@pytest.mark.parametrize(
+    "cell",
     ["-25,50", "+1.234,56", "-1 234.5", "-25,50 €", "-€ 3", "25,50-", "(3,00)", "-", "-.5",
-     "+100 EUR", "Cargo/Abono", "a - b", "x@example", "IVA; -0,42", ""],
+     "+100 EUR", "Cargo/Abono", "a - b", "x@example", "IVA; -0,42", "",
+     '"Memo"', "L'Oreal", '"-25,50"', '"-"', "a|b"],
 )  # fmt: skip
 def test_plain_text_and_signed_figures_are_not_formulas(cell: str) -> None:
     assert not is_formula_cell(cell)

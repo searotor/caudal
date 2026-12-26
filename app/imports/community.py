@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Final
 
 from app.imports import binfmt
-from app.imports.catalog_ci import MAX_SAMPLE_ROWS, check_folder, is_formula_cell
+from app.imports.catalog_ci import MAX_SAMPLE_ROWS, check_folder, is_formula_cell, leaves_quote_open
 from app.imports.cells import cell_text
 from app.imports.extract import AMOUNT_INDICATOR, UNITS_INDICATOR, make_getter
 from app.imports.personal import scan_personal_data, scan_text
@@ -595,6 +595,9 @@ def _csv_text(profile: ImportProfile, table: Sequence[Sequence[str]]) -> str:
             raise ManualSample("layout")
         out.writelines(delimiter.join(row) + "\n" for row in table)
     else:
+        # build_sample refuses formula-like cells (is_formula_cell) before it calls this function;
+        # a prefix, as defusedcsv adds, would stop the sample from matching its profile.
+        # nosemgrep: python.lang.security.use-defusedcsv.use-defusedcsv
         writer = csv.writer(out, delimiter=delimiter, quotechar=quote, lineterminator="\n")
         for row in table:
             if any(row):
@@ -627,6 +630,8 @@ def build_sample(profile: ImportProfile) -> tuple[str, str]:
     if any(is_formula_cell(c) for row in (names, *table) for c in row):
         raise ManualSample("formula")
     if profile.file.type == "csv":
+        if any(leaves_quote_open(c, profile.file.quote) for row in table for c in row):
+            raise ManualSample("formula")
         return "sample.csv", _csv_text(profile, table)
     if profile.file.type == "html_table":
         return "sample.html", _html_text(profile, table)

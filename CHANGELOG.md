@@ -17,6 +17,13 @@ First public release.
 - Export screen: the card that downloads the import profiles was titled «Import profiles»; it is now «Export
   profiles» («Exportar perfiles»).
 
+### Security
+
+- «Prepare for the community» and the checks of the catalog refuse a sample with a formula inside double quotes
+  (`"=1+1"`), after `|` or a line break, or after any Unicode space. With a profile whose quote is `'` or none,
+  a spreadsheet could have run it. The same for a formula that starts with a figure (`-1,2*A1`), has full-width
+  signs or is split over two cells by an unpaired double quote.
+
 ## [1.0.0rc7] - 2026-12-25
 
 ### Added

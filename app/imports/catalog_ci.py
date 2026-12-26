@@ -100,7 +100,9 @@ _ALLOWED_CONTROLS: Final = frozenset("\t\n\r")
 _SIGNED_NUMBER: Final = re.compile(
     "[+-](?:[€$£] ?)?[.,]?[0-9](?:[0-9.,' \u00a0\u202f]*[0-9.,])?-?(?: ?(?:[€$£%]|[A-Z]{3}))?"
 )
-_CELL_SEPARATORS: Final = re.compile(r"[;,\t]")
+_CELL_SEPARATORS: Final = re.compile(r"[;,|\t\r\n]")
+# Every Unicode space (the last one is U+3000) and both quotes.
+_CELL_WRAPPING: Final = "\"'" + "".join(ch for ch in map(chr, range(0x3001)) if ch.isspace())
 _YAML_VALUE_START: Final = frozenset(":-,[{?")  # a quote after one of these opens a scalar
 
 BinaryWriter = Callable[[SampleSpec], bytes]
@@ -226,19 +228,30 @@ def is_formula_cell(cell: str) -> bool:
 
     True if it starts with TAB or CR, or with ``=`` or ``@``, or with ``+`` or ``-`` and is not
     a signed figure (a lone ``-``, the usual "no value" mark, is allowed). The same is asked of
-    what follows each ``;``, ``,`` or TAB inside the cell: a spreadsheet whose list separator is
-    another one splits an unquoted cell there. A sample cannot be neutralised with a leading
+    what follows each ``;``, ``,``, ``|``, TAB or line break inside the cell: a spreadsheet with
+    another separator or quote splits the cell there. Spaces and quotes around the text do not
+    count: a profile whose quote is ``'`` or none writes ``"=1+1"`` as it is, and a spreadsheet
+    takes the double quotes for its own. A sample cannot be neutralised with a leading
     apostrophe (it would stop matching its profile), so such a cell is refused instead.
     """
     if cell.startswith(("\t", "\r")):
         return True
-    for segment in _CELL_SEPARATORS.split(cell):
-        text = segment.strip(" \u00a0")
-        if text.startswith(("=", "@")):
-            return True
-        if text.startswith(("+", "-")) and text != "-" and not _SIGNED_NUMBER.fullmatch(text):
-            return True
-    return False
+    # The whole cell too: "-1,2*A1" starts with a figure and its pieces look harmless.
+    return any(_starts_a_formula(text) for text in (cell, *_CELL_SEPARATORS.split(cell)))
+
+
+def _starts_a_formula(text: str) -> bool:
+    text = text.strip(_CELL_WRAPPING)
+    first = unicodedata.normalize("NFKC", text[:1])  # full-width signs count as the plain ones
+    if first in ("+", "-"):
+        return text != "-" and not _SIGNED_NUMBER.fullmatch(text)
+    return first in ("=", "@")
+
+
+def leaves_quote_open(cell: str, quote: str | None) -> bool:
+    """In a CSV whose quote is not ``"``, an unpaired ``"`` makes a spreadsheet join this cell
+    with the next ones, and the joined text may be a formula that no cell holds by itself."""
+    return (quote or '"') != '"' and cell.count('"') % 2 == 1
 
 
 class _HtmlText(HTMLParser):
@@ -289,7 +302,12 @@ def _sample_cells(text: str, name: str, profile: ImportProfile | None) -> Iterat
 
 def _scan_formulas(text: str, name: str, profile: ImportProfile | None, res: FolderResult) -> None:
     try:
-        lines = [n for n, cell in _sample_cells(text, name, profile) if is_formula_cell(cell)]
+        quote = profile.file.quote if profile is not None and name == "sample.csv" else None
+        lines = [
+            n
+            for n, cell in _sample_cells(text, name, profile)
+            if is_formula_cell(cell) or leaves_quote_open(cell, quote)
+        ]
     except (csv.Error, ValueError, TypeError, AssertionError):  # unreadable: refuse, not skip
         res.add("E_COM_SAMPLE_FORMULA", name)
         return
@@ -736,6 +754,7 @@ __all__ = [
     "discover",
     "has_yaml_comment",
     "is_formula_cell",
+    "leaves_quote_open",
     "proposes",
     "read_sample",
     "sample_of",
