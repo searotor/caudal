@@ -69,6 +69,7 @@ from app.db.clock import local_today_factory
 from app.db.engine import write_generation
 from app.db.repository import (
     SqlLedgerRepository,
+    balance_date,
     base_currency,
     liquidity_horizon_months,
     load_fx_series,
@@ -269,7 +270,7 @@ class CashflowService:
                 select(m.Movement.id, m.Movement.category_id).where(
                     m.Movement.category_id.is_not(None),
                     m.Movement.instrument_id.is_(None),
-                    m.Movement.trade_date <= until,
+                    balance_date() <= until,
                     m.Movement.type.in_(sorted(CATEGORIZABLE_TYPES)),
                 )
             )

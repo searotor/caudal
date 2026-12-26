@@ -77,6 +77,35 @@ def _build() -> tuple[SeedCategory, ...]:
 SEED_CATEGORIES: Final[tuple[SeedCategory, ...]] = _build()
 
 
+# Caudal looks these up by key: the net interest of deposits, withholdings, the interest and fees
+# of loans, and money moved between own accounts, loans or assets. They cannot be archived
+# (a test checks that every key used by the code is here).
+KEYS_IN_USE: Final[frozenset[str]] = frozenset(
+    {
+        "income.interest",
+        "expense.taxes",
+        "expense.bank_fees",
+        "expense.loan_interest",
+        "internal.own_assets",
+    }
+)
+
+FULL_NAME_SEPARATOR: Final = " \u203a "  # single right-pointing angle quotation mark
+
+
+def category_full_name(name: str, parent_name: str | None) -> str:
+    """«Housing › Other»: the one way a category is written wherever it is chosen or named out
+    of its tree, because subcategories of different categories may have the same name."""
+    return name if parent_name is None else f"{parent_name}{FULL_NAME_SEPARATOR}{name}"
+
+
+def seed_names(system_key: str | None) -> frozenset[str]:
+    """The catalog names of a seeded category in every language (none for an own category)."""
+    if system_key is None or system_key not in _KEYS:
+        return frozenset()
+    return frozenset(seed_name(system_key, loc) for loc in CATALOG_LOCALES)
+
+
 def seed_name(system_key: str, locale: CatalogLocale) -> str:
     """The catalog name of a seeded category; `KeyError` for an unknown key."""
     if system_key not in _KEYS:

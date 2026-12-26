@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1
+
+- The balance, the interest and the Budget use the value date when your bank gives one. A movement at the end of a month
+  may count in another month in the Budget. Your stored data does not change.
+- What you receive or pay before its planned date no longer counts twice in the forecast. New buttons «Already received»
+  and «Already paid».
+- Categories: moving one inside another works again, lists show the full name, and those created by mistake can be
+  deleted.
+- Pending movements: filters «Doubtful suggestions» and «Without suggestion».
+- A clearer notice when a planned item repeats a loan payment.
+- The warnings of the Summary name what they are about and link to where each one is solved.
+- Update without uninstalling: uninstalling deletes your data.
+
 ## 1.0.0
 
 - First public release.

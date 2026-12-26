@@ -19,6 +19,25 @@ cash-flow tracking, and movements in the **internal** category (for example, mov
 account). The monthly settlement of a card from your current account is a paired transfer: it is not an
 expense; the card purchases are.
 
+## Movement date and value date
+
+Some institutions give two dates: that of the movement (when they book it) and the value date (when the money takes
+effect). A card payment made on a Saturday may arrive with Saturday as its value date and Monday as its date. Caudal
+stores both and uses each one for its own purpose:
+
+| For | Date used |
+| --- | --- |
+| Balance, net worth, charts and the starting point of the forecast | Value date |
+| Interest and deposits | Value date |
+| Budget and reports: the month in which an income or an expense counts | Value date |
+| Order of the list of movements and its **From** and **To** filters | Movement date |
+| Reconciling with the statement, finding duplicates and checking with the bank | Movement date |
+| Buying and selling funds, ETFs and shares | Movement date |
+
+Without a value date, or if it is more than a year away, the movement date counts. When they differ, the list of movements shows both. A movement at the end
+of a month may therefore count in a month other than that of its date. The value date also counts when it is later: until
+that day, the movement is not in the balance.
+
 ## Accepted transfers and internal charges
 
 The transfers between your accounts that you accept in [Importing files](04-importing-files.md#transfers-and-internal-charges-in-the-preview)
@@ -54,7 +73,8 @@ uncategorised expense adds to expenses, but it appears in the warning about unca
 
 ## The Income and expenses screen
 
-- **Month selector**: the calendar month of the movement's date, in the time zone of your settings.
+- **Month selector**: the calendar month of the value date (or of the movement date, without one), in the time zone of your
+  settings.
 - **Cards**: income, expenses, savings and savings rate, with the comparison against the previous month,
   the same month of last year and the 12-month average.
 - **12-month chart**: bars for income, expenses and savings, with 3- and 12-month moving averages.

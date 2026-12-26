@@ -10,13 +10,22 @@ movimiento. Ambas se gestionan en **Categorías y reglas**, y solo las cambia un
 - **Tipo**: `income` (ingreso), `expense` (gasto) o `internal` (interna: movimientos entre tus propios
   activos, que no son ni ingreso ni gasto). Una subcategoría tiene el mismo tipo que su padre.
 - Caudal trae un conjunto inicial de categorías de sistema, con su nombre traducido a tu idioma. Las de
-  sistema no se pueden mover, pero sí archivar. Las de ingresos y gastos se pueden renombrar (por ejemplo,
+  sistema no se pueden mover ni eliminar, pero sí archivar, salvo las que llevan la marca **Usada por Caudal**. Las de ingresos y gastos se pueden renombrar (por ejemplo,
   «Salud» por «Salud y cuidado personal»): conservan sus reglas y sus movimientos, y si escribes de nuevo su
   nombre original vuelven al nombre traducido. Las internas no se renombran.
 - Puedes **añadir**, **renombrar** y **mover** tus propias categorías (una subcategoría a otra principal del
   mismo tipo), y **archivar** cualquiera. Una categoría archivada no recibe movimientos nuevos y se oculta salvo que
   marques **Mostrar archivados**.
 - No se puede archivar una categoría que tiene reglas: primero muévelas o bórralas.
+- **Usada por Caudal**: Caudal usa por dentro algunas categorías (impuestos, comisiones bancarias, intereses de
+  préstamos, intereses de cuentas y movimientos entre tus activos). No se pueden archivar, pero puedes añadirles
+  subcategorías y cambiar el nombre a las de ingresos y gastos. Si archivaste una con una versión anterior, la pantalla
+  lo avisa con un botón para restaurarla.
+- **Eliminar** una categoría propia creada por error: solo si no tiene movimientos, reglas, partidas previstas ni
+  subcategorías. Si tiene algo, la pantalla dice qué, y puedes archivarla.
+- Si vas a crear una categoría con el nombre original de otra que renombraste, Caudal te pregunta antes, para que no
+  acabes con dos por descuido.
+- En las listas para elegir, una subcategoría lleva siempre delante su categoría principal: «Vivienda › Otros».
 
 ## Reglas
 
@@ -59,8 +68,14 @@ El registro de auditoría solo guarda el número de movimientos cambiados, nunca
 ## Movimientos pendientes
 
 **Movimientos**, **Movimientos pendientes**, muestra solo los movimientos que nadie ha categorizado todavía (no
-aquellos a los que quitaste la categoría a mano). Puedes filtrar las sugerencias de **Confianza alta**, o **Los
-demás**.
+aquellos a los que quitaste la categoría a mano). Puedes filtrarlos, y cada
+filtro dice cuántos hay:
+
+- **Confianza alta**: con una sugerencia del 90 % o más.
+- **Dudosas**: con una sugerencia de menos del 90 %. Comprueba cada una antes de asignarla.
+- **Encaja una regla**: una regla ya encaja, pero no se ha aplicado. Solo aparece si hay alguno. Aplica las reglas en
+  bloque.
+- **Sin sugerencia**: no se parecen a nada de lo que ya has clasificado. Elige tú la categoría.
 
 - **En la fila**: la lista de categorías llega con la sugerencia (o la categoría de una regla que encaje) ya
   elegida. Pulsa **Asignar** y la fila se actualiza sin recargar la página.

@@ -261,6 +261,21 @@ def test_loan_source_and_estimated_savings() -> None:
     assert estimated_monthly_savings([source], avg, TODAY) == D(2000) - D("554.60")
 
 
+def test_what_was_paid_before_its_date_is_not_counted_again() -> None:
+    """The example of 5.8.5 with the installment of 04-10 (number 1) paid on 03-28: the 554,60
+    already left the cash of 10 000,00, so April ends with 10 000,00 and June with 8 890,80. The
+    same for a planned expense of 100 on 04-20 and 05-20 whose first date is settled."""
+    fx = MappingFxSeries("EUR", {})
+    paid = frozenset({(1, "installment", 1)})
+    loans = LoanSource([loan_on_day_10()], "EUR", fx, TODAY, paid)
+    points = project_scenarios(D("10000.00"), [loans], None, TODAY, 3)
+    assert [p.conservative for p in points] == [D("10000.00"), D("9445.40"), D("8890.80")]
+    monthly = item(1, "expense", "100", "2025-04-20", recurrence="monthly")
+    settled = replace(monthly, settled=frozenset({date(2025, 4, 20)}))
+    points = project_scenarios(D(1000), [PlannedItemsSource([settled])], None, TODAY, 2)
+    assert [p.conservative for p in points] == [D(1000), D(900)]
+
+
 def test_linked_movements_are_covered_and_duplicates_warn() -> None:
     row = CountedRow(
         7,

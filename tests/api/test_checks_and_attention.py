@@ -192,7 +192,7 @@ def test_summary_says_what_is_pending_and_which_savings_may_change(h: Harness) -
     assert attention["months"], "the month of the uncategorised movement"
     text = page(h, "/")
     assert 'id="pending-tray"' in text
-    assert "uncategorized=true&amp;date_from=" in text
+    assert "uncategorized=true&amp;from=" in text
 
 
 def test_the_opening_position_can_be_declared_not_needed(h: Harness) -> None:

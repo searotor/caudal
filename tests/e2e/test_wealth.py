@@ -108,6 +108,9 @@ def test_create_an_asset_and_a_loan_from_the_forms(
     page.goto(f"/loans/{loan['id']}#tab-events")
     page.fill("#event-date", "2025-06-01")
     page.fill("#event-amount", "1000")
+    # Leaving the field asks for a preview. Wait for it: after the save it would be refused.
+    with page.expect_response(lambda r: r.url.endswith("/events/preview")):
+        page.press("#event-amount", "Tab")
     with page.expect_navigation():
         page.click("#event-add button[type=submit]")
     _until(page, lambda: len(_json(server, f"/loans/{loan['id']}")["events"]) == 1)

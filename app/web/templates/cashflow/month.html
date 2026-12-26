@@ -69,7 +69,7 @@
     <tr><td colspan="3" class="muted">{{ _("Loading...") }}</td></tr>
   </tbody>
 </table></div>
-<p><a href="{{ base_path }}/movements?uncategorized=true&amp;date_from={{ ym }}-01&amp;date_to={{ ym }}-{{ '%02d' % days }}{{ acc_q }}">{{ _("Movements without a category this month") }}</a></p>
+<p><a href="{{ base_path }}/movements?uncategorized=true&amp;from={{ ym }}-01&amp;to={{ ym }}-{{ '%02d' % days }}{{ acc_q }}">{{ _("Movements without a category this month") }}</a></p>
 {% endcall %}
 
 <script type="application/json" id="month-data" nonce="{{ nonce }}">{{ {"expense": st.expense_by_category, "income": st.income_by_category, "planned": st.planned_by_category} | tojson }}</script>

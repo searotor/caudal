@@ -192,6 +192,22 @@ msgid "%(n)s opening movements"
 msgstr ""
 
 #, python-format
+msgid ""
+"%(n)s planned date has a movement that looks like it. Until you link them, it counts twice: in "
+"your balance and as planned."
+msgid_plural ""
+"%(n)s planned dates have a movement that looks like them. Until you link them, they count twice: "
+"in your balance and as planned."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s planned item"
+msgid_plural "%(n)s planned items"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s portfolio not checked with the bank lately"
 msgid_plural "%(n)s portfolios not checked with the bank lately"
 msgstr[0] ""
@@ -256,6 +272,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s rule"
+msgid_plural "%(n)s rules"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s safe proposal"
 msgid_plural "%(n)s safe proposals"
 msgstr[0] ""
@@ -264,6 +286,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s securities row has no value, so it cannot take part in a transfer of several legs."
 msgid_plural "%(n)s securities rows have no value, so they cannot take part in a transfer of several legs."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s subcategory"
+msgid_plural "%(n)s subcategories"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -543,9 +571,6 @@ msgstr ""
 msgid "A parameter for the provider is not valid."
 msgstr ""
 
-msgid "A planned item looks like a loan payment: it may be counted twice."
-msgstr ""
-
 msgid "A planned item needs a category of its own kind."
 msgstr ""
 
@@ -585,6 +610,12 @@ msgid "A row can have at most 200 columns."
 msgstr ""
 
 msgid "A row has both a debit and a credit."
+msgstr ""
+
+msgid "A rule already fits these movements, but it has not been applied to them."
+msgstr ""
+
+msgid "A rule fits"
 msgstr ""
 
 #, python-format
@@ -971,6 +1002,12 @@ msgstr ""
 msgid "Already added"
 msgstr ""
 
+msgid "Already paid"
+msgstr ""
+
+msgid "Already received"
+msgstr ""
+
 msgid ""
 "Alternative: a Portfolio Performance XML file covers steps 1 (partly), 2 and 4 (historical "
 "prices). Then continue with steps 4, 5 and 6."
@@ -1053,6 +1090,9 @@ msgstr ""
 msgid ""
 "An identifier the entity gives to the row. It helps to detect duplicates when you import the file"
 " again."
+msgstr ""
+
+msgid "An initial category cannot be deleted. You can archive it."
 msgstr ""
 
 msgid ""
@@ -1158,6 +1198,9 @@ msgid "Apply the marked ones"
 msgstr ""
 
 msgid "Apply the pending changes of the File tab before confirming."
+msgstr ""
+
+msgid "Apply the rules"
 msgstr ""
 
 msgid "Apply the rules in bulk"
@@ -1604,6 +1647,11 @@ msgid "Category suggestions are turned off."
 msgstr ""
 
 msgid ""
+"Caudal already adds the payments of your loans and the maturities of your deposits to the "
+"forecast. Do not create planned items for them: they would count twice."
+msgstr ""
+
+msgid ""
 "Caudal can make a copy of the profile for this file: it keeps the columns and rules, reads the "
 "date and number formats from the file and shows you a trial preview. The original profile does "
 "not change."
@@ -1642,6 +1690,22 @@ msgstr ""
 msgid ""
 "Caudal only proposes. Nothing changes until an administrator applies a proposal, and every "
 "applied match can be undone."
+msgstr ""
+
+#, python-format
+msgid ""
+"Caudal uses the category «%(name)s» itself (interest, withholdings, loans or money between your "
+"accounts), and it is archived: you cannot choose it for new movements."
+msgstr ""
+
+msgid ""
+"Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You "
+"can add subcategories to it."
+msgstr ""
+
+msgid ""
+"Caudal uses this category itself, so it cannot be archived. You can rename it and add "
+"subcategories to it."
 msgstr ""
 
 msgid "Cell"
@@ -1765,6 +1829,9 @@ msgid "Choose the account for this file."
 msgstr ""
 
 msgid "Choose the months, including the month of the first date."
+msgstr ""
+
+msgid "Choose the movement of this planned date. The forecast will stop counting it."
 msgstr ""
 
 msgid "Choose the type of each text and add the rules to the profile; the trial runs again with them."
@@ -2158,6 +2225,9 @@ msgstr ""
 msgid "Deactivate"
 msgstr ""
 
+msgid "Deactivate the planned item"
+msgstr ""
+
 msgid "Debit"
 msgstr ""
 
@@ -2246,6 +2316,10 @@ msgid "Delete row"
 msgstr ""
 
 msgid "Delete rows"
+msgstr ""
+
+#, python-format
+msgid "Delete the category «%(name)s»? Nothing uses it. This cannot be undone."
 msgstr ""
 
 msgid "Delete the key"
@@ -2380,6 +2454,10 @@ msgstr ""
 msgid "Different currencies"
 msgstr ""
 
+#, python-format
+msgid "Different from the payment of %(loan)s"
+msgstr ""
+
 msgid "Differs"
 msgstr ""
 
@@ -2467,6 +2545,9 @@ msgid "Done: %(changed)s of %(scanned)s movements changed."
 msgstr ""
 
 msgid "Doubtful"
+msgstr ""
+
+msgid "Doubtful suggestions"
 msgstr ""
 
 #, python-format
@@ -2578,6 +2659,12 @@ msgstr ""
 msgid ""
 "Each pair is a withdrawal and a deposit that look like one transfer between your accounts. "
 "Accepted pairs keep their cost and date."
+msgstr ""
+
+msgid ""
+"Each planned date is compared with the one movement you link to it, not with everything you spend"
+" in its category. The deviation is what really came in or went out minus what was planned; it "
+"appears when the date is linked, or when it has passed without a movement."
 msgstr ""
 
 msgid "Earlier dates without a movement"
@@ -3369,6 +3456,17 @@ msgstr ""
 msgid "In proportion to the value"
 msgstr ""
 
+msgid ""
+"In the forecast, a loan payment appears twice: the loan adds it, and so does one of your planned "
+"items. Your balances and real expenses do not change."
+msgstr ""
+
+#, python-format
+msgid ""
+"In the forecast, the payment of %(loan)s appears twice: the loan adds it, and so does your "
+"planned item %(item)s. Your balances and real expenses do not change."
+msgstr ""
+
 #, python-brace-format
 msgid ""
 "In the last imports with this profile you fixed by hand errors of {field} ({message}): you may "
@@ -3626,6 +3724,10 @@ msgstr ""
 msgid "It cannot be confirmed: the file has errors."
 msgstr ""
 
+#, python-format
+msgid "It cannot be deleted because it has: %(uses)s."
+msgstr ""
+
 msgid "It cannot be reviewed now: an exchange rate is missing."
 msgstr ""
 
@@ -3673,6 +3775,9 @@ msgid "It is not the maturity"
 msgstr ""
 
 msgid "It is right: mark as verified"
+msgstr ""
+
+msgid "It is this one"
 msgstr ""
 
 msgid "It looks like the withholding of an interest, but it is in another category."
@@ -3871,6 +3976,9 @@ msgid "Link"
 msgstr ""
 
 msgid "Link lists"
+msgstr ""
+
+msgid "Link them"
 msgstr ""
 
 msgid "Linked"
@@ -4180,6 +4288,16 @@ msgstr ""
 msgid "Movements of the charge account"
 msgstr ""
 
+msgid "Movements unlike the ones you have already categorised: choose their category."
+msgstr ""
+
+msgid "Movements with a suggestion below 90 %: check each one before you assign it."
+msgstr ""
+
+#, python-format
+msgid "Movements within %(n)s days of the date, the closest amounts first."
+msgstr ""
+
 msgid "Movements without a category this month"
 msgstr ""
 
@@ -4394,6 +4512,9 @@ msgid "No key"
 msgstr ""
 
 msgid "No model: keeps the last valuation"
+msgstr ""
+
+msgid "No movement of that kind is near this date. Import the statement or add the movement first."
 msgstr ""
 
 msgid "No name"
@@ -4691,13 +4812,22 @@ msgstr ""
 msgid "Open Possible transfers"
 msgstr ""
 
+msgid "Open the indices"
+msgstr ""
+
 msgid "Open the movements"
 msgstr ""
 
 msgid "Open the payment links"
 msgstr ""
 
+msgid "Open the price providers"
+msgstr ""
+
 msgid "Open the profile"
+msgstr ""
+
+msgid "Open the rate reviews"
 msgstr ""
 
 msgid ""
@@ -5759,6 +5889,9 @@ msgstr ""
 msgid "See the net worth with assets and debts"
 msgstr ""
 
+msgid "See the planned item"
+msgstr ""
+
 msgid "See the portfolios"
 msgstr ""
 
@@ -5983,9 +6116,6 @@ msgstr ""
 msgid "Some exchange rates are out of date or missing."
 msgstr ""
 
-msgid "Some fields are not valid. Check the highlighted values."
-msgstr ""
-
 msgid "Some planned items have a currency without an exchange rate and are left out."
 msgstr ""
 
@@ -6001,6 +6131,9 @@ msgid "Some prices are out of date. Values use the last known price."
 msgstr ""
 
 msgid "Some providers failed:"
+msgstr ""
+
+msgid "Some values are not valid. Check what you entered."
 msgstr ""
 
 msgid "Soon"
@@ -6265,6 +6398,11 @@ msgstr ""
 msgid "That instrument has no movements in this account."
 msgstr ""
 
+msgid ""
+"That is the original name of a category you renamed. Use that one, or confirm that you want "
+"another."
+msgstr ""
+
 msgid "That item already exists."
 msgstr ""
 
@@ -6459,6 +6597,11 @@ msgstr ""
 msgid "The category does not fit an income or an expense, or it is archived."
 msgstr ""
 
+msgid ""
+"The category has movements, rules, planned items or subcategories, so it cannot be deleted. You "
+"can archive it."
+msgstr ""
+
 msgid "The category is archived."
 msgstr ""
 
@@ -6576,6 +6719,11 @@ msgstr ""
 msgid "The dates of the planned item are not valid."
 msgstr ""
 
+msgid ""
+"The day the money takes effect: the balance, the interest and the Budget use it. Empty, the date "
+"of the movement."
+msgstr ""
+
 msgid "The debit or credit indicator is not valid."
 msgstr ""
 
@@ -6593,6 +6741,12 @@ msgstr ""
 
 msgid "The deposit no longer exists. Reload the page."
 msgstr ""
+
+#, python-format
+msgid "The deviation leaves out %(n)s date that is still pending."
+msgid_plural "The deviation leaves out %(n)s dates that are still pending."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The difference between the two sides is over 10 %."
 msgstr ""
@@ -6903,9 +7057,6 @@ msgid "The operation could not be completed."
 msgstr ""
 
 msgid "The operation would leave negative units."
-msgstr ""
-
-msgid "The others"
 msgstr ""
 
 msgid "The parent category is archived."
@@ -7336,6 +7487,9 @@ msgstr ""
 msgid "There are already 200 withholding rules. Delete one you do not need first."
 msgstr ""
 
+msgid "There are more movements in these days; only the closest amounts are shown."
+msgstr ""
+
 msgid "There are no assets yet."
 msgstr ""
 
@@ -7485,6 +7639,9 @@ msgstr ""
 msgid ""
 "These texts of the file have no rule in the profile. Add them to the profile and preview the file"
 " again."
+msgstr ""
+
+msgid "They are different expenses"
 msgstr ""
 
 msgid ""
@@ -7696,6 +7853,9 @@ msgid "To"
 msgstr ""
 
 msgid "To account"
+msgstr ""
+
+msgid "To change it, undo the link in Planned against actual, Applied."
 msgstr ""
 
 msgid "To check"
@@ -8049,6 +8209,9 @@ msgstr ""
 msgid "Use this profile"
 msgstr ""
 
+msgid "Used by Caudal"
+msgstr ""
+
 msgid "Used by:"
 msgstr ""
 
@@ -8097,7 +8260,9 @@ msgstr ""
 msgid "Value date"
 msgstr ""
 
-msgid "Value date of the movement, if the file has one. Optional."
+msgid ""
+"Value date of the movement, if the file has one: the balance, the interest and the Budget use it."
+" Optional."
 msgstr ""
 
 msgid "Value differs"
@@ -8167,6 +8332,9 @@ msgid "Wait a minute before exporting again."
 msgstr ""
 
 msgid "Waiting to start..."
+msgstr ""
+
+msgid "Warn again"
 msgstr ""
 
 msgid "Warn before a review (days, optional)"
@@ -8353,6 +8521,9 @@ msgstr ""
 msgid "Without an account"
 msgstr ""
 
+msgid "Without suggestion"
+msgstr ""
+
 msgid "Working"
 msgstr ""
 
@@ -8410,6 +8581,9 @@ msgid "Yes, net"
 msgstr ""
 
 msgid "You"
+msgstr ""
+
+msgid "You can archive it: it will no longer be offered, and what it has stays as it is."
 msgstr ""
 
 msgid "You cannot change your own level."
@@ -8487,8 +8661,17 @@ msgstr ""
 msgid "an identity document number"
 msgstr ""
 
+#, python-format
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] ""
+msgstr[1] ""
+
 #, python-brace-format
 msgid "and {n} more"
+msgstr ""
+
+msgid "by value date"
 msgstr ""
 
 msgid "changed"
@@ -8826,6 +9009,9 @@ msgstr ""
 msgid "usual:"
 msgstr ""
 
+msgid "value"
+msgstr ""
+
 msgid "vs 12-month average"
 msgstr ""
 
@@ -8864,4 +9050,10 @@ msgid "{n} still has an error"
 msgid_plural "{n} still have an error"
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-format
+msgid ""
+"«%(name)s» is the original name of the category you renamed «%(current)s». Use that one, or press"
+" the button again if you want another category called «%(name)s»."
+msgstr ""
 

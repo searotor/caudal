@@ -199,14 +199,8 @@
   function categories() {
     return cached("categories", function () {
       return api("/categories").then(function (d) {
-        const all = d.categories || [];
-        const byId = {};
-        all.forEach(function (c) {
-          byId[c.id] = c;
-        });
-        return all.map(function (c) {
-          const parent = c.parent_id ? byId[c.parent_id] : null;
-          return Object.assign({}, c, { label: parent ? parent.name + " / " + c.name : c.name });
+        return (d.categories || []).map(function (c) {
+          return Object.assign({}, c, { label: c.full_name });
         });
       });
     });
@@ -294,12 +288,30 @@
   }
 
   // Runs an async task keeping a button disabled and reporting any failure.
+  // The fields of the form that a refused request names are marked (by name, id or data-role).
+  function markFields(form, names) {
+    form.querySelectorAll("[aria-invalid]").forEach(function (node) {
+      node.removeAttribute("aria-invalid");
+    });
+    (Array.isArray(names) ? names : []).forEach(function (name) {
+      const key = String(name).split(".")[0];
+      Array.prototype.forEach.call(form.elements, function (node) {
+        if (node.name === key || node.dataset.role === key) {
+          node.setAttribute("aria-invalid", "true");
+        }
+      });
+    });
+  }
+
   async function guarded(button, task) {
     busy(button, true);
     try {
       return await task();
     } catch (err) {
       fail(err);
+      if (button && button.form) {
+        markFields(button.form, err && err.data && err.data.fields);
+      }
       return undefined;
     } finally {
       busy(button, false);

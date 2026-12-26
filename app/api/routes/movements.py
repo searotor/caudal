@@ -34,7 +34,7 @@ from app.core.textnorm import normalize_text, search_fold
 from app.core.types import MovementType
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
-from app.db.repository import uncategorized_condition
+from app.db.repository import balance_date, uncategorized_condition
 from app.forecast.present import money
 from app.i18n import translations
 from app.imports.manual import MovementInput
@@ -189,10 +189,12 @@ def _conditions(session: Session, query: MovementsQuery) -> list[ColumnElement[b
         out.append(m.Movement.trade_date >= query.date_from)
     if query.date_to:
         out.append(m.Movement.trade_date <= query.date_to)
+    # `from` and `to` are those of the reports, the Budget and the Summary: the day the money
+    # takes effect. `date_from` and `date_to`, the filter of the list, are the movement date.
     if query.from_:
-        out.append(m.Movement.trade_date >= query.from_)
+        out.append(balance_date() >= query.from_)
     if query.to:
-        out.append(m.Movement.trade_date <= query.to)
+        out.append(balance_date() <= query.to)
     if query.batch_id:
         out.append(m.Movement.import_batch_id == query.batch_id)
     if query.category_id:

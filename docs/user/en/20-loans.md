@@ -83,7 +83,8 @@ While a movement is linked you cannot change its amount, currency, account or ty
 ## Forecast and sensors
 
 Future payments are part of the **Forecast** if the loan is included; if you also have a planned item for the same
-payment, a warning tells you so that it is not counted twice. Deposit maturities are shown in their month as your
+payment, **Forecast** warns you so that it is not counted twice, and lets you deactivate it or say that it is another
+expense. A payment made before its date is no longer planned once you link it with its movement. Deposit maturities are shown in their month as your
 own money.
 
 The MQTT sensors for net worth, outstanding debt and days to the next review are off (see

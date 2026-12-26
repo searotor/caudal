@@ -59,6 +59,7 @@ from app.wealth.common import (
     plus_years,
     rate_entries,
 )
+from app.wealth.distinct import forget_distinct
 from app.wealth.errors import LinkConflictError, WealthError
 
 W_LOAN_REVIEW_SOON: Final = "W_LOAN_REVIEW_SOON"
@@ -166,29 +167,34 @@ def current_installment(schedule: Schedule, today: date) -> Installment | None:
     return None
 
 
-def planned_duplicate(session: Session, row: m.Loan, schedule: Schedule, today: date) -> bool:
-    """An active planned expense that looks like the installment (SPEC 5.8.5)."""
+def planned_duplicates(
+    session: Session, row: m.Loan, schedule: Schedule, today: date
+) -> list[m.PlannedItem]:
+    """The active planned expenses that look like the installment (SPEC 5.8.5)."""
     installment = current_installment(schedule, today)
     if installment is None or not row.include_in_forecast or row.archived_at is not None:
-        return False
+        return []
     step = step_months(schedule.terms.frequency)
     recurrences = {"monthly"}
     recurrences.add({1: "monthly", 3: "quarterly", 6: "semiannual", 12: "yearly"}[step])
     items = session.scalars(
-        select(m.PlannedItem).where(
+        select(m.PlannedItem)
+        .where(
             m.PlannedItem.active.is_(True),
             m.PlannedItem.direction == m.PlannedDirection.EXPENSE,
             m.PlannedItem.currency == row.currency,
         )
+        .order_by(m.PlannedItem.id)
     )
     tolerance = installment.payment * DUPLICATE_TOL
-    return any(
-        item.recurrence.value in recurrences
+    return [
+        item
+        for item in items
+        if item.recurrence.value in recurrences
         and (item.account_id is None or item.account_id == row.charge_account_id)
         and (item.until is None or item.until >= today)
         and abs(item.amount - installment.payment) <= tolerance
-        for item in items
-    )
+    ]
 
 
 def schedule_dues(schedule: Schedule, account_id: int) -> dict[tuple[str, int], LoanDue]:
@@ -367,8 +373,6 @@ class LoansService:
             next_info = {"date": review.on, "days": days, "after_seq": review.after_seq}
             if row.review_notice_days is not None and days <= row.review_notice_days:
                 warnings.append(W_LOAN_REVIEW_SOON)
-        if planned_duplicate(session, row, schedule, today):
-            warnings.append(W_LOAN_PLANNED_DUPLICATE)
         if row.archived_at is not None:
             status = "archived"
         elif today >= end_date(schedule):
@@ -671,8 +675,6 @@ class LoansService:
                 and (review.on - today).days <= loan.review_notice_days
             ):
                 warnings.append(W_LOAN_REVIEW_SOON)
-            if planned_duplicate(session, draft, schedule, today):
-                warnings.append(W_LOAN_PLANNED_DUPLICATE)
             conflicts = (
                 []
                 if loan_id is None
@@ -1081,6 +1083,7 @@ class LoansService:
                 raise WealthError("E_LOAN_HAS_LINKS")
             session.execute(delete(m.LoanPaymentLink).where(m.LoanPaymentLink.loan_id == loan_id))
             session.delete(row)
+            forget_distinct(session)
 
 
 def _reviews(schedule: Schedule) -> list[dict[str, Any]]:

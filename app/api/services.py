@@ -54,6 +54,7 @@ from app.db.premigrate import (
     migrate,
     retry_pending_removal,
 )
+from app.db.value_cache import discard_old_values
 from app.forecast.service import ForecastService
 from app.i18n import translations as catalog_translations
 from app.imports.grid_service import GridService
@@ -222,6 +223,7 @@ def build_services(
     check_permissions(paths)
     factory = make_session_factory(engine)
     record_key_checks(factory, paths)
+    discard_old_values(factory)
     secret = _read_key(paths.secret_key)
     pepper = _read_key(paths.pepper_key)
     hasher = hasher or Argon2PasswordHasher(pepper)

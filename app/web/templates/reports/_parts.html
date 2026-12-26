@@ -19,11 +19,12 @@
 {%- else -%}{{ ui.money(value, signed=signed) }}{%- endif -%}
 {%- endmacro -%}
 
-{%- macro category_name(categories, id, fallback=none) -%}
+{#- In a tree the subcategory is under its category; `full` is for a name on its own. -#}
+{%- macro category_name(categories, id, fallback=none, full=false) -%}
 {%- if id is none -%}{{ _("Uncategorized") }}
 {%- else -%}
 {%- set found = categories | selectattr("id", "equalto", id) | list -%}
-{{ found[0].name if found else (fallback or ("#" ~ id)) }}
+{{ (found[0].full_name if full else found[0].name) if found else (fallback or ("#" ~ id)) }}
 {%- endif -%}
 {%- endmacro -%}
 

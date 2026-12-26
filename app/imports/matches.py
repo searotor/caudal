@@ -40,6 +40,7 @@ from app.db.repository import (
     SqlLedgerRepository,
     base_currency,
     cache_generation,
+    first_day,
     load_fx_series,
 )
 from app.imports.group_screen import (
@@ -894,7 +895,7 @@ def _apply_charge(
     original = MatchOriginal(cash_account_id=previous_cash, absorbed=absorbed, restated=restated)
     if found.action == "link":
         op_mv.cash_account_id = leg.account_id
-    day = min(op.trade_date, leg.trade_date)
+    day = min(op.trade_date, first_day(leg.trade_date, leg.value_date))
     _touch(touched, op.account_id, day)
     _touch(touched, leg.account_id, day)
     movement_ids = [op_id]
@@ -1105,14 +1106,19 @@ def _undo_row(
         if row.action is m.MatchAction.LINK:
             absorbed = original.absorbed
             if absorbed is not None:
-                _touch(touched, absorbed.account_id, min(op.trade_date, absorbed.trade_date))
+                absorbed_day = first_day(absorbed.trade_date, absorbed.value_date)
+                _touch(touched, absorbed.account_id, min(op.trade_date, absorbed_day))
     dismissal = None
     if original.absorbed is not None and (
         rollback_of is None or original.absorbed.import_batch_id != rollback_of
     ):  # a stored line absorbed by an operation of the batch is restored (0.1.0.dev12)
         line_id = _insert_absorbed(session, original.absorbed)
         ids.append(line_id)
-        _touch(touched, original.absorbed.account_id, original.absorbed.trade_date)
+        _touch(
+            touched,
+            original.absorbed.account_id,
+            first_day(original.absorbed.trade_date, original.absorbed.value_date),
+        )
         dismissal = MatchKey("charge", row.first_id, line_id)
     session.flush()
     return dismissal, ids

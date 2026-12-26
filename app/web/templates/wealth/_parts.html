@@ -38,10 +38,17 @@
 {%- else -%}{{ ui.num(value, decimals, 4) }}&nbsp;%{%- endif -%}
 {%- endmacro -%}
 
-{%- macro warnings(list) -%}
+{#- `loan`: the page is a loan, whose rate reviews have a tab of their own. -#}
+{%- macro warnings(list, loan=false) -%}
 {%- for item in (list or []) %}
 {%- set code = item if item is string else item.code %}
+{%- if loan and code in ["W_LOAN_REVIEW_MISSING", "W_LOAN_REVIEW_SOON"] %}
+{{ ui.alert("warning", ERROR_TEXTS.get(code, code), "#tab-rates", _("Open the rate reviews")) }}
+{%- elif code == "W_INDEX_MISSING" %}
+{{ ui.alert("warning", ERROR_TEXTS.get(code, code), base_path ~ "/indices", _("Open the indices")) }}
+{%- else %}
 {{ ui.alert("warning", ERROR_TEXTS.get(code, code)) }}
+{%- endif %}
 {%- endfor -%}
 {%- endmacro -%}
 

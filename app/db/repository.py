@@ -16,9 +16,21 @@ from decimal import (
     InvalidOperation,
     Overflow,
 )
-from typing import cast
+from typing import Any, Final, Literal, cast
 
-from sqlalchemy import ColumnElement, Select, and_, delete, exists, insert, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    delete,
+    exists,
+    func,
+    insert,
+    or_,
+    select,
+    union_all,
+)
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from app.core.calc.deposits import withholding
@@ -35,6 +47,7 @@ from app.core.calc.model import (
 from app.core.calc.transfers import GroupShape, TransferGroup
 from app.core.categorize import CATEGORIZABLE_TYPES, CategoryRuleSpec
 from app.core.types import (
+    CASH_PAIR_EARLY_DAYS,
     MOVEMENT_DAY_ORDER,
     AssetClass,
     InstrumentKind,
@@ -166,6 +179,82 @@ def cache_generation() -> int:
         return _generation
 
 
+# The date a movement counts on (1.0.1). The movement date (`trade_date`) orders the statement and
+# is the one of reconciliation and of the duplicate check; the value date, when the bank gives
+# one, is when the money takes effect: balance, interest and Budget. Purchases, sales and anything
+# else that moves units count on their movement date.
+DateBasis = Literal["value", "movement"]
+_VALUE_DATED_CASH: Final = (
+    MovementType.CONTRIBUTION,
+    MovementType.WITHDRAWAL,
+    MovementType.INTEREST,
+    MovementType.DIVIDEND,
+    MovementType.FEE,
+    MovementType.TAX,
+    MovementType.TRANSFER_IN,
+    MovementType.TRANSFER_OUT,
+)
+_VALUE_DATED_OF_A_SECURITY: Final = (MovementType.DIVIDEND, MovementType.INTEREST)
+
+
+VALUE_DATE_MAX_DAYS = 366
+
+
+def _own_date(movement: Any) -> ColumnElement[date]:
+    """The value date of the row, or its movement date without one or if it is a mistake."""
+    apart = func.abs(func.julianday(movement.value_date) - func.julianday(movement.trade_date))
+    return cast(
+        ColumnElement[date],
+        case((apart <= VALUE_DATE_MAX_DAYS, movement.value_date), else_=movement.trade_date),
+    )
+
+
+def balance_date() -> ColumnElement[date]:
+    """SQL form of the date a movement counts on: its value date, or the movement date without one.
+
+    Two movements that only make sense together keep their movement dates if their value dates
+    would break them: a transfer whose entry would come more than `CASH_PAIR_EARLY_DAYS` days
+    before its exit (the engine would no longer pair them) and a deposit that would close before
+    it opens. So does a movement whose dates are more than a year apart: that value date is a
+    mistake of the file, and it would start the history of the account there."""
+    out, inn = aliased(m.Movement), aliased(m.Movement)
+    late = func.julianday(_own_date(out)) - func.julianday(_own_date(inn))
+    pair = (
+        out.transfer_peer_id == inn.id,
+        out.type == MovementType.TRANSFER_OUT,
+        out.instrument_id.is_(None),
+        late > CASH_PAIR_EARLY_DAYS,
+    )
+    opens, closes = aliased(m.Movement), aliased(m.Movement)
+    deposit = (
+        opens.id == m.Deposit.open_movement_id,
+        closes.id == m.Deposit.close_movement_id,
+        _own_date(closes) < _own_date(opens),
+    )
+    broken = union_all(
+        select(out.id).where(*pair),
+        select(inn.id).where(*pair),
+        select(opens.id).where(*deposit),
+        select(closes.id).where(*deposit),
+    )
+    value_dated = and_(
+        m.Movement.value_date.is_not(None),
+        or_(
+            and_(m.Movement.instrument_id.is_(None), m.Movement.type.in_(_VALUE_DATED_CASH)),
+            m.Movement.type.in_(_VALUE_DATED_OF_A_SECURITY),
+        ),
+        m.Movement.id.not_in(broken),
+    )
+    return cast(
+        ColumnElement[date], case((value_dated, _own_date(m.Movement)), else_=m.Movement.trade_date)
+    )
+
+
+def first_day(trade_date: date, value_date: date | None) -> date:
+    """The earliest day a movement can count on: from there on the cached values may change."""
+    return trade_date if value_date is None else min(trade_date, value_date)
+
+
 class SqlLedgerRepository:
     def __init__(self, factory: sessionmaker[Session]) -> None:
         self._factory = factory
@@ -238,6 +327,7 @@ class SqlLedgerRepository:
         *,
         session: Session | None = None,
         extra_instruments: frozenset[int] = frozenset(),
+        dates: DateBasis = "value",
     ) -> Ledger:
         """Build the immutable ledger up to `until` (inclusive).
 
@@ -246,11 +336,15 @@ class SqlLedgerRepository:
         accounts are exact. With `session` the read happens in that session (it sees its own
         pending writes); otherwise in a new one. `extra_instruments` adds instruments (and their
         prices) that no loaded movement uses, e.g. the lines of a declared position.
+
+        Each movement carries in `trade_date` the date it counts on (`balance_date`). Comparing
+        with what the bank declares needs `dates="movement"`: a statement balance follows the
+        movement dates.
         """
         if session is not None:
-            return self._load(session, until, account_ids, extra_instruments)
+            return self._load(session, until, account_ids, extra_instruments, dates)
         with self._factory() as own:
-            return self._load(own, until, account_ids, extra_instruments)
+            return self._load(own, until, account_ids, extra_instruments, dates)
 
     def _load(
         self,
@@ -258,13 +352,14 @@ class SqlLedgerRepository:
         until: date,
         account_ids: frozenset[int] | None,
         extra_instruments: frozenset[int],
+        dates: DateBasis,
     ) -> Ledger:
         base = self._base_currency(session)
         scope = (
             None if account_ids is None else self._related_accounts(session, frozenset(account_ids))
         )
         accounts = self._load_accounts(session, scope)
-        movements = self._load_movements(session, until, scope)
+        movements = self._load_movements(session, until, scope, dates)
         instrument_ids = {mv.instrument_id for mv in movements if mv.instrument_id is not None}
         instrument_ids |= extra_instruments
         instruments = self._load_instruments(
@@ -282,7 +377,7 @@ class SqlLedgerRepository:
             prices=prices,
             fx=fx,
             transfer_groups=self._load_transfer_groups(session, scope),
-            deposits=load_deposit_links(session, until, scope),
+            deposits=load_deposit_links(session, until, scope, dates),
         )
 
     @staticmethod
@@ -422,17 +517,18 @@ class SqlLedgerRepository:
 
     @staticmethod
     def _load_movements(
-        session: Session, until: date, scope: frozenset[int] | None
+        session: Session, until: date, scope: frozenset[int] | None, dates: DateBasis
     ) -> list[MovementRow]:
         # Plain columns, not ORM objects: no identity map or attribute instrumentation for
         # thousands of rows (the ledger is loaded on every summary computation, SPEC 12).
         # The order of the columns is the order of the `MovementRow` fields.
+        day = _day_column(dates)
         stmt = select(
             m.Movement.id,
             m.Movement.account_id,
             m.Movement.instrument_id,
             m.Movement.type,
-            m.Movement.trade_date,
+            day,
             m.Movement.seq,
             m.Movement.units,
             m.Movement.price,
@@ -446,7 +542,7 @@ class SqlLedgerRepository:
             m.Movement.transfer_peer_id,
             m.Movement.split_from,
             m.Movement.split_to,
-        ).where(m.Movement.trade_date <= until)
+        ).where(day <= until)
         if scope is not None:
             stmt = stmt.where(m.Movement.account_id.in_(scope))
         rows = [MovementRow(*r) for r in session.execute(stmt)]
@@ -521,6 +617,14 @@ class SqlLedgerRepository:
         """
         with self._factory.begin() as session:
             scope = self._related_accounts(session, frozenset(account_ids))
+            for chunk in _chunks(sorted(scope)):  # a value date before the movement date
+                earlier = session.scalar(
+                    select(func.min(m.Movement.value_date)).where(
+                        m.Movement.account_id.in_(chunk), m.Movement.trade_date >= from_date
+                    )
+                )
+                if earlier is not None and earlier < from_date:
+                    from_date = earlier
             shared = self._instrument_accounts(session, scope, from_date, instrument_ids)
             if shared - scope:
                 scope = self._related_accounts(session, scope | shared)
@@ -631,6 +735,12 @@ class SqlLedgerRepository:
             session.execute(insert(m.DailyFlow).prefix_with("OR REPLACE"), payload)
 
 
+def _day_column(dates: DateBasis) -> ColumnElement[date]:
+    if dates == "value":
+        return balance_date()
+    return cast(ColumnElement[date], m.Movement.trade_date)
+
+
 def planned_item_info(p: m.PlannedItem) -> PlannedItemInfo:
     return PlannedItemInfo(
         id=p.id,
@@ -680,7 +790,7 @@ def liquidity_horizon_months(session: Session) -> int:
 
 
 def load_deposit_links(
-    session: Session, until: date, scope: frozenset[int] | None
+    session: Session, until: date, scope: frozenset[int] | None, dates: DateBasis = "value"
 ) -> tuple[DepositLink, ...]:
     """The deposits for the engine (0.1.0.dev13): a closing entry after `until` is not in the
     ledger, so such a deposit lasts until the day after `until`. The withholding is the gross
@@ -691,7 +801,7 @@ def load_deposit_links(
         m.Deposit.principal,
         m.Deposit.gross_interest,
         m.Deposit.withholding_pct,
-        m.Movement.trade_date,
+        _day_column(dates),
         m.Movement.amount,
         m.Deposit.matures_on,
         m.Deposit.account_id,
@@ -703,10 +813,10 @@ def load_deposit_links(
             m.Movement.type == MovementType.CONTRIBUTION,
         ),
     )
-    opening = aliased(m.Movement)
-    query = query.join(opening, opening.id == m.Deposit.open_movement_id).where(
-        opening.trade_date <= until, opening.type == MovementType.WITHDRAWAL
+    opened = select(m.Movement.id).where(
+        _day_column(dates) <= until, m.Movement.type == MovementType.WITHDRAWAL
     )
+    query = query.where(m.Deposit.open_movement_id.in_(opened))
     if scope is not None:
         query = query.where(m.Deposit.account_id.in_(sorted(scope)))
     out: list[DepositLink] = []

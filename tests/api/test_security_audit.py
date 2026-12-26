@@ -212,7 +212,7 @@ def books(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[Mode, Harne
 def _snapshot(h: Harness) -> dict[str, list[tuple[Any, ...]]]:
     """Every table but the audit log (denials and reads may be noted there), without the times
     that any request of a live session renews once a minute (seen on slow machines)."""
-    renewed = ("last_seen_at", "idle_expires_at", "expires_at")
+    renewed = ("last_seen_at", "idle_expires_at")
     out: dict[str, list[tuple[Any, ...]]] = {}
     with h.services.factory() as s:
         for table in m.Base.metadata.sorted_tables:

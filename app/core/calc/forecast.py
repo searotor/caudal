@@ -21,6 +21,7 @@ from app.core.calc.cashflow import (
     add_months,
     month_end,
     month_start,
+    pending_occurrences,
     planned_occurrences,
 )
 from app.core.calc.loans import Schedule, step_months
@@ -67,7 +68,8 @@ class ForecastSource(Protocol):
 
 
 class PlannedItemsSource:
-    """`ForecastSource` over planned items already converted to the base currency."""
+    """`ForecastSource` over planned items already converted to the base currency, without the
+    dates already settled (`PlannedItemInfo.settled`)."""
 
     def __init__(self, items: Sequence[PlannedItemInfo]) -> None:
         self._items = tuple(items)
@@ -76,7 +78,7 @@ class PlannedItemsSource:
         for p in self._items:
             low = p.amount if p.amount_min is None else p.amount_min
             high = p.amount if p.amount_max is None else p.amount_max
-            for due in planned_occurrences(p, start, end):
+            for due in pending_occurrences(p, start, end):
                 yield Occurrence("planned", p.id, due, p.direction, p.amount, low, high)
 
 
@@ -88,13 +90,21 @@ class LoanSource:
     counted in `fx_missing` (W_PLANNED_FX_MISSING).
 
     The caller passes only loans not archived with `include_in_forecast = 1`. Installments after
-    a future review keep the last known rate (the schedule already does, 5.13.3).
+    a future review keep the last known rate (the schedule already does, 5.13.3). `paid` are the
+    (loan id, kind, seq) whose linked movement is already in the balance: paid before their date,
+    they are not paid again (1.0.1).
     """
 
     def __init__(
-        self, schedules: Sequence[Schedule], base_currency: str, fx: FxSeries, today: date
+        self,
+        schedules: Sequence[Schedule],
+        base_currency: str,
+        fx: FxSeries,
+        today: date,
+        paid: AbstractSet[tuple[int, str, int]] = frozenset(),
     ) -> None:
         self._today = today
+        self._paid = paid
         self._loans: list[tuple[Schedule, Decimal]] = []
         self.fx_missing = 0
         for schedule in schedules:
@@ -113,11 +123,16 @@ class LoanSource:
         for schedule, rate in self._loans:
             ref = schedule.terms.id
             for x in schedule.installments:
-                if start <= x.due <= end:
+                if start <= x.due <= end and (ref, "installment", x.seq) not in self._paid:
                     v = x.payment * rate
                     yield Occurrence("loan", ref, x.due, "expense", v, v, v)
             for e in schedule.events:
-                if e.kind == "prepayment" and start <= e.on <= end and e.on >= self._today:
+                if (
+                    e.kind == "prepayment"
+                    and start <= e.on <= end
+                    and e.on >= self._today
+                    and (ref, "prepayment", e.after_seq) not in self._paid
+                ):
                     v = (e.principal + e.fee) * rate
                     yield Occurrence("loan", ref, e.on, "expense", v, v, v)
 

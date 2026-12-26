@@ -27,6 +27,7 @@ from app.core.roles import require_viewer
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.clock import local_today_factory
+from app.db.repository import balance_date
 from app.forecast.present import money
 from app.wealth.assets import month_ends
 from app.wealth.errors import WealthError
@@ -216,7 +217,7 @@ class NetWorthService:
                 raise WealthError("E_HOLDER_NOT_FOUND")
             state = load_wealth(session, self._today())
             firsts = [
-                session.scalar(select(func.min(m.Movement.trade_date))),
+                session.scalar(select(func.min(balance_date()))),
                 session.scalar(select(func.min(m.Asset.acquired_on))),
                 session.scalar(select(func.min(m.Loan.signed_on))),
             ]
@@ -263,8 +264,8 @@ class NetWorthService:
     # ------------------------------------------------------------------ for other consumers
 
     def summary(self, on: date, financial: Decimal) -> dict[str, Any]:
-        """Figures and notices of the summary page and of the sensors (no names). The caller has
-        already checked the level."""
+        """Figures and notices of the summary page and of the sensors (no names: ``about``
+        holds the ids that each notice is about). The caller has already checked the level."""
         today = self._today()
         with self._factory() as session:
             review = session.scalar(
@@ -279,6 +280,7 @@ class NetWorthService:
                     "loans_outstanding": ZERO,
                     "days_to_rate_review": None,
                     "warnings": {"index_points_in_review": review} if review else {},
+                    "about": {},
                 }
             state = load_wealth(session, today)
             unlinked = self._links.unlinked_recent(session, today)
@@ -288,24 +290,29 @@ class NetWorthService:
         positions = asset_positions(
             on, day.assets, day.debts, state.base_currency, state.fx, shares
         )
-        soon = missing = False
+        soon: list[int] = []
+        missing: list[int] = []
         days: list[int] = []
         for loan_id, schedule in state.schedules.items():
             row = state.loans[loan_id]
             if row.archived_at is not None:
                 continue
-            missing = missing or "W_LOAN_REVIEW_MISSING" in schedule.warnings
+            if "W_LOAN_REVIEW_MISSING" in schedule.warnings:
+                missing.append(loan_id)
             found = next_review(schedule, today)
             if found is None:
                 continue
             left = (found.on - today).days
             days.append(left)
             if row.review_notice_days is not None and left <= row.review_notice_days:
-                soon = True
-        warnings: dict[str, Any] = {
+                soon.append(loan_id)
+        about = {
             "loan_review_soon": soon,
             "loan_review_missing": missing,
-            "asset_debt_over_value": any(p.over_value for p in positions),
+            "asset_debt_over_value": [p.asset_id for p in positions if p.over_value],
+        }
+        warnings: dict[str, Any] = {
+            **{code: bool(ids) for code, ids in about.items()},
             "loan_payments_unlinked": unlinked,
             "index_points_in_review": review or 0,
         }
@@ -319,6 +326,7 @@ class NetWorthService:
             "loans_outstanding": total.debts,
             "days_to_rate_review": min(days) if days else None,
             "warnings": {k: v for k, v in warnings.items() if v},
+            "about": about,
         }
 
 

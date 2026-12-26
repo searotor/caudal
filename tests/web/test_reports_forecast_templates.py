@@ -22,9 +22,30 @@ EVIL = "<script>alert(1)</script>"
 HREF = "/movements?from=2025-03-01&to=2025-03-31&counted=1&category=2&children=1"
 
 CATEGORIES = [
-    {"id": 1, "parent_id": None, "kind": "income", "name": "Salary demo", "archived": False},
-    {"id": 2, "parent_id": None, "kind": "expense", "name": EVIL, "archived": False},
-    {"id": 3, "parent_id": 2, "kind": "expense", "name": "Fuel demo", "archived": False},
+    {
+        "id": 1,
+        "parent_id": None,
+        "kind": "income",
+        "name": "Salary demo",
+        "full_name": "Salary demo",
+        "archived": False,
+    },
+    {
+        "id": 2,
+        "parent_id": None,
+        "kind": "expense",
+        "name": EVIL,
+        "full_name": EVIL,
+        "archived": False,
+    },
+    {
+        "id": 3,
+        "parent_id": 2,
+        "kind": "expense",
+        "name": "Fuel demo",
+        "full_name": "Fuel demo",
+        "archived": False,
+    },
 ]
 ACCOUNTS = [{"id": 1, "name": "Checking Demo", "archived": False, "track_cashflow": True}]
 HOLDERS = [{"id": 5, "name": "Holder One", "archived": False}]

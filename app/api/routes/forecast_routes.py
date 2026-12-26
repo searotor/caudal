@@ -85,6 +85,44 @@ async def forecast_item_update(request: Request) -> Response:
     return ok()
 
 
+@route("POST", "/forecast/items/{id:int}/deactivate", A)
+async def forecast_item_deactivate(request: Request) -> Response:
+    await read_body(request)
+    await run(sv(request).forecast.deactivate_item, path_id(request), actor_of(request))
+    return ok()
+
+
+class LoanPairBody(Model):
+    loan_id: int = Field(ge=1, le=2**62)
+    item_id: int = Field(ge=1, le=2**62)
+
+
+@route("POST", "/forecast/loan-duplicates/distinct", A)
+async def forecast_loan_distinct(request: Request) -> Response:
+    body = parse(LoanPairBody, await read_body(request))
+    await run(
+        sv(request).forecast.set_loan_distinct,
+        body.loan_id,
+        body.item_id,
+        True,
+        actor_of(request),
+    )
+    return ok()
+
+
+@route("POST", "/forecast/loan-duplicates/restore", A)
+async def forecast_loan_distinct_restore(request: Request) -> Response:
+    body = parse(LoanPairBody, await read_body(request))
+    await run(
+        sv(request).forecast.set_loan_distinct,
+        body.loan_id,
+        body.item_id,
+        False,
+        actor_of(request),
+    )
+    return ok()
+
+
 @route("POST", "/forecast/items/{id:int}/delete", A)
 async def forecast_item_delete(request: Request) -> Response:
     await read_body(request)
@@ -214,6 +252,28 @@ async def forecast_links_apply(request: Request) -> Response:
     else:
         raise ApiError(400, "E_VALIDATION")
     return ok(applied=n)
+
+
+class SettleQuery(Model):
+    item_id: int = Field(ge=1, le=2**62)
+    due: date
+
+
+@route("GET", "/forecast/settle", A)
+async def forecast_settle_page(request: Request) -> Response:
+    query = parse_query(SettleQuery, request)
+
+    def load() -> dict[str, Any]:
+        data = sv(request).forecast.settle_options(query.item_id, query.due, actor_of(request))
+        return _lookups(request, data)
+
+    return respond(request, await run(load), page="forecast/settle.html")
+
+
+@route("POST", "/forecast/settle", A)
+async def forecast_settle(request: Request) -> Response:
+    body = parse(LinkBody, await read_body(request))
+    return ok(applied=await run(sv(request).forecast.settle, body.key(), actor_of(request)))
 
 
 @route("POST", "/forecast/links/dismiss", A)

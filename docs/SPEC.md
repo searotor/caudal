@@ -332,7 +332,7 @@ traspaso (`transfer_peer_id`; con el bloque T, también las patas de un grupo de
 | instrument_id | INTEGER | NULL, FK → instrument. Obligatorio según el tipo (ver 4.3). |
 | type | TEXT | NOT NULL, CHECK IN (ver 4.3) |
 | trade_date | DATE | NOT NULL |
-| value_date | DATE | NULL (informativo) |
+| value_date | DATE | NULL. Fecha en que surte efecto: rige el saldo, los intereses y el Presupuesto (5.8.0, 1.0.1) |
 | seq | INTEGER | NOT NULL, por defecto 0. Orden dentro del día (orden en el fichero o de alta). |
 | units | TEXT(8) | NULL. Con signo: efecto en las participaciones de la cuenta. |
 | price | TEXT(8) | NULL, CHECK > 0. Informativo, en la divisa del instrumento. |
@@ -1469,6 +1469,17 @@ Constantes fijas en código (`app/core/calc/forecast.py`; no son ajustes):
 | `LINK_MAX_SPAN_DAYS` | 731 | Ventana máxima de la pantalla de enlaces |
 | `CALENDAR_DAYS` | 60 | Días del calendario de próximos movimientos (5.12) |
 
+#### 5.8.0 Fecha valor (1.0.1)
+
+`balance_date()` (`app/db/repository.py`) es la única definición: en un movimiento de efectivo (sin instrumento),
+`COALESCE(value_date, trade_date)`; en una operación de valores, `trade_date`. El libro que usan los cálculos se carga
+con esa fecha (`load(..., dates="value")`, por defecto): saldo, patrimonio, gráficas, liquidez, intereses, meses del
+Presupuesto y de los informes (y los parámetros `from`/`to` de `GET /movements`, que son los de sus enlaces). La
+conciliación, los saldos iniciales y ajustes, la comprobación con el banco, la huella de duplicados, el orden de la
+lista y sus filtros `date_from`/`date_to` usan `trade_date` (`dates="movement"`). Nada de lo guardado cambia. La caché
+diaria (5.9) lleva la versión de su cálculo en `setting.daily_values_version`: al arrancar con otra se vacía y se
+recalcula.
+
 #### 5.8.1 Partidas previstas y ocurrencias
 
 Cada `planned_item` (4.2) tiene sentido (`income` o `expense`), importe esperado y, si es
@@ -1481,6 +1492,11 @@ incluidos), siempre calculadas desde `first_due` y sin pasar de `until`:
   donde el mes lo tiene). Es el comportamiento de la 0.1.0.dev2, sin cambios.
 - `months`: para cada año y ≥ año de `first_due` y cada mes k de `months` en orden,
   `date(y, k, min(día de first_due, último día de k))`, solo si es ≥ `first_due`.
+
+**Ocurrencias cobradas o pagadas (1.0.1).** Una ocurrencia con enlace efectivo (5.8.4) cuyo movimiento ya está en el
+saldo de hoy está **liquidada**: no entra en la proyección, ni en los gastos previstos del horizonte, ni en los totales
+del calendario (donde se muestra marcada). Sí sigue en el plan del mes y en el ahorro medio previsto. Igual para una
+cuota o amortización de préstamo con enlace `applied` (5.8.5).
 
 Importes de cada ocurrencia, en divisa base con el último cambio ≤ hoy (si la divisa no tiene
 cambio, la partida queda fuera y se avisa con `W_PLANNED_FX_MISSING`, como hoy): `expected` =
@@ -1704,7 +1720,8 @@ candidato del movimiento y el movimiento el único de la ocurrencia, sin los par
 (`planned_link` `dismissed`) ni las ocurrencias o movimientos ya enlazados; el resto se lista como
 ambiguo con como mucho `AMBIGUOUS_SHOWN` candidatos, ordenados por |Δ días|, después por |a −
 `amount`| y después por id, y el administrador puede **elegir** uno (se valida la relación, no la
-unicidad). Nada se enlaza sin aceptación (una a una o «Aceptar todas las propuestas sin
+unicidad). Con «Ya cobrado» o «Ya pagado» (1.0.1) el administrador elige cualquier movimiento contado del mismo sentido,
+sin enlazar y a `SETTLE_MAX_DAYS` (62) días o menos de la fecha, sin tolerancia de importe ni las demás condiciones. Nada se enlaza sin aceptación (una a una o «Aceptar todas las propuestas sin
 ambigüedad», ≤ 500 por petición).
 
 **Coste acotado** (la lección del hallazgo alto de la 0.1.0.dev2): la pantalla trabaja sobre una
@@ -1736,8 +1753,8 @@ con 409 `E_ITEM_HAS_LINKS` (el signo de los movimientos enlazados dejaría de cu
 
 **Vista del mes m** (el mes en curso y los 12 anteriores): por ocurrencia, previsto (`expected`, en
 base con el último cambio ≤ d), real (|importe en base| del movimiento enlazado, 0 si no hay) y
-desviación = real − previsto (positiva = entró o salió más de lo previsto); totales de ingresos, de
-gastos y neto (ingresos − gastos) previstos y reales.
+desviación = real − previsto (positiva = entró o salió más de lo previsto; `null` si está `pending`, 1.0.1); totales de
+ingresos, de gastos y neto (ingresos − gastos) previstos y reales, y su desviación sin contar lo pendiente.
 
 **Desviación media de la previsión** (WAPE): sobre las ocurrencias con d en los 12 meses completos
 anteriores al actual y d < hoy − `LINK_MAX_DAYS` (las `overdue` cuentan con real = 0),
@@ -1788,8 +1805,9 @@ suficiente».
   **cubierto** en la media de lo no previsto (5.8.2) y no entra en las filas de la detección de
   recurrentes (5.8.3). Si existe una partida activa de gasto con recurrencia mensual (o del paso del
   préstamo), sin cuenta o con la cuenta de cargo, y |`amount` − cuota| ≤ 1 % de la cuota, la
-  previsión y la ficha del préstamo avisan con `W_LOAN_PLANNED_DUPLICATE` (no se desactiva nada
-  solo). Las cuotas anteriores a dar de alta el préstamo que no se enlacen siguen en la media como
+  previsión avisa con `W_LOAN_PLANNED_DUPLICATE` y dice qué partida y qué préstamo (`loan_duplicates`;
+  no se desactiva nada solo). Desde la 1.0.1 el préstamo no avisa, y el administrador puede desactivar la
+  partida o marcar la pareja como gastos distintos (`setting.loan_planned_distinct`, pares de ids). Las cuotas anteriores a dar de alta el préstamo que no se enlacen siguen en la media como
   cualquier gasto: la pantalla de enlaces (5.13.7) permite enlazarlas de una vez.
 - **Calendario** (5.12): las ocurrencias `loan` (`kind = loan_payment`) suman al total de gastos;
   las `deposit` (`kind = deposit_maturity`) se totalizan aparte (`totals.deposits`).
@@ -1873,7 +1891,7 @@ gastos. Ejemplo en 5.13.7.
   `equals` sobre la contraparte (o el concepto) normalizada, que el usuario puede acortar a
   `starts_with` o `contains`.
 
-**Estadísticas mensuales** (mes natural de `trade_date` en la zona configurada; ámbito hogar, con
+**Estadísticas mensuales** (mes natural de la fecha valor, 5.8.0, en la zona configurada; ámbito hogar, con
 filtro opcional por cuenta; importes en divisa base con `amount_base` o con el cambio del BCE de
 `trade_date`, 4.2):
 
@@ -2914,7 +2932,7 @@ perfiles de los formatos reales del mantenedor no se admiten** (decisión del ma
   cabeceras no genéricas, o 2 cabeceras distintas con una no genérica, o 4 cabeceras distintas en
   una fila de cabecera fija, o 1 celda ancla no genérica (una lista fija de cabeceras genéricas,
   como «fecha» o «importe», no cuenta como no genérica); ninguna celda de la muestra que una hoja de
-  cálculo ejecutaría como fórmula (`E_COM_SAMPLE_FORMULA`); importación de la muestra con 0 errores y resultado igual a `expected.json`; y cruce
+  cálculo ejecutaría como fórmula (`E_COM_SAMPLE_FORMULA`) y, en `sample.html`, solo una tabla sencilla (`E_COM_SAMPLE_HTML`); importación de la muestra con 0 errores y resultado igual a `expected.json`; y cruce
   con las muestras de **todos** los demás perfiles comunitarios: falla si el perfil se propone
   para alguna muestra ajena. Revisión humana obligatoria de CODEOWNERS y del agente `seguridad`.
   Los agentes de este proyecto no redactan perfiles comunitarios por su cuenta ni a partir de
@@ -3843,7 +3861,7 @@ grupo aceptado. Las combinaciones N a M con N, M ≥ 2 quedan fuera (6.8.16).
 
 - cada par (salida, entrada) del grupo cumple las reglas de emparejamiento de 4.2 sobre
   `trade_date`: la entrada no es anterior a la salida y la diferencia no pasa de **D** días
-  (6.8.5; D ≤ 31). `value_date` es informativa y no cuenta (puede ser anterior a la fecha de
+  (6.8.5; D ≤ 31). `value_date` no cuenta aquí (puede ser anterior a la fecha de
   operación);
 - con |M| ≥ 2, todas las patas son de cuentas de la **misma entidad** (`account.institution_id`);
   un par (|M| = 1) puede ser entre entidades, como hoy;
@@ -4265,65 +4283,111 @@ GroupShape = Literal["one_to_many", "many_to_one"]
 GroupQuality = Literal["exact", "near", "estimated", "cross", "manual"]
 ValueSource = Literal["declared", "estimated"]
 
-@dataclass(frozen=True)
-class SecurityLeg:                       # pata de valores elegible (6.8.1), ya filtrada
-    ref: MatchSideRef; out: bool; account_id: int; institution_id: int
-    instrument_id: int | None            # None: fila de la vista previa con instrumento aún sin resolver
-    trade_date: date; units: Units       # con signo
-    value: Money; value_source: ValueSource; currency: str
-    value_base: Money | None             # q(·, 2) con el FX de trade_date; None si falta
-    order: tuple[int, int, int] | None   # (lote o fichero, hoja, posición); None = sin orden de fila
-    max_days: int; tolerance_pct: Decimal  # D y τ de 6.8.5 (solo cuentan los de la pata única)
 
 @dataclass(frozen=True)
-class GroupKey:                          # identifica un grupo en un lote o en la pantalla
-    shape: GroupShape; single: MatchSideRef; many: tuple[MatchSideRef, ...]   # 1–12, en orden
+class SecurityLeg:  # pata de valores elegible (6.8.1), ya filtrada
+    ref: MatchSideRef
+    out: bool
+    account_id: int
+    institution_id: int
+    instrument_id: int | None  # None: fila de la vista previa con instrumento aún sin resolver
+    trade_date: date
+    units: Units  # con signo
+    value: Money
+    value_source: ValueSource
+    currency: str
+    value_base: Money | None  # q(·, 2) con el FX de trade_date; None si falta
+    order: tuple[int, int, int] | None  # (lote o fichero, hoja, posición); None = sin orden de fila
+    max_days: int
+    tolerance_pct: Decimal  # D y τ de 6.8.5 (solo cuentan los de la pata única)
+
+
+@dataclass(frozen=True)
+class GroupKey:  # identifica un grupo en un lote o en la pantalla
+    shape: GroupShape
+    single: MatchSideRef
+    many: tuple[MatchSideRef, ...]  # 1–12, en orden
+
 
 @dataclass(frozen=True)
 class GroupProposal:
-    key: GroupKey; quality: GroupQuality; doubtful: bool; by_row_order: bool
-    compare_currency: str; weights: tuple[Money, ...]   # en el orden de key.many
-    residual: Money; residual_pct: Decimal; days: int    # Δ, ρ en %, máx. |Δ días|
+    key: GroupKey
+    quality: GroupQuality
+    doubtful: bool
+    by_row_order: bool
+    compare_currency: str
+    weights: tuple[Money, ...]  # en el orden de key.many
+    residual: Money
+    residual_pct: Decimal
+    days: int  # Δ, ρ en %, máx. |Δ días|
+
 
 @dataclass(frozen=True)
 class AmbiguousSingle:
-    single: MatchSideRef; options: Sequence[GroupProposal]   # ≤ AMBIGUOUS_SHOWN
-    limited: bool                                             # agotó GROUP_NODE_BUDGET_LEG
+    single: MatchSideRef
+    options: Sequence[GroupProposal]  # ≤ AMBIGUOUS_SHOWN
+    limited: bool  # agotó GROUP_NODE_BUDGET_LEG
+
 
 @dataclass(frozen=True)
 class GroupResult:
-    proposals: Sequence[GroupProposal]; ambiguous: Sequence[AmbiguousSingle]
-    truncated: bool; nodes: int          # truncated: se superó GROUP_NODE_BUDGET; nada propuesto
+    proposals: Sequence[GroupProposal]
+    ambiguous: Sequence[AmbiguousSingle]
+    truncated: bool
+    nodes: int  # truncated: se superó GROUP_NODE_BUDGET; nada propuesto
 
-def find_transfer_groups(legs: Sequence[SecurityLeg], *,
-                         dismissed: AbstractSet[str] = frozenset(),   # legs_key descartados
-                         dismissed_keys: AbstractSet[GroupKey] = frozenset(),  # descartes del lote
-                         taken: AbstractSet[MatchSideRef] = frozenset(),
-                         require_file_side: bool = False) -> GroupResult: ...
+
+def find_transfer_groups(
+    legs: Sequence[SecurityLeg],
+    *,
+    dismissed: AbstractSet[str] = frozenset(),  # legs_key descartados
+    dismissed_keys: AbstractSet[GroupKey] = frozenset(),  # descartes del lote
+    taken: AbstractSet[MatchSideRef] = frozenset(),
+    require_file_side: bool = False,
+) -> GroupResult:
+    ...
     # pura y determinista; sin float; respeta todos los presupuestos de 6.8.1
-def group_relation(single: SecurityLeg, many: Sequence[SecurityLeg], *,
-                   manual: bool = False) -> GroupProposal | str: ...    # str = código de error
+
+
+def group_relation(
+    single: SecurityLeg, many: Sequence[SecurityLeg], *, manual: bool = False
+) -> GroupProposal | str: ...  # str = código de error
 def legs_key(movement_ids: Iterable[int]) -> str: ...
-def candidates_for(single: SecurityLeg, legs: Sequence[SecurityLeg], *,
-                   limit: int = GROUP_MANUAL_CANDIDATES) -> Sequence[SecurityLeg]: ...
+def candidates_for(
+    single: SecurityLeg, legs: Sequence[SecurityLeg], *, limit: int = GROUP_MANUAL_CANDIDATES
+) -> Sequence[SecurityLeg]: ...
+
 
 # app/core/calc/transfers.py
 @dataclass(frozen=True)
-class TransferGroup:                     # grupo aplicado, tal como lo lee el Ledger
-    match_id: int; shape: GroupShape; single_id: int
+class TransferGroup:  # grupo aplicado, tal como lo lee el Ledger
+    match_id: int
+    shape: GroupShape
+    single_id: int
     many: tuple[tuple[int, Money], ...]  # (movement_id, weight) por ordinal
 
-def split_one_to_many(fragments: Sequence[Fragment],
-                      ins: Sequence[tuple[Units, Money]],   # (u_i, w_i) por ordinal
-                      units_out: Units) -> list[list[tuple[Units, Money, date]]]: ...
-def merge_many_to_one(outs: Sequence[tuple[Units, Money, Sequence[Fragment]]],   # (u_o, w_o, F_o)
-                      units_in: Units) -> list[tuple[Units, Money, date]]: ...  # ordenados por fecha
-def split_by_weights(total: Money, weights: Sequence[Money], scale: int = 4) -> list[Money]: ...
+
+def split_one_to_many(
+    fragments: Sequence[Fragment],
+    ins: Sequence[tuple[Units, Money]],  # (u_i, w_i) por ordinal
+    units_out: Units,
+) -> list[list[tuple[Units, Money, date]]]: ...
+def merge_many_to_one(
+    outs: Sequence[tuple[Units, Money, Sequence[Fragment]]],  # (u_o, w_o, F_o)
+    units_in: Units,
+) -> list[tuple[Units, Money, date]]: ...  # ordenados por fecha
+def split_by_weights(total: Money, weights: Sequence[Money], scale: int = 4) -> list[Money]:
+    ...
     # redondeo acumulado; Σ = total exacto
-def insert_by_date(queue: list[Lot], new: Sequence[Lot]) -> None: ...   # inserción estable, 6.8.6
+
+
+def insert_by_date(queue: list[Lot], new: Sequence[Lot]) -> None: ...  # inserción estable, 6.8.6
+
 
 class MatchOriginalGroupLeg(BaseModel):  # pydantic, extra="forbid"
-    id: int; cost_override: Money | None
+    id: int
+    cost_override: Money | None
+
 
 # MatchOriginal (8.2) gana: group: list[MatchOriginalGroupLeg] = []   # 0 o 2–13 elementos
 # MatchService (8.2) gana: apply_group(key, ack, actor), dismiss_group(key, actor),
@@ -4758,24 +4822,47 @@ Pseudocódigo Python 3.12 tipado. Reparto de módulos por agente (coincide con
 ### 8.1 Tipos comunes (`app/core/types.py`)
 
 ```python
-Money = Decimal; Units = Decimal; Price = Decimal; Rate = Decimal; Pct = Decimal
+Money = Decimal
+Units = Decimal
+Price = Decimal
+Rate = Decimal
+Pct = Decimal
+
 
 class MovementType(StrEnum):
-    CONTRIBUTION = "contribution"; WITHDRAWAL = "withdrawal"; BUY = "buy"; SELL = "sell"
-    TRANSFER_IN = "transfer_in"; TRANSFER_OUT = "transfer_out"; DIVIDEND = "dividend"
-    INTEREST = "interest"; FEE = "fee"; TAX = "tax"; ADJUSTMENT = "adjustment"
+    CONTRIBUTION = "contribution"
+    WITHDRAWAL = "withdrawal"
+    BUY = "buy"
+    SELL = "sell"
+    TRANSFER_IN = "transfer_in"
+    TRANSFER_OUT = "transfer_out"
+    DIVIDEND = "dividend"
+    INTEREST = "interest"
+    FEE = "fee"
+    TAX = "tax"
+    ADJUSTMENT = "adjustment"
+
 
 class ScopeKind(StrEnum):
-    HOUSEHOLD = "household"; ACCOUNT = "account"; HOLDER = "holder"
-    INSTITUTION = "institution"; ASSET_CLASS = "asset_class"; INSTRUMENT = "instrument"
+    HOUSEHOLD = "household"
+    ACCOUNT = "account"
+    HOLDER = "holder"
+    INSTITUTION = "institution"
+    ASSET_CLASS = "asset_class"
+    INSTRUMENT = "instrument"
+
 
 @dataclass(frozen=True, slots=True)
 class Scope:
     kind: ScopeKind
-    ref: int | str | None = None      # id; asset_class como str; None solo para HOUSEHOLD
+    ref: int | str | None = None  # id; asset_class como str; None solo para HOUSEHOLD
+
 
 class Role(StrEnum):
-    ADMIN = "admin"; VIEWER = "viewer"; GUEST = "guest"    # orden: admin > viewer > guest
+    ADMIN = "admin"
+    VIEWER = "viewer"
+    GUEST = "guest"  # orden: admin > viewer > guest
+
 
 @dataclass(frozen=True, slots=True)
 class Actor:
@@ -4783,8 +4870,10 @@ class Actor:
     id: str | None
     role: Role
 
-AssetClass = Literal["equity", "fixed_income", "money_market", "mixed", "real_estate",
-                     "commodity", "other", "cash"]
+
+AssetClass = Literal[
+    "equity", "fixed_income", "money_market", "mixed", "real_estate", "commodity", "other", "cash"
+]
 InstrumentKind = Literal["fund", "etf", "etc", "stock", "bond", "pension_plan", "other"]
 CategoryKind = Literal["income", "expense", "internal"]
 ```
@@ -5140,45 +5229,69 @@ class PortfolioPerformanceImporter:      # app/imports/pp/importer.py
 
 ```python
 @dataclass(frozen=True)
-class CashBalanceCheck:                  # último saldo del extracto frente a la caja calculada (5.7)
-    account_id: int; currency: str; as_of: date
-    declared: Money; computed: Money; ok: bool
+class CashBalanceCheck:  # último saldo del extracto frente a la caja calculada (5.7)
+    account_id: int
+    currency: str
+    as_of: date
+    declared: Money
+    computed: Money
+    ok: bool
+
 
 @dataclass(frozen=True)
-class PreviewReconciliation:             # conciliación anticipada de la vista previa (fase 4)
+class PreviewReconciliation:  # conciliación anticipada de la vista previa (fase 4)
     kind: Literal["positions", "cash"]
-    reports: Sequence[ReconciliationReport] = ()   # positions: una por instantánea (cuenta, fecha)
-    balances: Sequence[CashBalanceCheck] = ()      # cash: una por cuenta y divisa
-    unresolved_lines: int = 0            # líneas de instrumentos aún sin crear, no comparables
+    reports: Sequence[ReconciliationReport] = ()  # positions: una por instantánea (cuenta, fecha)
+    balances: Sequence[CashBalanceCheck] = ()  # cash: una por cuenta y divisa
+    unresolved_lines: int = 0  # líneas de instrumentos aún sin crear, no comparables
     # propiedad ok: todos los informes y saldos cuadran
 
+
 @dataclass(frozen=True)
-class SnapshotStatus:                    # última instantánea de una cuenta y su estado
-    snapshot_id: int; account_id: int; as_of: date; complete: bool
-    from_cash_statement: bool; reviewed_at: str | None
-    status: Literal["ok", "reviewed", "diff"]; diff_lines: int
+class SnapshotStatus:  # última instantánea de una cuenta y su estado
+    snapshot_id: int
+    account_id: int
+    as_of: date
+    complete: bool
+    from_cash_statement: bool
+    reviewed_at: str | None
+    status: Literal["ok", "reviewed", "diff"]
+    diff_lines: int
+
 
 @dataclass(frozen=True)
 class AdjustResult:
-    snapshot_id: int; account_id: int; as_of: date; movements: int
-    estimated_cost: int                  # ajustes de unidades con W_OPENING_COST_ESTIMATED
+    snapshot_id: int
+    account_id: int
+    as_of: date
+    movements: int
+    estimated_cost: int  # ajustes de unidades con W_OPENING_COST_ESTIMATED
+
 
 @dataclass(frozen=True)
 class OpeningResult:
-    snapshot_id: int; account_id: int; as_of: date; movements: int; estimated_cost: int
-    skipped_lines: int                   # sin unidades, solo valor o caja 0: no abren nada
-    same_day_movements: int              # movimientos fechados en f₀ (la apertura es el resto)
+    snapshot_id: int
+    account_id: int
+    as_of: date
+    movements: int
+    estimated_cost: int
+    skipped_lines: int  # sin unidades, solo valor o caja 0: no abren nada
+    same_day_movements: int  # movimientos fechados en f₀ (la apertura es el resto)
 
-class ReconciliationError(ImportError_): ...   # `code` es uno de los E_* de abajo
+
+class ReconciliationError(ImportError_): ...  # `code` es uno de los E_* de abajo
+
 
 class Reconciler:
     def __init__(self, factory: sessionmaker[Session]) -> None: ...
-    def report(self, snapshot_id: int) -> ReconciliationReport: ...          # 5.7, al cierre de f
+    def report(self, snapshot_id: int) -> ReconciliationReport: ...  # 5.7, al cierre de f
     def overview(self, account_ids: Sequence[int] | None = None) -> list[SnapshotStatus]: ...
-    def adjust(self, snapshot_id: int, actor: Actor) -> AdjustResult: ...    # admin
-    def review(self, snapshot_id: int, actor: Actor) -> None: ...            # admin; idempotente
-    def use_as_opening(self, snapshot_id: int, actor: Actor) -> OpeningResult: ...   # admin; 6.3
-    def estimated_cost_movements(self, account_id: int) -> list[int]: ...    # W_OPENING_COST_ESTIMATED
+    def adjust(self, snapshot_id: int, actor: Actor) -> AdjustResult: ...  # admin
+    def review(self, snapshot_id: int, actor: Actor) -> None: ...  # admin; idempotente
+    def use_as_opening(self, snapshot_id: int, actor: Actor) -> OpeningResult: ...  # admin; 6.3
+    def estimated_cost_movements(
+        self, account_id: int
+    ) -> list[int]: ...  # W_OPENING_COST_ESTIMATED
 ```
 
 - `report` compara lo declarado con lo calculado al cierre de f (5.7); `overview` da, por cuenta,
@@ -5207,109 +5320,194 @@ de datos: lo usan la vista previa y la pantalla) y servicio en `app/imports/matc
 ```python
 MatchKind = Literal["transfer", "charge"]
 ChargeAction = Literal["ignore", "link"]
-MatchSideRef = SourceRef | int           # fila de la vista previa o id de movimiento guardado
+MatchSideRef = SourceRef | int  # fila de la vista previa o id de movimiento guardado
+
 
 @dataclass(frozen=True)
-class MatchKey:                          # identifica un par dentro de un lote o en la pantalla
-    kind: MatchKind; first: MatchSideRef; second: MatchSideRef
+class MatchKey:  # identifica un par dentro de un lote o en la pantalla
+    kind: MatchKind
+    first: MatchSideRef
+    second: MatchSideRef
+
 
 @dataclass(frozen=True)
-class CashLeg:                           # pata de efectivo elegible (6.6.1), ya filtrada
-    ref: MatchSideRef; account_id: int; trade_date: date
-    amount: Money; currency: str          # amount ≠ 0
+class CashLeg:  # pata de efectivo elegible (6.6.1), ya filtrada
+    ref: MatchSideRef
+    account_id: int
+    trade_date: date
+    amount: Money
+    currency: str  # amount ≠ 0
+
 
 @dataclass(frozen=True)
-class InvestmentOp:                      # operación elegible (6.6.1), ya filtrada
-    movement_id: int; account_id: int; trade_date: date; amount: Money; currency: str
-    pocket_account_id: int | None        # P(o): id de la cuenta cuya caja usa; None = EXTERIOR
-    linkable: bool                       # P(o) = EXTERIOR con cash_account_id NULL, sin caja ni liquidación
+class InvestmentOp:  # operación elegible (6.6.1), ya filtrada
+    movement_id: int
+    account_id: int
+    trade_date: date
+    amount: Money
+    currency: str
+    pocket_account_id: int | None  # P(o): id de la cuenta cuya caja usa; None = EXTERIOR
+    linkable: bool  # P(o) = EXTERIOR con cash_account_id NULL, sin caja ni liquidación
+
 
 @dataclass(frozen=True)
 class MatchProposal:
-    key: MatchKey; action: ChargeAction | None   # action solo en charge
-    days: int                                     # |Δ días| entre las dos patas
+    key: MatchKey
+    action: ChargeAction | None  # action solo en charge
+    days: int  # |Δ días| entre las dos patas
+
 
 @dataclass(frozen=True)
 class AmbiguousLeg:
-    ref: MatchSideRef; candidates: Sequence[MatchProposal]   # ≤ AMBIGUOUS_SHOWN, ordenados
+    ref: MatchSideRef
+    candidates: Sequence[MatchProposal]  # ≤ AMBIGUOUS_SHOWN, ordenados
+
 
 @dataclass(frozen=True)
 class MatchResult:
-    proposals: Sequence[MatchProposal]   # orden: fecha del first descendente, después id/fila
+    proposals: Sequence[MatchProposal]  # orden: fecha del first descendente, después id/fila
     ambiguous: Sequence[AmbiguousLeg]
 
-def find_matches(legs: Sequence[CashLeg], ops: Sequence[InvestmentOp], *,
-                 dismissed: AbstractSet[MatchKey] = frozenset(),
-                 taken: AbstractSet[MatchSideRef] = frozenset(),
-                 require_file_side: bool = False,     # True en la vista previa (6.6.3)
-                 max_days: int = MATCH_MAX_DAYS) -> MatchResult: ...
+
+def find_matches(
+    legs: Sequence[CashLeg],
+    ops: Sequence[InvestmentOp],
+    *,
+    dismissed: AbstractSet[MatchKey] = frozenset(),
+    taken: AbstractSet[MatchSideRef] = frozenset(),
+    require_file_side: bool = False,  # True en la vista previa (6.6.3)
+    max_days: int = MATCH_MAX_DAYS,
+) -> MatchResult:
+    ...
     # pura y determinista; O(n log n) agrupando por (divisa, |importe|); sin float
-def relation(a: CashLeg | InvestmentOp, b: CashLeg | InvestmentOp, *,
-             max_days: int = MATCH_MAX_DAYS) -> MatchProposal | None: ...   # T o C de 6.6.1
 
-class MatchOriginalLeg(BaseModel):       # pydantic, extra="forbid"
-    id: int | None; type: MovementType; category_id: int | None
-    category_source: Literal["manual", "rule"] | None; category_rule_id: int | None
 
-class AbsorbedLine(BaseModel):           # pydantic, extra="forbid"; columnas de 6.6.5
-    id: int | None; account_id: int; type: MovementType; trade_date: date
-    value_date: date | None; seq: int; amount: Money; currency: str
-    amount_base: Money | None; fee: Money | None; tax: Money | None
-    description: str | None; counterparty: str | None; category_id: int | None
-    category_source: Literal["manual", "rule"] | None; category_rule_id: int | None
-    external_id: str | None; dedupe_key: str | None; import_batch_id: int | None
+def relation(
+    a: CashLeg | InvestmentOp, b: CashLeg | InvestmentOp, *, max_days: int = MATCH_MAX_DAYS
+) -> MatchProposal | None: ...  # T o C de 6.6.1
+
+
+class MatchOriginalLeg(BaseModel):  # pydantic, extra="forbid"
+    id: int | None
+    type: MovementType
+    category_id: int | None
+    category_source: Literal["manual", "rule"] | None
+    category_rule_id: int | None
+
+
+class AbsorbedLine(BaseModel):  # pydantic, extra="forbid"; columnas de 6.6.5
+    id: int | None
+    account_id: int
+    type: MovementType
+    trade_date: date
+    value_date: date | None
+    seq: int
+    amount: Money
+    currency: str
+    amount_base: Money | None
+    fee: Money | None
+    tax: Money | None
+    description: str | None
+    counterparty: str | None
+    category_id: int | None
+    category_source: Literal["manual", "rule"] | None
+    category_rule_id: int | None
+    external_id: str | None
+    dedupe_key: str | None
+    import_batch_id: int | None
     origin: Literal["manual", "profile", "portfolio_performance"]
 
-class MatchOriginal(BaseModel):          # movement_match.original (≤ 8 KiB serializado)
-    legs: list[MatchOriginalLeg] = []    # 0 o 2
+
+class MatchOriginal(BaseModel):  # movement_match.original (≤ 8 KiB serializado)
+    legs: list[MatchOriginalLeg] = []  # 0 o 2
     cash_account_id: int | None = None
     absorbed: AbsorbedLine | None = None
-    restated: RestatedOp | None = None   # cargo dudoso aplicado (6.6.5)
+    restated: RestatedOp | None = None  # cargo dudoso aplicado (6.6.5)
 
-class RestatedOp(BaseModel):             # pydantic, extra="forbid"; valores previos de la operación
-    amount: Money; currency: str; fee: Money | None; tax: Money | None
+
+class RestatedOp(BaseModel):  # pydantic, extra="forbid"; valores previos de la operación
+    amount: Money
+    currency: str
+    fee: Money | None
+    tax: Money | None
+
 
 @dataclass(frozen=True)
-class MatchSideView:                     # para pantallas: una pata o la operación
-    movement_id: int | None; ref: SourceRef | None; account_id: int; trade_date: date
-    type: MovementType; amount: Money; currency: str
-    description: str | None; instrument_id: int | None; category_id: int | None
+class MatchSideView:  # para pantallas: una pata o la operación
+    movement_id: int | None
+    ref: SourceRef | None
+    account_id: int
+    trade_date: date
+    type: MovementType
+    amount: Money
+    currency: str
+    description: str | None
+    instrument_id: int | None
+    category_id: int | None
+
 
 @dataclass(frozen=True)
-class MatchRow:                          # una línea de la pantalla «Posibles traspasos»
-    key: MatchKey; action: ChargeAction | None; days: int
-    first: MatchSideView; second: MatchSideView
-    match_id: int | None = None          # en applied y dismissed
-    created_at: str | None = None; origin: Literal["import", "screen"] | None = None
+class MatchRow:  # una línea de la pantalla «Posibles traspasos»
+    key: MatchKey
+    action: ChargeAction | None
+    days: int
+    first: MatchSideView
+    second: MatchSideView
+    match_id: int | None = None  # en applied y dismissed
+    created_at: str | None = None
+    origin: Literal["import", "screen"] | None = None
+
 
 @dataclass(frozen=True)
 class MatchPage:
     section: Literal["proposals", "ambiguous", "applied", "dismissed"]
-    rows: Sequence[MatchRow]             # en ambiguous: una MatchRow por candidato, agrupadas por pata
-    page: int; pages: int; total: int
-    truncated: bool                      # W_SCAN_TRUNCATED: no se ha calculado nada
+    rows: Sequence[MatchRow]  # en ambiguous: una MatchRow por candidato, agrupadas por pata
+    page: int
+    pages: int
+    total: int
+    truncated: bool  # W_SCAN_TRUNCATED: no se ha calculado nada
 
-class MatchError(ImportError_): ...      # code: E_MATCH_STALE, E_MATCH_NOT_ELIGIBLE,
-                                         # E_MATCH_NOT_FOUND, E_SCAN_RANGE, E_MOVEMENT_HAS_MATCH,
-                                         # E_BATCH_HAS_MATCHES
 
-class MatchService:                      # app/imports/matches.py
-    def __init__(self, factory: sessionmaker[Session], *,
-                 today: Callable[[], date] | None = None) -> None: ...
-    def page(self, actor: Actor, *, start: date | None, end: date | None,
-             section: str = "proposals", kind: Literal["all", "transfer", "charge"] = "all",
-             page: int = 1) -> MatchPage: ...                     # viewer o admin
-    def apply(self, key: MatchKey, actor: Actor, *,
-              expected_action: ChargeAction | None = None) -> int: ...    # admin; id de la fila
-    def dismiss(self, key: MatchKey, actor: Actor) -> int: ...          # admin; idempotente
-    def undo(self, match_id: int, actor: Actor) -> int: ...             # admin; id del descarte
-    def restore(self, match_id: int, actor: Actor) -> None: ...         # admin; borra un descarte
+class MatchError(ImportError_):
+    ...  # code: E_MATCH_STALE, E_MATCH_NOT_ELIGIBLE,
+    # E_MATCH_NOT_FOUND, E_SCAN_RANGE, E_MOVEMENT_HAS_MATCH,
+    # E_BATCH_HAS_MATCHES
+
+
+class MatchService:  # app/imports/matches.py
+    def __init__(
+        self, factory: sessionmaker[Session], *, today: Callable[[], date] | None = None
+    ) -> None: ...
+    def page(
+        self,
+        actor: Actor,
+        *,
+        start: date | None,
+        end: date | None,
+        section: str = "proposals",
+        kind: Literal["all", "transfer", "charge"] = "all",
+        page: int = 1,
+    ) -> MatchPage: ...  # viewer o admin
+    def apply(
+        self, key: MatchKey, actor: Actor, *, expected_action: ChargeAction | None = None
+    ) -> int: ...  # admin; id de la fila
+    def dismiss(self, key: MatchKey, actor: Actor) -> int: ...  # admin; idempotente
+    def undo(self, match_id: int, actor: Actor) -> int: ...  # admin; id del descarte
+    def restore(self, match_id: int, actor: Actor) -> None: ...  # admin; borra un descarte
     # usadas por Importer (misma sesión y transacción que la confirmación o la reversión):
-    def apply_in(self, session: Session, key: MatchKey, *, batch_id: int | None,
-                 written: Mapping[SourceRef, int], actor: Actor) -> int: ...
+    def apply_in(
+        self,
+        session: Session,
+        key: MatchKey,
+        *,
+        batch_id: int | None,
+        written: Mapping[SourceRef, int],
+        actor: Actor,
+    ) -> int: ...
     def undo_for_rollback(self, session: Session, batch_id: int) -> int: ...  # 6.6.5, pasos 1–2
-    def tombstones(self, session: Session, account_ids: AbstractSet[int]
-                   ) -> set[tuple[int, str]]: ...                     # (cuenta, dedupe_key)
+    def tombstones(
+        self, session: Session, account_ids: AbstractSet[int]
+    ) -> set[tuple[int, str]]: ...  # (cuenta, dedupe_key)
     def guard(self, session: Session, movement_id: int) -> None: ...  # E_MOVEMENT_HAS_MATCH
 ```
 
@@ -5333,127 +5531,237 @@ escala desconocida. Lo usan el motor (`app/core/calc/engine.py`) y `app/prices/s
 red ni logs con valores; probado con hypothesis) y servicio en `app/imports/grid_service.py`:
 
 ```python
-GridCellJSON = None | str | tuple[Literal["n", "d", "t", "b"], str]   # formato de 6.7.1
+GridCellJSON = None | str | tuple[Literal["n", "d", "t", "b"], str]  # formato de 6.7.1
 RowRef = int | Annotated[str, StringConstraints(pattern=r"^\+[0-9]{1,4}$")]  # row_key o "+k"
 
-class _Op(BaseModel):                    # ConfigDict(extra="forbid", frozen=True)
+
+class _Op(BaseModel):  # ConfigDict(extra="forbid", frozen=True)
     sheet: Annotated[int, Field(ge=1, le=50)]
+
+
 class SetCells(_Op):
     op: Literal["set_cells"]
-    cells: list[tuple[RowRef, Annotated[int, Field(ge=1, le=200)], Annotated[str, Field(max_length=500)] | None]]
+    cells: list[
+        tuple[
+            RowRef,
+            Annotated[int, Field(ge=1, le=200)],
+            Annotated[str, Field(max_length=500)] | None,
+        ]
+    ]
+
+
 class Paste(_Op):
-    op: Literal["paste"]; row: RowRef; col: Annotated[int, Field(ge=1, le=200)]
+    op: Literal["paste"]
+    row: RowRef
+    col: Annotated[int, Field(ge=1, le=200)]
     text: Annotated[str, Field(max_length=2 * 2**20)]
+
+
 class InsertRows(_Op):
-    op: Literal["insert_rows"]; before: RowRef | None = None; after: RowRef | None = None
-    count: Annotated[int, Field(ge=1, le=1000)]   # exactamente uno de before/after
+    op: Literal["insert_rows"]
+    before: RowRef | None = None
+    after: RowRef | None = None
+    count: Annotated[int, Field(ge=1, le=1000)]  # exactamente uno de before/after
+
+
 class AppendRows(_Op):
-    op: Literal["append_rows"]; count: Annotated[int, Field(ge=1, le=1000)]
+    op: Literal["append_rows"]
+    count: Annotated[int, Field(ge=1, le=1000)]
+
+
 class DeleteRows(_Op):
-    op: Literal["delete_rows"]; rows: Annotated[list[RowRef], Field(min_length=1, max_length=5000)]
+    op: Literal["delete_rows"]
+    rows: Annotated[list[RowRef], Field(min_length=1, max_length=5000)]
+
+
 class RestoreRows(_Op):
-    op: Literal["restore_rows"]; rows: Annotated[list[int], Field(min_length=1, max_length=5000)]
+    op: Literal["restore_rows"]
+    rows: Annotated[list[int], Field(min_length=1, max_length=5000)]
+
+
 class Replace(_Op):
-    op: Literal["replace"]; col: Annotated[int, Field(ge=1, le=200)] | None
+    op: Literal["replace"]
+    col: Annotated[int, Field(ge=1, le=200)] | None
     find: Annotated[str, Field(min_length=1, max_length=100)]
     replace: Annotated[str, Field(max_length=500)]
-GridOp = Annotated[SetCells | Paste | InsertRows | AppendRows | DeleteRows | RestoreRows | Replace,
-                   Field(discriminator="op")]
 
-class GridEditRequest(BaseModel):        # extra="forbid"; límites agregados validados en el modelo
+
+GridOp = Annotated[
+    SetCells | Paste | InsertRows | AppendRows | DeleteRows | RestoreRows | Replace,
+    Field(discriminator="op"),
+]
+
+
+class GridEditRequest(BaseModel):  # extra="forbid"; límites agregados validados en el modelo
     version: Annotated[int, Field(ge=0)]
     ops: Annotated[list[GridOp], Field(min_length=1, max_length=5000)]
 
+
 @dataclass(frozen=True)
-class GridRowState:                      # una fila de import_grid_row en memoria
-    sheet: int; row_key: int; position: int; origin: Literal["file", "inserted"]
-    deleted: bool; orig: tuple[CellValue, ...] | None; cells: tuple[CellValue, ...] | None
+class GridRowState:  # una fila de import_grid_row en memoria
+    sheet: int
+    row_key: int
+    position: int
+    origin: Literal["file", "inserted"]
+    deleted: bool
+    orig: tuple[CellValue, ...] | None
+    cells: tuple[CellValue, ...] | None
+
 
 @dataclass(frozen=True)
 class AppliedOps:
-    rows: Sequence[GridRowState]          # solo las filas que cambian (estado nuevo)
-    created: Sequence[tuple[int, int]]    # (hoja, row_key) en orden de creación ("+k" → k-ésima)
-    undo: Sequence[GridOp]; redo: Sequence[GridOp]
-    cells_written: int; rows_deleted: int; rows_restored: int
-    changed: bool                         # False: el estado neto no cambia (6.7.3, paso 4)
+    rows: Sequence[GridRowState]  # solo las filas que cambian (estado nuevo)
+    created: Sequence[tuple[int, int]]  # (hoja, row_key) en orden de creación ("+k" → k-ésima)
+    undo: Sequence[GridOp]
+    redo: Sequence[GridOp]
+    cells_written: int
+    rows_deleted: int
+    rows_restored: int
+    changed: bool  # False: el estado neto no cambia (6.7.3, paso 4)
 
-def apply_ops(state: Sequence[GridRowState], ops: Sequence[GridOp], limits: GridLimits
-              ) -> AppliedOps: ...       # GridOpError(code, op_index, reason) sin valores
-def parse_tsv(text: str, limits: GridLimits) -> list[list[str]]: ...   # 6.7.2, paste
-def clean_edit_text(text: str) -> str: ...        # E_GRID_CELL_CHARS; \t \r \n → espacio
-def retype(text: str, reference: CellValue) -> CellValue: ...          # regla de tipo de 6.7.1
-def to_workbook(file_type: FileType, sheets: Sequence[tuple[str, Sequence[GridRowState]]]
-                ) -> Workbook: ...       # filas no eliminadas por position, con row_keys
-def record_sha(record: RawRecord) -> str: ...     # 6.7.1
+
+def apply_ops(
+    state: Sequence[GridRowState], ops: Sequence[GridOp], limits: GridLimits
+) -> AppliedOps: ...  # GridOpError(code, op_index, reason) sin valores
+def parse_tsv(text: str, limits: GridLimits) -> list[list[str]]: ...  # 6.7.2, paste
+def clean_edit_text(text: str) -> str: ...  # E_GRID_CELL_CHARS; \t \r \n → espacio
+def retype(text: str, reference: CellValue) -> CellValue: ...  # regla de tipo de 6.7.1
+def to_workbook(
+    file_type: FileType, sheets: Sequence[tuple[str, Sequence[GridRowState]]]
+) -> Workbook: ...  # filas no eliminadas por position, con row_keys
+def record_sha(record: RawRecord) -> str: ...  # 6.7.1
 def record_ordinals(records: Iterable[RawRecord]) -> dict[SourceRef, tuple[str, int]]: ...
 def tombstone_fp(kind: str, account_id: int | None, sha: str, ordinal: int) -> str: ...
-def copy_guard(text: str) -> str: ...   # prefijo ' de 6.7.7 (la misma regla en grid.js; test cruzado)
+def copy_guard(
+    text: str,
+) -> str: ...  # prefijo ' de 6.7.7 (la misma regla en grid.js; test cruzado)
+
 
 @dataclass(frozen=True)
 class GridDiffItem:
-    sheet: int; row_key: int | None       # None = error de lote
-    label: str                           # número de fila del fichero o «nueva k»
-    code: str; field: str | None; columns: tuple[int, ...]
-    changed: bool = False; new_code: str | None = None; new_field: str | None = None
+    sheet: int
+    row_key: int | None  # None = error de lote
+    label: str  # número de fila del fichero o «nueva k»
+    code: str
+    field: str | None
+    columns: tuple[int, ...]
+    changed: bool = False
+    new_code: str | None = None
+    new_field: str | None = None
+
 
 @dataclass(frozen=True)
 class GridDiff:
-    fixed: Sequence[GridDiffItem]; persisting: Sequence[GridDiffItem]
-    new: Sequence[GridDiffItem]; removed: Sequence[GridDiffItem]
-    omitted: Mapping[str, int]           # por grupo, más allá de 500
-    warnings_before: int; warnings_after: int
+    fixed: Sequence[GridDiffItem]
+    persisting: Sequence[GridDiffItem]
+    new: Sequence[GridDiffItem]
+    removed: Sequence[GridDiffItem]
+    omitted: Mapping[str, int]  # por grupo, más allá de 500
+    warnings_before: int
+    warnings_after: int
 
-def diff_errors(before: Mapping[tuple[int, int], tuple[str, str | None]],
-                after: Mapping[tuple[int, int], tuple[str, str | None]],
-                deleted: AbstractSet[tuple[int, int]],
-                batch_before: AbstractSet[tuple[str, str | None]],
-                batch_after: AbstractSet[tuple[str, str | None]]) -> GridDiff: ...   # tabla de 6.7.4
 
-class EditCounts(BaseModel):             # extra="forbid"; JSON ≤ 2 KiB (import_batch.edit_counts)
-    edited: int; inserted: int; deleted: int; requests: int; tombstones: int = 0
-    fixed: dict[Annotated[str, StringConstraints(pattern=r"^E_[A-Z0-9_]{1,40}:[a-z_]{0,40}$")], int] = {}
+def diff_errors(
+    before: Mapping[tuple[int, int], tuple[str, str | None]],
+    after: Mapping[tuple[int, int], tuple[str, str | None]],
+    deleted: AbstractSet[tuple[int, int]],
+    batch_before: AbstractSet[tuple[str, str | None]],
+    batch_after: AbstractSet[tuple[str, str | None]],
+) -> GridDiff: ...  # tabla de 6.7.4
+
+
+class EditCounts(BaseModel):  # extra="forbid"; JSON ≤ 2 KiB (import_batch.edit_counts)
+    edited: int
+    inserted: int
+    deleted: int
+    requests: int
+    tombstones: int = 0
+    fixed: dict[
+        Annotated[str, StringConstraints(pattern=r"^E_[A-Z0-9_]{1,40}:[a-z_]{0,40}$")], int
+    ] = {}
+
 
 @dataclass(frozen=True)
 class GridCellView:
-    text: str; kind: Literal["s", "n", "d", "t", "b"] | None; edited: bool; bidi: bool
+    text: str
+    kind: Literal["s", "n", "d", "t", "b"] | None
+    edited: bool
+    bidi: bool
+
 
 @dataclass(frozen=True)
 class GridRowView:
-    row_key: int; label: str; ordinal: int      # ordinal visible (1…) en la hoja
-    origin: Literal["file", "inserted"]; edited: bool
+    row_key: int
+    label: str
+    ordinal: int  # ordinal visible (1…) en la hoja
+    origin: Literal["file", "inserted"]
+    edited: bool
     status: Literal["ok", "duplicate", "skipped", "ignored", "error", "outside"]
     cells: Sequence[GridCellView]
     issues: Sequence[tuple[str, str | None, Literal["error", "warning"], tuple[int, ...]]]
     last_diff: Literal["fixed", "persisting", "new"] | None
 
+
 @dataclass(frozen=True)
 class GridPage:
-    batch_id: int; version: int; sheet: int
-    sheets: Sequence[tuple[int, str, int, int]]   # (índice, nombre, filas visibles, columnas)
-    offset: int; total: int; rows: Sequence[GridRowView]
-    counts: Mapping[str, int]            # errors, warnings, edited, inserted, deleted
+    batch_id: int
+    version: int
+    sheet: int
+    sheets: Sequence[tuple[int, str, int, int]]  # (índice, nombre, filas visibles, columnas)
+    offset: int
+    total: int
+    rows: Sequence[GridRowView]
+    counts: Mapping[str, int]  # errors, warnings, edited, inserted, deleted
     profile_hint: tuple[str, str] | None
+
 
 @dataclass(frozen=True)
 class GridEditResult:
-    version: int; changed: bool; created: Sequence[tuple[int, int]]
-    diff: GridDiff; counts: Mapping[str, int]; can_commit: bool
-    undo: Sequence[GridOp]; redo: Sequence[GridOp]; decisions_dropped: int
+    version: int
+    changed: bool
+    created: Sequence[tuple[int, int]]
+    diff: GridDiff
+    counts: Mapping[str, int]
+    can_commit: bool
+    undo: Sequence[GridOp]
+    redo: Sequence[GridOp]
+    decisions_dropped: int
 
-class GridService:                       # app/imports/grid_service.py; solo `admin`
-    def __init__(self, factory: sessionmaker[Session], sandbox: Sandbox, *,
-                 today: Callable[[], date] | None = None, limits: GridLimits | None = None) -> None: ...
-    def store_initial(self, session: Session, batch: ImportBatch, wb: Workbook,
-                      records: Sequence[RawRecord]) -> Literal["available", "unavailable"]: ...
+
+class GridService:  # app/imports/grid_service.py; solo `admin`
+    def __init__(
+        self,
+        factory: sessionmaker[Session],
+        sandbox: Sandbox,
+        *,
+        today: Callable[[], date] | None = None,
+        limits: GridLimits | None = None,
+    ) -> None: ...
+    def store_initial(
+        self, session: Session, batch: ImportBatch, wb: Workbook, records: Sequence[RawRecord]
+    ) -> Literal["available", "unavailable"]:
+        ...
         # la llama Importer._preview en la misma transacción que crea el lote
-    def page(self, batch_id: int, actor: Actor, *, sheet: int = 1, offset: int = 0,
-             limit: int = 200, problems: bool = False) -> GridPage: ...
-    def edit(self, batch_id: int, request: GridEditRequest, actor: Actor) -> GridEditResult: ...
+
+    def page(
+        self,
+        batch_id: int,
+        actor: Actor,
+        *,
+        sheet: int = 1,
+        offset: int = 0,
+        limit: int = 200,
+        problems: bool = False,
+    ) -> GridPage: ...
+    def edit(self, batch_id: int, request: GridEditRequest, actor: Actor) -> GridEditResult:
+        ...
         # pasos de 6.7.3: E_GRID_NOT_EDITABLE, E_PREVIEW_STALE, E_GRID_STALE, E_GRID_BUSY,
         # E_GRID_LIMIT, E_GRID_CELL_CHARS, E_GRID_ROW_INVALID, E_FILE_READER_KILLED, E_READER_BUSY
 
-class Sandbox(Protocol):                 # se amplía el de 6 (paso 2)
-    def run_grid(self, job: GridJob, limits: Limits) -> GridParseResult: ...
+
+class Sandbox(Protocol):  # se amplía el de 6 (paso 2)
+    def run_grid(self, job: GridJob, limits: Limits) -> GridParseResult:
+        ...
         # GridJob: profile_yaml, kind, file_type, sheets (JSON de 6.7.1 con row_keys y position),
         # today, as_of. GridParseResult (pydantic, extra="forbid"): filas de import_row con
         # position y record_sha, avisos, datos del estado y field_columns por hoja.
@@ -5469,75 +5777,113 @@ nunca lanza otra excepción que `GridOpError` (fuzzing); el ensamblado (`assembl
 
 ```python
 @dataclass(frozen=True)
-class InstrumentRef:                     # lo único del instrumento que sale de la máquina
-    isin: str | None; ticker: str | None; exchange_mic: str | None
-    currency: str; kind: InstrumentKind
+class InstrumentRef:  # lo único del instrumento que sale de la máquina
+    isin: str | None
+    ticker: str | None
+    exchange_mic: str | None
+    currency: str
+    kind: InstrumentKind
+
 
 @dataclass(frozen=True)
-class SymbolCandidate:                   # resultado de resolve(); el administrador lo confirma
-    provider_symbol: str                 # validado con ^[A-Za-z0-9._-]{1,40}$
-    name: str | None; exchange: str | None; currency: str | None   # texto saneado, ≤ 120
-    last_price: PriceQuote | None        # para que el administrador compruebe el emparejamiento
+class SymbolCandidate:  # resultado de resolve(); el administrador lo confirma
+    provider_symbol: str  # validado con ^[A-Za-z0-9._-]{1,40}$
+    name: str | None
+    exchange: str | None
+    currency: str | None  # texto saneado, ≤ 120
+    last_price: PriceQuote | None  # para que el administrador compruebe el emparejamiento
+
 
 @dataclass(frozen=True)
 class PriceQuote:
-    on: date; price: Price; currency: str
+    on: date
+    price: Price
+    currency: str
+
 
 @dataclass(frozen=True)
 class FxQuote:
-    on: date; currency: str; per_eur: Rate
+    on: date
+    currency: str
+    per_eur: Rate
+
 
 @dataclass(frozen=True)
-class ApiKey:                            # secreto; repr() y str() devuelven "***"
+class ApiKey:  # secreto; repr() y str() devuelven "***"
     value: str
 
+
 class PriceProvider(Protocol):
-    id: ClassVar[str]                    # "yahoo", …; registro cerrado en código
+    id: ClassVar[str]  # "yahoo", …; registro cerrado en código
     official: ClassVar[bool]
     kinds: ClassVar[frozenset[InstrumentKind]]
-    hosts: ClassVar[frozenset[str]]      # lista blanca; solo en código
+    hosts: ClassVar[frozenset[str]]  # lista blanca; solo en código
     needs_api_key: ClassVar[bool]
     api_key_param: ClassVar[tuple[Literal["query", "header"], str] | None]
     daily_request_budget: ClassVar[int]  # presupuesto de peticiones por día, en código (PRE-D2)
     max_history_days: ClassVar[int | None]
+
     # Registro estático: PROVIDERS: tuple[type[PriceProvider], ...] en app/prices/registry.py
     def supports(self, ref: InstrumentRef) -> bool: ...
-    async def resolve(self, ref: InstrumentRef, key: ApiKey | None
-                      ) -> Sequence[SymbolCandidate]: ...      # solo envía ISIN o ticker
-    async def fetch(self, symbol: str, currency: str, start: date, end: date,
-                    key: ApiKey | None) -> list[PriceQuote]: ...
+    async def resolve(
+        self, ref: InstrumentRef, key: ApiKey | None
+    ) -> Sequence[SymbolCandidate]: ...  # solo envía ISIN o ticker
+    async def fetch(
+        self, symbol: str, currency: str, start: date, end: date, key: ApiKey | None
+    ) -> list[PriceQuote]: ...
+
 
 class FxProvider(Protocol):
-    id: ClassVar[str]; hosts: ClassVar[frozenset[str]]
+    id: ClassVar[str]
+    hosts: ClassVar[frozenset[str]]
+
     async def fetch(self, currencies: frozenset[str], start: date, end: date) -> list[FxQuote]: ...
 
-class GuardedHttpClient(Protocol):       # única vía de salida de red de la aplicación
-    async def get(self, provider: str, host: str, path: str, params: Mapping[str, str],
-                  *, secret: tuple[Literal["query", "header"], str, ApiKey] | None = None,
-                  accept: Literal["json", "csv"] = "json") -> object | str: ...
+
+class GuardedHttpClient(Protocol):  # única vía de salida de red de la aplicación
+    async def get(
+        self,
+        provider: str,
+        host: str,
+        path: str,
+        params: Mapping[str, str],
+        *,
+        secret: tuple[Literal["query", "header"], str, ApiKey] | None = None,
+        accept: Literal["json", "csv"] = "json",
+    ) -> object | str:
+        ...
         # path: constante del proveedor con, como mucho, provider_symbol codificado como
         # segmento; host ∈ provider.hosts; el secreto nunca aparece en logs ni excepciones
 
-class ProviderKeyStore(Protocol):        # /data/provider_keys.json, 0600
+
+class ProviderKeyStore(Protocol):  # /data/provider_keys.json, 0600
     def get(self, provider: str) -> ApiKey | None: ...
-    def set(self, provider: str, key: ApiKey | None, actor: Actor) -> None: ...   # None = borrar
+    def set(self, provider: str, key: ApiKey | None, actor: Actor) -> None: ...  # None = borrar
     def is_set(self, provider: str) -> tuple[bool, datetime | None]: ...
+
 
 @dataclass(frozen=True)
 class RefreshReport:
-    started_at: datetime; finished_at: datetime
-    fetched: Mapping[str, int]           # proveedor → precios nuevos
-    fallbacks: int                       # fechas cubiertas por un respaldo explícito
-    flagged_for_review: int; failures: Mapping[str, str]   # proveedor → código de error
-    budget_exhausted: frozenset[str]; disabled_by_auth: frozenset[str]   # 401/403
+    started_at: datetime
+    finished_at: datetime
+    fetched: Mapping[str, int]  # proveedor → precios nuevos
+    fallbacks: int  # fechas cubiertas por un respaldo explícito
+    flagged_for_review: int
+    failures: Mapping[str, str]  # proveedor → código de error
+    budget_exhausted: frozenset[str]
+    disabled_by_auth: frozenset[str]  # 401/403
+
 
 class PriceService(Protocol):
-    async def refresh(self, until: date, *, instrument_ids: frozenset[int] | None = None
-                      ) -> RefreshReport: ...
-    async def resolve_source(self, instrument_id: int, provider: str, actor: Actor
-                             ) -> Sequence[SymbolCandidate]: ...   # solo ese proveedor (D-19)
-    def confirm_source(self, instrument_id: int, provider: str, symbol: str, priority: int,
-                       actor: Actor) -> None: ...             # fija confirmed_at (PRE-T4)
+    async def refresh(
+        self, until: date, *, instrument_ids: frozenset[int] | None = None
+    ) -> RefreshReport: ...
+    async def resolve_source(
+        self, instrument_id: int, provider: str, actor: Actor
+    ) -> Sequence[SymbolCandidate]: ...  # solo ese proveedor (D-19)
+    def confirm_source(
+        self, instrument_id: int, provider: str, symbol: str, priority: int, actor: Actor
+    ) -> None: ...  # fija confirmed_at (PRE-T4)
     def set_manual(self, instrument_id: int, on: date, price: Price, actor: Actor) -> None: ...
     def import_csv(self, data: bytes, actor: Actor) -> ImportPreview: ...
 ```
@@ -5547,76 +5893,144 @@ class PriceService(Protocol):
 ```python
 @dataclass(frozen=True)
 class AccountInfo:
-    id: int; institution_id: int; type: str; currency: str
-    cash_tracking: bool; settlement_account_id: int | None
-    shares: Mapping[int, Pct]            # holder_id → share_pct
-    counts_as_liquidity: bool; maturity_on: date | None
+    id: int
+    institution_id: int
+    type: str
+    currency: str
+    cash_tracking: bool
+    settlement_account_id: int | None
+    shares: Mapping[int, Pct]  # holder_id → share_pct
+    counts_as_liquidity: bool
+    maturity_on: date | None
+
 
 @dataclass(frozen=True)
 class InstrumentInfo:
-    id: int; currency: str; kind: InstrumentKind; asset_class: AssetClass
+    id: int
+    currency: str
+    kind: InstrumentKind
+    asset_class: AssetClass
+
 
 @dataclass(frozen=True)
-class MovementRow:                       # copia inmutable de una fila de movement
-    id: int; account_id: int; instrument_id: int | None; type: MovementType
-    trade_date: date; seq: int; units: Units | None; price: Price | None
-    amount: Money; currency: str; amount_base: Money | None
-    fee: Money | None; tax: Money | None; cost_override: Money | None
-    cash_account_id: int | None; transfer_peer_id: int | None
+class MovementRow:  # copia inmutable de una fila de movement
+    id: int
+    account_id: int
+    instrument_id: int | None
+    type: MovementType
+    trade_date: date
+    seq: int
+    units: Units | None
+    price: Price | None
+    amount: Money
+    currency: str
+    amount_base: Money | None
+    fee: Money | None
+    tax: Money | None
+    cost_override: Money | None
+    cash_account_id: int | None
+    transfer_peer_id: int | None
+
 
 class PriceSeries(Protocol):
     def last_on_or_before(self, instrument_id: int, d: date) -> tuple[date, Price] | None: ...
 
+
 class FxSeries(Protocol):
-    def to_base(self, currency: str, d: date) -> tuple[date, Rate]: ...   # FxMissing si no hay
+    def to_base(self, currency: str, d: date) -> tuple[date, Rate]: ...  # FxMissing si no hay
+
 
 @dataclass(frozen=True)
-class Ledger:                            # instantánea inmutable construida por app/db
+class Ledger:  # instantánea inmutable construida por app/db
     base_currency: str
     accounts: Mapping[int, AccountInfo]
     instruments: Mapping[int, InstrumentInfo]
-    movements: Sequence[MovementRow]     # ya en el orden de 4.3
-    prices: PriceSeries                  # sin los precios needs_review
+    movements: Sequence[MovementRow]  # ya en el orden de 4.3
+    prices: PriceSeries  # sin los precios needs_review
     fx: FxSeries
+
 
 @dataclass(frozen=True)
 class DeclaredLine:
-    instrument_id: int | None; units: Units | None; price: Price | None
-    price_date: date | None; value: Money | None; currency: str
+    instrument_id: int | None
+    units: Units | None
+    price: Price | None
+    price_date: date | None
+    value: Money | None
+    currency: str
+
 
 @dataclass(frozen=True)
-class DeclaredSnapshot:                  # position_snapshot + sus declared_position
-    snapshot_id: int; account_id: int; as_of: date; complete: bool
+class DeclaredSnapshot:  # position_snapshot + sus declared_position
+    snapshot_id: int
+    account_id: int
+    as_of: date
+    complete: bool
     lines: Sequence[DeclaredLine]
+
 
 @dataclass(frozen=True)
 class Lot:
-    units: Units; cost_base: Money; acquired_on: date
+    units: Units
+    cost_base: Money
+    acquired_on: date
+
 
 @dataclass(frozen=True)
 class Holding:
-    account_id: int; instrument_id: int | None    # None = caja
-    units: Units | None; price: Price | None; price_date: date | None
-    value_base: Money; cost_base: Money | None; unrealized_base: Money | None; flags: int
+    account_id: int
+    instrument_id: int | None  # None = caja
+    units: Units | None
+    price: Price | None
+    price_date: date | None
+    value_base: Money
+    cost_base: Money | None
+    unrealized_base: Money | None
+    flags: int
+
 
 @dataclass(frozen=True)
 class DailyPoint:
-    on: date; value: Money; inflow: Money; outflow: Money; cost: Money; flags: int
+    on: date
+    value: Money
+    inflow: Money
+    outflow: Money
+    cost: Money
+    flags: int
+
 
 @dataclass(frozen=True)
 class RealizedGain:
-    on: date; account_id: int; instrument_id: int; units: Units
-    proceeds_base: Money; cost_base: Money; gain_base: Money; acquired_on: date
+    on: date
+    account_id: int
+    instrument_id: int
+    units: Units
+    proceeds_base: Money
+    cost_base: Money
+    gain_base: Money
+    acquired_on: date
+
 
 @dataclass(frozen=True)
 class PerformanceSummary:
-    start: date; end: date; value_start: Money; value_end: Money
-    net_flows: Money; gain: Money                 # value_end − value_start − net_flows
-    twr: Decimal; twr_annualized: Decimal | None
-    xirr: Decimal | None                          # None = no calculable
-    income_gross: Money; taxes: Money; fees: Money; income_net: Money   # 5.4 bis
-    trading_costs: Money                          # informativo, ya incluido en coste e importes
-    realized: Money; unrealized: Money; flags: int
+    start: date
+    end: date
+    value_start: Money
+    value_end: Money
+    net_flows: Money
+    gain: Money  # value_end − value_start − net_flows
+    twr: Decimal
+    twr_annualized: Decimal | None
+    xirr: Decimal | None  # None = no calculable
+    income_gross: Money
+    taxes: Money
+    fees: Money
+    income_net: Money  # 5.4 bis
+    trading_costs: Money  # informativo, ya incluido en coste e importes
+    realized: Money
+    unrealized: Money
+    flags: int
+
 
 class Calculator:
     def __init__(self, ledger: Ledger) -> None: ...
@@ -5626,33 +6040,56 @@ class Calculator:
     def realized(self, scope: Scope, start: date, end: date) -> list[RealizedGain]: ...
     def summary(self, scope: Scope, start: date, end: date) -> PerformanceSummary: ...
 
+
 def twr(points: Sequence[DailyPoint], v_before: Money) -> Decimal: ...
-def xirr(flows: Sequence[tuple[date, Money]]) -> Decimal: ...     # lanza XirrNoSolution
+def xirr(flows: Sequence[tuple[date, Money]]) -> Decimal: ...  # lanza XirrNoSolution
+
 
 @dataclass(frozen=True)
 class Tolerances:
-    units: Units = Decimal("0.001"); cash: Money = Decimal("0.01"); value: Money = Decimal("1.00")
+    units: Units = Decimal("0.001")
+    cash: Money = Decimal("0.01")
+    value: Money = Decimal("1.00")
+
 
 @dataclass(frozen=True)
 class ReconciliationLine:
-    instrument_id: int | None; currency: str
-    declared_units: Units | None; computed_units: Units | None
-    declared_cash: Money | None; computed_cash: Money | None
+    instrument_id: int | None
+    currency: str
+    declared_units: Units | None
+    computed_units: Units | None
+    declared_cash: Money | None
+    computed_cash: Money | None
     status: Literal["ok", "diff", "missing_in_ledger", "missing_in_file"]
     value_warning: bool
 
+
 @dataclass(frozen=True)
 class ReconciliationReport:
-    account_id: int; as_of: date; lines: Sequence[ReconciliationLine]; ok: bool
+    account_id: int
+    as_of: date
+    lines: Sequence[ReconciliationLine]
+    ok: bool
 
-def reconcile(snapshot: DeclaredSnapshot, calc: Calculator, tol: Tolerances,
-              instrument_currencies: dict[int, str] | None = None) -> ReconciliationReport: ...
+
+def reconcile(
+    snapshot: DeclaredSnapshot,
+    calc: Calculator,
+    tol: Tolerances,
+    instrument_currencies: dict[int, str] | None = None,
+) -> ReconciliationReport:
+    ...
     # instrument_currencies: divisa de cada instrumento (el aviso de valor, informativo, se omite en
     # una línea declarada en otra divisa; las líneas missing_in_file llevan la divisa del instrumento)
 
-def opening_from_snapshot(snapshot: DeclaredSnapshot, prices: PriceSeries, *,
-                          base_currency: str | None = None, fx: FxSeries | None = None
-                          ) -> list[MovementRow]: ...   # 6.3 paso 3; adjustments sin id; lanza FxMissing
+
+def opening_from_snapshot(
+    snapshot: DeclaredSnapshot,
+    prices: PriceSeries,
+    *,
+    base_currency: str | None = None,
+    fx: FxSeries | None = None,
+) -> list[MovementRow]: ...  # 6.3 paso 3; adjustments sin id; lanza FxMissing
 ```
 
 **Periodos y variación de precio (fase 7; `app/core/calc/periods.py` y
@@ -5717,64 +6154,106 @@ el anterior el 2025-06-10: 1y es `reference_too_old` (12 días > 7) y `change` e
 # `planned` de abajo pasan a ser Sequence[PlannedItemInfo]; MonthStats.planned_by_category sigue
 # siendo de gasto y se añade planned_income_by_category (5.10, «Previsto»).
 
+
 @dataclass(frozen=True)
 class CategoryInfo:
-    id: int; parent_id: int | None; kind: CategoryKind
+    id: int
+    parent_id: int | None
+    kind: CategoryKind
+
 
 @dataclass(frozen=True)
 class CategoryRuleSpec:
-    id: int; priority: int; field: Literal["description", "counterparty"]
-    op: Literal["equals", "starts_with", "contains"]; value: str      # ya normalizado
-    sign: Literal["any", "positive", "negative"]; account_id: int | None; category_id: int
+    id: int
+    priority: int
+    field: Literal["description", "counterparty"]
+    op: Literal["equals", "starts_with", "contains"]
+    value: str  # ya normalizado
+    sign: Literal["any", "positive", "negative"]
+    account_id: int | None
+    category_id: int
+
 
 @dataclass(frozen=True)
-class CategorizableRow:                  # vista mínima de un movimiento o de una fila importada
-    account_id: int; amount: Money; description: str | None; counterparty: str | None
+class CategorizableRow:  # vista mínima de un movimiento o de una fila importada
+    account_id: int
+    amount: Money
+    description: str | None
+    counterparty: str | None
 
-def is_categorizable(m: MovementRow, account: AccountInfo) -> bool: ...   # 5.10
-def match_rule(row: CategorizableRow, rules: Sequence[CategoryRuleSpec]
-               ) -> CategoryRuleSpec | None: ...   # puro; reglas ya ordenadas (priority, id)
+
+def is_categorizable(m: MovementRow, account: AccountInfo) -> bool: ...  # 5.10
+def match_rule(
+    row: CategorizableRow, rules: Sequence[CategoryRuleSpec]
+) -> CategoryRuleSpec | None: ...  # puro; reglas ya ordenadas (priority, id)
+
 
 @dataclass(frozen=True)
-class CashflowRow:                       # movimiento categorizable ya convertido a divisa base
-    on: date; account_id: int; type: MovementType; amount_base: Money
+class CashflowRow:  # movimiento categorizable ya convertido a divisa base
+    on: date
+    account_id: int
+    type: MovementType
+    amount_base: Money
     category_id: int | None
+
 
 @dataclass(frozen=True)
 class MonthStats:
-    month: date                          # día 1 del mes
-    income: Money; expense: Money; savings: Money
-    savings_rate: Decimal | None         # None = no calculable
-    expense_by_category: Mapping[int | None, Money]   # hoja y primer nivel; None = sin categoría
+    month: date  # día 1 del mes
+    income: Money
+    expense: Money
+    savings: Money
+    savings_rate: Decimal | None  # None = no calculable
+    expense_by_category: Mapping[int | None, Money]  # hoja y primer nivel; None = sin categoría
     income_by_category: Mapping[int | None, Money]
     planned_by_category: Mapping[int, Money]
-    s_flows: Money; s_results: Money     # partes de savings (5.10)
+    s_flows: Money
+    s_results: Money  # partes de savings (5.10)
+
 
 @dataclass(frozen=True)
 class RollingStats:
-    months: int                          # 3 o 12
-    avg_income: Money | None; avg_expense: Money | None; avg_savings: Money | None
-    period_rate: Decimal | None          # Σ savings / Σ income
+    months: int  # 3 o 12
+    avg_income: Money | None
+    avg_expense: Money | None
+    avg_savings: Money | None
+    period_rate: Decimal | None  # Σ savings / Σ income
+
 
 @dataclass(frozen=True)
-class WealthBridge:                      # ΔV = S + R + X (identidad exacta)
-    month: date; delta_value: Money; savings: Money; returns: Money; other: Money
+class WealthBridge:  # ΔV = S + R + X (identidad exacta)
+    month: date
+    delta_value: Money
+    savings: Money
+    returns: Money
+    other: Money
+
 
 @dataclass(frozen=True)
 class ProjectionPoint:
-    month: date; value: Money; value_zero_return: Money
+    month: date
+    value: Money
+    value_zero_return: Money
+
 
 class CashflowCalculator:
-    def __init__(self, rows: Sequence[CashflowRow], categories: Mapping[int, CategoryInfo],
-                 planned: Sequence[PlannedItemInfo]) -> None: ...
+    def __init__(
+        self,
+        rows: Sequence[CashflowRow],
+        categories: Mapping[int, CategoryInfo],
+        planned: Sequence[PlannedItemInfo],
+    ) -> None: ...
     def month(self, month: date, account_id: int | None = None) -> MonthStats: ...
     def rolling(self, end_month: date, months: Literal[3, 12]) -> RollingStats: ...
-    def compare(self, month: date) -> Mapping[Literal["prev", "prev_year", "avg12"],
-                                              Mapping[str, Decimal | None]]: ...
+    def compare(
+        self, month: date
+    ) -> Mapping[Literal["prev", "prev_year", "avg12"], Mapping[str, Decimal | None]]: ...
+
 
 def wealth_bridge(stats: MonthStats, perf: PerformanceSummary) -> WealthBridge: ...
-def project(p0: Money, monthly_savings: Money, annual_return: Decimal, months: int,
-            start: date) -> list[ProjectionPoint]: ...    # 5.10; i = (1+r)^(1/12) − 1
+def project(
+    p0: Money, monthly_savings: Money, annual_return: Decimal, months: int, start: date
+) -> list[ProjectionPoint]: ...  # 5.10; i = (1+r)^(1/12) − 1
 ```
 
 **Servicios (fase 4b, `app/cashflow/categories.py` y `app/cashflow/service.py`).** Sin rutas HTTP
@@ -5784,37 +6263,58 @@ descripciones y contrapartes); solo `admin` escribe. Ningún error, log ni fila 
 descripciones, contrapartes, nombres de categoría ni valores de regla.
 
 ```python
-class Categories:                        # app/cashflow/categories.py
+class Categories:  # app/cashflow/categories.py
     def __init__(self, factory, *, clock=time.monotonic, time_budget: float = 60.0) -> None: ...
     # lectura (V)
-    def tree(self, actor, locale="es", *, include_archived=False) -> list[CategoryView]: ...  # en profundidad
-    def rules(self, actor) -> list[RuleView]: ...                    # por (priority, id)
+    def tree(
+        self, actor, locale="es", *, include_archived=False
+    ) -> list[CategoryView]: ...  # en profundidad
+    def rules(self, actor) -> list[RuleView]: ...  # por (priority, id)
     # categorías (A): dos niveles, mismo tipo que el padre, nombre único por padre (propio o traducido)
     def create_category(self, name, actor, *, parent_id=None, kind=None) -> int: ...
-    def update_category(self, category_id, actor, *, name=None, parent_id=UNSET, sort_order=None) -> None: ...
-    def archive_category(self, category_id, actor, *, archived=True) -> None: ...   # no se borra
+    def update_category(
+        self, category_id, actor, *, name=None, parent_id=UNSET, sort_order=None
+    ) -> None: ...
+    def archive_category(self, category_id, actor, *, archived=True) -> None: ...  # no se borra
     # reglas (A): como mucho 500 en total; valor normalizado de 1 a 100 caracteres, literal
     def create_rule(self, data: RuleInput, actor) -> int: ...
     def update_rule(self, rule_id, data: RuleInput, actor) -> None: ...
     def delete_rule(self, rule_id, actor) -> None: ...
-    def reorder_rules(self, ordered_ids, actor) -> None: ...         # prioridades 10, 20, 30...
-    def propose_rule(self, movement_id, actor, *, field="counterparty") -> RuleProposal: ...  # no escribe
+    def reorder_rules(self, ordered_ids, actor) -> None: ...  # prioridades 10, 20, 30...
+    def propose_rule(
+        self, movement_id, actor, *, field="counterparty"
+    ) -> RuleProposal: ...  # no escribe
     # asignación manual (A): lote de ≤ 500 ids, todo o nada, solo movimientos categorizables
-    def set_category(self, movement_ids, category_id: int | None, actor) -> int: ...   # `manual`; None = quitar
-    def release_to_rules(self, movement_ids, actor) -> int: ...      # quita la marca manual y aplica las reglas
+    def set_category(
+        self, movement_ids, category_id: int | None, actor
+    ) -> int: ...  # `manual`; None = quitar
+    def release_to_rules(
+        self, movement_ids, actor
+    ) -> int: ...  # quita la marca manual y aplica las reglas
     # lote (A): una tarea a la vez, 60 s como máximo, `category.bulk_apply` en audit_log (solo recuentos)
     def bulk_preview(self, options: BulkOptions, actor) -> BulkPreview: ...
-    def bulk_confirm(self, preview: BulkPreview, actor) -> BulkResult: ...   # exactamente lo que mostró la vista previa
+    def bulk_confirm(
+        self, preview: BulkPreview, actor
+    ) -> BulkResult: ...  # exactamente lo que mostró la vista previa
 
-class CashflowService:                   # app/cashflow/service.py (solo lectura, V)
+
+class CashflowService:  # app/cashflow/service.py (solo lectura, V)
     def __init__(self, factory, *, today=None) -> None: ...
-    def month(self, month, actor, *, account_id=None) -> MonthReport: ...      # mes + medias 3/12 + comparativa
+    def month(
+        self, month, actor, *, account_id=None
+    ) -> MonthReport: ...  # mes + medias 3/12 + comparativa
     def series(self, actor, *, end_month=None, months=12, account_id=None) -> list[MonthStats]: ...
-    def bridge(self, month, actor) -> WealthBridge: ...                       # ΔV = S + R + X, hogar
+    def bridge(self, month, actor) -> WealthBridge: ...  # ΔV = S + R + X, hogar
     def bridge_series(self, actor, *, end_month=None, months=12) -> BridgeSeries: ...
-    def projection(self, actor, *, return_pct=None, savings_window=None, horizon_months=None) -> Projection: ...
-    def projection_defaults(self, actor) -> tuple[Decimal, int, int]: ...      # de los ajustes `projection_*`
-SIMULATION_TEXT: Mapping[str, str]       # texto fijo es/en; `Projection.text(locale)` lo devuelve
+    def projection(
+        self, actor, *, return_pct=None, savings_window=None, horizon_months=None
+    ) -> Projection: ...
+    def projection_defaults(
+        self, actor
+    ) -> tuple[Decimal, int, int]: ...  # de los ajustes `projection_*`
+
+
+SIMULATION_TEXT: Mapping[str, str]  # texto fijo es/en; `Projection.text(locale)` lo devuelve
 ```
 
 Códigos cerrados (el mapeo HTTP de la fase 5: `*_NOT_FOUND` 404, `E_BULK_BUSY`, `E_BULK_STALE`,
@@ -5841,158 +6341,274 @@ los nombres privados son libres.
 # app/core/calc/model.py
 Direction = Literal["income", "expense"]
 Recurrence = Literal["none", "monthly", "quarterly", "semiannual", "yearly", "months"]
-GroupKey = tuple[Literal["counterparty", "category"], str]   # (tipo, clave 64 hex o id decimal)
+GroupKey = tuple[Literal["counterparty", "category"], str]  # (tipo, clave 64 hex o id decimal)
+
 
 @dataclass(frozen=True)
-class PlannedItemInfo:                   # sustituye a PlannedExpenseInfo
-    id: int; direction: Direction; amount: Money
-    amount_min: Money | None; amount_max: Money | None; fixed: bool
-    currency: str; first_due: date; recurrence: Recurrence; months: frozenset[int]
-    until: date | None; tracked_from: date
-    category_id: int | None; account_id: int | None; counterparty_key: str | None; active: bool
+class PlannedItemInfo:  # sustituye a PlannedExpenseInfo
+    id: int
+    direction: Direction
+    amount: Money
+    amount_min: Money | None
+    amount_max: Money | None
+    fixed: bool
+    currency: str
+    first_due: date
+    recurrence: Recurrence
+    months: frozenset[int]
+    until: date | None
+    tracked_from: date
+    category_id: int | None
+    account_id: int | None
+    counterparty_key: str | None
+    active: bool
+
 
 # app/core/calc/cashflow.py (se amplía la función existente)
 def planned_occurrences(p: PlannedItemInfo, start: date, end: date) -> list[date]: ...  # 5.8.1
-def planned_in_base_lenient(items: Iterable[PlannedItemInfo], base_currency: str, fx: FxSeries,
-                            on: date) -> tuple[list[PlannedItemInfo], int]: ...  # convierte amount, min y max
+def planned_in_base_lenient(
+    items: Iterable[PlannedItemInfo], base_currency: str, fx: FxSeries, on: date
+) -> tuple[list[PlannedItemInfo], int]: ...  # convierte amount, min y max
+
 
 # app/core/calc/forecast.py
-OccurrenceSource = Literal["planned"]    # la 0.1.0.dev6 añade "loan" y "deposit" (15.2)
+OccurrenceSource = Literal["planned"]  # la 0.1.0.dev6 añade "loan" y "deposit" (15.2)
+
 
 @dataclass(frozen=True)
 class Occurrence:
-    source: OccurrenceSource; ref: int   # ref = planned_item.id (o el id del préstamo o cuenta)
-    due: date; direction: Direction
-    expected: Money; low: Money; high: Money          # ya en divisa base
+    source: OccurrenceSource
+    ref: int  # ref = planned_item.id (o el id del préstamo o cuenta)
+    due: date
+    direction: Direction
+    expected: Money
+    low: Money
+    high: Money  # ya en divisa base
+
 
 class ForecastSource(Protocol):
     def occurrences(self, start: date, end: date) -> Iterable[Occurrence]: ...
 
-class PlannedItemsSource:                # ForecastSource sobre partidas ya convertidas a base
+
+class PlannedItemsSource:  # ForecastSource sobre partidas ya convertidas a base
     def __init__(self, items: Sequence[PlannedItemInfo]) -> None: ...
     def occurrences(self, start: date, end: date) -> Iterable[Occurrence]: ...
 
+
 @dataclass(frozen=True)
-class CountedRow:                        # movimiento contado (5.10) con su aportación (5.11)
-    movement_id: int; on: date; account_id: int; currency: str
-    amount: Money; amount_base: Money    # con signo, como en movement
-    category_id: int | None; side: Direction; value: Money
-    cp_key: str | None                   # clave de `counterparty` (5.11); None si no tiene
-    desc_key: str | None                 # clave de `description` (solo para el ranking)
+class CountedRow:  # movimiento contado (5.10) con su aportación (5.11)
+    movement_id: int
+    on: date
+    account_id: int
+    currency: str
+    amount: Money
+    amount_base: Money  # con signo, como en movement
+    category_id: int | None
+    side: Direction
+    value: Money
+    cp_key: str | None  # clave de `counterparty` (5.11); None si no tiene
+    desc_key: str | None  # clave de `description` (solo para el ranking)
+
 
 @dataclass(frozen=True)
 class UnplannedAverage:
-    months: int; income: Money; expense: Money        # medias mensuales, sin cuantizar
+    months: int
+    income: Money
+    expense: Money  # medias mensuales, sin cuantizar
 
-def covered_movements(rows: Sequence[CountedRow], items: Sequence[PlannedItemInfo],
-                      linked: Mapping[int, int],      # movement_id → item_id (enlaces applied)
-                      categories: Mapping[int, CategoryInfo], today: date, *,
-                      horizon_months: int, window: int = UNPLANNED_WINDOW
-                      ) -> frozenset[int]: ...                                         # 5.8.2
-def unplanned_average(rows: Sequence[CountedRow], covered: AbstractSet[int], today: date,
-                      first_month: date | None, *, window: int = UNPLANNED_WINDOW
-                      ) -> UnplannedAverage | None: ...                                # None: < 3 meses
+
+def covered_movements(
+    rows: Sequence[CountedRow],
+    items: Sequence[PlannedItemInfo],
+    linked: Mapping[int, int],  # movement_id → item_id (enlaces applied)
+    categories: Mapping[int, CategoryInfo],
+    today: date,
+    *,
+    horizon_months: int,
+    window: int = UNPLANNED_WINDOW,
+) -> frozenset[int]: ...  # 5.8.2
+def unplanned_average(
+    rows: Sequence[CountedRow],
+    covered: AbstractSet[int],
+    today: date,
+    first_month: date | None,
+    *,
+    window: int = UNPLANNED_WINDOW,
+) -> UnplannedAverage | None: ...  # None: < 3 meses
+
 
 @dataclass(frozen=True)
 class ScenarioPoint:
-    month: date; income: Money; expense: Money
-    income_low: Money; income_high: Money; expense_low: Money; expense_high: Money
-    conservative: Money; planned: Money
-    estimated: Money | None; estimated_low: Money | None; estimated_high: Money | None
+    month: date
+    income: Money
+    expense: Money
+    income_low: Money
+    income_high: Money
+    expense_low: Money
+    expense_high: Money
+    conservative: Money
+    planned: Money
+    estimated: Money | None
+    estimated_low: Money | None
+    estimated_high: Money | None
 
-def project_scenarios(liquidity: Money, sources: Sequence[ForecastSource],
-                      avg: UnplannedAverage | None, today: date, horizon_months: int
-                      ) -> list[ScenarioPoint]: ...                                    # 5.8.2
-def estimated_monthly_savings(sources: Sequence[ForecastSource], avg: UnplannedAverage | None,
-                              today: date) -> Money | None: ...                        # s_est
+
+def project_scenarios(
+    liquidity: Money,
+    sources: Sequence[ForecastSource],
+    avg: UnplannedAverage | None,
+    today: date,
+    horizon_months: int,
+) -> list[ScenarioPoint]: ...  # 5.8.2
+def estimated_monthly_savings(
+    sources: Sequence[ForecastSource], avg: UnplannedAverage | None, today: date
+) -> Money | None: ...  # s_est
+
 
 # app/core/calc/recurring.py
 @dataclass(frozen=True)
 class RecurringProposal:
-    direction: Direction; group: GroupKey
-    recurrence: Literal["monthly", "yearly", "months"]; months: frozenset[int]
-    expected: Money; amount_min: Money; amount_max: Money; fixed: bool
-    first_due: date; category_id: int | None
-    movement_ids: tuple[int, ...]        # los que la justifican (para mostrarlos)
-    currency: str | None = None          # divisa del grupo; None = varias (importes en base)
+    direction: Direction
+    group: GroupKey
+    recurrence: Literal["monthly", "yearly", "months"]
+    months: frozenset[int]
+    expected: Money
+    amount_min: Money
+    amount_max: Money
+    fixed: bool
+    first_due: date
+    category_id: int | None
+    movement_ids: tuple[int, ...]  # los que la justifican (para mostrarlos)
+    currency: str | None = None  # divisa del grupo; None = varias (importes en base)
 
-def rule_text(p: RecurringProposal) -> str: ...   # "monthly:", "yearly:" o "months:6,12" (5.8.3; app/forecast/service.py)
-def group_of(row: CountedRow) -> tuple[Direction, GroupKey] | None: ...               # 5.8.3
-def covered_groups(rows: Sequence[CountedRow], items: Sequence[PlannedItemInfo],
-                   linked: Mapping[int, int], categories: Mapping[int, CategoryInfo],
-                   today: date, horizon_months: int
-                   ) -> frozenset[tuple[Direction, GroupKey]]: ...   # exclusiones «ya cubiertos» (5.8.3)
-def detect_recurring(rows: Sequence[CountedRow], ref_month: date, today: date, *,
-                     excluded: AbstractSet[tuple[Direction, GroupKey]]
-                     ) -> list[RecurringProposal]: ...   # orden de 5.8.3; independiente del orden de entrada
-def monthly_recurrent_groups(rows: Sequence[CountedRow], month: date
-                             ) -> frozenset[tuple[Direction, GroupKey]]: ...  # regla mensual (5.12)
+
+def rule_text(
+    p: RecurringProposal,
+) -> str: ...  # "monthly:", "yearly:" o "months:6,12" (5.8.3; app/forecast/service.py)
+def group_of(row: CountedRow) -> tuple[Direction, GroupKey] | None: ...  # 5.8.3
+def covered_groups(
+    rows: Sequence[CountedRow],
+    items: Sequence[PlannedItemInfo],
+    linked: Mapping[int, int],
+    categories: Mapping[int, CategoryInfo],
+    today: date,
+    horizon_months: int,
+) -> frozenset[tuple[Direction, GroupKey]]: ...  # exclusiones «ya cubiertos» (5.8.3)
+def detect_recurring(
+    rows: Sequence[CountedRow],
+    ref_month: date,
+    today: date,
+    *,
+    excluded: AbstractSet[tuple[Direction, GroupKey]],
+) -> list[RecurringProposal]: ...  # orden de 5.8.3; independiente del orden de entrada
+def monthly_recurrent_groups(
+    rows: Sequence[CountedRow], month: date
+) -> frozenset[tuple[Direction, GroupKey]]: ...  # regla mensual (5.12)
+
 
 # app/core/calc/planned_links.py
 @dataclass(frozen=True)
 class OccurrenceRef:
-    item_id: int; due: date
+    item_id: int
+    due: date
+
 
 @dataclass(frozen=True)
 class LinkProposal:
-    occurrence: OccurrenceRef; movement_id: int; days: int
+    occurrence: OccurrenceRef
+    movement_id: int
+    days: int
+
 
 @dataclass(frozen=True)
 class AmbiguousOccurrence:
-    occurrence: OccurrenceRef; candidates: Sequence[LinkProposal]   # ≤ AMBIGUOUS_SHOWN
+    occurrence: OccurrenceRef
+    candidates: Sequence[LinkProposal]  # ≤ AMBIGUOUS_SHOWN
+
 
 @dataclass(frozen=True)
 class LinkResult:
-    proposals: Sequence[LinkProposal]; ambiguous: Sequence[AmbiguousOccurrence]; truncated: bool
+    proposals: Sequence[LinkProposal]
+    ambiguous: Sequence[AmbiguousOccurrence]
+    truncated: bool
 
-def link_relation(item: PlannedItemInfo, due: date, row: CountedRow,
-                  categories: Mapping[int, CategoryInfo]) -> LinkProposal | None: ...  # 5.8.4, 1–5
-def find_planned_links(items: Sequence[PlannedItemInfo], occurrences: Sequence[OccurrenceRef],
-                       rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo], *,
-                       dismissed: AbstractSet[tuple[OccurrenceRef, int]] = frozenset(),
-                       linked_occurrences: AbstractSet[OccurrenceRef] = frozenset(),
-                       linked_movements: AbstractSet[int] = frozenset(),
-                       pair_budget: int = MATCH_PAIR_BUDGET) -> LinkResult: ...
+
+def link_relation(
+    item: PlannedItemInfo, due: date, row: CountedRow, categories: Mapping[int, CategoryInfo]
+) -> LinkProposal | None: ...  # 5.8.4, 1–5
+def find_planned_links(
+    items: Sequence[PlannedItemInfo],
+    occurrences: Sequence[OccurrenceRef],
+    rows: Sequence[CountedRow],
+    categories: Mapping[int, CategoryInfo],
+    *,
+    dismissed: AbstractSet[tuple[OccurrenceRef, int]] = frozenset(),
+    linked_occurrences: AbstractSet[OccurrenceRef] = frozenset(),
+    linked_movements: AbstractSet[int] = frozenset(),
+    pair_budget: int = MATCH_PAIR_BUDGET,
+) -> LinkResult: ...
+
 
 @dataclass(frozen=True)
 class ActualLine:
-    occurrence: OccurrenceRef; direction: Direction; planned: Money; actual: Money
+    occurrence: OccurrenceRef
+    direction: Direction
+    planned: Money
+    actual: Money
     status: Literal["linked", "pending", "overdue"]
 
-def forecast_error(lines: Sequence[ActualLine], today: date) -> Decimal | None: ...    # WAPE; None = sin historial
+
+def forecast_error(
+    lines: Sequence[ActualLine], today: date
+) -> Decimal | None: ...  # WAPE; None = sin historial
+
 
 # app/core/calc/reports.py
 @dataclass(frozen=True)
 class ReportFilter:
-    start: date; end: date
-    weights: Mapping[int, Decimal]       # account_id → w (5.11); las cuentas ausentes no cuentan
-    categories: frozenset[int] | None    # None = todas; ya expandidas con sus hijas
+    start: date
+    end: date
+    weights: Mapping[int, Decimal]  # account_id → w (5.11); las cuentas ausentes no cuentan
+    categories: frozenset[int] | None  # None = todas; ya expandidas con sus hijas
     include_uncategorized: bool
+
 
 CompareMode = Literal["none", "prev", "prev_year", "avg12"]
 PeriodKind = Literal["month", "quarter", "year", "last12", "range"]
 
-def period_bounds(kind: PeriodKind, ref: str | None, start: date | None, end: date | None,
-                  today: date) -> tuple[date, date]: ...                 # E_REPORT_PERIOD / RANGE
-def reference_period(kind: PeriodKind, start: date, end: date,
-                     mode: CompareMode) -> tuple[date, date, int] | None: ...  # (inicio, fin, factor avg12)
+
+def period_bounds(
+    kind: PeriodKind, ref: str | None, start: date | None, end: date | None, today: date
+) -> tuple[date, date]: ...  # E_REPORT_PERIOD / RANGE
+def reference_period(
+    kind: PeriodKind, start: date, end: date, mode: CompareMode
+) -> tuple[date, date, int] | None: ...  # (inicio, fin, factor avg12)
+
 
 class ReportCalculator:
-    def __init__(self, rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo],
-                 first_month: date | None) -> None: ...
-    def breakdown(self, f: ReportFilter, *, compare: CompareMode = "none",
-                  kind: PeriodKind = "month") -> Breakdown: ...
+    def __init__(
+        self,
+        rows: Sequence[CountedRow],
+        categories: Mapping[int, CategoryInfo],
+        first_month: date | None,
+    ) -> None: ...
+    def breakdown(
+        self, f: ReportFilter, *, compare: CompareMode = "none", kind: PeriodKind = "month"
+    ) -> Breakdown: ...
     def category_series(self, f: ReportFilter, category_id: int) -> CategorySeries: ...
     def compare(self, f: ReportFilter, mode: CompareMode, kind: PeriodKind) -> Comparison: ...
-    def flow(self, f: ReportFilter) -> Flow: ...                      # Σ izquierda = Σ derecha
+    def flow(self, f: ReportFilter) -> Flow: ...  # Σ izquierda = Σ derecha
     def heatmap(self, f: ReportFilter, side: Direction) -> Heatmap: ...
     def counterparties(self, f: ReportFilter, side: Direction, *, limit: int = 20) -> Ranking: ...
     def savings_rate(self, f: ReportFilter, end_month: date, months: int) -> list[RatePoint]: ...
-    def fixed_variable(self, f: ReportFilter, end_month: date, months: int, *,
-                       linked_recurring: AbstractSet[int]) -> list[FixedVariablePoint]: ...
+    def fixed_variable(
+        self, f: ReportFilter, end_month: date, months: int, *, linked_recurring: AbstractSet[int]
+    ) -> list[FixedVariablePoint]: ...
 
-def value_by_group(calc: Calculator, on: date, group: Literal["kind", "asset_class"]
-                   ) -> Mapping[str, Money]: ...         # 5.12; Σ = valor del hogar (se prueba)
+
+def value_by_group(
+    calc: Calculator, on: date, group: Literal["kind", "asset_class"]
+) -> Mapping[str, Money]: ...  # 5.12; Σ = valor del hogar (se prueba)
 def heat_class(value: Money, max_value: Money) -> int: ...  # 0–9 (5.11)
 ```
 
@@ -6002,18 +6618,26 @@ textos: categorías por id y grupos por clave; el servicio añade nombres y enla
 
 ```python
 # app/cashflow/keys.py
-def cp_key(secret: bytes, text: str, *, field: Literal["cp", "desc"] = "cp") -> str: ...   # 5.11
+def cp_key(secret: bytes, text: str, *, field: Literal["cp", "desc"] = "cp") -> str: ...  # 5.11
+
 
 # app/reports/layout.py (puro, Decimal)
-def sankey_layout(flow: Flow, width: int, height: int) -> SankeyGeometry: ...   # rectángulos y trayectos SVG
+def sankey_layout(
+    flow: Flow, width: int, height: int
+) -> SankeyGeometry: ...  # rectángulos y trayectos SVG
 # app/reports/xlsx_writer.py
 def write_xlsx(header: Sequence[str], rows: Sequence[Sequence[str | Decimal]]) -> bytes: ...
 # app/reports/export.py
-def export_table(report: str, table: ReportTable, fmt: Literal["csv", "xlsx"]) -> tuple[bytes, str]: ...
+def export_table(
+    report: str, table: ReportTable, fmt: Literal["csv", "xlsx"]
+) -> tuple[bytes, str]: ...
 
-class ReportsService:                    # app/reports/service.py; solo lectura (V)
+
+class ReportsService:  # app/reports/service.py; solo lectura (V)
     def __init__(self, factory, *, secret: bytes, today=None) -> None: ...
-    def breakdown(self, actor, q: ReportQuery) -> dict: ...         # el mismo dict para la página y el .json
+    def breakdown(
+        self, actor, q: ReportQuery
+    ) -> dict: ...  # el mismo dict para la página y el .json
     def category(self, actor, category_id: int, q: ReportQuery) -> dict: ...
     def compare(self, actor, q: ReportQuery) -> dict: ...
     def flow(self, actor, q: ReportQuery) -> dict: ...
@@ -6022,30 +6646,44 @@ class ReportsService:                    # app/reports/service.py; solo lectura 
     def networth(self, actor, span: Period, group: str) -> dict: ...
     def savings_rate(self, actor, q: SeriesQuery) -> dict: ...
     def fixed_variable(self, actor, q: SeriesQuery) -> dict: ...
-    def export(self, actor, report: str, q: ReportQuery, fmt: str) -> tuple[bytes, str]: ...  # audita report.export
+    def export(
+        self, actor, report: str, q: ReportQuery, fmt: str
+    ) -> tuple[bytes, str]: ...  # audita report.export
 
-class ForecastService:                   # app/forecast/service.py
+
+class ForecastService:  # app/forecast/service.py
     def __init__(self, factory, *, secret: bytes, today=None) -> None: ...
     # lectura (V)
     def items(self, actor) -> list[PlannedItemView]: ...
-    def scenarios(self, actor) -> dict: ...                           # 5.8.2 + liquidez y cobertura
-    def calendar(self, actor) -> dict: ...                            # 5.12
+    def scenarios(self, actor) -> dict: ...  # 5.8.2 + liquidez y cobertura
+    def calendar(self, actor) -> dict: ...  # 5.12
     def proposals(self, actor, section: Literal["proposals", "dismissed"]) -> dict: ...
-    def actual(self, actor, month: date) -> dict: ...                 # 5.8.4, vista del mes y WAPE
-    def links(self, actor, start: date, end: date,
-              section: Literal["proposals", "ambiguous", "applied", "dismissed"], page: int) -> dict: ...
+    def actual(self, actor, month: date) -> dict: ...  # 5.8.4, vista del mes y WAPE
+    def links(
+        self,
+        actor,
+        start: date,
+        end: date,
+        section: Literal["proposals", "ambiguous", "applied", "dismissed"],
+        page: int,
+    ) -> dict: ...
     # escritura (A); cada una en una transacción BEGIN IMMEDIATE que revalida
     def create_item(self, data: PlannedItemInput, actor) -> int: ...
     def update_item(self, item_id: int, data: PlannedItemInput, actor) -> None: ...
-    def delete_item(self, item_id: int, actor) -> None: ...           # borra sus enlaces (CASCADE)
-    def accept_proposal(self, group: tuple[Direction, GroupKey], rule: str,     # rule_text de 5.8.3
-                        data: PlannedItemInput, actor) -> int: ...
-    def dismiss_proposal(self, group: tuple[Direction, GroupKey], actor) -> None: ...   # idempotente
+    def delete_item(self, item_id: int, actor) -> None: ...  # borra sus enlaces (CASCADE)
+    def accept_proposal(
+        self,
+        group: tuple[Direction, GroupKey],
+        rule: str,  # rule_text de 5.8.3
+        data: PlannedItemInput,
+        actor,
+    ) -> int: ...
+    def dismiss_proposal(self, group: tuple[Direction, GroupKey], actor) -> None: ...  # idempotente
     def restore_proposal(self, dismissal_id: int, actor) -> None: ...
     def apply_links(self, keys: Sequence[tuple[OccurrenceRef, int]], actor) -> int: ...  # ≤ 500
     def dismiss_link(self, key: tuple[OccurrenceRef, int], actor) -> None: ...
-    def undo_link(self, link_id: int, actor) -> None: ...             # borra el applied y deja un dismissed
-    def restore_link(self, link_id: int, actor) -> None: ...          # borra el dismissed
+    def undo_link(self, link_id: int, actor) -> None: ...  # borra el applied y deja un dismissed
+    def restore_link(self, link_id: int, actor) -> None: ...  # borra el dismissed
 ```
 
 `PlannedItemInput` es un modelo pydantic (`extra="forbid"`, `hide_input_in_errors=True`) con las
@@ -6329,33 +6967,50 @@ importes, nombres de bienes, préstamos o series, ni textos de búsqueda.
 ### 8.5 Persistencia y Home Assistant
 
 ```python
-class LedgerRepository(Protocol):        # app/db
+class LedgerRepository(Protocol):  # app/db
     def load(self, until: date, account_ids: frozenset[int] | None = None) -> Ledger: ...
     def invalidate_cache(self, account_ids: frozenset[int], from_date: date) -> None: ...
 
-@dataclass(frozen=True)
-class AggregateSnapshot:                 # lo único que sale hacia MQTT
-    as_of: date; currency: str
-    net_worth: Money; net_worth_by_holder: Mapping[str, Money]   # clave = sensor_slug
-    ytd_twr_pct: Decimal | None; ytd_gain: Money
-    liquidity: Money; planned_expenses_horizon: Money
-    last_month_savings: Money | None; savings_rate_12m: Decimal | None   # 5.10
-    last_price_date: date | None; last_import_at: datetime | None
-    net_worth_total: Money               # fase 8c: PN de 5.13.6 (= net_worth sin bienes ni préstamos)
-    loans_outstanding: Money             # Σ D_l(hoy) en base
-    days_to_rate_review: int | None      # mínimo entre préstamos activos; None si no hay revisión futura
 
-class SensorPublisher(Protocol):          # app/ha
+@dataclass(frozen=True)
+class AggregateSnapshot:  # lo único que sale hacia MQTT
+    as_of: date
+    currency: str
+    net_worth: Money
+    net_worth_by_holder: Mapping[str, Money]  # clave = sensor_slug
+    ytd_twr_pct: Decimal | None
+    ytd_gain: Money
+    liquidity: Money
+    planned_expenses_horizon: Money
+    last_month_savings: Money | None
+    savings_rate_12m: Decimal | None  # 5.10
+    last_price_date: date | None
+    last_import_at: datetime | None
+    net_worth_total: Money  # fase 8c: PN de 5.13.6 (= net_worth sin bienes ni préstamos)
+    loans_outstanding: Money  # Σ D_l(hoy) en base
+    days_to_rate_review: (
+        int | None
+    )  # mínimo entre préstamos activos; None si no hay revisión futura
+
+
+class SensorPublisher(Protocol):  # app/ha
     def publish_discovery(self, snapshot: AggregateSnapshot) -> None: ...
     def publish_state(self, snapshot: AggregateSnapshot) -> None: ...
     def remove(self, sensor_keys: Iterable[str]) -> None: ...
 
-@dataclass(frozen=True)
-class MqttCredentials:                   # solo en memoria; nunca en /data ni en logs
-    host: str; port: int; username: str; password: str; ssl: bool
 
-class SupervisorClient(Protocol):        # app/ha; única excepción HTTP fuera de app/prices
+@dataclass(frozen=True)
+class MqttCredentials:  # solo en memoria; nunca en /data ni en logs
+    host: str
+    port: int
+    username: str
+    password: str
+    ssl: bool
+
+
+class SupervisorClient(Protocol):  # app/ha; única excepción HTTP fuera de app/prices
     async def mqtt_credentials(self) -> MqttCredentials | None: ...
+
     # GET http://supervisor/services/mqtt (URL literal) con SUPERVISOR_TOKEN; solo modo add-on
     # Caudal no consulta la API de HA (homeassistant_api no se usa; 9.1)
 ```
@@ -6363,70 +7018,100 @@ class SupervisorClient(Protocol):        # app/ha; única excepción HTTP fuera 
 ### 8.6 Autenticación y API (`app/auth`, `app/api`)
 
 ```python
-class Mode(StrEnum): INGRESS = "ingress"; STANDALONE = "standalone"
+class Mode(StrEnum):
+    INGRESS = "ingress"
+    STANDALONE = "standalone"
 
-def detect_mode(env: Mapping[str, str], addon_options: AddonOptions | None) -> Mode: ...
+
+def detect_mode(env: Mapping[str, str], addon_options: AddonOptions | None) -> Mode:
+    ...
     # INGRESS solo si existen SUPERVISOR_TOKEN y las opciones del add-on; no hay modo sin auth
 
-class IngressGuard(Protocol):            # middleware ASGI, solo en modo INGRESS
+
+class IngressGuard(Protocol):  # middleware ASGI, solo en modo INGRESS
     PROXY_IP: ClassVar[str] = "172.30.32.2"
+
     async def __call__(self, scope: Scope_, receive: Receive, send: Send) -> None: ...
+
     # 403 sin cuerpo si scope["client"][0] != PROXY_IP o falta X-Remote-User-Id;
     # las cabeceras X-Remote-User-* solo se leen tras esa comprobación
 
+
 class IdentityResolver(Protocol):
-    def resolve(self, request: Request) -> Actor | None: ...   # sesión o cabeceras de Ingress
+    def resolve(self, request: Request) -> Actor | None: ...  # sesión o cabeceras de Ingress
+
 
 @dataclass(frozen=True)
-class AddonOptions:                      # /data/options.json del add-on; solo lo editan admins de HA
-    admins: tuple[str, ...]              # administradores iniciales: nombres de usuario de HA (9.1)
+class AddonOptions:  # /data/options.json del add-on; solo lo editan admins de HA
+    admins: tuple[str, ...]  # administradores iniciales: nombres de usuario de HA (9.1)
 
-class HaRoleResolver(Protocol):          # modo INGRESS (9.1)
-    async def effective_role(self, ha_user_id: str, ha_username: str | None,
-                             display_name: str | None) -> Role: ...
+
+class HaRoleResolver(Protocol):  # modo INGRESS (9.1)
+    async def effective_role(
+        self, ha_user_id: str, ha_username: str | None, display_name: str | None
+    ) -> Role:
+        ...
         # crea la fila de ha_user como guest en el primer acceso; nivel leído de BD en cada
         # petición; ligado nombre→id de la opción admins (conflicto → sin admin y aviso)
-    def assign(self, target_ha_user_pk: int, role: Role, by: Actor, typed_confirmation: str
-               ) -> None: ...
+
+    def assign(
+        self, target_ha_user_pk: int, role: Role, by: Actor, typed_confirmation: str
+    ) -> None:
+        ...
         # solo admin; permite promover a admin; nadie cambia su propio nivel; los de la opción
         # admins no se pueden degradar; nunca deja la instalación sin admin; confirmación
         # escrita; audit role.change
 
-def require_level(level: Role, *, reauth: bool = False,
-                  typed_confirmation: bool = False) -> Callable[..., Actor]: ...
+
+def require_level(
+    level: Role, *, reauth: bool = False, typed_confirmation: bool = False
+) -> Callable[..., Actor]:
+    ...
     # dependencia obligatoria en toda ruta (sin valor por defecto; semgrep caudal.require-level);
     # el nivel se lee de la BD en cada petición, nunca del token CSRF, de una cookie ni de caché
 
-class TlsMode(StrEnum):                  # modo independiente (9.2); variable CAUDAL_TLS
+
+class TlsMode(StrEnum):  # modo independiente (9.2); variable CAUDAL_TLS
     # «off» = solo loopback; no existe ningún modo HTTP en la red local (decisión 31)
-    OFF = "off"; PROXY = "proxy"; CERT = "cert"; SELF_SIGNED = "self-signed"
+    OFF = "off"
+    PROXY = "proxy"
+    CERT = "cert"
+    SELF_SIGNED = "self-signed"
+
 
 class PasswordHasher(Protocol):
-    def hash(self, password: str) -> str: ...                 # argon2id(HMAC(pepper, pw))
-    def verify(self, stored: str, password: str) -> bool: ... # tiempo constante; hash ficticio
+    def hash(self, password: str) -> str: ...  # argon2id(HMAC(pepper, pw))
+    def verify(self, stored: str, password: str) -> bool: ...  # tiempo constante; hash ficticio
     def needs_rehash(self, stored: str) -> bool: ...
 
+
 class SessionStore(Protocol):
-    def create(self, user_id: int, user_agent_family: str | None) -> tuple[str, Session]: ...
+    def create(self, user_id: int, user_agent_family: str | None) -> tuple[str, Session]:
+        ...
         # devuelve el token (solo para la cookie) y la sesión; guarda SHA-256 del token
-    def get(self, token: str) -> Session | None: ...         # aplica caducidades
+
+    def get(self, token: str) -> Session | None: ...  # aplica caducidades
     def touch(self, session: Session) -> None: ...
     def mark_reauth(self, session: Session) -> None: ...
     def revoke(self, public_id: str, by: Actor) -> None: ...
     def revoke_all_except(self, user_id: int, keep_public_id: str | None) -> None: ...
+
 
 class LoginThrottle(Protocol):
     def check(self, username_norm: str, client_ip: str) -> timedelta | None: ...  # espera pendiente
     def record_failure(self, username_norm: str, client_ip: str) -> None: ...
     def record_success(self, username_norm: str, client_ip: str) -> None: ...
 
-class CsrfTokens(Protocol):
-    def issue(self, identity: str) -> str: ...               # HMAC-SHA256(secret.key, id‖exp)
-    def verify(self, identity: str, token: str) -> bool: ... # compare_digest; caduca a 12 h
 
-class SetupToken(Protocol):              # primer administrador, modo independiente
+class CsrfTokens(Protocol):
+    def issue(self, identity: str) -> str: ...  # HMAC-SHA256(secret.key, id‖exp)
+    def verify(self, identity: str, token: str) -> bool: ...  # compare_digest; caduca a 12 h
+
+
+class SetupToken(Protocol):  # primer administrador, modo independiente
     def ensure(self) -> str | None: ...  # genera y escribe en el log si no hay usuarios
     def consume(self, token: str) -> bool: ...
+
 
 # app/api: dependencias FastAPI que toda ruta declara (un test lo comprueba)
 #   require_level(...) (arriba): nivel mínimo (guest < viewer < admin); CSRF obligatorio en
@@ -6499,14 +7184,15 @@ Autenticación y modo:
 | POST | `/movements/{id}/category` · `/movements/category` (lote de ids, ≤ 500) | Fijar o quitar la categoría manual | A |
 | POST | `/movements/{id}/category/release` · `/movements/category/release` (lote de ids, ≤ 500) | Quitar la marca manual y aplicar las reglas (`release_to_rules`) | A |
 | POST | `/movements/suggestions/accept` (lote `movimiento:categoría`, ≤ 500) · `/movements/suggestions/accept-all` | Aceptar sugerencias de categoría aprendidas del propio libro | A |
-| GET | `/movements/review` | Movimientos pendientes (sin categoría ni decisión); `show` ∈ {`all`, `confident`, `other`}, `page` | V |
+| GET | `/movements/review` | Movimientos pendientes (sin categoría ni decisión); `show` ∈ {`all`, `confident`, `doubtful`, `rule`, `none`}, `page`; `counts` por filtro | V |
 | POST | `/movements/review/{id}/category` | Fijar la categoría en la fila (con HTMX devuelve la fila) | A |
 | POST | `/movements/review/{id}/rule` · `/movements/review/rule` | «Hacer siempre así»: propone la regla y cuenta (no escribe); la crea y la aplica a los pendientes | A |
 | GET | `/cashflow` · `/cashflow/{yyyy-mm}` | Ingresos, gastos y ahorro: resumen de 12 meses y detalle de un mes (filtro opcional `account_id`) | V |
 | GET | `/cashflow/series.json` · `/cashflow/bridge.json` | Series para Chart.js: ingresos, gastos y ahorro por mes; puente ΔV = S + R + X. Sin nombres de categorías propias en la URL | V |
 | GET | `/cashflow/projection` · `/cashflow/projection.json` | Proyección (parámetros `r`, `s_window`, `months` solo numéricos y acotados; no se guardan) | V |
 | GET | `/categories` | Árbol de categorías | V |
-| POST | `/categories` · `/categories/{id}` · `/categories/{id}/archive` | Alta, edición (nombre, padre, orden) y archivo | A |
+| POST | `/categories` · `/categories/{id}` · `/categories/{id}/archive` | Alta, edición (nombre, padre, orden) y archivo. Las que Caudal usa no se archivan (409 `E_CATEGORY_IN_USE_BY_CAUDAL`); el nombre de fábrica de una renombrada pide `allow_factory_name` (409 `E_CATEGORY_FACTORY_NAME`) | A |
+| POST | `/categories/{id}/delete` | Borrar una categoría propia sin movimientos, reglas, partidas ni subcategorías (409 `E_CATEGORY_USED`, `E_CATEGORY_INITIAL`). Su id no se reutiliza | A |
 | GET | `/categories/rules` | Reglas ordenadas por prioridad | V |
 | POST | `/categories/rules` · `/categories/rules/{id}` · `/categories/rules/{id}/delete` · `/categories/rules/reorder` | Alta, edición, borrado y reordenación | A |
 | POST | `/categories/rules/from-movement/{movement_id}` | Propone una regla a partir de un movimiento (5.10) | A |
@@ -6559,6 +7245,9 @@ Autenticación y modo:
 | GET | `/forecast/proposals` | Propuestas de partidas recurrentes (5.8.3). Consulta: `section` ∈ {`proposals`, `dismissed`}. Cada propuesta lleva su `rule` y su `currency` (5.8.3). Con `HX-Request`, solo la tabla | V |
 | POST | `/forecast/proposals/accept` · `/forecast/proposals/dismiss` · `/forecast/proposals/{dismissal_id}/restore` | Aceptar (grupo `direction`, `group_kind`, `group_key`; `rule` **obligatorio**, con el patrón `^(monthly:\|yearly:\|months:[0-9]{1,2},[0-9]{1,2})$` y el valor de la `rule` de la propuesta mostrada —si falta o no cumple el patrón, 400—; y los campos de `PlannedItemInput`; si el grupo ya no se propone o su regla actual es otra, 409 `E_PROPOSAL_STALE`), descartar (idempotente) y volver a proponer | A |
 | GET | `/forecast/actual` | Previsto frente a real (5.8.4): vista del mes (`month` = `yyyy-mm`, el actual o uno de los 12 anteriores), desviación media y pantalla de enlaces (`from`, `to`, `section` ∈ {`proposals`, `ambiguous`, `applied`, `dismissed`}, `page`; `E_LINK_RANGE` → 400) | V |
+| GET | `/forecast/settle` | «Ya cobrado / Ya pagado» (`item_id`, `due`): movimientos que se pueden elegir para esa fecha (≤ 50, los de importe más parecido primero) | A |
+| POST | `/forecast/settle` | Enlazar la fecha con el movimiento elegido (`{item_id, due, movement_id}`; 409 `E_LINK_NOT_ELIGIBLE`, `E_LINK_STALE`) | A |
+| POST | `/forecast/items/{id}/deactivate` · `/forecast/loan-duplicates/distinct` · `/forecast/loan-duplicates/restore` | Resolver el aviso de partida que repite una cuota: desactivarla, o recordar (u olvidar) que son gastos distintos (`{loan_id, item_id}`) | A |
 | POST | `/forecast/links/apply` · `/forecast/links/dismiss` · `/forecast/links/{id}/undo` · `/forecast/links/{id}/restore` | Aplicar enlaces (lista de `{item_id, due, movement_id}`, ≤ 500, o `all=1` para las propuestas sin ambigüedad de la ventana), descartar un par, deshacer (deja descartado) y volver a proponer. 409 `E_LINK_STALE` o `E_LINK_NOT_ELIGIBLE` | A |
 | GET | `/reports` | Pantalla «Informes» con los filtros comunes de 5.11 y pestañas (`tab` ∈ {`breakdown`, `category`, `compare`, `flow`, `heatmap`, `counterparties`, `networth`, `savings_rate`, `fixed_variable`}); con `HX-Request`, solo la pestaña | V |
 | GET | `/reports/breakdown.json` | Reparto (5.11.1): `{currency, period: {kind, start, end, in_progress}, income: {total, rows}, expense: {total, rows}, savings, savings_rate, compare: {mode, start, end} \| null, warnings}`; cada fila `{category_id \| null, level, value, pct, ref, diff, diff_pct, href, children: [...]}` | V |

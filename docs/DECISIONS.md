@@ -1448,3 +1448,41 @@ antes de la fase 1.
   crece con el cuadrado de los movimientos de un mismo mes, sin efecto con volúmenes de un hogar. Un
   interés de tipo `interest` con comisión propia sale en la ficha sin restarla del bruto, y uno sin categoría sale en
   la ficha y no en la pantalla de intereses.
+
+## 2026-12-26 - 1.0.1: fecha valor
+
+- **Criterio del mantenedor:** la fecha contable sirve para el orden del extracto, la conciliación y el control; la
+  fecha valor, para el saldo efectivo, los intereses y el Presupuesto. Vale también si es posterior a la contable. Sin
+  fecha valor, la del movimiento. También si las dos distan más de un año (366 días): es un error del fichero, y
+  empezaría el histórico de la cuenta en esa fecha.
+- **Una sola definición** (`balance_date()`), en la carga del libro y no en cada cálculo, para que cuenta, Resumen,
+  gráfica y previsión no puedan discrepar. No cambia ninguna fecha guardada ni la huella de duplicados.
+- **Solo efectivo:** las compras y ventas de valores siguen en su fecha de operación, que es la del precio y la del
+  coste FIFO.
+- **Sin migración de esquema.** La caché diaria se calculó con el criterio anterior: se vacía una vez al arrancar, con
+  una versión guardada en `setting`. Es un dato derivado; los movimientos no se tocan.
+- **Efecto visible:** algún movimiento de fin de mes puede cambiar de mes en el Presupuesto. Va en las notas.
+
+## 2026-12-26 - 1.0.1: lo previsto que llega antes de su fecha
+
+- Un movimiento enlazado y ya en el saldo **liquida** su fecha. Se decide al leer, a partir de los enlaces que ya
+  existían, así que los enlaces hechos con la 1.0.0 se corrigen solos al actualizar.
+- Sin enlace, Caudal no puede saberlo: la Proyección avisa y enlaza la propuesta. No se enlaza nada solo.
+- **«Ya cobrado / Ya pagado»** relaja las condiciones del enlace, porque elige una persona: solo exige el sentido y 62
+  días. La ventana de las propuestas automáticas sigue en 7 días.
+- **Partida que repite una cuota:** el aviso solo sale en Previsión, porque solo le atañe a ella. «Son gastos
+  distintos» se guarda en `setting` como pares de identificadores; no exige migración y se puede deshacer.
+
+## 2026-12-26 - 1.0.1: categorías
+
+- **Protegidas:** las que el código busca por su clave (`expense.taxes`, `expense.bank_fees`, `expense.loan_interest`,
+  `income.interest`, `internal.own_assets`) no se pueden archivar. Renombrarlas no afecta, porque se buscan por la clave.
+- **Borrar** solo las propias y sin ningún uso, comprobado en la misma transacción que borra. SQLite podría volver a dar
+  el id de la última borrada: se evita con el máximo del registro de auditoría, para que un enlace guardado no apunte a
+  otra categoría.
+
+## 2026-12-26 - 1.0.1: semgrep con dependencias propias
+
+- semgrep 1.190 fija `mcp` 1.29.0 y `wcmatch` 8.x, con avisos de seguridad publicados. Se sustituyen con
+  `.github/tools/overrides-semgrep.in` (`mcp` 1.30, `wcmatch` 13). Solo es una herramienta de las pruebas: no va en
+  Caudal. Quitar el fichero cuando semgrep los actualice.

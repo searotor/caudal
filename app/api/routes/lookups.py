@@ -83,6 +83,7 @@ def reference_names(
                 "parent_id": c.parent_id,
                 "kind": str(c.kind),
                 "name": c.name,
+                "full_name": c.full_name,
                 "archived": c.archived,
             }
             for c in services.categories.tree(actor, locale)

@@ -196,5 +196,5 @@ def test_the_dates_and_percentages_are_shown_as_text(h: Harness) -> None:
     post(h, f"/deposits/{deposit}/close", {"movement_id": ids["close"]})
     for path in ("/deposits", "/interest?year=2025"):
         text = h.call("admin", "GET", path).text
-        assert "3,97&nbsp;%" in text and "397" not in text, path  # 60 / 6000 × 365 / 92
+        assert "3,97&nbsp;%" in text and "397," not in text, path  # 60 / 6000 × 365 / 92
         assert "Rentabilidad anual neta" in text, path

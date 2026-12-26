@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.api.notice_names import notice_names
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.headline import last_month_savings
 from app.cashflow.service import CashflowService
@@ -38,6 +39,7 @@ from app.db.clock import local_today_factory
 from app.db.engine import write_generation
 from app.db.repository import (
     SqlLedgerRepository,
+    balance_date,
     liquidity_horizon_months,
     uncategorized_condition,
 )
@@ -219,8 +221,8 @@ class SummaryService:
                 .select_from(m.Movement)
                 .where(
                     uncategorized_condition(),
-                    m.Movement.trade_date >= last_month,
-                    m.Movement.trade_date < month_start(today),
+                    balance_date() >= last_month,
+                    balance_date() < month_start(today),
                 )
             )
             planned = self._repo.load_planned_items(session=session)
@@ -287,6 +289,8 @@ class SummaryService:
             liquidity, planned_total = figures.liquidity, figures.planned_total
         savings = self._savings(today, None if engine.gaps else ledger)
         wealth = NetWorthService(self._factory, today=self._today).summary(today, net)
+        with self._factory() as session:
+            about = notice_names(session, household_holdings, wealth["about"])
         pending = (
             self._pending_reconciliations() if self._pending_reconciliations is not None else 0
         )
@@ -318,6 +322,7 @@ class SummaryService:
             "coverage": liquidity - planned_total,
             "horizon_months": horizon,
             "savings": savings,
+            "about": about,  # 1.0.1: which items each notice is about
             "warnings": {
                 "stale_prices": bool(flags & Flag.STALE_PRICE),
                 "stale_fx": bool(flags & Flag.STALE_FX),

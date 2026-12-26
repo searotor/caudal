@@ -80,6 +80,7 @@ def _positions(
         frozenset(s.account_id for s in snapshots),
         session=session,
         extra_instruments=extra,
+        dates="movement",
     )
     tol = reconciliation_tolerances(session)
     reports = [run_reconcile(ledger, snap, tol) for snap in snapshots]
@@ -104,6 +105,7 @@ def _cash(repo: SqlLedgerRepository, session: Session, asm: Assembly) -> Preview
         max(b.as_of for b in balances),
         frozenset(b.account_id for b in balances),
         session=session,
+        dates="movement",
     )
     added: list[MovementRow] = []
     synthetic: dict[SourceRef, int] = {}  # row of the file -> id of its in-memory movement

@@ -1,6 +1,6 @@
 [project]
 name = "caudal"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local, self-hosted tracking of household investments and savings"
 readme = "README.md"
 license = "AGPL-3.0-only"

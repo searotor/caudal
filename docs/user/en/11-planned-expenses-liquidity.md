@@ -22,6 +22,30 @@ Each item is compared with actual figures only from the day it was created (**co
 from the old list of planned expenses are compared from the day of the update: they have no past in **Planned
 against actual**, even if their first date is earlier.
 
+### What Caudal already adds by itself
+
+Do not create items for the **payments of your loans** or the **maturities of your deposits**: Caudal already adds them
+to the forecast, and they would count twice. If an item looks like the payment of a loan, **Forecast** warns: "In the
+forecast, the payment of … appears twice". It only concerns the forecast: your balances and real expenses do not change.
+There are two buttons:
+
+- **Deactivate the planned item**, if it is the same payment.
+- **They are different expenses**, if it is not: Caudal stops warning about that pair. In **Planned items** you can press
+  **Warn again**.
+
+### Already received or already paid
+
+If something planned arrives **before its date** (the salary of the 31st paid on the 26th), the money is already in your
+balance. For the forecast not to count it again, it needs to know which movement it is:
+
+- If the amount is similar and it is within 7 days, Caudal proposes it and the **Projection** reminds you with **Link
+  them**.
+- If not, press **Already received** or **Already paid** in **Planned items**, **Planned against actual** or
+  **Calendar**, and choose the movement. Caudal shows those within 62 days of the date, the closest amounts first.
+
+The same goes for a loan payment made ahead of time: once you link it with its movement in the
+[payment links](20-loans.md), it is no longer planned.
+
 ## Proposals of recurring items
 
 Caudal looks at your history and proposes the income and expenses that seem to repeat, with the movements
@@ -68,7 +92,12 @@ The **Projection** tab draws three lines, month by month:
 
 ## Planned against actual
 
-Choose a month to see, for each item, the planned amount, the actual one and the deviation. Caudal proposes to
+Choose a month to see, for each item, the planned amount, the actual one and the deviation (actual minus
+planned). Each date is compared with **one movement**, the one you link, not with everything you spend in its category: an
+item "Household expenses" of 1,700.00 a month is not compared with the sum of your purchases. What is **Pending** has no
+deviation until you link it or its date passes without a movement (**Overdue**), and the totals leave it out too.
+
+Caudal proposes to
 link each planned date with a movement that fits by date, amount, currency and, if you gave them, account,
 category and counterparty. Nothing is linked unless you accept it; with several candidates you choose. You can
 undo a link or dismiss a pair. Linking changes no movement.
@@ -81,4 +110,5 @@ months of data it shows "not enough history".
 
 ## Calendar
 
-The next 60 days, day by day, with the planned income and expenses. Loan payments appear as expenses; deposit maturities are totalled apart, because they are your own money. Earlier dates without a linked movement are listed at the top.
+The next 60 days, day by day, with the planned income and expenses. What you have already
+received or paid is marked and does not add up. Loan payments appear as expenses; deposit maturities are totalled apart, because they are your own money. Earlier dates without a linked movement are listed at the top.

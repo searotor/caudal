@@ -203,7 +203,7 @@ repórtalo.
 | `E_SELF_ROLE_CHANGE` | No puedes cambiar tu propio nivel. |
 | `E_LAST_ADMIN` | Debe quedar al menos un administrador. |
 | `E_ADMIN_FIXED` | Este administrador procede de las opciones del add-on y no se le puede degradar aquí. |
-| `E_VALIDATION` | Algunos campos no son válidos. Revisa los valores resaltados. |
+| `E_VALIDATION` | Hay valores que no son válidos. Revisa lo que has escrito. |
 | `E_BODY_INVALID` | La petición no es válida. |
 | `E_NOT_FOUND` | El elemento no existe. |
 | `E_NAME_CONFLICT` | Ya existe un elemento con ese nombre. |
@@ -419,6 +419,10 @@ repórtalo.
 | `E_CATEGORY_SYSTEM` | Una categoría inicial no se puede mover, y una interna no se puede renombrar. Las de ingresos y gastos sí se pueden renombrar. |
 | `E_CATEGORY_PARENT_ARCHIVED` | La categoría superior está archivada. |
 | `E_CATEGORY_ID` | La categoría no es válida. |
+| `E_CATEGORY_FACTORY_NAME` | Ese es el nombre original de una categoría a la que cambiaste el nombre. Usa esa, o confirma que quieres otra. |
+| `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal usa por dentro esta categoría (intereses, retenciones, préstamos), así que no se puede archivar. Puedes añadirle subcategorías. |
+| `E_CATEGORY_INITIAL` | Una categoría inicial no se puede eliminar. Puedes archivarla. |
+| `E_CATEGORY_USED` | La categoría tiene movimientos, reglas, partidas previstas o subcategorías, así que no se puede eliminar. Puedes archivarla. |
 | `E_CATEGORIES_LIMIT` | Hay demasiadas categorías. |
 | `E_UNKNOWN_CATEGORY` | La categoría no existe. |
 | `E_UNKNOWN_ACCOUNT` | La cuenta no existe. |
@@ -569,7 +573,7 @@ repórtalo.
 | `W_LOAN_TERM_NOT_REDUCED` | No se pudo reducir el plazo, así que se ha recalculado la cuota. |
 | `W_LOAN_PAYMENT_DIFFERS` | El cargo difiere de la cuota prevista. |
 | `W_LOAN_LINK_TRUNCATED` | Hay demasiados movimientos para proponer enlaces. Elige un periodo más corto. |
-| `W_LOAN_PLANNED_DUPLICATE` | Una partida prevista coincide con la cuota de un préstamo: puede contarse dos veces. |
+| `W_LOAN_PLANNED_DUPLICATE` | En la previsión, una cuota aparece dos veces: la añade el préstamo y también una de tus partidas. Tus saldos y gastos reales no cambian. |
 | `W_LOAN_REVIEW_SOON` | Se acerca una revisión de tipo. |
 | `E_CSV` | No se pudo leer el fichero CSV. |
 | `E_CSV_COLUMNS` | Las columnas del fichero CSV no son las esperadas. |

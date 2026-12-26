@@ -77,6 +77,46 @@
   }
 
   // ------------------------------------------------------------------ category tree
+  // Sends the form. The original name of a renamed category is refused once, saying which one
+  // it is; pressing again with the same name goes ahead.
+  async function sendCategory(form, path, body, nameField) {
+    if (form.dataset.factoryName === body.name) {
+      body.allow_factory_name = true;
+    }
+    try {
+      await C.api(path, { json: body });
+    } catch (err) {
+      if (err.code !== "E_CATEGORY_FACTORY_NAME") {
+        throw err;
+      }
+      form.dataset.factoryName = body.name;
+      nameField.setAttribute("aria-invalid", "true");
+      C.notify(fmt(categoryMsg.factory_name, { name: body.name, current: renamedAs(body.name) }), "warning");
+      return;
+    }
+    window.location.reload();
+  }
+
+  const categoryMsg = {};
+  if ($("tpl-category-msgs")) {
+    $("tpl-category-msgs").content.querySelectorAll("[data-k]").forEach(function (n) {
+      categoryMsg[n.dataset.k] = n.textContent;
+    });
+  }
+
+  function folded(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function renamedAs(name) {
+    const found = Array.prototype.filter.call(document.querySelectorAll("[data-factory-names]"), function (n) {
+      return JSON.parse(n.dataset.factoryNames).some(function (x) {
+        return folded(x) === folded(name);
+      });
+    })[0];
+    return found ? found.textContent.trim() : "";
+  }
+
   C.submits["category-create"] = function (form) {
     C.guarded(form.querySelector("button[type=submit]"), async function () {
       const parent = $("nc-parent").value;
@@ -86,8 +126,7 @@
       } else {
         body.kind = $("nc-kind").value;
       }
-      await C.api("/categories", { json: body });
-      window.location.reload();
+      await sendCategory(form, "/categories", body, $("nc-name"));
     });
   };
 
@@ -101,8 +140,7 @@
       if (parent && !parent.options[parent.selectedIndex].defaultSelected) {
         body.parent_id = parent.value ? Number(parent.value) : null;
       }
-      await C.api("/categories/" + form.dataset.id, { json: body });
-      window.location.reload();
+      await sendCategory(form, "/categories/" + form.dataset.id, body, form.querySelector('[data-role="name"]'));
     });
   };
 

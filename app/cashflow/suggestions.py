@@ -25,7 +25,7 @@ from collections.abc import Hashable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -136,6 +136,7 @@ class Suggestions:
         self._repo = SqlLedgerRepository(factory)
         self._lock = threading.Lock()
         self._cache: tuple[int, dict[int, Suggestion]] | None = None
+        self._fits: tuple[int, dict[int, int]] | None = None
         self._model_lock = threading.Lock()
         self._model: tuple[int, Trained] | None = None
 
@@ -214,10 +215,27 @@ class Suggestions:
                     self._cache = (generation, self._compute(session))
             return self._cache[1]
 
-    def _compute(self, session: Session) -> dict[int, Suggestion]:
-        if not enabled(session):
-            return {}
-        rows = session.execute(
+    def rule_fits(self, actor: Actor) -> dict[int, int]:
+        """Pending movement id -> category of the rule that fits it (the rules are not applied
+        yet). Those movements have no suggestion: the rule decides."""
+        require_viewer(actor)
+        with self._lock:
+            generation = categorisation_generation()
+            if self._fits is None or self._fits[0] != generation:
+                with self._factory() as session:
+                    rules = RuleMatcher(self._repo.load_category_rules(session=session))
+                    found = {
+                        r.id: rules.match(
+                            CategorizableRow(r.account_id, r.amount, r.description, r.counterparty)
+                        )
+                        for r in self._pending_rows(session)
+                    }
+                self._fits = (generation, {i: x.category_id for i, x in found.items() if x})
+            return self._fits[1]
+
+    @staticmethod
+    def _pending_rows(session: Session) -> Sequence[Any]:
+        return session.execute(
             select(
                 m.Movement.id,
                 m.Movement.account_id,
@@ -230,6 +248,11 @@ class Suggestions:
             .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
             .limit(MAX_PENDING)
         ).all()
+
+    def _compute(self, session: Session) -> dict[int, Suggestion]:
+        if not enabled(session):
+            return {}
+        rows = self._pending_rows(session)
         if not rows:
             return {}
         trained = self.model(session)

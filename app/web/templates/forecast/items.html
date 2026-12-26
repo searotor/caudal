@@ -8,6 +8,8 @@
 {% if is_admin %}{{ ui.reveal_button("item-panel", _("Add a planned item")) }}{% endif %}
 {% endcall %}
 {{ fp.tabs("/forecast/items") }}
+{{ fp.loan_duplicates(data.get("loan_duplicates")) }}
+<p class="muted" id="items-automatic">{{ _("Caudal already adds the payments of your loans and the maturities of your deposits to the forecast. Do not create planned items for them: they would count twice.") }}</p>
 {% call ui.card(_("Planned items"), id="item-list") %}
 {% set headers = [(_("Name"), false), (_("Type"), false), (_("Amount"), true), (_("Repeats"), false), (_("Next date"), false), (_("Category"), false), (_("Account"), false), (_("Status"), false)] %}
 {% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
@@ -21,10 +23,12 @@
   <td>{{ ui.fdate(p.next_due) }}</td>
   <td>{{ p.category_name or "-" }}</td>
   <td>{{ p.account_name or "-" }}<br><span class="muted">{{ p.holder_name or _("Household") }}</span></td>
-  <td>{{ ui.badge(_("Active"), "ok") if p.active else ui.badge(_("Inactive"), "neutral") }}<br><span class="muted">{{ _("Detected") if p.origin == "detected" else _("Manual") }}</span></td>
+  <td>{{ ui.badge(_("Active"), "ok") if p.active else ui.badge(_("Inactive"), "neutral") }}<br><span class="muted">{{ _("Detected") if p.origin == "detected" else _("Manual") }}</span>
+    {% for l in p.get("distinct_loans") or [] %}<br><span class="muted">{{ _("Different from the payment of %(loan)s") % {"loan": l.loan_name} }}</span>{% if is_admin %} {{ ui.action_button("/forecast/loan-duplicates/restore", _("Warn again"), body={"loan_id": l.loan_id, "item_id": p.id}) }}{% endif %}{% endfor %}</td>
   {% if is_admin %}
   <td>
     <div class="row row-actions">
+      {% if p.active and p.next_due %}{{ fp.settle_link(p.id, p.next_due, p.direction) }}{% endif %}
       <button type="button" class="btn btn-secondary btn-sm" data-item-edit="{{ p | tojson | forceescape }}" aria-label="{{ _('Edit %(name)s') % {'name': p.name} }}">{{ _("Edit") }}</button>
       {{ ui.action_button("/forecast/items/" ~ p.id ~ "/delete", _("Delete"), "danger", _("Delete this planned item?")) }}
     </div>

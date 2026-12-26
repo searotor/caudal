@@ -1,6 +1,6 @@
 {#- A pending row after its category was set in place. -#}
 {% import "_macros.html" as ui with context %}
-{% set name = "" %}{% set names = {} %}{% for c in data.lookups.categories %}{% set _c = names.update({c.id: c.name}) %}{% endfor %}
+{% set name = "" %}{% set names = {} %}{% for c in data.lookups.categories %}{% set _c = names.update({c.id: c.full_name}) %}{% endfor %}
 <tr class="review-done">
   <td colspan="5">
     <span role="status">{{ _("Category assigned: %(category)s.") % {"category": names.get(data.category_id, "-")} }}</span>

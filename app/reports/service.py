@@ -185,6 +185,7 @@ class ExportQuery(ReportQuery):
 class _Loaded:
     counted: Counted
     names: dict[int, str]
+    full_names: dict[int, str]  # with their parent, for a name out of the tree
     filter: ReportFilter
     scope: LinkScope
     unassigned: int
@@ -218,7 +219,8 @@ class ReportsService:
         end: date,
         since: date,
     ) -> _Loaded:
-        names = {c.id: c.name for c in self._categories.tree(actor, locale, include_archived=True)}
+        tree = self._categories.tree(actor, locale, include_archived=True)
+        names = {c.id: c.name for c in tree}
         wanted = getattr(query, "category", [])
         uncat = getattr(query, "uncat", None)
         with self._factory() as session:
@@ -237,6 +239,7 @@ class ReportsService:
         return _Loaded(
             counted,
             names,
+            {c.id: c.full_name for c in tree},
             ReportFilter(start, end, weights, categories, include),
             LinkScope(tuple(query.account), tuple(query.holder)),
             unassigned,
@@ -776,7 +779,7 @@ class ReportsService:
                         label = loaded.counted.texts[g.movement_ids[0]][0]
                         href = loaded.scope.href(end, month_end(end), cp=key, side="expense")
                     else:
-                        label = loaded.names.get(int(key))
+                        label = loaded.full_names.get(int(key))
                         if of_category.get(int(key), set()) == set(g.movement_ids):
                             href = loaded.scope.href(end, month_end(end), categories=[int(key)])
                 groups.append(

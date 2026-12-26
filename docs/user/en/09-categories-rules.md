@@ -10,13 +10,21 @@ movement. Both are managed in **Categories and rules**, and only an `admin` chan
 - **Kind**: `income`, `expense` or `internal` (movements between your own assets, which are neither income
   nor expense). A subcategory has the same kind as its parent.
 - Caudal ships with an initial set of system categories, with their names translated into your language.
-  System categories cannot be moved, but they can be archived. Those of income and expenses can be renamed
+  System categories cannot be moved or deleted, but they can be archived, except those marked **Used by Caudal**. Those of income and expenses can be renamed
   (for example, «Health» to «Health and personal care»): they keep their rules and movements, and typing their
   original name again takes them back to the translated name. Internal ones are not renamed.
 - You can **add**, **rename** and **move** your own categories (a subcategory to another main category of
   the same kind), and **archive** any category. An archived category receives no new movements and is hidden unless you tick
   **Show archived**.
 - A category that has rules cannot be archived: move or delete the rules first.
+- **Used by Caudal**: Caudal uses some categories itself (taxes, bank fees, loan interest, account interest and
+  movements between your own assets). They cannot be archived, but you can add subcategories to them and rename those of
+  income and expenses. If you archived one with an earlier version, the screen says so, with a button to restore it.
+- **Delete** an own category created by mistake: only if it has no movements, rules, planned items or subcategories. If
+  it has any, the screen says which, and you can archive it.
+- If you are about to create a category with the original name of one you renamed, Caudal asks first, so that you do not
+  end up with two by accident.
+- In the lists to choose from, a subcategory always has its main category in front: "Housing › Other".
 
 ## Rules
 
@@ -58,7 +66,13 @@ The audit log only stores the number of movements changed, never the texts.
 ## Pending movements
 
 **Movements**, **Pending movements**, lists only the movements nobody has categorised yet (not those whose category
-you removed by hand). You can filter it to **High confidence** suggestions, or to **The others**.
+you removed by hand). You can filter them, and each filter says how many there are:
+
+- **High confidence**: with a suggestion of 90 % or more.
+- **Doubtful suggestions**: with a suggestion below 90 %. Check each one before you assign it.
+- **A rule fits**: a rule already fits, but it has not been applied. It only appears if there are any. Apply the rules in
+  bulk.
+- **Without suggestion**: unlike anything you have already categorised. Choose the category yourself.
 
 - **In the row**: the list of categories comes with the suggestion (or the category of a rule that fits) already
   chosen. Press **Assign** and the row is updated without reloading the page.

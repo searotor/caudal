@@ -13,7 +13,7 @@
   {{ ui.select("sign", _("Applies to"), [("any", _("Any amount")), ("positive", _("Income (positive)")), ("negative", _("Expenses (negative)"))], selected=r.sign, id=p ~ "-sign") }}
   {% set accounts = [] %}{% for a in data.lookups.accounts %}{% if not a.archived %}{% set _a = accounts.append((a.id, a.name)) %}{% endif %}{% endfor %}
   {{ ui.select("account_id", _("Account"), accounts, selected=r.account_id, blank=_("Any account"), id=p ~ "-account") }}
-  {% set categories = [] %}{% for c in data.lookups.categories %}{% if not c.archived %}{% set _c = categories.append((c.id, ("- " if c.parent_id else "") ~ c.name)) %}{% endif %}{% endfor %}
+  {% set categories = [] %}{% for c in data.lookups.categories %}{% if not c.archived %}{% set _c = categories.append((c.id, c.full_name)) %}{% endif %}{% endfor %}
   {{ ui.select("category_id", _("Category"), categories, selected=r.category_id, id=p ~ "-category") }}
   <p role="status">{{ ngettext("It would categorise %(n)s movement still without category.", "It would categorise %(n)s movements still without category.", data.matches) % {"n": data.matches} }}
     <span class="muted">{{ _("Earlier rules keep priority.") }}</span></p>

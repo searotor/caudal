@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.cashflow.counted import with_settled
 from app.core.calc import Calculator
 from app.core.calc.cashflow import add_months, month_end
 from app.core.calc.forecast import DepositSource, LoanSource
@@ -20,10 +21,22 @@ from app.core.calc.model import Ledger, PlannedItemInfo
 from app.core.calc.numeric import calc_context
 from app.core.types import Money, Scope, ScopeKind
 from app.db import models as m
+from app.db.repository import balance_date
 from app.wealth.common import loan_schedules
-from app.wealth.loans import planned_duplicate
+from app.wealth.distinct import distinct_pairs
+from app.wealth.loans import planned_duplicates
 
 ZERO = Decimal(0)
+
+
+@dataclass(frozen=True)
+class LoanDuplicate:
+    """A planned item that repeats the installment that the loan already puts in the forecast."""
+
+    loan_id: int
+    loan_name: str
+    item_id: int
+    item_name: str
 
 
 @dataclass(frozen=True)
@@ -32,7 +45,13 @@ class ForecastLoans:
 
     rows: dict[int, m.Loan]
     schedules: list[Schedule]
-    duplicated: bool  # W_LOAN_PLANNED_DUPLICATE
+    duplicates: list[LoanDuplicate]  # W_LOAN_PLANNED_DUPLICATE
+    # (loan, kind, seq) of what was paid with a movement that is already in the balance
+    paid: frozenset[tuple[int, str, int]] = frozenset()
+
+    @property
+    def duplicated(self) -> bool:
+        return bool(self.duplicates)
 
 
 def forecast_loans(session: Session, today: date) -> ForecastLoans:
@@ -44,8 +63,22 @@ def forecast_loans(session: Session, today: date) -> ForecastLoans:
         )
     )
     schedules = loan_schedules(session, today, rows)
-    duplicated = any(planned_duplicate(session, r, schedules[r.id], today) for r in rows)
-    return ForecastLoans({r.id: r for r in rows}, list(schedules.values()), duplicated)
+    distinct = distinct_pairs(session)
+    duplicates = [
+        LoanDuplicate(r.id, r.name, item.id, item.name)
+        for r in rows
+        for item in planned_duplicates(session, r, schedules[r.id], today)
+        if (r.id, item.id) not in distinct
+    ]
+    paid = frozenset(
+        (loan, kind.value, seq)
+        for loan, kind, seq in session.execute(
+            select(m.LoanPaymentLink.loan_id, m.LoanPaymentLink.kind, m.LoanPaymentLink.seq)
+            .join(m.Movement, m.Movement.id == m.LoanPaymentLink.movement_id)
+            .where(m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED, balance_date() <= today)
+        )
+    )
+    return ForecastLoans({r.id: r for r in rows}, list(schedules.values()), duplicates, paid)
 
 
 @dataclass(frozen=True)
@@ -65,13 +98,14 @@ def liquidity_with_loans(
     today: date,
     horizon_months: int,
 ) -> Liquidity:
+    planned = with_settled(session, list(planned), today)
     figures = liquidity_figures(ledger, calc, planned, today, horizon_months)
     end = figures.horizon_end
     # The scenarios end with month t + H - 1, earlier than the liquidity window [t, t + H
     # months]: only deposits maturing inside the projected months leave the starting cash and
     # come back as occurrences. A later one stays in it, so that C_{H-1} = L - sum(expenses).
     projected_end = month_end(add_months(today, horizon_months - 1))
-    source = LoanSource(loans.schedules, ledger.base_currency, ledger.fx, today)
+    source = LoanSource(loans.schedules, ledger.base_currency, ledger.fx, today, loans.paid)
     archived = set(session.scalars(select(m.Account.id).where(m.Account.archived_at.is_not(None))))
     deposits: list[tuple[int, date, Money]] = []
     with calc_context():

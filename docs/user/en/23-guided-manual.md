@@ -45,7 +45,7 @@ screen.
 ### How to read the pictures
 
 The box with a **solid magenta line** shows where to click. The one with a **dashed orange line** shows where to
-type or choose. The numbers follow the order of the steps. The screenshots are from version 1.0.0rc7.
+type or choose. The numbers follow the order of the steps. The screenshots are from version 1.0.1.
 
 ### How to type figures
 
@@ -559,7 +559,7 @@ first how many movements it affects. A rule never changes a category you have se
 ![Always do this button](img/guided-manual/18-siempre-asi.png)
 
 Once there is some history, Caudal also suggests categories based on those you have already assigned. The calculation
-is done on your machine. Start with the **High confidence** filter and then review **The others**.
+is done on your machine. Start with the **High confidence** filter, then review **Doubtful** and finish with **Without suggestion**.
 
 In the example, four movements are left to categorise:
 

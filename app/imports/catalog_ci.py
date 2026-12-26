@@ -102,6 +102,28 @@ _SIGNED_NUMBER: Final = re.compile(
 )
 _CELL_SEPARATORS: Final = ";,|\t"
 _HTML_CELL_EDGES: Final = frozenset({"td", "th", "tr", "table"})
+# Tags that start another line inside a cell: a spreadsheet may make a cell of each one.
+_HTML_LINE_EDGES: Final = frozenset({"br", "p"})
+# All an invented table needs. Anything else in ``sample.html`` is refused.
+_HTML_TAGS: Final = _HTML_CELL_EDGES | _HTML_LINE_EDGES | {
+    "html", "head", "meta", "body", "thead", "tbody", "tfoot", "b", "i", "span",
+}  # fmt: skip
+# Every "<" of the file must be a whole tag of one of these shapes: a parser skips in silence what
+# a closing tag carries and a tag that never ends.
+_HTML_WHOLE_TAG: Final = re.compile(
+    r"<(?:!doctype html|/[a-z]+\s*"
+    r"""|[a-z]+(?:\s+[a-z]+=(?:"[^"<>]*"|'[^'<>]*'|[^\s"'<>=]+))*\s*/?)>""",
+    re.IGNORECASE,
+)
+_HTML_NUMBERED: Final = re.compile(r"&#(?:[xX][0-9a-fA-F]+|[0-9]+);?")
+# Another charset could make a formula of what looks like plain text.
+_HTML_ATTRS: Final = {
+    ("meta", "charset"): re.compile(r"utf-8", re.IGNORECASE),
+    ("td", "colspan"): re.compile(r"[0-9]{1,3}"),
+    ("th", "colspan"): re.compile(r"[0-9]{1,3}"),
+    ("td", "rowspan"): re.compile(r"[0-9]{1,3}"),
+    ("th", "rowspan"): re.compile(r"[0-9]{1,3}"),
+}
 # Every Unicode space (the last one is U+3000) and both quotes.
 _CELL_WRAPPING: Final = "\"'" + "".join(ch for ch in map(chr, range(0x3001)) if ch.isspace())
 _YAML_VALUE_START: Final = frozenset(":-,[{?")  # a quote after one of these opens a scalar
@@ -204,12 +226,13 @@ def _is_text(data: bytes) -> str | None:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return None
-    for ch in text:
-        if ch in _ALLOWED_CONTROLS:
-            continue
-        if unicodedata.category(ch) in _BAD_CATEGORIES:
-            return None
-    return text
+    return None if _has_bad_character(text) else text
+
+
+def _has_bad_character(text: str) -> bool:
+    return any(
+        ch not in _ALLOWED_CONTROLS and unicodedata.category(ch) in _BAD_CATEGORIES for ch in text
+    )
 
 
 def _read_file(path: Path, limit: int) -> bytes | None:
@@ -264,26 +287,62 @@ def has_loose_quote(cell: str, quote: str | None) -> bool:
 
 class _HtmlText(HTMLParser):
     """Every run of visible text with its line: a spreadsheet may turn any of them into a cell.
-    Also the whole text of each table cell, which tags or comments may split into several runs."""
+    Also the whole text of each table cell and of each of its lines, which tags may split into
+    several runs. ``markup`` holds the lines of what a plain table does not need: other tags and
+    attributes, comments, declarations and invisible characters written as entities."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.chunks: list[tuple[int, str]] = []
+        self.markup: list[int] = []
         self._cell: list[str] = []
+        self._piece: list[str] = []  # the current line of the cell
         self._line = 0
 
+    def _refuse(self) -> None:
+        self.markup.append(self.getpos()[0])
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in _HTML_CELL_EDGES:
-            self._end_cell()
+        if tag not in _HTML_TAGS or any(
+            (tag, name) not in _HTML_ATTRS or not _HTML_ATTRS[tag, name].fullmatch(value or "")
+            for name, value in attrs
+        ):
+            self._refuse()
+        self._edge(tag)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag not in _HTML_TAGS:
+            self._refuse()
+        self._edge(tag)
+
+    def handle_comment(self, data: str) -> None:
+        self._refuse()
+
+    def handle_decl(self, decl: str) -> None:
+        if decl.strip().lower() != "doctype html":
+            self._refuse()
+
+    def unknown_decl(self, data: str) -> None:
+        self._refuse()
+
+    def handle_pi(self, data: str) -> None:
+        self._refuse()
+
+    def _edge(self, tag: str) -> None:
         if tag in _HTML_CELL_EDGES:
             self._end_cell()
+        elif tag in _HTML_LINE_EDGES:
+            self._end_piece()
 
     def handle_data(self, data: str) -> None:
+        # The text is checked again once the entities are decoded: "&#8203;" is not in the file.
+        # U+FFFD is what the parser makes of "&#0;" and of other impossible characters.
+        if _has_bad_character(data) or "\ufffd" in data:
+            self._refuse()
         if not self._cell:
             self._line = self.getpos()[0]
         self._cell.append(data)
+        self._piece.append(data)
         text = data.strip()
         if text:
             self.chunks.append((self.getpos()[0], text))
@@ -292,7 +351,14 @@ class _HtmlText(HTMLParser):
         super().close()
         self._end_cell()
 
+    def _end_piece(self) -> None:
+        text = "".join(self._piece).strip()
+        if len(self._piece) > 1 and text:
+            self.chunks.append((self._line, text))
+        self._piece = []
+
     def _end_cell(self) -> None:
+        self._end_piece()
         text = "".join(self._cell).strip()
         if len(self._cell) > 1 and text:
             self.chunks.append((self._line, text))
@@ -345,6 +411,34 @@ def _scan_formulas(text: str, name: str, profile: ImportProfile | None, res: Fol
         return
     for number in dict.fromkeys(lines):
         res.add("E_COM_SAMPLE_FORMULA", f"{name}:{number}")
+
+
+def _is_control_reference(entity: str) -> bool:
+    digits = entity.strip("&#;")
+    if len(digits) > 8:
+        return True
+    code = int(digits[1:], 16) if digits[0] in "xX" else int(digits)
+    return code > 0x10FFFF or _has_bad_character(chr(code))
+
+
+def _scan_markup(text: str, name: str, res: FolderResult) -> None:
+    """``sample.html`` is a plain table: nothing hidden and nothing that a browser would run."""
+    parser = _HtmlText()
+    try:
+        parser.feed(text)
+        parser.close()
+    except (ValueError, TypeError, AssertionError):
+        res.add("E_COM_SAMPLE_HTML", name)
+        return
+    found = set(parser.markup)
+    for match in re.finditer("<", text):
+        if not _HTML_WHOLE_TAG.match(text, match.start()):
+            found.add(text.count("\n", 0, match.start()) + 1)
+    for match in _HTML_NUMBERED.finditer(text):  # the parser drops "&#1;" without a trace
+        if _is_control_reference(match[0]):
+            found.add(text.count("\n", 0, match.start()) + 1)
+    for number in sorted(found):
+        res.add("E_COM_SAMPLE_HTML", f"{name}:{number}")
 
 
 # --------------------------------------------------------------------------- one folder
@@ -654,6 +748,8 @@ def check_folder(folder: Path, ref: str, writer: BinaryWriter | None = None) -> 
         res.add("E_COM_SAMPLE_ROWS", sample_name)
         return res
     _scan_sample_text(text, sample_name, res)
+    if sample_name == "sample.html":
+        _scan_markup(text, sample_name, res)
     _scan_formulas(text, sample_name, profile, res)
     if profile is None:
         return res

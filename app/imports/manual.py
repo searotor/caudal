@@ -31,7 +31,7 @@ from app.core.types import MOVEMENT_DAY_ORDER, Actor, MovementType
 from app.db import models as m
 from app.db.audit import acting_as
 from app.db.models import MovementOrigin
-from app.db.repository import SqlLedgerRepository
+from app.db.repository import SqlLedgerRepository, first_day
 from app.imports.matches import guard_movement, in_group
 from app.imports.rules import MovementDraft, PairLeg, check_movement, pairing_error
 from app.imports.types import ImportError_
@@ -434,6 +434,7 @@ class ManualMovements:
             if data.keep_transfer_value and _is_securities_transfer(data.type, data.instrument_id):
                 data = replace(data, transfer_value=mv.transfer_value)
             old_account, old_day = mv.account_id, mv.trade_date
+            old_first = first_day(mv.trade_date, mv.value_date)
             old_instrument = _instruments(mv.instrument_id)
             old_cash = _cache_accounts(
                 {"account_id": mv.account_id, "cash_account_id": mv.cash_account_id}
@@ -508,7 +509,7 @@ class ManualMovements:
                 mv.category_rule_id = None
             session.flush()
             accounts = old_cash | _cache_accounts(values)
-            day = min(old_day, values["trade_date"])
+            day = min(old_first, values["trade_date"])
         self._invalidate(accounts, day, old_instrument)
 
     def delete(self, movement_id: int, actor: Actor) -> None:
@@ -522,7 +523,7 @@ class ManualMovements:
             accounts = _cache_accounts(
                 {"account_id": mv.account_id, "cash_account_id": mv.cash_account_id}
             )
-            day = mv.trade_date
+            day = first_day(mv.trade_date, mv.value_date)
             gone = _instruments(mv.instrument_id)
             if mv.transfer_peer_id is not None:
                 peer = session.get(m.Movement, mv.transfer_peer_id)

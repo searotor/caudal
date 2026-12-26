@@ -1,0 +1,4 @@
+# semgrep pins older versions of these two, with known advisories. CI only scans with it (it starts
+# no MCP server), and its own tests and scan pass with these.
+mcp>=1.30.0,<2
+wcmatch>=13.0.0
