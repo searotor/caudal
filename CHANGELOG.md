@@ -16,6 +16,8 @@ First public release.
   same charges are matched as before.
 - Export screen: the card that downloads the import profiles was titled «Import profiles»; it is now «Export
   profiles» («Exportar perfiles»).
+- Large amounts in the boxes of figures no longer leave their box with a wide system font (DejaVu, on some Linux
+  desktops) in a tablet or a narrow window.
 
 ### Security
 
