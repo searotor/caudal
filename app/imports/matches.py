@@ -18,8 +18,9 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from collections.abc import Set as AbstractSet
+from contextlib import closing, nullcontext
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -40,10 +41,10 @@ from app.imports.group_screen import (
     AmbiguousGroup,
     GroupRow,
     GroupScan,
+    GroupUniverse,
     apply_group_in,
     compose,
     dismiss_group_in,
-    scan_groups,
     stored_rows,
 )
 from app.imports.group_store import GroupLegView
@@ -67,6 +68,7 @@ from app.imports.match_universe import (
     FileRowInfo,
     StoredLeg,
     StoredOp,
+    Universe,
     _chunks,
     _kind,
     dismissed_pairs,
@@ -231,29 +233,29 @@ class Scan:
     dates: Mapping[MatchSideRef, date]
 
 
-def scan(session: Session, start: date, end: date) -> Scan:
+_SCAN_MARGIN: Final = timedelta(days=2 * MATCH_MAX_DAYS + MATCH_DATE_SLACK)
+
+
+def scan(session: Session, start: date, end: date, *, universe: Universe | None = None) -> Scan:
     """Proposals and ambiguous legs among the stored movements of ``[start, end]`` (6.6.4).
 
     The candidates are looked for in the window widened by ``2 x MATCH_MAX_DAYS``. With more than
-    ``SCAN_MAX`` movements nothing is computed (``truncated``).
+    ``SCAN_MAX`` movements nothing is computed (``truncated``). ``universe``: that of a scan in
+    pieces, of which this is one.
     """
-    margin = timedelta(days=2 * MATCH_MAX_DAYS + MATCH_DATE_SLACK)
-    window = (start - margin, end + margin)
-    legs = stored_legs(session, days=window, limit=SCAN_MAX + 1)
-    ops = stored_ops(session, days=window, limit=SCAN_MAX + 1)
-    if len(legs) + len(ops) > SCAN_MAX:
+    if universe is None:
+        with closing(Universe(session, start - _SCAN_MARGIN, end + _SCAN_MARGIN)) as own:
+            return scan(session, start, end, universe=own)
+    found = universe.window(start - _SCAN_MARGIN, end + _SCAN_MARGIN, SCAN_MAX)
+    if found is None:
         return Scan(MatchResult((), ()), True, {})
-    ids = {x.leg.ref for x in legs} | {x.op.movement_id for x in ops}
+    legs, ops = found
     result = find_matches(
-        [x.leg for x in legs], [x.op for x in ops], dismissed=dismissed_pairs(session, _ints(ids))
+        [x.leg for x in legs], [x.op for x in ops], dismissed=universe.dismissed()
     )
     dates: dict[MatchSideRef, date] = {x.leg.ref: x.leg.trade_date for x in legs}
     dates.update({x.op.movement_id: x.op.trade_date for x in ops})
     return Scan(result, result.truncated, dates)
-
-
-def _ints(refs: Iterable[MatchSideRef]) -> list[int]:
-    return [r for r in refs if isinstance(r, int)]
 
 
 # --------------------------------------------------------------------------- the service
@@ -417,8 +419,31 @@ class MatchService:
             first = max(start, last - timedelta(days=SCAN_MAX_SPAN_DAYS))
             pieces.append((first, last))
             last = first - timedelta(days=1)
+        with (
+            (
+                closing(Universe(session, start - _SCAN_MARGIN, end + _SCAN_MARGIN))
+                if kind != "security"
+                else nullcontext()
+            ) as universe,
+            (
+                closing(GroupUniverse(session, start, end))
+                if kind in ("all", "security")
+                else nullcontext()
+            ) as securities,
+        ):
+            return cls._scan_pieces(session, universe, securities, pieces, deadline)
+
+    @classmethod
+    def _scan_pieces(
+        cls,
+        session: Session,
+        universe: Universe | None,
+        groups: GroupUniverse | None,
+        pieces: Sequence[tuple[date, date]],
+        deadline: float | None,
+    ) -> tuple[Scan, GroupScan]:
         if len(pieces) == 1:
-            return cls._scan_piece(session, start, end, kind)
+            return cls._scan_piece(session, universe, groups, *pieces[0])
         proposals: list[MatchProposal] = []
         ambiguous: list[AmbiguousLeg] = []
         dates: dict[MatchSideRef, date] = {}
@@ -428,7 +453,7 @@ class MatchService:
         for first, last in pieces:  # newest piece first, like the proposals of one piece
             if deadline is not None and time.monotonic() > deadline:
                 return Scan(MatchResult((), ()), True, {}), GroupScan()
-            found, securities = cls._scan_piece(session, first, last, kind)
+            found, securities = cls._scan_piece(session, universe, groups, first, last)
             if found.truncated:
                 return Scan(MatchResult((), ()), True, {}), GroupScan()
             proposals += [
@@ -446,15 +471,21 @@ class MatchService:
         )
 
     @staticmethod
-    def _scan_piece(session: Session, start: date, end: date, kind: str) -> tuple[Scan, GroupScan]:
+    def _scan_piece(
+        session: Session,
+        universe: Universe | None,
+        groups: GroupUniverse | None,
+        start: date,
+        end: date,
+    ) -> tuple[Scan, GroupScan]:
         found = (
             Scan(MatchResult((), ()), False, {})
-            if kind == "security"
-            else scan(session, start, end)
+            if universe is None
+            else scan(session, start, end, universe=universe)
         )
-        if found.truncated or kind not in ("all", "security"):
+        if found.truncated or groups is None:
             return found, GroupScan()
-        securities = scan_groups(session, start, end, room=SCAN_MAX - len(found.dates))
+        securities = groups.scan(start, end, room=SCAN_MAX - len(found.dates))
         if securities.too_many:
             return Scan(MatchResult((), ()), True, {}), GroupScan()
         return found, securities

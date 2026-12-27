@@ -208,7 +208,7 @@ def _considered_ops(
             )
         )
     }
-    convert = _converter(session, {it.currency for it in rows})
+    convert = _converter(session)
     ops: dict[SourceRef, InvestmentOp] = {}
     kept: dict[SourceRef, Item] = {}
     for it in rows:
