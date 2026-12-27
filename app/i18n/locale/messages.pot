@@ -7906,6 +7906,9 @@ msgstr ""
 msgid "The dates of the planned item are not valid."
 msgstr ""
 
+msgid "The day it usually comes."
+msgstr ""
+
 msgid ""
 "The day the money takes effect: the balance, the interest and the Budget use it. Empty, the date "
 "of the movement."

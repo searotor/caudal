@@ -847,8 +847,8 @@ class Analysis:
         by_key: set[tuple[Direction, str]] = set()  # what covers a movement
         # what each item takes from it: the charges it already explains and the item it follows
         self.from_usual: list[tuple[PlannedItemInfo, Money, int | None]] = []
-        # the payers whose item has not begun: until then, usual spending
-        self.later: list[tuple[date, Direction, frozenset[str]]] = []
+        # the payers whose item has not begun, or ends: before and after, usual spending
+        self.later: list[tuple[date, date, Direction, frozenset[str]]] = []
         self.cuts: dict[Line, list[tuple[date, date, Money]]] = defaultdict(list)
         explained: dict[tuple[Direction, int | None], list[PlannedItemInfo]] = defaultdict(list)
         self.often = {
@@ -871,7 +871,7 @@ class Analysis:
             linked = {due for _, (item, due) in data.item_links.items() if item == p.id}
             n = 0
             for due in _dues_backwards(p, start, data.today):
-                if due in linked:
+                if due in linked or (p.any_payer and due < p.first_due):
                     continue
                 found = [r for _, r in history.of_item(p, due, data.categories)]
                 found += self._like_item(p, due, history)
@@ -897,7 +897,10 @@ class Analysis:
             monthly = _is_monthly(p)
             # what it stands for goes on until its first date
             since = month_start(p.first_due) if monthly else p.first_due - FAR
-            by_category = not keys and not linked_to[p.id] and p.category_id is not None
+            by_category = (
+                (not keys or p.any_payer) and not linked_to[p.id] and p.category_id is not None
+            )
+            own_key = bool(keys)
             waiting = index.of_item(p, dues, keys, linked_to[p.id], by_category)
             seen = set(waiting)
             stands = False
@@ -921,9 +924,10 @@ class Analysis:
                     self.replaced[n] = since if comes_back else date.min
                     stands = True
             waits = monthly and since > self.month
-            before = 0 if stands or waits else paid_before(p)
+            # what a new payer has paid so far may not be a series yet
+            before = 0 if waits or (stands and not p.any_payer) else paid_before(p)
             before_it = explained[(p.direction, p.category_id)]
-            follows = next((q for q in before_it if (q.until or date.max) < p.first_due), None)
+            follows = next((q for q in before_it if (q.until or date.max) <= p.first_due), None)
             if by_category and not keys and monthly and comes_back:
                 # the rent of now ends and another one begins: its amount is not in the usual
                 if follows is not None:
@@ -934,8 +938,10 @@ class Analysis:
                 stands = True
             if monthly and (stands or before):
                 before_it.append(p)
-            if waits and keys:
-                self.later.append((since, p.direction, frozenset(keys)))
+            ends = p.until is not None and self.month <= p.until < end
+            if (waits or ends) and own_key:
+                over = month_start(dues[-1]) if ends and dues else date.max
+                self.later.append((since, over, p.direction, frozenset(keys)))
             elif monthly:
                 by_key |= {(p.direction, key) for key in keys}
         for r in self.rows:
@@ -947,15 +953,19 @@ class Analysis:
     def _like_item(self, p: PlannedItemInfo, due: date, rows: _RowIndex) -> Iterator[CountedRow]:
         """For an item that is not monthly, a charge of its payer or, without one, of its category
         and much the same amount, some weeks away: it is seldom paid on the same day each year.
-        Without a payer, not one of those who charge often: that is any purchase."""
+        For a monthly one without a payer, the same a week away: a new salary of 2250 where 2300
+        were planned. Without a payer, not one of those who charge often: that is any purchase."""
         days, keys = _far_days(p), self.item_keys[p.id]
+        if _is_monthly(p) and (p.any_payer or not keys):
+            days = LINK_MAX_DAYS
         if not days or (p.category_id is None and not keys):
             return
-        margin = (ITEM_PAID_TOL if keys else ITEM_CATEGORY_TOL) * p.amount
+        known = bool(keys) and not p.any_payer
+        margin = (ITEM_PAID_TOL if known else ITEM_CATEGORY_TOL) * p.amount
         for _, r in rows.find(p.direction, due, p.amount - margin, p.amount + margin, days):
             if (
                 keys & {r.cp_key, r.text_key, self.text_group(r)}
-                if keys
+                if known
                 else r.text_key not in self.often and p.category_id in self._chain(r.category_id)
             ):
                 yield r
@@ -984,7 +994,12 @@ class Analysis:
         and 30 of the same company, half of the last month that had both."""
         if s.direction == "income" and s.periodicity == "monthly" and not s.variable:
             totals = self._month_totals(s)
-            return min(totals[m] for m in sorted(totals)[-2:]) / Decimal(s.per_period)
+            n = Counter(c.month for c in s.charges if c.on < self.month)
+            # one of the two salaries of a month may still be to come
+            whole = [m for m in sorted(totals)[:-1] if n[m] >= s.per_period]
+            if totals and (n[max(totals)] >= s.per_period or not whole):
+                whole.append(max(totals))
+            return min(totals[m] for m in whole[-2:]) / Decimal(s.per_period)
         earlier = [c for c in s.charges if c.on < self.month]
         if s.per_period > 1:
             both = Counter(c.month for c in earlier)
@@ -1159,7 +1174,7 @@ class Analysis:
         first month to its last one; before and after, nothing changes. One that follows another
         takes the same as that one did. An item with a payer takes what is spent there."""
         gone: set[int] = set()
-        for since, side, keys in self.later:
+        for since, last, side, keys in self.later:
             theirs = [
                 r
                 for r in self.usual_rows
@@ -1170,7 +1185,7 @@ class Analysis:
             gone |= {r.movement_id for r in theirs}
             of_payer = _sum_by(((self.top(r.category_id), r.side), r.value) for r in theirs)
             for line, value in of_payer.items():
-                self.cuts[line].append((since, date.max, value / Decimal(self.window)))
+                self.cuts[line].append((since, last, value / Decimal(self.window)))
         of_category = _sum_by(
             ((category, r.side), r.value)
             for r in self.usual_rows
@@ -1191,9 +1206,10 @@ class Analysis:
             if total <= 0 or line not in self.usual:
                 continue
             taken[p.id] = total
-            self.cuts[line].append(
-                (month_start(p.first_due), p.until or date.max, total / Decimal(self.window))
-            )
+            last = date.max
+            if p.until is not None:
+                last = month_start(planned_occurrences(p, p.first_due, p.until)[-1])
+            self.cuts[line].append((month_start(p.first_due), last, total / Decimal(self.window)))
 
     def usual_in(self, line: Line, month: date) -> Money:
         cut = sum((x for a, b, x in self.cuts.get(line, ()) if a <= month <= b), ZERO)

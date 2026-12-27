@@ -694,7 +694,9 @@ class ForecastService(PlannedAgainstReal):
                         "id": ident,
                         "direction": s.direction,
                         "name": row.counterparty or row.description or "",
-                        "amount": money(s.last_amount),
+                        "amount": money(
+                            sum((c.amount for c in s.charges[-s.per_period :]), Decimal(0))
+                        ),
                         "currency": s.currency,
                         "monthly": s.periodicity == "monthly",
                         "key": key,
@@ -726,6 +728,8 @@ class ForecastService(PlannedAgainstReal):
         with acting_as(actor), self._factory.begin() as session:
             row = self._item(session, item_id)
             if data.replaces != "keep":
+                if key is not None and key != row.counterparty_key:
+                    row.origin = m.PlannedOrigin.MANUAL  # the key is no longer who pays it
                 row.counterparty_key = key
             elif row.direction.value != data.direction:
                 row.counterparty_key = None

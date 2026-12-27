@@ -465,3 +465,60 @@ def test_an_item_of_one_of_two_charges_a_month_does_not_replace_both() -> None:
         book("2025-06-02", rows, items=[item(1, "30", "2025-06-18", category_id=INSURANCE)])
     )
     assert by_month(one, "expense") == [130] * 12
+
+
+def changed(amount: str, first: str, category: int) -> Any:
+    """An item of the form, with what it replaces."""
+    made = item(
+        1, amount, first, direction="income", counterparty_key="employer", category_id=category
+    )
+    return replace(made, any_payer=True)
+
+
+def test_what_an_item_replaces_may_come_from_another_payer() -> None:
+    """2300 from September in another job, instead of 2000: before, the month of the first one and
+    when it already repeats."""
+    new = changed("2300", "2025-09-28", SALARY)
+    assert by_month(estimate(book("2025-06-15", year(), items=[new])), "income") == (
+        [2000] * 3 + [2300] * 9
+    )
+    rows = year(
+        *(row(f"2025-{m:02}-28", "2000", SALARY, "employer") for m in (6, 7, 8)),
+        row("2025-09-28", "2300", SALARY, "another"),
+    )
+    now = pace("2025-09-30", rows, items=[new])
+    assert (now.income.spent, now.income.closing) == (2300, 2300)
+    less = [*rows[:-1], row("2025-09-27", "2250", SALARY, "another")]
+    assert pace("2025-09-30", less, items=[new]).income.closing == 2250
+    rows += [row(f"2025-{m}-28", "2300", SALARY, "another") for m in (10, 11)]
+    found = estimate(book("2025-12-05", rows, items=[new]))
+    assert by_month(found, "income") == [2300] * 12
+
+
+def test_two_salaries_of_a_payer_around_the_end_of_the_month() -> None:
+    """2000 on the 28th and 1800 on the 5th, with the same text: 3800, not 2000."""
+    rows = [
+        *every_month("2024-06-01", 12, 28, "2000", SALARY, "employer"),
+        *every_month("2024-06-01", 13, 5, "1800", SALARY, "employer"),
+    ]
+    assert by_month(estimate(book("2025-06-15", rows)), "income") == [3800] * 12
+
+
+def test_an_item_that_begins_the_day_the_other_ends() -> None:
+    """The last month of the first one is September."""
+    rows = [
+        *every_month("2024-06-01", 13, 1, "-800", LEISURE, "landlord"),
+        *every_month("2024-06-01", 12, 20, "-40", LEISURE),
+    ]
+    items = [
+        item(1, "800", "2025-01-01", category_id=LEISURE, until=date(2025, 9, 1)),
+        item(2, "1000", "2025-09-01", category_id=LEISURE),
+    ]
+    found = estimate(book("2025-06-15", rows, items=items))
+    assert by_month(found, "expense") == [840] * 3 + [1840] + [1040] * 8
+
+
+def test_what_ends_before_its_day_takes_nothing_that_month() -> None:
+    rows = every_month("2024-06-01", 12, 20, "-200", LEISURE)
+    gym = item(1, "60", "2025-06-10", category_id=LEISURE, until=date(2025, 10, 5))
+    assert by_month(estimate(book("2025-06-02", rows, items=[gym])), "expense") == [200] * 12

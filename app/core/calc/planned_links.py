@@ -89,6 +89,7 @@ def link_relation(
             return None
     if (
         item.counterparty_key is not None
+        and not item.any_payer
         and row.cp_key is not None
         and item.counterparty_key not in (row.cp_key, row.text_key)
     ):

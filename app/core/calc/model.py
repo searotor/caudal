@@ -278,6 +278,8 @@ class PlannedItemInfo:
     # Dates whose movement is already in the balance (an applied link, 1.0.1): what is still to
     # come leaves them out (`cashflow.pending_occurrences`).
     settled: frozenset[date] = frozenset()
+    # `counterparty_key` is the payer of what the item replaces: the new ones may be of another
+    any_payer: bool = False
 
 
 @dataclass(frozen=True)

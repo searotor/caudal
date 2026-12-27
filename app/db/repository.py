@@ -794,6 +794,8 @@ def planned_item_info(p: m.PlannedItem) -> PlannedItemInfo:
         account_id=p.account_id,
         counterparty_key=p.counterparty_key,
         active=p.active,
+        # that of a detected item is who pays it; one made by hand only has what it replaces
+        any_payer=p.counterparty_key is not None and p.origin is m.PlannedOrigin.MANUAL,
     )
 
 

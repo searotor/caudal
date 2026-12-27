@@ -1648,4 +1648,5 @@ antes de la fase 1.
   cobrados) sigue pendiente hasta enlazarla. De una amortización anticipada con capital y comisión ya cargados, los
   intereses que falten no se esperan. Con un presupuesto aceptado, una partida mensual nueva se suma entera a su categoría
   hasta que se acepta la propuesta de cambio, que llega el primer mes de la partida y lo corrige. Si la partida ya existía al
-  aceptar, no pasa.
+  aceptar, no pasa; pero si después se borra o se retrasa, falta su importe hasta que llega el mes en que empezaba. Dos cobros
+  al mes con el mismo texto se sustituyen juntos.
