@@ -6,7 +6,7 @@
    "items": "f6a6d3d4d823423a1b3705fe810c3159612d265d27d3a2b477005441e2b21d9d",
    "links": "15bba0d401c07f661244eda34ad658c6a8d8c918b2bfae64c489dae655a2f0a1",
    "proposals": "c1ca8e2ffab94380f4b253ecc3aefbc744c442ad1c8ff5ce09044e82678ede9b",
-   "scenarios": "927536312ae973992768bb46c6faa4f783a559c967d681f92fbcc594e75a582c"
+   "scenarios": "aca9f88f3d61e1c7b0a5927e63b6f6b1eb68552ff599ed9744f6c33d17d09898"
   },
   "interest": {
    "checks": "7ae9595cfa4cf06bfcd0e24b1c972717853537c261a7cc44d70fa4db08c3bef5",
@@ -62,7 +62,7 @@
    "bridge": "c0892594afe8569923ae1c0d462c9026438f8ddc4a5cf014e1f01ad560e1c482",
    "last": "b448e5734f5eb022b17805098cdd509d4c8c659306b9b5da031700f399b6049f",
    "months": "d8f6a22fb56da25b7bdd92366b133e1c8a237888a1fdcaf958a59e65f394cff7",
-   "projection": "2d1e58c292df23c850d09395e943de46ff66421c0b7d475c5b8a6aa83e773208"
+   "projection": "8db9e789bf227b2694d75bc1b7293a04fdb546f89cf106f33a03d2325709be97"
   },
   "positions": {
    "accounts": "bc9095f815a0905ff77945045133fc2e7892f1ecb68ad8ec243a13664b9fa1e5",
@@ -182,8 +182,8 @@
   "/cashflow": "a33ea128ca254c34ee19f74e5b9eb63524d4768c70c36620c5356d6df899be4c",
   "/cashflow/2025-11": "014a1dbfa0682717acafc2dc9f479e29c0b422d5afc1cac17c9008cfcb6b1737",
   "/cashflow/bridge.json": "d16246ba4b0eb7b5da877d6e3981231b7b09e6eeb5e92322ac6dc46ac673e9c0",
-  "/cashflow/projection": "e483433cecc2d953c58a7f5d41994c6fe0c900384cbac94b874e0a16e79f3a73",
-  "/cashflow/projection.json": "e483433cecc2d953c58a7f5d41994c6fe0c900384cbac94b874e0a16e79f3a73",
+  "/cashflow/projection": "949ab3ecbd8c38e9887873f0e09e3ef51bb4c161bb65a4de7bfa4e9251284e19",
+  "/cashflow/projection.json": "949ab3ecbd8c38e9887873f0e09e3ef51bb4c161bb65a4de7bfa4e9251284e19",
   "/cashflow/series.json": "a33ea128ca254c34ee19f74e5b9eb63524d4768c70c36620c5356d6df899be4c",
   "/categories": "26f30fdff5e2a6ce2ee0abb3b044e0cb139ef66f9142cd153fdb345ff829a42a",
   "/categories/rules": "da506c8a9c8a9f31aa00eaeef23d49764b9ace97158a1a0a7aa628e6d446b0fb",
@@ -193,13 +193,13 @@
   "/charts/networth/series.json?range=all": "bae3a17cd4e81cfa0dd98ad007fe6b0b992b63c640316786f30261f4ae45ce2d",
   "/deposits": "ece536a8288f23fb4e04177f162f10e6a5f341cecc2ffaa285853356cded4671",
   "/deposits/candidates": "94a84763e4494b9b2c3c0a4ed2068497ed595050b3b64b468d895bc0105f5a17",
-  "/forecast": "83bbe2af3d2404f9f3c38ce5c820657c0a535257bc8da97ee15c3ffd3779652a",
+  "/forecast": "cc7ed37c853ca63f94eece96cea2a44326e7c4b3c3011957e0b7ab972d8ae814",
   "/forecast/actual": "7524f86bd91f508b502c4ab21f8fcb1b02303cb618950da2e295ada904b2ead8",
   "/forecast/calendar": "e3cf78d1988346617d9432ad7963ff23bcd551886434c029a0e04da6dcb7fa4a",
   "/forecast/calendar.json": "9b4b80d74d2ce1a82a9004d5a56670de68033830c347c331c17ac745ee4deca9",
   "/forecast/items": "a4ec44a2d4ef906ba6a0b5833679e8ed3e6f703d9885b8812eb605a2541861c6",
   "/forecast/proposals": "d85164499f199da6437c04cb1a1f4a0bd40da1b5be040c317d56f253dad6ffe6",
-  "/forecast/scenarios.json": "83bbe2af3d2404f9f3c38ce5c820657c0a535257bc8da97ee15c3ffd3779652a",
+  "/forecast/scenarios.json": "cc7ed37c853ca63f94eece96cea2a44326e7c4b3c3011957e0b7ab972d8ae814",
   "/holders": "37e93ae9822915b5081a3ec22d03bfc3261c16f69c537e9eebbb02716d555581",
   "/indices": "1e0d8cd4d143c5f12e81dcb9df9378642096089949e4e1b1e9f634f8802d8e8f",
   "/indices/1": "f5c0dac8e0e18dc38c22b464a6f87d11e64117409e40391aecc63242d2b85dc5",
