@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Final, Literal
+from typing import Any, Final
 
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -43,7 +43,6 @@ from app.wealth.loans import payment_differs, schedule_dues
 
 PAGE_SIZE: Final = 50
 SECTIONS: Final = ("proposals", "ambiguous", "applied", "dismissed")
-Section = Literal["proposals", "ambiguous", "applied", "dismissed"]
 LinkKey = tuple[int, str, int, int]  # (loan_id, kind, seq, movement_id)
 
 _COLUMNS: Final = (

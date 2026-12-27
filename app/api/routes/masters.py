@@ -56,7 +56,6 @@ from app.wealth.bank_check import BankCheck
 from app.wealth.deposits import cash_period
 
 _CCY = r"^[A-Z]{3}$"
-Money = Decimal
 
 
 def _archive(row: Any, archived: bool) -> None:

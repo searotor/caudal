@@ -161,13 +161,6 @@ def check_rate(value: Any) -> Decimal:
     return q
 
 
-def parse_price_text(text: str) -> Decimal:
-    """A price that arrives as text (CSV providers): same strict grammar as JSON numbers."""
-    if not isinstance(text, str):
-        raise ProviderError("E_PROVIDER_PRICE")
-    return check_price(_json_float(text.strip()))
-
-
 def parse_rate_text(text: str) -> Decimal:
     """An exchange rate that arrives as text: same grammar, scale 10 (SPEC 4.2 `fx_rate`)."""
     if not isinstance(text, str):

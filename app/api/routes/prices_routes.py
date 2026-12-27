@@ -12,7 +12,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.access import A, V
-from app.api.body import Body, Model, parse, parse_query, read_body, read_upload
+from app.api.body import Model, parse, parse_query, read_body, read_upload
 from app.api.errors import ApiError
 from app.api.render import json_response, respond
 from app.api.routes.common import actor_of, ok, path_id, run, sv
@@ -258,6 +258,3 @@ async def price_reject(request: Request) -> Response:
 
     await run(work)
     return ok()
-
-
-_ = Body

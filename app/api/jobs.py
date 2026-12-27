@@ -14,7 +14,7 @@ import json
 import logging
 import secrets
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
@@ -212,7 +212,3 @@ def _audit_retention_days(session: Session) -> int:
     row = session.get(m.Setting, "audit_retention_days")
     value = None if row is None else json.loads(row.value)
     return value if isinstance(value, int) and 30 <= value <= 3650 else 730
-
-
-Hook = Callable[[], None]
-AsyncHook = Callable[[], Awaitable[None]]

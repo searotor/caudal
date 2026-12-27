@@ -180,19 +180,6 @@ def provider_priority(session: Session) -> Mapping[str, list[str]]:
     return out
 
 
-def set_provider_priority(session: Session, value: Mapping[str, list[str]], actor: Actor) -> None:
-    require_admin(actor)
-    valid = {p.id for p in PROVIDERS}
-    clean: dict[str, list[str]] = {}
-    for kind, ids in value.items():
-        if kind not in KINDS or any(i not in valid for i in ids) or len(set(ids)) != len(ids):
-            raise SettingError("E_SETTING_INVALID")
-        if any(kind not in price_provider(i).kinds for i in ids):
-            raise SettingError("E_SETTING_INVALID")
-        clean[kind] = list(ids)
-    _put(session, "provider_priority_default", clean, actor)
-
-
 # --------------------------------------------------------------------------- other keys
 
 
@@ -202,11 +189,6 @@ def daily_job_time(session: Session) -> tuple[int, int]:
         value = "22:30"
     hh, mm = value.split(":")
     return int(hh), int(mm)
-
-
-def timezone_name(session: Session) -> str | None:
-    value = _get(session, "timezone")
-    return value if isinstance(value, str) and 0 < len(value) <= 64 else None
 
 
 def stale_price_days(session: Session) -> int:

@@ -17,11 +17,9 @@ from app.api.routes.common import actor_of, me, ok, path_id, run, see_other, sv
 from app.api.routing import route
 from app.api.security import (
     CLEAR_SITE_DATA,
-    COOKIE_NAME,
     expired_session_cookie,
     session_cookie,
 )
-from app.api.serialize import to_jsonable
 from app.auth.ha import HaRoleError
 from app.auth.modes import Mode
 from app.auth.passwords import PasswordPolicyError
@@ -564,6 +562,3 @@ async def ha_user_revoke(request: Request) -> Response:
     except HaRoleError as exc:
         raise _auth_error(exc) from None
     return ok()
-
-
-_ = (COOKIE_NAME, to_jsonable)

@@ -18,7 +18,7 @@ from sqlalchemy import inspect, select
 from starlette.requests import Request
 from starlette.responses import FileResponse, PlainTextResponse, Response
 
-from app.api.access import AR, A, G, P, V
+from app.api.access import AR, A, G, P
 from app.api.body import Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.guest import guest_home_context
@@ -28,7 +28,7 @@ from app.api.routing import route
 from app.api.serialize import to_jsonable
 from app.api.services import first_steps_status, is_empty_install
 from app.cashflow.errors import CashflowDomainError
-from app.core.roles import require_admin, require_viewer
+from app.core.roles import require_admin
 from app.core.types import Role
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
@@ -404,6 +404,3 @@ async def export_profiles(request: Request) -> Response:
         media_type="application/yaml",
         headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
-
-
-_ = (V, require_viewer)

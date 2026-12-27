@@ -6,7 +6,7 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import date
-from typing import Any, TypeVar
+from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -18,8 +18,6 @@ from app.api.errors import ApiError
 from app.api.serialize import to_jsonable
 from app.api.services import Services
 from app.core.types import Actor
-
-T = TypeVar("T")
 
 
 def sv(request: Request) -> Services:
