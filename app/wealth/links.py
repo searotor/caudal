@@ -1,76 +1,76 @@
-"""Loan payments and the charges of the account: propose, apply, dismiss, undo (SPEC 5.13.7).
+"""Loan payments and the charges of the account: propose, apply, dismiss, undo (SPEC 5.13.7), and
+the same for the events of a loan: early repayments and disbursements (SPEC 16.3.11, 16.3.12).
 
 Nothing is linked without being accepted, and a link never changes its movement. The window of
-a request is at most 731 days and the pure matcher has a fixed pair budget, so the cost is
-bounded whatever the books hold.
+a request for payments is at most 731 days and the pure matchers have a fixed budget of rows and
+pairs, so the cost is bounded whatever the books hold. Events are looked for around their dates,
+however old they are, and may have several movements: they are linked, replaced and undone together.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any, Final
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.calc.cashflow import add_months
 from app.core.calc.loan_links import (
+    LOAN_EVENT_LINK_MAX,
+    LOAN_EVENT_MANUAL_DAYS,
     LOAN_LINK_APPLY_MAX,
     LOAN_LINK_SCAN_MAX,
+    PAYMENT_DIFFERS,
+    AmbiguousEvent,
+    DueKey,
+    EventLinkOption,
     LoanDue,
     LoanLinkResult,
+    LoanSplit,
+    amount_missing,
     check_link_range,
+    eligible_by_hand,
+    event_windows,
+    find_disbursement_links,
     find_loan_links,
+    find_prepayment_links,
+    loan_disbursements,
     loan_dues,
     loan_link_relation,
     scan_window,
+    split_event,
     split_payment,
 )
 from app.core.calc.loans import Schedule
 from app.core.calc.model import MovementRow
 from app.core.roles import require_admin, require_viewer
 from app.core.textnorm import search_fold
-from app.core.types import Actor
+from app.core.types import Actor, MovementType
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.clock import local_today_factory
 from app.forecast.present import money
-from app.wealth.common import loan_schedules
+from app.wealth.common import loan_schedules, movement_rows
 from app.wealth.errors import WealthError
-from app.wealth.loans import payment_differs, schedule_dues
+from app.wealth.loans import is_cancellation, payment_differs, schedule_dues
 
 PAGE_SIZE: Final = 50
+CHOICES_MAX: Final = 1000  # movements offered to choose by hand, the nearest ones
+_WINDOWS_PER_QUERY: Final = 200  # SQLite limits the depth of a condition
 SECTIONS: Final = ("proposals", "ambiguous", "applied", "dismissed")
 LinkKey = tuple[int, str, int, int]  # (loan_id, kind, seq, movement_id)
 
-_COLUMNS: Final = (
-    m.Movement.id,
-    m.Movement.account_id,
-    m.Movement.instrument_id,
-    m.Movement.type,
-    m.Movement.trade_date,
-    m.Movement.seq,
-    m.Movement.units,
-    m.Movement.price,
-    m.Movement.amount,
-    m.Movement.currency,
-    m.Movement.amount_base,
-    m.Movement.fee,
-    m.Movement.tax,
-    m.Movement.cost_override,
-    m.Movement.cash_account_id,
-    m.Movement.transfer_peer_id,
-    m.Movement.split_from,
-    m.Movement.split_to,
-)
 
-
-def excluded_movements(session: Session, ids: Sequence[int]) -> set[int]:
+def excluded_movements(
+    session: Session, ids: Sequence[int], *, manual_income: bool = True
+) -> set[int]:
     """Movements of `ids` that cannot take a loan link: in an applied match or planned link,
-    already linked to a payment, part of a deposit, in an advance to justify, or with a manual
-    income category."""
+    already linked to a loan, part of a deposit, in an advance to justify, or with a manual
+    income category (which does not exclude the entry of a disbursement: `manual_income`)."""
     wanted = set(ids)
     out: set[int] = set()
     chunks = [list(ids[i : i + 500]) for i in range(0, len(ids), 500)]
@@ -113,6 +113,8 @@ def excluded_movements(session: Session, ids: Sequence[int]) -> set[int]:
                 select(m.AdvanceItem.movement_id).where(m.AdvanceItem.movement_id.in_(chunk))
             )
         )
+        if not manual_income:
+            continue
         income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)
         out.update(
             session.scalars(
@@ -131,6 +133,16 @@ class _Window:
     loans: dict[int, m.Loan]
     schedules: dict[int, Schedule]
     result: LoanLinkResult
+    prepayments: list[LoanDue]  # of the window, not linked yet
+
+
+@dataclass(frozen=True)
+class _Events:
+    """What was found for the events of some loans."""
+
+    proposals: Mapping[DueKey, EventLinkOption] = field(default_factory=dict)
+    ambiguous: Mapping[DueKey, AmbiguousEvent] = field(default_factory=dict)
+    truncated: bool = False
 
 
 class LoanLinksService:
@@ -161,18 +173,15 @@ class LoanLinksService:
             dues += loan_dues(schedules[loan.id], loan.charge_account_id, start, end)
         low, high = scan_window(start, end)
         accounts = {d.account_id for d in dues}
-        charges: Select[*tuple[Any, ...]] = (
-            select(*_COLUMNS)
-            .where(
-                m.Movement.account_id.in_(accounts),
-                m.Movement.type == "withdrawal",
-                m.Movement.instrument_id.is_(None),
-                m.Movement.trade_date >= low,
-                m.Movement.trade_date <= high,
-            )
-            .limit(LOAN_LINK_SCAN_MAX + 1)
+        rows = movement_rows(
+            session,
+            m.Movement.account_id.in_(accounts),
+            m.Movement.type == "withdrawal",
+            m.Movement.instrument_id.is_(None),
+            m.Movement.trade_date >= low,
+            m.Movement.trade_date <= high,
+            limit=LOAN_LINK_SCAN_MAX + 1,
         )
-        rows = [MovementRow(*r) for r in session.execute(charges)]
         dismissed: set[tuple[tuple[int, str, int], int]] = set()
         linked: set[tuple[int, str, int]] = set()
         ids = [x.id for x in loans]
@@ -197,11 +206,23 @@ class LoanLinksService:
             if len(rows) > LOAN_LINK_SCAN_MAX
             else excluded_movements(session, [r.id for r in rows])
         )
-        result = find_loan_links(
+        found = find_loan_links(
             dues, rows, dismissed=dismissed, linked_dues=linked, linked_movements=taken,
             known_concepts=known, concepts=concepts,
         )  # fmt: skip
-        return _Window({x.id: x for x in loans}, schedules, result)
+        # the prepayments take part, so that a charge that may be theirs is not proposed for an
+        # installment, but they are linked in the events of the loan
+        result = LoanLinkResult(
+            [p for p in found.proposals if p.due.kind == "installment"],
+            [a for a in found.ambiguous if a.due.kind == "installment"],
+            found.truncated,
+        )
+        pending = [
+            d
+            for d in dues
+            if d.kind == "prepayment" and d.key not in linked and d.due <= self._today()
+        ]
+        return _Window({x.id: x for x in loans}, schedules, result, pending)
 
     def links(
         self,
@@ -278,6 +299,14 @@ class LoanLinksService:
                     m.LoanLinkStatus.APPLIED if section == "applied" else m.LoanLinkStatus.DISMISSED
                 )
                 rows = self._stored_rows(session, stored[status][first : first + PAGE_SIZE])
+            elsewhere = {
+                x: sum(1 for d in found.prepayments if d.loan_id == x)
+                for x in sorted({d.loan_id for d in found.prepayments})
+            }
+            events = [
+                {"loan_id": x, "loan_name": found.loans[x].name, "count": n}
+                for x, n in elsewhere.items()
+            ]
         return {
             "from": start,
             "to": end,
@@ -289,6 +318,8 @@ class LoanLinksService:
             "page_size": PAGE_SIZE,
             "total": counts[section],
             "warnings": ["W_LOAN_LINK_TRUNCATED"] if found.result.truncated else [],
+            # the early repayments of these dates, that are linked in the events of their loan
+            **({"in_events": events} if events else {}),
         }
 
     @staticmethod
@@ -301,6 +332,7 @@ class LoanLinksService:
     ) -> list[m.LoanPaymentLink]:
         query = select(m.LoanPaymentLink).where(
             m.LoanPaymentLink.status == status,
+            m.LoanPaymentLink.kind == m.LoanDueKind.INSTALLMENT,
             m.LoanPaymentLink.due_on >= start,
             m.LoanPaymentLink.due_on <= end,
         )
@@ -315,9 +347,12 @@ class LoanLinksService:
         charged = [x for x in loans if x.charge_account_id is not None]
         schedules = loan_schedules(session, self._today(), charged)
         return {
-            x.id: schedule_dues(schedules[x.id], x.charge_account_id)
+            x.id: {
+                key: due
+                for key, due in schedule_dues(schedules[x.id], x.charge_account_id).items()
+                if due.kind == "installment"
+            }
             for x in charged
-            if x.charge_account_id is not None
         }
 
     def _stored_rows(
@@ -401,7 +436,11 @@ class LoanLinksService:
         return None if count == 0 else {"count": count, "from": start, "to": end}
 
     def unlinked_recent(self, session: Session, today: date) -> int:
-        """Installments of the last 60 days of loans with a charge account without a link."""
+        return len(self.recent_unlinked(session, today))
+
+    def recent_unlinked(self, session: Session, today: date) -> list[LoanDue]:
+        """Installments and prepayments of the last 60 days, of loans with a charge account,
+        without a link."""
         since = today - timedelta(days=60)
         loans = self._loans(session, None)
         schedules = loan_schedules(session, today, loans)
@@ -413,13 +452,13 @@ class LoanLinksService:
                 ).where(m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED)
             )
         }
-        return sum(
-            1
+        return [
+            due
             for loan in loans
             if loan.charge_account_id is not None
             for due in loan_dues(schedules[loan.id], loan.charge_account_id, since, today)
             if due.key not in linked
-        )
+        ]
 
     # ------------------------------------------------------------------ writes
 
@@ -452,8 +491,7 @@ class LoanLinksService:
         }
         dues = self._dues(session, loans.values())
         movement_ids = [k[3] for k in keys]
-        chosen: Select[*tuple[Any, ...]] = select(*_COLUMNS).where(m.Movement.id.in_(movement_ids))
-        movements = {r.id: r for r in (MovementRow(*row) for row in session.execute(chosen))}
+        movements = {r.id: r for r in movement_rows(session, m.Movement.id.in_(movement_ids))}
         taken = excluded_movements(session, movement_ids)
         applied = {
             (loan_id, kind.value, seq)
@@ -478,19 +516,34 @@ class LoanLinksService:
                 raise WealthError("E_LOAN_LINK_NOT_ELIGIBLE")
             taken.add(movement_id)
             applied.add((loan_id, kind, seq))
-            link = session.scalar(self._dismissed(loan_id, kind, seq, movement_id))
-            if link is None:
-                link = m.LoanPaymentLink(
-                    loan_id=loan_id,
-                    kind=m.LoanDueKind(kind),
-                    seq=seq,
-                    movement_id=movement_id,
-                    created_by=f"{actor.kind}:{actor.id or ''}",
-                )
-                session.add(link)
-            link.due_on, link.status = due.due, m.LoanLinkStatus.APPLIED
-            link.principal, link.interest, link.fee = split.principal, split.interest, split.fee
-            session.flush()
+            self._store(session, due, movement_id, split, None, actor)
+
+    def _store(
+        self,
+        session: Session,
+        due: LoanDue,
+        movement_id: int,
+        split: LoanSplit,
+        current: m.LoanPaymentLink | None,
+        actor: Actor,
+    ) -> None:
+        """The applied link of a movement, with its split: `current` if it is linked already."""
+        link = current or session.scalar(
+            self._dismissed(due.loan_id, due.kind, due.seq, movement_id)
+        )
+        if link is None:
+            link = m.LoanPaymentLink(
+                loan_id=due.loan_id,
+                kind=m.LoanDueKind(due.kind),
+                seq=due.seq,
+                movement_id=movement_id,
+                created_by=f"{actor.kind}:{actor.id or ''}",
+            )
+            session.add(link)
+        link.due_on, link.status = due.due, m.LoanLinkStatus.APPLIED
+        link.principal, link.interest, link.fee = split.principal, split.interest, split.fee
+        session.flush()
+        if current is None:
             self._audit(session, AuditAction.LOAN_LINK_APPLY, link, actor)
 
     @staticmethod
@@ -526,43 +579,64 @@ class LoanLinksService:
         loan_id, kind, seq, movement_id = key
         with acting_as(actor), self._factory.begin() as session:
             loan = session.get(m.Loan, loan_id)
-            movement = session.get(m.Movement, movement_id)
-            if loan is None or movement is None or loan.charge_account_id is None:
+            due = None if loan is None else self._dues(session, [loan]).get(loan_id, {})
+            found = (due or {}).get((kind, seq))
+            if found is None or session.get(m.Movement, movement_id) is None:
                 raise WealthError("E_LOAN_LINK_STALE")
-            schedule = loan_schedules(session, self._today(), [loan])[loan.id]
-            due = schedule_dues(schedule, loan.charge_account_id).get((kind, seq))
-            if due is None:
-                raise WealthError("E_LOAN_LINK_STALE")
-            if session.scalar(self._dismissed(loan_id, kind, seq, movement_id)) is not None:
-                return
-            link = m.LoanPaymentLink(
-                loan_id=loan_id,
-                kind=m.LoanDueKind(kind),
-                seq=seq,
-                due_on=due.due,
-                movement_id=movement_id,
-                status=m.LoanLinkStatus.DISMISSED,
-                created_by=f"{actor.kind}:{actor.id or ''}",
-            )
-            session.add(link)
-            session.flush()
-            self._audit(session, AuditAction.LOAN_LINK_DISMISS, link, actor)
+            self._dismiss(session, found, movement_id, actor)
+
+    def _dismiss(self, session: Session, due: LoanDue, movement_id: int, actor: Actor) -> None:
+        if session.scalar(self._dismissed(due.loan_id, due.kind, due.seq, movement_id)):
+            return
+        link = m.LoanPaymentLink(
+            loan_id=due.loan_id,
+            kind=m.LoanDueKind(due.kind),
+            seq=due.seq,
+            due_on=due.due,
+            movement_id=movement_id,
+            status=m.LoanLinkStatus.DISMISSED,
+            created_by=f"{actor.kind}:{actor.id or ''}",
+        )
+        session.add(link)
+        session.flush()
+        self._audit(session, AuditAction.LOAN_LINK_DISMISS, link, actor)
 
     def undo(self, link_id: int, actor: Actor) -> None:
+        """Undo a link; if it is of an event, all those of the event."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             link = session.get(m.LoanPaymentLink, link_id)
             if link is None or link.status is not m.LoanLinkStatus.APPLIED:
                 raise WealthError("E_LOAN_LINK_NOT_FOUND")
-            self._audit(session, AuditAction.LOAN_LINK_UNDO, link, actor)
-            old = session.scalar(
-                self._dismissed(link.loan_id, link.kind.value, link.seq, link.movement_id)
+            for each in self._applied(session, link.loan_id, link.kind.value, link.seq):
+                self._release(session, each, actor)
+
+    @staticmethod
+    def _applied(
+        session: Session, loan_id: int, kind: str, seq: int
+    ) -> Sequence[m.LoanPaymentLink]:
+        return session.scalars(
+            select(m.LoanPaymentLink)
+            .where(
+                m.LoanPaymentLink.loan_id == loan_id,
+                m.LoanPaymentLink.kind == m.LoanDueKind(kind),
+                m.LoanPaymentLink.seq == seq,
+                m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
             )
-            if old is not None:
-                session.delete(link)
-                return
-            link.status = m.LoanLinkStatus.DISMISSED
-            link.principal = link.interest = link.fee = None
+            .order_by(m.LoanPaymentLink.id)
+        ).all()
+
+    def _release(self, session: Session, link: m.LoanPaymentLink, actor: Actor) -> None:
+        """The pair stays dismissed, so that it is not proposed again."""
+        self._audit(session, AuditAction.LOAN_LINK_UNDO, link, actor)
+        old = session.scalar(
+            self._dismissed(link.loan_id, link.kind.value, link.seq, link.movement_id)
+        )
+        if old is not None:
+            session.delete(link)
+            return
+        link.status = m.LoanLinkStatus.DISMISSED
+        link.principal = link.interest = link.fee = None
 
     def restore(self, link_id: int, actor: Actor) -> None:
         """Forget a dismissal, so that the pair can be proposed again."""
@@ -573,6 +647,350 @@ class LoanLinksService:
                 raise WealthError("E_LOAN_LINK_NOT_FOUND")
             self._audit(session, AuditAction.LOAN_LINK_RESTORE, link, actor)
             session.delete(link)
+
+    # ------------------------------------------------------------------ events: reads
+
+    def _search(self, session: Session, targets: Collection[int]) -> _Events:
+        """Proposals and doubts for the events of the loans `targets`. The dues of every loan take
+        part: a movement that may be of another one is not proposed."""
+        loans = list(session.scalars(select(m.Loan).order_by(m.Loan.id)))
+        schedules = loan_schedules(session, self._today(), loans)
+        linked: set[DueKey] = set()
+        dismissed: set[tuple[DueKey, int]] = set()
+        for loan_id, kind, seq, movement_id, status in session.execute(
+            select(
+                m.LoanPaymentLink.loan_id,
+                m.LoanPaymentLink.kind,
+                m.LoanPaymentLink.seq,
+                m.LoanPaymentLink.movement_id,
+                m.LoanPaymentLink.status,
+            )
+        ):
+            if status is m.LoanLinkStatus.APPLIED:
+                linked.add((loan_id, kind.value, seq))
+            else:
+                dismissed.add(((loan_id, kind.value, seq), movement_id))
+        entries = [
+            d for x in loans for d in loan_disbursements(schedules[x.id], x.charge_account_id)
+        ]
+        wanted = [
+            d
+            for x in loans
+            if x.id in targets
+            for d in schedule_dues(schedules[x.id], x.charge_account_id).values()
+            if d.kind != "installment" and d.key not in linked and d.account_id is not None
+        ]
+        if not wanted:
+            return _Events()
+        windows = event_windows(wanted)
+        rows: list[MovementRow] = []
+        for i in range(0, len(windows), _WINDOWS_PER_QUERY):
+            near = [
+                m.Movement.trade_date.between(low, high)
+                for low, high in windows[i : i + _WINDOWS_PER_QUERY]
+            ]
+            rows += movement_rows(
+                session,
+                m.Movement.account_id.in_({d.account_id for d in wanted}),
+                m.Movement.type.in_([MovementType.WITHDRAWAL, MovementType.CONTRIBUTION]),
+                m.Movement.instrument_id.is_(None),
+                or_(*near),
+                limit=LOAN_LINK_SCAN_MAX + 1 - len(rows),
+            )
+            if len(rows) > LOAN_LINK_SCAN_MAX:
+                return _Events(truncated=True)
+        charges = [r for r in rows if r.type == MovementType.WITHDRAWAL]
+        deposits = [r for r in rows if r.type == MovementType.CONTRIBUTION]
+        dues = [
+            d
+            for x in loans
+            for d in loan_dues(schedules[x.id], x.charge_account_id, windows[0][0], windows[-1][1])
+        ]
+        paid = find_prepayment_links(
+            dues, charges, dismissed=dismissed, linked_dues=linked,
+            linked_movements=excluded_movements(session, [r.id for r in charges]),
+        )  # fmt: skip
+        received = find_disbursement_links(
+            [(d, d.expected) for d in entries], deposits, dismissed=dismissed, linked_dues=linked,
+            linked_movements=excluded_movements(
+                session, [r.id for r in deposits], manual_income=False
+            ),
+        )  # fmt: skip
+        keys = {d.key for d in wanted}
+        return _Events(
+            {p.due.key: p for p in (*paid.proposals, *received.proposals) if p.due.key in keys},
+            {a.due.key: a for a in (*paid.ambiguous, *received.ambiguous) if a.due.key in keys},
+            paid.truncated or received.truncated,
+        )
+
+    def _loan_events(
+        self, session: Session, loan_id: int
+    ) -> tuple[m.Loan, list[dict[str, Any]], dict[tuple[str, int], LoanDue]]:
+        """The loan, its events by date with the initial disbursement, and what can be linked."""
+        loan = session.get(m.Loan, loan_id)
+        if loan is None:
+            raise WealthError("E_LOAN_NOT_FOUND")
+        schedule = loan_schedules(session, self._today(), [loan])[loan_id]
+        dues = schedule_dues(schedule, loan.charge_account_id)
+        applied = {(e.kind, e.event_id): e for e in schedule.events}
+        stored = session.scalars(
+            select(m.LoanEvent)
+            .where(m.LoanEvent.loan_id == loan_id)
+            .order_by(m.LoanEvent.on_date, m.LoanEvent.id)
+        )
+        rows: list[dict[str, Any]] = []
+        initial = dues.get(("disbursement", 0))
+        if initial is not None:
+            rows.append(
+                {
+                    "seq": 0, "kind": "disbursement", "on_date": initial.due, "cancels": False,
+                    "amount": money(initial.principal), "fee": None, "mode": None,
+                    "periods": None, "interest": None, "principal": None, "expected": None,
+                }
+            )  # fmt: skip
+        for e in stored:
+            view = applied[e.kind.value, e.id]
+            prepaid = e.kind is m.LoanEventKind.PREPAYMENT
+            rows.append(
+                {
+                    "seq": e.id, "kind": e.kind.value, "on_date": e.on_date,
+                    "cancels": is_cancellation(view), "amount": money(e.amount),
+                    "fee": money(e.fee), "mode": None if e.mode is None else e.mode.value,
+                    "periods": e.periods,
+                    "interest": money(view.interest) if prepaid else None,
+                    "principal": money(view.principal) if prepaid else None,
+                    "expected": money(view.charge) if prepaid else None,
+                }
+            )  # fmt: skip
+        return loan, rows, dues
+
+    def events(self, actor: Actor, loan_id: int) -> dict[str, Any]:
+        """The events of a loan with their movements, or what is proposed for them."""
+        require_viewer(actor)
+        with self._factory() as session:
+            loan, rows, dues = self._loan_events(session, loan_id)
+            found = self._search(session, {loan_id})
+            links: dict[tuple[str, int], list[m.LoanPaymentLink]] = {}
+            for link in session.scalars(
+                select(m.LoanPaymentLink)
+                .where(
+                    m.LoanPaymentLink.loan_id == loan_id,
+                    m.LoanPaymentLink.kind != m.LoanDueKind.INSTALLMENT,
+                    m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
+                )
+                .order_by(m.LoanPaymentLink.id)
+            ):
+                links.setdefault((link.kind.value, link.seq), []).append(link)
+            shown = [x.movement_id for each in links.values() for x in each]
+            shown += [i for p in found.proposals.values() for i in p.movement_ids]
+            movements = _movements(session, shown)
+            for row in rows:
+                due = dues.get((row["kind"], row["seq"]))
+                row.update(state=None, movements=[], missing=None, difference=None)
+                if due is None:
+                    continue
+                linked = links.get((due.kind, due.seq), [])
+                proposal = found.proposals.get(due.key)
+                ids = [x.movement_id for x in linked]
+                splits: Mapping[int, Any] = {x.movement_id: x for x in linked}
+                row["state"] = "linked" if linked else "free"
+                if proposal is not None:
+                    row["state"], ids = "proposed", list(proposal.movement_ids)
+                    splits = split_event(due, [_as_row(movements[i]) for i in ids]) or {}
+                elif due.key in found.ambiguous:
+                    row["state"] = "ambiguous"
+                if not ids:
+                    continue
+                chosen = sorted((movements[i] for i in ids), key=lambda x: (x.trade_date, x.id))
+                row["link_id"] = linked[0].id if linked else None
+                row["movements"] = [
+                    {**_movement_view(x), "split": _split_view(splits.get(x.id))} for x in chosen
+                ]
+                rest = due.expected - sum((abs(x.amount) for x in chosen), Decimal(0))
+                if abs(rest) > PAYMENT_DIFFERS:
+                    key = "missing" if due.kind == "disbursement" else "difference"
+                    row[key] = money(rest if key == "missing" else -rest)
+            proposed = [k for k in found.proposals if k[1] == "disbursement"]
+            return {
+                "loan_id": loan_id,
+                "currency": loan.currency,
+                "events": rows,
+                "to_link": len(proposed),
+                "warnings": ["W_LOAN_LINK_TRUNCATED"] if found.truncated else [],
+            }
+
+    def _event_due(self, session: Session, loan_id: int, seq: int) -> LoanDue:
+        """What is linked in an event: its id, or 0 for the initial disbursement."""
+        _loan, _rows, dues = self._loan_events(session, loan_id)
+        for kind in ("prepayment", "disbursement"):
+            if (kind, seq) in dues:
+                return dues[kind, seq]
+        raise WealthError("E_LOAN_LINK_STALE")
+
+    def choices(self, actor: Actor, loan_id: int, seq: int) -> dict[str, Any]:
+        """The movements that can be those of an event, to choose them by hand."""
+        require_admin(actor)
+        with self._factory() as session:
+            loan, events, _dues = self._loan_events(session, loan_id)
+            due = self._event_due(session, loan_id, seq)
+            found = self._search(session, {loan_id})
+            current = {x.movement_id for x in self._applied(session, loan_id, due.kind, seq)}
+            margin = timedelta(days=LOAN_EVENT_MANUAL_DAYS)
+            entry = due.kind == "disbursement"
+            near = [
+                r
+                for r in movement_rows(
+                    session,
+                    m.Movement.type
+                    == (MovementType.CONTRIBUTION if entry else MovementType.WITHDRAWAL),
+                    m.Movement.currency == due.currency,
+                    m.Movement.instrument_id.is_(None),
+                    m.Movement.trade_date.between(due.due - margin, due.due + margin),
+                )
+                if eligible_by_hand(due, r)
+            ]
+            taken = excluded_movements(session, [r.id for r in near], manual_income=not entry)
+            free = [r for r in near if r.id not in taken or r.id in current]
+            free.sort(key=lambda r: (r.id not in current, abs((r.trade_date - due.due).days), r.id))
+            doubt = found.ambiguous.get(due.key)
+            proposal = found.proposals.get(due.key)
+            options = list(doubt.options) if doubt else [proposal] if proposal else []
+            shown = [r.id for r in free[:CHOICES_MAX]]
+            movements = _movements(session, [*shown, *(i for o in options for i in o.movement_ids)])
+            return {
+                "loan_id": loan_id,
+                "loan_name": loan.name,
+                "currency": due.currency,
+                "event": next(x for x in events if x["seq"] == seq and x["kind"] == due.kind),
+                # what the movements must reach (a repayment) or not go over (a disbursement)
+                "target": money(amount_missing(due, [])),
+                "expected": money(due.expected),
+                "max": LOAN_EVENT_LINK_MAX,
+                "options": [
+                    {
+                        "movement_ids": list(o.movement_ids),
+                        "movements": [_movement_view(movements[i]) for i in o.movement_ids],
+                    }
+                    for o in options
+                ],
+                "movements": [
+                    {**_movement_view(movements[i]), "chosen": i in current}
+                    for i in sorted(shown, key=lambda i: (movements[i].trade_date, i))
+                ],
+                "truncated": len(free) > CHOICES_MAX,
+            }
+
+    def pending_events_for_batch(self, actor: Actor, batch_id: int) -> list[dict[str, Any]]:
+        """The disbursements and early repayments proposed with movements of a committed batch, by
+        loan, for the notice after an import."""
+        require_viewer(actor)
+        with self._factory() as session:
+            loans = {x.id: x for x in self._loans(session, None)}
+            brought = set(
+                session.scalars(
+                    select(m.Movement.id).where(
+                        m.Movement.import_batch_id == batch_id,
+                        m.Movement.account_id.in_({x.charge_account_id for x in loans.values()}),
+                    )
+                )
+            )
+            if not brought:
+                return []
+            found = self._search(session, loans)
+            counts: dict[int, dict[str, int]] = {}
+            for p in found.proposals.values():
+                if brought.intersection(p.movement_ids):
+                    count = counts.setdefault(p.due.loan_id, {"disbursements": 0, "prepayments": 0})
+                    count[f"{p.due.kind}s"] += 1
+            return [{"loan_id": x, "loan_name": loans[x].name, **counts[x]} for x in sorted(counts)]
+
+    def kinds_of(self, session: Session, movement_ids: Sequence[int]) -> dict[int, str]:
+        """What each linked movement is of its loan: `installment`, `disbursement`, `prepayment` or
+        `cancellation`."""
+        links = session.scalars(
+            select(m.LoanPaymentLink).where(
+                m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
+                m.LoanPaymentLink.movement_id.in_(movement_ids),
+            )
+        ).all()
+        repaid = {x.loan_id for x in links if x.kind is m.LoanDueKind.PREPAYMENT}
+        rows = session.scalars(select(m.Loan).where(m.Loan.id.in_(repaid))).all() if repaid else ()
+        cancelled = {
+            e.event_id
+            for schedule in loan_schedules(session, self._today(), rows).values()
+            for e in schedule.events
+            if is_cancellation(e)
+        }
+        return {
+            x.movement_id: "cancellation"
+            if x.kind is m.LoanDueKind.PREPAYMENT and x.seq in cancelled
+            else x.kind.value
+            for x in links
+        }
+
+    # ------------------------------------------------------------------ events: writes
+
+    def link_event(self, actor: Actor, loan_id: int, seq: int, movement_ids: Sequence[int]) -> None:
+        """Link an event to these movements and no others, or change nothing."""
+        require_admin(actor)
+        if not 1 <= len(movement_ids) <= LOAN_EVENT_LINK_MAX or len(set(movement_ids)) != len(
+            movement_ids
+        ):
+            raise WealthError("E_VALIDATION", field="movement_ids")
+        with acting_as(actor), self._factory.begin() as session:
+            due = self._event_due(session, loan_id, seq)
+            self._link_event(session, due, movement_ids, actor)
+
+    def link_disbursements(self, actor: Actor, loan_id: int) -> int:
+        """Every disbursement of the loan with a clear proposal; returns how many."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            if session.get(m.Loan, loan_id) is None:
+                raise WealthError("E_LOAN_NOT_FOUND")
+            found = [
+                p
+                for p in self._search(session, {loan_id}).proposals.values()
+                if p.due.kind == "disbursement"
+            ]
+            for p in found:
+                self._link_event(session, p.due, p.movement_ids, actor)
+        return len(found)
+
+    def _link_event(
+        self, session: Session, due: LoanDue, movement_ids: Sequence[int], actor: Actor
+    ) -> None:
+        rows = movement_rows(session, m.Movement.id.in_(movement_ids))
+        if len(rows) != len(movement_ids):
+            raise WealthError("E_LOAN_LINK_STALE")
+        current = {x.movement_id: x for x in self._applied(session, due.loan_id, due.kind, due.seq)}
+        taken = excluded_movements(
+            session,
+            [i for i in movement_ids if i not in current],
+            manual_income=due.kind == "prepayment",
+        )
+        if taken or not all(eligible_by_hand(due, r) for r in rows):
+            raise WealthError("E_LOAN_LINK_NOT_ELIGIBLE")
+        splits = split_event(due, rows)
+        if splits is None:
+            short = due.kind == "prepayment"
+            raise WealthError("E_LOAN_LINK_SHORT" if short else "E_LOAN_LINK_OVER")
+        for movement_id, link in current.items():
+            if movement_id not in splits:
+                self._release(session, link, actor)
+        for movement_id, split in sorted(splits.items()):
+            self._store(session, due, movement_id, split, current.get(movement_id), actor)
+
+    def dismiss_event(
+        self, actor: Actor, loan_id: int, seq: int, movement_ids: Sequence[int]
+    ) -> None:
+        """These movements are not those of the event: they are not proposed for it again."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            due = self._event_due(session, loan_id, seq)
+            if len(_movements(session, movement_ids)) != len(movement_ids):
+                raise WealthError("E_LOAN_LINK_STALE")
+            for movement_id in movement_ids:
+                self._dismiss(session, due, movement_id, actor)
 
 
 def _concept(description: str | None, counterparty: str | None) -> str | None:
@@ -610,6 +1028,14 @@ def default_window(today: date) -> tuple[date, date]:
 
 def _movements(session: Session, ids: Sequence[int]) -> dict[int, m.Movement]:
     return {x.id: x for x in session.scalars(select(m.Movement).where(m.Movement.id.in_(set(ids))))}
+
+
+def _as_row(x: m.Movement) -> MovementRow:
+    return MovementRow(
+        x.id, x.account_id, x.instrument_id, x.type, x.trade_date, x.seq, x.units, x.price,
+        x.amount, x.currency, x.amount_base, x.fee, x.tax, x.cost_override, x.cash_account_id,
+        x.transfer_peer_id, x.split_from, x.split_to,
+    )  # fmt: skip
 
 
 def _movement_view(x: m.Movement) -> dict[str, Any]:

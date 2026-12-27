@@ -30,7 +30,7 @@ class Splits:
 
     @property
     def loans(self) -> frozenset[int]:
-        """The movements linked to a loan installment (not the closing entries of deposits)."""
+        """The movements linked to a loan (not the closing entries of deposits)."""
         return frozenset(self.loan_of)
 
     def counted(self, movement_id: int, categories: set[int] | None) -> Decimal | None:
@@ -69,6 +69,7 @@ def load_splits(session: Session) -> Splits:
         select(
             m.LoanPaymentLink.movement_id,
             m.LoanPaymentLink.loan_id,
+            m.LoanPaymentLink.kind,
             m.LoanPaymentLink.principal,
             m.LoanPaymentLink.interest,
             m.LoanPaymentLink.fee,
@@ -77,10 +78,13 @@ def load_splits(session: Session) -> Splits:
         .join(m.Movement, m.Movement.id == m.LoanPaymentLink.movement_id)
         .where(applied_condition())
     )
-    for movement_id, loan_id, principal, interest, fee, amount in rows:
+    for movement_id, loan_id, kind, principal, interest, fee, amount in rows:
         if principal is None or interest is None or fee is None:
             continue
-        if principal + interest + fee != abs(amount) or amount >= 0:
+        if principal + interest + fee != abs(amount):
+            continue
+        # the entry of a disbursement is all principal; any other link is of a charge
+        if amount == 0 or (amount > 0) != (kind is m.LoanDueKind.DISBURSEMENT):
             continue
         by_movement[movement_id] = LoanSplit(principal, interest, fee)
         amounts[movement_id] = abs(amount)

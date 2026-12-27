@@ -21,14 +21,19 @@ from app.core.calc.cashflow import add_months
 from app.core.calc.loan_links import (
     PAYMENT_DIFFERS,
     LoanDue,
+    eligible_by_hand,
+    loan_disbursements,
     loan_dues,
+    split_event,
     split_payment,
 )
 from app.core.calc.loans import (
     GRACE_MAX,
     LOAN_ENTRIES_MAX,
     LOAN_LIMIT,
+    AppliedEvent,
     Installment,
+    InterestCharge,
     LoanEventRow,
     LoanTerms,
     RateEntry,
@@ -41,7 +46,7 @@ from app.core.calc.loans import (
     review_limits,
     step_months,
 )
-from app.core.calc.model import LoanSplit
+from app.core.calc.model import LoanSplit, MovementRow
 from app.core.roles import require_admin, require_viewer
 from app.core.textcheck import PlainText
 from app.core.types import Actor
@@ -56,6 +61,7 @@ from app.wealth.common import (
     event_rows,
     loan_schedule,
     loan_terms,
+    movement_rows,
     plus_years,
     rate_entries,
 )
@@ -66,6 +72,7 @@ W_LOAN_REVIEW_SOON: Final = "W_LOAN_REVIEW_SOON"
 W_LOAN_PLANNED_DUPLICATE: Final = "W_LOAN_PLANNED_DUPLICATE"
 DUPLICATE_TOL: Final = Decimal("0.01")  # 1 % of the installment (SPEC 5.8.5)
 MIN_DAY: Final = date(1900, 1, 1)
+NEW_EVENT: Final = -1  # the id of an event that is not stored yet: 0 is the initial disbursement
 _FAR: Final = date(2200, 1, 1)
 
 _Pct = Field(default=None, max_digits=9, decimal_places=4)
@@ -134,6 +141,8 @@ class EventInput(_In):
     )
     mode: Literal["reduce_term", "reduce_payment"] | None = None
     periods: int | None = Field(default=None, ge=1, le=600)
+    # of a partial prepayment between two installments; without one, in the next installment
+    interest_charge: Literal["next_installment", "deducted", "separate"] | None = None
 
 
 class LoanPreviewInput(LoanInput):
@@ -192,21 +201,31 @@ def planned_duplicates(
     ]
 
 
-def schedule_dues(schedule: Schedule, account_id: int) -> dict[tuple[str, int], LoanDue]:
-    return {(d.kind, d.seq): d for d in loan_dues(schedule, account_id, MIN_DAY, _FAR)}
+def schedule_dues(schedule: Schedule, account_id: int | None) -> dict[tuple[str, int], LoanDue]:
+    """Everything of a loan that can be linked, by (kind, seq)."""
+    found = loan_dues(schedule, account_id, MIN_DAY, _FAR)
+    return {(d.kind, d.seq): d for d in [*found, *loan_disbursements(schedule, account_id)]}
 
 
 def payment_differs(due: LoanDue, amount_abs: Decimal) -> bool:
-    target = due.expected if due.kind == "installment" else due.principal + due.fee
-    return abs(amount_abs - target) > PAYMENT_DIFFERS
+    return abs(amount_abs - due.expected) > PAYMENT_DIFFERS
+
+
+def _resplit(due: LoanDue, rows: Sequence[MovementRow]) -> dict[int, LoanSplit] | None:
+    """The new split of the movements already linked to `due`, or None if they no longer fit."""
+    if any(r.currency != due.currency for r in rows):
+        return None
+    if due.kind == "installment":
+        [row] = rows
+        split = split_payment(due, abs(row.amount)) if row.account_id == due.account_id else None
+        return None if split is None else {row.id: split}
+    if due.kind == "disbursement" and not all(eligible_by_hand(due, r) for r in rows):
+        return None
+    return split_event(due, rows)
 
 
 def plan_relink(
-    session: Session,
-    loan_id: int,
-    charge_account_id: int | None,
-    currency: str,
-    schedule: Schedule,
+    session: Session, loan_id: int, charge_account_id: int | None, schedule: Schedule
 ) -> tuple[list[tuple[m.LoanPaymentLink, LoanDue, LoanSplit]], list[dict[str, int | str]]]:
     """What the applied links of a loan become with `schedule` (SPEC 5.13.7), and the ones it no
     longer covers. Reads only."""
@@ -220,42 +239,31 @@ def plan_relink(
     )
     if not links:
         return [], []
-    dues = {} if charge_account_id is None else schedule_dues(schedule, charge_account_id)
+    dues = schedule_dues(schedule, charge_account_id)
     movements = {
-        mv.id: mv
-        for mv in session.scalars(
-            select(m.Movement).where(m.Movement.id.in_([x.movement_id for x in links]))
-        )
+        r.id: r for r in movement_rows(session, m.Movement.id.in_([x.movement_id for x in links]))
     }
+    groups: dict[tuple[str, int], list[m.LoanPaymentLink]] = {}  # an event has several movements
+    for link in links:
+        groups.setdefault((link.kind.value, link.seq), []).append(link)
     broken: list[dict[str, int | str]] = []
     updates = []
-    for link in links:
-        due = dues.get((link.kind.value, link.seq))
-        movement = movements[link.movement_id]
-        split = None
-        if (
-            due is not None
-            and movement.account_id == charge_account_id
-            and movement.currency == currency
-        ):
-            split = split_payment(due, abs(movement.amount))
-        if due is None or split is None:
-            broken.append(
-                {
-                    "link_id": link.id,
-                    "kind": link.kind.value,
-                    "seq": link.seq,
-                    "movement_id": link.movement_id,
-                }
-            )
+    for (kind, seq), group in groups.items():
+        due = dues.get((kind, seq))
+        splits = None if due is None else _resplit(due, [movements[x.movement_id] for x in group])
+        if due is None or splits is None:
+            broken += [
+                {"link_id": x.id, "kind": kind, "seq": seq, "movement_id": x.movement_id}
+                for x in group
+            ]
         else:
-            updates.append((link, due, split))
+            updates += [(x, due, splits[x.movement_id]) for x in group]
     return updates, broken
 
 
 def relink(session: Session, row: m.Loan, schedule: Schedule) -> None:
     """Recompute the applied links with the new schedule (SPEC 5.13.7), or refuse the change."""
-    updates, broken = plan_relink(session, row.id, row.charge_account_id, row.currency, schedule)
+    updates, broken = plan_relink(session, row.id, row.charge_account_id, schedule)
     if broken:
         raise LinkConflictError(broken[:500])
     for link, due, split in updates:
@@ -264,13 +272,9 @@ def relink(session: Session, row: m.Loan, schedule: Schedule) -> None:
 
 
 def _conflicts(
-    session: Session,
-    loan_id: int,
-    charge_account_id: int | None,
-    currency: str,
-    schedule: Schedule,
+    session: Session, loan_id: int, charge_account_id: int | None, schedule: Schedule
 ) -> list[int]:
-    _updates, broken = plan_relink(session, loan_id, charge_account_id, currency, schedule)
+    _updates, broken = plan_relink(session, loan_id, charge_account_id, schedule)
     return [int(x["link_id"]) for x in broken[:500]]
 
 
@@ -292,8 +296,28 @@ def _check_event_shape(data: EventInput) -> None:
         or (data.mode is not None) != prepayment
         or (data.fee is not None and not prepayment)
         or (data.periods is not None) == with_amount
+        or (data.interest_charge is not None and not prepayment)
     ):
         raise WealthError("E_LOAN_EVENT_CONFLICT")
+
+
+def _interest_charge(data: EventInput) -> InterestCharge | None:
+    if data.kind != "prepayment":
+        return None
+    return data.interest_charge or "next_installment"
+
+
+def _forget_dismissed(session: Session, loan_id: int, event_id: int, *, keep: str = "") -> None:
+    """The dismissed links of an event that is gone, or that is no longer of that kind."""
+    kinds = {m.LoanDueKind.PREPAYMENT, m.LoanDueKind.DISBURSEMENT}
+    session.execute(
+        delete(m.LoanPaymentLink).where(
+            m.LoanPaymentLink.loan_id == loan_id,
+            m.LoanPaymentLink.kind.in_([k for k in kinds if k.value != keep]),
+            m.LoanPaymentLink.seq == event_id,
+            m.LoanPaymentLink.status == m.LoanLinkStatus.DISMISSED,
+        )
+    )
 
 
 def _months(start: date, end: date) -> int:
@@ -307,12 +331,61 @@ def _outlook(schedule: Schedule, after_seq: int) -> dict[str, Any]:
         "payment": rest[0].payment if rest else None,
         "installments": len(rest),
         "last_due": end_date(schedule),
-        "interest_remaining": sum((x.interest for x in rest), Decimal(0)),
+        "interest_remaining": sum((x.interest for x in rest), Decimal(0))
+        + sum((e.interest for e in schedule.events if e.after_seq >= after_seq), Decimal(0)),
     }
 
 
-def _total_interest(schedule: Schedule) -> Decimal:
-    return sum((x.interest for x in schedule.installments), Decimal(0))
+def _total_interest(schedule: Schedule, until: date = _FAR) -> Decimal:
+    """Of the installments and of the prepayments that charge theirs at once (SPEC 16.3.12)."""
+    return sum((x.interest for x in schedule.installments if x.due <= until), Decimal(0)) + sum(
+        (e.interest for e in schedule.events if e.on <= until), Decimal(0)
+    )
+
+
+def _current_rate(schedule: Schedule, installment: Installment | None) -> Decimal:
+    """A loan repaid in its first period has no installments: the rate it was signed with."""
+    if installment is not None:
+        return installment.rate
+    return schedule.installments[-1].rate if schedule.installments else schedule.terms.initial_rate
+
+
+def is_cancellation(e: AppliedEvent) -> bool:
+    return e.kind == "prepayment" and e.balance_after == 0
+
+
+def _prepayment_view(schedule: Schedule, event_id: int) -> dict[str, Any]:
+    """What a prepayment costs and what it leaves in the next installment (SPEC 16.3.12)."""
+    e = next(x for x in schedule.events if x.event_id == event_id and x.kind == "prepayment")
+    inside = [
+        x
+        for x in schedule.events
+        if x.after_seq == e.after_seq
+        and x.kind in ("prepayment", "disbursement")
+        and boundary_of(schedule.terms, x.on) is None
+    ]
+    following = next((x for x in schedule.installments if x.seq == e.after_seq + 1), None)
+    deferred = e.accrued - e.interest
+    return {
+        "principal": money(e.principal),
+        "accrued": money(e.accrued),
+        "interest": money(e.interest),
+        "fee": money(e.fee),
+        "charge": money(e.charge),
+        "cancels": is_cancellation(e),
+        "on_payment_date": boundary_of(schedule.terms, e.on) is not None,
+        "next": None
+        if following is None
+        else {
+            "due": following.due,
+            "payment": money(following.payment),
+            "interest": money(following.interest),
+            # with the old principal and with the new one, when nothing else is in the period
+            "parts": [money(deferred), money(following.interest - deferred)]
+            if [x.event_id for x in inside] == [e.event_id]
+            else None,
+        },
+    }
 
 
 class LoansService:
@@ -415,9 +488,7 @@ class LoansService:
             "amortized_pct": money(repaid),
             "payment": None if installment is None else money(installment.payment),
             "payment_due": None if installment is None else installment.due,
-            "rate": pct_text(
-                installment.rate if installment is not None else schedule.installments[-1].rate
-            ),
+            "rate": pct_text(_current_rate(schedule, installment)),
             "next_review": next_info,
             "review_soon": W_LOAN_REVIEW_SOON in warnings,
             "end_on": end_date(schedule),
@@ -445,8 +516,8 @@ class LoansService:
                 .order_by(m.LoanEvent.on_date, m.LoanEvent.id)
             )
             links = self._links(session, row, schedule)
-            paid = sum((x.interest for x in schedule.installments if x.due <= today), Decimal(0))
-            total = sum((x.interest for x in schedule.installments), Decimal(0))
+            paid, total = _total_interest(schedule, today), _total_interest(schedule)
+            cancelled = {e.event_id for e in schedule.events if is_cancellation(e)}
             return {
                 **self._view(session, row, schedule, today),
                 "rates": [
@@ -467,6 +538,10 @@ class LoansService:
                         "fee": money(e.fee),
                         "mode": None if e.mode is None else e.mode.value,
                         "periods": e.periods,
+                        "interest_charge": None
+                        if e.interest_charge is None
+                        else e.interest_charge.value,
+                        "cancels": e.id in cancelled,
                     }
                     for e in events
                 ],
@@ -476,14 +551,12 @@ class LoansService:
                 "interest_pending": money(total - paid),
                 "interest_total": money(total),
                 "prepayment_fees": money(sum((e.fee for e in schedule.events), Decimal(0))),
-                "links": sorted(links.values(), key=lambda x: (x["due_on"], x["id"])),
+                "links": sorted(links, key=lambda x: (x["due_on"], x["id"])),
             }
 
     @staticmethod
-    def _links(
-        session: Session, row: m.Loan, schedule: Schedule
-    ) -> dict[tuple[str, int], dict[str, Any]]:
-        """The applied links of the loan by (kind, seq), with their movement."""
+    def _links(session: Session, row: m.Loan, schedule: Schedule) -> builtins.list[dict[str, Any]]:
+        """The applied links of the loan with their movement; an event may have several."""
         found = session.execute(
             select(m.LoanPaymentLink, m.Movement)
             .join(m.Movement, m.Movement.id == m.LoanPaymentLink.movement_id)
@@ -491,16 +564,15 @@ class LoansService:
                 m.LoanPaymentLink.loan_id == row.id,
                 m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
             )
+            .order_by(m.LoanPaymentLink.id)
         ).all()
-        dues = (
-            {}
-            if not found or row.charge_account_id is None
-            else schedule_dues(schedule, row.charge_account_id)
-        )
-        out: dict[tuple[str, int], dict[str, Any]] = {}
+        dues = schedule_dues(schedule, row.charge_account_id) if found else {}
+        paid: dict[tuple[str, int], Decimal] = {}
         for link, movement in found:
-            due = dues.get((link.kind.value, link.seq))
-            out[link.kind.value, link.seq] = {
+            key = (link.kind.value, link.seq)
+            paid[key] = paid.get(key, Decimal(0)) + abs(movement.amount)
+        return [
+            {
                 "id": link.id,
                 "kind": link.kind.value,
                 "seq": link.seq,
@@ -511,9 +583,11 @@ class LoansService:
                 "principal": money(link.principal),
                 "interest": money(link.interest),
                 "fee": money(link.fee),
-                "differs": due is not None and payment_differs(due, abs(movement.amount)),
+                "differs": payment_differs(dues[key], paid[key]) if key in dues else False,
             }
-        return out
+            for link, movement in found
+            for key in [(link.kind.value, link.seq)]
+        ]
 
     def schedule(self, actor: Actor, loan_id: int) -> dict[str, Any]:
         require_viewer(actor)
@@ -523,11 +597,10 @@ class LoansService:
             schedule = loan_schedule(session, row, today)
             links = self._links(session, row, schedule)
 
-        def link_of(kind: str, seq: int) -> dict[str, Any] | None:
-            found = links.get((kind, seq))
-            if found is None:
-                return None
-            return {k: found[k] for k in ("id", "movement_id", "differs")}
+        linked: dict[tuple[str, int], builtins.list[dict[str, Any]]] = {}
+        for link in links:
+            shown = {k: link[k] for k in ("id", "movement_id", "differs")}
+            linked.setdefault((link["kind"], link["seq"]), []).append(shown)
 
         installments = schedule.installments
         return {
@@ -543,7 +616,7 @@ class LoansService:
                     "balance_after": money(x.balance_after),
                     "grace": x.grace,
                     "rate_source": x.rate_source,
-                    "link": link_of("installment", x.seq),
+                    "link": next(iter(linked.get(("installment", x.seq), ())), None),
                 }
                 for x in installments
             ],
@@ -554,9 +627,11 @@ class LoansService:
                     "date": e.on,
                     "kind": e.kind,
                     "principal": money(e.principal),
+                    "interest": money(e.interest),
                     "fee": money(e.fee),
                     "balance_after": money(e.balance_after),
-                    "link": link_of("prepayment", e.event_id) if e.kind == "prepayment" else None,
+                    "cancels": is_cancellation(e),
+                    "links": linked.get((e.kind, e.event_id), []),
                 }
                 for e in schedule.events
             ],
@@ -564,7 +639,7 @@ class LoansService:
             "years": _years(schedule),
             "totals": {
                 "payments": money(sum((x.payment for x in installments), Decimal(0))),
-                "interest": money(sum((x.interest for x in installments), Decimal(0))),
+                "interest": money(_total_interest(schedule)),
                 "principal": money(sum((x.principal for x in installments), Decimal(0))),
                 "prepaid": money(
                     sum(
@@ -673,13 +748,15 @@ class LoansService:
             conflicts = (
                 []
                 if loan_id is None
-                else _conflicts(session, loan_id, loan.charge_account_id, loan.currency, schedule)
+                else _conflicts(session, loan_id, loan.charge_account_id, schedule)
             )
-        first = schedule.installments[0]
+        first = schedule.installments[0] if schedule.installments else None
         return {
             "currency": loan.currency,
-            "rate_pct": pct_text(first.rate),
-            "first": {
+            "rate_pct": pct_text(_current_rate(schedule, first)),
+            "first": None
+            if first is None
+            else {
                 "seq": first.seq,
                 "due": first.due,
                 "payment": money(first.payment),
@@ -709,7 +786,7 @@ class LoansService:
             rates = [RateEntry(r.effective_from, r.kind.value, r.value_pct) for r in stored]
             before = loan_schedule(session, loan, today)
             after = build_schedule(terms, [*rates, entry], events, today)
-            conflicts = _conflicts(session, loan_id, loan.charge_account_id, loan.currency, after)
+            conflicts = _conflicts(session, loan_id, loan.charge_account_id, after)
         after_seq = boundary_of(terms, data.effective_from)
         if after_seq is None:  # pragma: no cover - build_schedule refuses any other date
             raise WealthError("E_LOAN_RATE_DATE", field="effective_from")
@@ -750,17 +827,17 @@ class LoansService:
             rates = rate_entries(session, loan_id)
             events = [x for x in event_rows(session, loan_id) if x.id != data.eid]
             entry = LoanEventRow(
-                data.eid or 0, data.kind, data.on_date, data.amount, data.fee, data.mode,
-                data.periods,
+                data.eid or NEW_EVENT, data.kind, data.on_date, data.amount, data.fee, data.mode,
+                data.periods, _interest_charge(data),
             )  # fmt: skip
             before = build_schedule(terms, rates, events, today)
             after = build_schedule(terms, rates, [*events, entry], today)
-            conflicts = _conflicts(session, loan_id, loan.charge_account_id, loan.currency, after)
+            conflicts = _conflicts(session, loan_id, loan.charge_account_id, after)
         after_seq: int | None
-        if data.kind == "disbursement":  # any day: from the installment of its period on
+        after_seq = None if data.kind == "disbursement" else boundary_of(terms, data.on_date)
+        if after_seq is None and data.kind in ("prepayment", "disbursement"):
+            # any day: from the installment of its period on
             after_seq = sum(1 for x in after.installments if x.due < data.on_date)
-        else:
-            after_seq = boundary_of(terms, data.on_date)
         if after_seq is None:  # pragma: no cover - build_schedule refuses any other date
             raise WealthError("E_LOAN_EVENT_DATE", field="on_date")
         old, new = _outlook(before, after_seq), _outlook(after, after_seq)
@@ -782,11 +859,24 @@ class LoansService:
             "amount": money(data.amount),
             "fee": money(data.fee),
             "mode": data.mode,
+            "prepayment": _prepayment_view(after, entry.id) if data.kind == "prepayment" else None,
             "before": old,
             "after": new,
             "diff": diff,
             "warnings": [*after.warnings],
             "link_conflicts": conflicts,
+        }
+
+    def event_day(self, loan_id: int, on: date, actor: Actor) -> dict[str, Any]:
+        """What the form of a prepayment needs to know of a date: what is owed and whether a
+        payment is due (the interest up to it then goes in that payment)."""
+        require_viewer(actor)
+        with self._factory() as session:
+            schedule = loan_schedule(session, self._loan(session, loan_id), self._today())
+        return {
+            "date": on,
+            "outstanding": money(outstanding(schedule, on)),
+            "on_payment_date": boundary_of(schedule.terms, on) is not None,
         }
 
     # ------------------------------------------------------------------ writes
@@ -1043,10 +1133,11 @@ class LoansService:
             row.kind, row.on_date = m.LoanEventKind(data.kind), data.on_date
             row.amount, row.fee, row.periods = data.amount, data.fee, data.periods
             row.mode = None if data.mode is None else m.PrepaymentMode(data.mode)
-            row.interest_charge = (
-                m.InterestCharge.NEXT_INSTALLMENT if data.kind == "prepayment" else None
-            )
+            charge = _interest_charge(data)
+            row.interest_charge = None if charge is None else m.InterestCharge(charge)
             self._recompute(session, loan)
+            if event_id is not None:  # another kind of event was dismissed with other movements
+                _forget_dismissed(session, loan_id, event_id, keep=data.kind)
             return row.id
 
     def delete_event(self, loan_id: int, event_id: int, actor: Actor) -> None:
@@ -1055,6 +1146,7 @@ class LoansService:
             loan = self._loan(session, loan_id)
             session.delete(self._entry(session, m.LoanEvent, loan_id, event_id))
             self._recompute(session, loan)
+            _forget_dismissed(session, loan_id, event_id)
 
     def archive(self, loan_id: int, actor: Actor, *, archived: bool = True) -> None:
         require_admin(actor)
