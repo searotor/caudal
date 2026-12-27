@@ -61,6 +61,7 @@ from app.core.calc.model import (
     RollingStats,
     WealthBridge,
 )
+from app.core.calc.numeric import calc_context
 from app.core.categorize import CATEGORIZABLE_TYPES
 from app.core.roles import require_viewer
 from app.core.types import Actor, Money, Scope, ScopeKind
@@ -74,6 +75,8 @@ from app.db.repository import (
     liquidity_horizon_months,
     load_fx_series,
 )
+from app.forecast.present import money
+from app.reports.links import Scope as LinkScope
 from app.wealth.splits import load_splits
 
 HOUSEHOLD: Final = Scope(ScopeKind.HOUSEHOLD)
@@ -218,7 +221,8 @@ class CashflowService:
         # each entry keeps the generations it was built at: any write since (in any session, see
         # `write_generation`) makes it stale, even inside the request that wrote
         self._built: dict[
-            date, tuple[tuple[int, int], tuple[Ledger, CashflowCalculator, tuple[str, ...]]]
+            tuple[date, bool],  # cut-off date, without the extraordinary movements
+            tuple[tuple[int, int], tuple[Ledger, CashflowCalculator, tuple[str, ...]]],
         ] = {}
 
     def invalidate(self) -> None:
@@ -230,7 +234,7 @@ class CashflowService:
     # ------------------------------------------------------------------ loading
 
     def _calculator(
-        self, session: Session, until: date, loaded: Ledger | None = None
+        self, session: Session, until: date, loaded: Ledger | None = None, *, without: bool = False
     ) -> tuple[Ledger, CashflowCalculator, tuple[str, ...]]:
         """`loaded`: a ledger already read up to a later date (the summary's), cut at `until`
         instead of being read again. Same result: prices and rates are only looked up on or
@@ -238,24 +242,24 @@ class CashflowService:
         if loaded is None:
             with self._lock:
                 generation = (self._generation, write_generation())
-                hit = self._built.get(until)
+                hit = self._built.get((until, without))
                 if hit is not None and hit[0] == generation:
                     return hit[1]
             # a session opened after the generation was taken: the one passed in may hold an
             # older snapshot (it has already read), and a calculator built from it would be kept
             with self._factory() as fresh:
-                built = self._build_calculator(fresh, until, None)
+                built = self._build_calculator(fresh, until, None, without)
             with self._lock:
                 if generation == (self._generation, write_generation()):
                     if len(self._built) >= _BUILT_MAX:
                         self._built.pop(next(iter(self._built)))
-                    self._built.pop(until, None)
-                    self._built[until] = (generation, built)
+                    self._built.pop((until, without), None)
+                    self._built[(until, without)] = (generation, built)
             return built
-        return self._build_calculator(session, until, loaded)
+        return self._build_calculator(session, until, loaded, without)
 
     def _build_calculator(
-        self, session: Session, until: date, loaded: Ledger | None
+        self, session: Session, until: date, loaded: Ledger | None, without: bool
     ) -> tuple[Ledger, CashflowCalculator, tuple[str, ...]]:
         if loaded is None:
             ledger = self._repo.load(until, session=session)
@@ -292,7 +296,16 @@ class CashflowService:
                 ledger.fx,
                 until,
             )
-            calc = CashflowCalculator(rows, categories, planned, base_currency=ledger.base_currency)
+            marked = (
+                frozenset(
+                    session.scalars(select(m.Movement.id).where(m.Movement.extraordinary == "yes"))
+                )
+                if without
+                else frozenset()
+            )
+            calc = CashflowCalculator(
+                rows, categories, planned, base_currency=ledger.base_currency, without=marked
+            )
         except (CashflowError, FxMissing) as error:
             raise _calc_error(error) from None
         warnings = (W_PLANNED_FX_MISSING,) if skipped else ()
@@ -327,6 +340,7 @@ class CashflowService:
         *,
         account_id: int | None = None,
         ledger: Ledger | None = None,
+        without_extraordinary: bool = False,
     ) -> MonthReport:
         """Statistics of the calendar month of ``month`` (household, or one account).
 
@@ -336,7 +350,9 @@ class CashflowService:
         start = self._check_month(month)
         with self._factory() as session:
             self._check_account(session, account_id)
-            _ledger, calc, warnings = self._calculator(session, month_end(start), ledger)
+            _ledger, calc, warnings = self._calculator(
+                session, month_end(start), ledger, without=without_extraordinary
+            )
         return self._report(calc, start, account_id, warnings)
 
     @staticmethod
@@ -362,6 +378,7 @@ class CashflowService:
         end_month: date | None = None,
         months: int = 12,
         account_id: int | None = None,
+        without_extraordinary: bool = False,
     ) -> list[MonthStats]:
         """The statistics of the ``months`` months that end in ``end_month`` (default: the
         current month), oldest first: the data of the 12-month summary and of ``series.json``."""
@@ -370,8 +387,50 @@ class CashflowService:
         end = self._check_month(end_month or self._today())
         with self._factory() as session:
             self._check_account(session, account_id)
-            _ledger, calc, _warn = self._calculator(session, month_end(end))
+            _ledger, calc, _warn = self._calculator(
+                session, month_end(end), without=without_extraordinary
+            )
         return [calc.month(add_months(end, -k), account_id) for k in range(months - 1, -1, -1)]
+
+    def set_aside(
+        self,
+        actor: Actor,
+        *,
+        end_month: date | None = None,
+        months: int = 12,
+        account_id: int | None = None,
+    ) -> dict[str, dict[str, str | int | None]]:
+        """What «without extraordinary movements» leaves out of the months that end in
+        ``end_month``, by side: value, number of movements and the link to them."""
+        require_viewer(actor)
+        self._check_months(months)
+        end = self._check_month(end_month or self._today())
+        first = add_months(end, -(months - 1))
+        with self._factory() as session:
+            self._check_account(session, account_id)
+            _ledger, calc, _warn = self._calculator(session, month_end(end), without=True)
+        found = [x for k in range(months) for x in calc.set_aside(add_months(first, k), account_id)]
+        scope = LinkScope(() if account_id is None else (account_id,))
+        out: dict[str, dict[str, str | int | None]] = {}
+        for side in ("income", "expense"):
+            mine = [x for x in found if x[0] == side]
+            categories = {x[3] for x in mine}
+            with calc_context():
+                value = sum((x[1] for x in mine), Decimal(0))
+            out[side] = {
+                "value": money(value),
+                "count": len({x[2] for x in mine}),
+                "href": scope.href(
+                    first,
+                    month_end(end),
+                    categories=[c for c in categories if c is not None],
+                    uncategorized=side if None in categories else None,
+                )
+                + "&extra=yes"
+                if mine
+                else None,
+            }
+        return out
 
     def trend(
         self, actor: Actor, month: date, *, months: int, ledger: Ledger | None = None

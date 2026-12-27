@@ -22,11 +22,13 @@ from app.api.routing import route
 from app.api.serialize import to_jsonable
 from app.core.calc.reports import CompareMode
 from app.reports.service import (
+    CounterpartyQuery,
     ExportQuery,
     NetWorthQuery,
     ReportQuery,
     SeriesQuery,
     SideQuery,
+    XoQuery,
 )
 
 Tab = Literal[
@@ -56,6 +58,8 @@ _EXPORT_PARAMS = frozenset(
         "category_id",
         "end",
         "months",
+        "xo",
+        "exact",
     }
 )
 
@@ -68,9 +72,11 @@ class PageQuery(ReportQuery):
     months: int = 12
     range: Literal["1y", "5y", "all"] = "1y"
     group: Literal["kind", "asset_class"] = "kind"
+    xo: int | None = Field(default=None, ge=0, le=1)
+    exact: int | None = Field(default=None, ge=0, le=1)
 
 
-def _common(query: PageQuery, **extra: Any) -> ReportQuery:
+def _common[Q: ReportQuery](query: PageQuery, model: type[Q], **extra: Any) -> Q:
     """The common filters of a page, without the boxes that its period does not use."""
     ranged = query.period == "range"
     values: dict[str, Any] = {
@@ -85,7 +91,17 @@ def _common(query: PageQuery, **extra: Any) -> ReportQuery:
         "compare": query.compare,
     }
     values.update(extra)
-    return ReportQuery.model_validate(values)
+    return model.model_validate(values)
+
+
+def _series_query(query: PageQuery) -> SeriesQuery:
+    return SeriesQuery(
+        account=query.account,
+        holder=query.holder,
+        end=query.end,
+        months=query.months,
+        xo=query.xo,
+    )
 
 
 def _page_data(request: Request, query: PageQuery) -> dict[str, Any]:
@@ -94,25 +110,27 @@ def _page_data(request: Request, query: PageQuery) -> dict[str, Any]:
     if tab == "networth":
         return reports.networth(actor, query.range, query.group)
     if tab in ("savings_rate", "fixed_variable"):
-        series = SeriesQuery(
-            account=query.account, holder=query.holder, end=query.end, months=query.months
-        )
         method = reports.savings_rate if tab == "savings_rate" else reports.fixed_variable
-        return method(actor, series, locale=locale)
-    common = _common(query)
+        return method(actor, _series_query(query), locale=locale)
+    if tab == "flow":
+        return reports.flow(actor, _common(query, ReportQuery), locale=locale)
+    if tab == "heatmap":
+        return reports.heatmap(actor, _common(query, ReportQuery), query.side, locale=locale)
+    if tab == "counterparties":
+        texts = _common(query, CounterpartyQuery, side=query.side, exact=query.exact)
+        return reports.counterparties(actor, texts, query.side, locale=locale)
     if tab == "compare":
         mode: CompareMode = "prev" if query.compare == "none" else query.compare
-        return reports.compare(actor, _common(query, compare=mode), locale=locale)
-    if tab == "flow":
-        return reports.flow(actor, common, locale=locale)
-    if tab == "heatmap":
-        return reports.heatmap(actor, common, query.side, locale=locale)
-    if tab == "counterparties":
-        return reports.counterparties(actor, common, query.side, locale=locale)
+        return reports.compare(
+            actor, _common(query, XoQuery, compare=mode, xo=query.xo), locale=locale
+        )
+    common = _common(query, XoQuery, xo=query.xo)
     if tab == "category":
         if query.category_id is not None:
             return reports.category(actor, query.category_id, common, locale=locale)
-        meta = reports.breakdown(actor, _common(query, compare="none"), locale=locale)
+        meta = reports.breakdown(
+            actor, _common(query, XoQuery, compare="none", xo=query.xo), locale=locale
+        )
         return {
             **{k: meta[k] for k in ("currency", "period", "warnings", "unassigned_accounts")},
             "category_id": None,
@@ -149,7 +167,12 @@ async def reports_page(request: Request) -> Response:
         "export_query": pairs,
         "today": services.today(),
     }
-    if query.tab == "savings_rate":  # the household's cushion, whatever the filters
+    if query.tab == "savings_rate":
+        notes = await run(
+            services.reports.savings_notes, actor, _series_query(query), locale=locale
+        )
+        context["notes"] = to_jsonable(notes)
+        # the household's cushion, whatever the filters
         summary = await run(services.summary.summary, actor)
         context["cushion"] = to_jsonable(
             {
@@ -172,14 +195,14 @@ async def reports_page(request: Request) -> Response:
 
 @route("GET", "/reports/breakdown.json", V)
 async def breakdown_json(request: Request) -> Response:
-    query = parse_query(ReportQuery, request)
+    query = parse_query(XoQuery, request)
     reports, locale = sv(request).reports, me(request).locale
     return json_response(await run(reports.breakdown, actor_of(request), query, locale=locale))
 
 
 @route("GET", "/reports/category/{id:int}.json", V)
 async def category_json(request: Request) -> Response:
-    query = parse_query(ReportQuery, request)
+    query = parse_query(XoQuery, request)
     reports, locale = sv(request).reports, me(request).locale
     return json_response(
         await run(reports.category, actor_of(request), path_id(request), query, locale=locale)
@@ -188,7 +211,7 @@ async def category_json(request: Request) -> Response:
 
 @route("GET", "/reports/compare.json", V)
 async def compare_json(request: Request) -> Response:
-    query = parse_query(ReportQuery, request)
+    query = parse_query(XoQuery, request)
     reports, locale = sv(request).reports, me(request).locale
     return json_response(await run(reports.compare, actor_of(request), query, locale=locale))
 
@@ -213,7 +236,7 @@ async def heatmap_json(request: Request) -> Response:
 
 @route("GET", "/reports/counterparties.json", V)
 async def counterparties_json(request: Request) -> Response:
-    query = parse_query(SideQuery, request)
+    query = parse_query(CounterpartyQuery, request)
     reports, locale = sv(request).reports, me(request).locale
     return json_response(
         await run(reports.counterparties, actor_of(request), query, query.side, locale=locale)

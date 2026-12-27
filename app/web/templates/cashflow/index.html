@@ -6,7 +6,9 @@
 {% block content %}
 {% set account_id = request.query_params.get("account_id", "") %}{% set account_id = account_id if account_id.isdigit() else "" %}
 {% set last = data.months[-1] if data.months else none %}
-<div data-page="cashflow" data-account-id="{{ account_id }}">
+{% set xo = request.query_params.get("xo") == "1" %}
+{% import "reports/_parts.html" as rp with context %}
+<div data-page="cashflow" data-account-id="{{ account_id }}" data-xo="{{ '1' if xo else '' }}">
 {% call ui.page_header(_("Income and expenses"), _("Last 12 months of the household. Transfers between your own accounts are not income or expenses.")) %}{% endcall %}
 
 <form class="form form-inline filters" method="get" action="{{ base_path }}/cashflow" aria-label="{{ _('Filters') }}">
@@ -16,6 +18,7 @@
       <option value="">{{ _("All accounts") }}</option>
     </select>
   </div>
+  <div class="field field-check"><input type="checkbox" id="cf-xo" name="xo" value="1"{% if xo %} checked{% endif %}><label for="cf-xo">{{ _("Without extraordinary movements") }}</label></div>
   <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
 </form>
 <form class="form form-inline filters" method="get" id="cf-month-form" action="{{ base_path }}/cashflow" data-submit="cashflow-month" aria-label="{{ _('Go to a month') }}">
@@ -25,6 +28,8 @@
   </div>
   <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("See the month") }}</button></div>
 </form>
+
+{{ rp.set_aside(data.get("set_aside")) }}
 
 {% if not data.months %}
 {{ ui.empty(_("There are no movements to summarize yet.")) }}
@@ -40,7 +45,7 @@
 
 {% call ui.card(_("Income, expenses and savings"), id="cashflow-chart-card") %}
 <figure class="chart-box">
-  <div class="chart-canvas"><canvas id="cashflow-chart" data-url="{{ base_path }}/cashflow/series.json?months=24{% if account_id %}&amp;account_id={{ account_id }}{% endif %}" role="img" aria-label="{{ _('Bars of income, expenses and savings per month with the 3 and 12 month moving averages of savings') }}"></canvas></div>
+  <div class="chart-canvas"><canvas id="cashflow-chart" data-url="{{ base_path }}/cashflow/series.json?months=24{% if account_id %}&amp;account_id={{ account_id }}{% endif %}{% if xo %}&amp;xo=1{% endif %}" role="img" aria-label="{{ _('Bars of income, expenses and savings per month with the 3 and 12 month moving averages of savings') }}"></canvas></div>
   <p class="chart-status muted" id="cashflow-chart-status" role="status" hidden></p>
   <figcaption class="muted">{{ _("Moving averages of savings over 3 and 12 months. The table below has the same figures.") }}</figcaption>
 </figure>
@@ -50,7 +55,7 @@
 {% call ui.table(_("Income, expenses and savings by month"), [(_("Month"), false), (_("Income"), true), (_("Expenses"), true), (_("Savings"), true), (_("Savings rate"), true)]) %}
 {% for r in data.months | reverse %}
 <tr>
-  <td><a href="{{ base_path }}/cashflow/{{ r.month[:7] }}{% if account_id %}?account_id={{ account_id }}{% endif %}">{{ month_label(r.month, locale) }}</a></td>
+  <td><a href="{{ base_path }}/cashflow/{{ r.month[:7] }}{% if account_id %}?account_id={{ account_id }}{% if xo %}&amp;xo=1{% endif %}{% elif xo %}?xo=1{% endif %}">{{ month_label(r.month, locale) }}</a></td>
   <td class="num">{{ ui.money(r.income) }}</td>
   <td class="num">{{ ui.money(r.expense) }}</td>
   <td class="num">{{ ui.money(r.savings, signed=true) }}</td>

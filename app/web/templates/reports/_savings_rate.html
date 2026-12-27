@@ -3,6 +3,7 @@
 {% import "reports/_parts.html" as rp with context %}
 {% include "reports/_head.html" %}
 {% include "reports/_series_form.html" %}
+{{ rp.set_aside(data.get("set_aside"), data.get("currency")) }}
 {% if cushion is defined %}
 {% call ui.card(id="cushion") %}
 {% call ui.stat(_("Cushion after planned expenses")) %}{{ ui.money(cushion.coverage, cushion.currency) }}{% endcall %}
@@ -11,9 +12,11 @@
 {% endif %}
 {% call ui.card(_("Savings rate"), id="savings-rate-card") %}
 {% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
-{{ rp.chart("chart-savings-rate", {"type": "bar", "months": true, "labels": data.points | map(attribute="month") | list, "datasets": [
+{{ rp.chart("chart-savings-rate", {"type": "bar", "months": true, "min": -100, "max": 100, "labels": data.points | map(attribute="month") | list, "datasets": [
   {"label": _("Savings rate of the month (%)"), "data": data.points | map(attribute="rate") | list, "color": 0},
   {"label": _("Rate of 12 months (%)"), "type": "line", "data": data.points | map(attribute="rate_12m") | list, "color": 1}]}, _("Savings rate per month and over the last 12 months")) }}
+{% if notes is defined and notes.heaviest %}<p>{{ _("The month that weighs most in the average of the last 12 months is %(month)s, with a savings rate of %(rate)s.") % {"month": month_label(notes.heaviest.month, locale, true), "rate": rp.percent(notes.heaviest.rate) | striptags} }}</p>{% endif %}
+<p class="muted">{{ _("Only complete months are shown.") }}</p>
 {% call ui.table(_("Savings rate per month and over the last 12 months"), [(_("Month"), false), (_("Income"), true), (_("Expenses"), true), (_("Savings"), true), (_("Savings rate"), true), (_("Rate of 12 months"), true)]) %}
 {% for p in data.points | reverse %}
 <tr><th scope="row">{% if p.get("href") %}<a href="{{ base_path }}{{ p.href }}">{{ month_label(p.month, locale) }}</a>{% else %}{{ month_label(p.month, locale) }}{% endif %}</th><td class="num">{{ ui.money(p.income) }}</td><td class="num">{{ ui.money(p.expense) }}</td>
@@ -22,4 +25,30 @@
 {% endcall %}
 {% endif %}
 {% endcall %}
+{% if notes is defined and notes.candidates %}
+{% call ui.card(_("Possible extraordinary expenses"), id="candidates") %}
+<p class="muted">{{ _("Each one is over 150 and over what its category usually spends in a month. Nothing is set apart until you say so.") }}</p>
+{% set headers = [(_("Date"), false), (_("Category"), false), (_("Description"), false), (_("Amount"), true), (_("Usual month"), true)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Possible extraordinary expenses"), headers) %}
+{% for c in notes.candidates %}
+<tr><th scope="row" class="nowrap">{{ ui.fdate(c.date) }}</th><td>{{ c.category }}</td><td class="movement-text">{{ (c.text or "") | free_text }}</td>
+  <td class="num">{{ ui.money(c.value, notes.currency) }}</td><td class="num">{{ ui.money(c.usual, notes.currency) }}</td>
+  {% if is_admin %}<td><div class="row row-actions">
+    {% for value, label, kind in [("yes", _("Mark"), "primary"), ("no", _("It is not"), "secondary")] %}
+    <form method="post" action="{{ base_path }}/movements/extraordinary" class="inline-form" data-json-form data-redirect="reload">
+      {{ ui.csrf() }}
+      <input type="hidden" name="ids[]" value="{{ c.id }}">
+      <input type="hidden" name="value" value="{{ value }}">
+      <button type="submit" class="btn btn-{{ kind }} btn-sm">{{ label }}<span class="sr-only"> {{ _("movement %(id)s") % {"id": c.id} }}</span></button>
+      {{ ui.error_box() }}
+    </form>
+    {% endfor %}
+  </div></td>{% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% if notes.more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": notes.more} }}</p>{% endif %}
+{% endcall %}
+{% endif %}
 {{ rp.export_links("savings_rate", export_query) }}

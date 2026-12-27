@@ -18,15 +18,22 @@
 {% set leap = (year % 4 == 0 and year % 100 != 0) or year % 400 == 0 %}
 {% set days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mon - 1] %}
 {% set acc_q = ("&account_id=" ~ account_id) if account_id else "" %}
+{% set xo = request.query_params.get("xo") == "1" %}
+{% set keep = ([("account_id", account_id)] if account_id else []) + ([("xo", "1")] if xo else []) %}
+{% set keep_q = ("?" ~ (keep | urlencode)) if keep else "" %}
+{% set other = ([("account_id", account_id)] if account_id else []) + ([] if xo else [("xo", "1")]) %}
+{% import "reports/_parts.html" as rp with context %}
 <div data-page="cashflow-month" data-month="{{ ym }}">
 {% call ui.page_header(_("Income and expenses") ~ ": " ~ month_label(ym, locale, true), _("Compared with the previous month, the same month of last year and the 12-month average.")) %}
-<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ prev_ym }}{% if account_id %}?account_id={{ account_id }}{% endif %}" rel="prev">{{ _("Previous month") }}</a>
-<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ next_ym }}{% if account_id %}?account_id={{ account_id }}{% endif %}" rel="next">{{ _("Next month") }}</a>
-<a class="btn btn-secondary" href="{{ base_path }}/cashflow{% if account_id %}?account_id={{ account_id }}{% endif %}">{{ _("12-month summary") }}</a>
-<a class="btn btn-secondary" href="{{ base_path }}/reports?period=month&amp;ref={{ ym }}{% if account_id %}&amp;account={{ account_id }}{% endif %}">{{ _("Reports of the month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ prev_ym }}{{ keep_q }}" rel="prev">{{ _("Previous month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ next_ym }}{{ keep_q }}" rel="next">{{ _("Next month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow{{ keep_q }}">{{ _("12-month summary") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/reports?period=month&amp;ref={{ ym }}{% if account_id %}&amp;account={{ account_id }}{% endif %}{% if xo %}&amp;xo=1{% endif %}">{{ _("Reports of the month") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}/cashflow/{{ ym }}{% if other %}?{{ other | urlencode }}{% endif %}">{% if xo %}{{ _("With extraordinary movements") }}{% else %}{{ _("Without extraordinary movements") }}{% endif %}</a>
 {% endcall %}
 
 {% for w in data.warnings %}{{ ui.alert("warning", w) }}{% endfor %}
+{{ rp.set_aside(data.get("set_aside")) }}
 
 <div class="stats">
   {% call ui.stat(_("Income")) %}{{ ui.money(st.income) }}{% endcall %}

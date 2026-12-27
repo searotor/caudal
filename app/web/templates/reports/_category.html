@@ -2,6 +2,7 @@
 {% import "_macros.html" as ui with context %}
 {% import "reports/_parts.html" as rp with context %}
 {% include "reports/_head.html" %}
+{{ rp.set_aside(data.get("set_aside"), data.currency) }}
 <form class="form form-inline filters" method="get" action="{{ base_path }}/reports" aria-label="{{ _('Category of the report') }}">
   {% for k, v in request.query_params.multi_items() if k not in ["tab", "category_id"] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
   <input type="hidden" name="tab" value="category">

@@ -411,8 +411,12 @@ class CashflowCalculator:
         planned: Sequence[PlannedItemInfo],
         *,
         base_currency: str | None = None,
+        without: frozenset[int] = frozenset(),
     ) -> None:
+        """`without`: movements left out of the statistics (the extraordinary ones, 16.2.6).
+        They still say since when there is data."""
         _check_categories(categories)
+        self._without = without
         self._categories = dict(categories)
         for r in rows:
             if r.category_id is not None and r.category_id not in self._categories:
@@ -458,6 +462,8 @@ class CashflowCalculator:
         for r in self._by_month.get(start, ()):
             if r.part == "principal" or (account_id is not None and r.account_id != account_id):
                 continue  # the principal of a linked installment is not counted: it goes to X
+            if r.movement_id in self._without:
+                continue
             amount = r.amount_base
             if r.category_id is None:
                 if amount > 0:
@@ -514,6 +520,34 @@ class CashflowCalculator:
         )
         self._memo[key] = stats
         return stats
+
+    @in_calc_context
+    def set_aside(
+        self, month: date, account_id: int | None = None
+    ) -> list[tuple[Direction, Money, int, int | None]]:
+        """(side, value of that side, movement id, category id) of what `without` leaves out of
+        the month: added to `month()` it gives the statistics of all the movements."""
+        out: list[tuple[Direction, Money, int, int | None]] = []
+        for r in self._by_month.get(month_start(month), ()):
+            if (
+                r.movement_id is None
+                or r.movement_id not in self._without
+                or r.part == "principal"
+                or (account_id is not None and r.account_id != account_id)
+            ):
+                continue
+            if r.category_id is None:
+                side: Direction = "income" if r.amount_base > 0 else "expense"
+                if r.amount_base == 0:
+                    continue
+            else:
+                kind = self._categories[r.category_id].kind
+                if kind == "internal":
+                    continue
+                side = "income" if kind == "income" else "expense"
+            value = r.amount_base if side == "income" else -r.amount_base
+            out.append((side, value, r.movement_id, r.category_id))
+        return out
 
     def _computable(self, first_needed: date, account_id: int | None) -> bool:
         first = self._first.get(account_id)

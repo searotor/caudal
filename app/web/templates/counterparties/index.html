@@ -1,0 +1,94 @@
+{#- Counterparties (SPEC 16.2.7): what the local model proposes to join, and the groups. Texts
+    come from imported files: always through `free_text`. -#}
+{% extends "base.html" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/reports" %}
+{% block title %}{{ _("Counterparties") }}{% endblock %}
+
+{% macro texts(found) -%}
+<ul>
+  {% for t in found %}
+  <li>{% if t.label is none %}<span class="muted">{{ _("A text with no movements now") }}</span>{% else %}{{ t.label | free_text }}{% endif %}
+    <span class="muted">({{ ngettext("%(n)s movement", "%(n)s movements", t.count) % {"n": t.count} }})</span></li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% block content %}
+{% call ui.page_header(_("Counterparties"), _("Join the texts that are the same counterparty. Caudal compares them on this machine and only keeps a code of each text, not the text.")) %}
+<a class="btn btn-secondary" href="{{ base_path }}/reports?tab=counterparties">{{ _("Back to the report") }}</a>
+{% endcall %}
+
+{% call ui.card(_("Proposed joins"), id="proposals") %}
+{% if data.limited %}{{ ui.alert("warning", _("There are too many different texts to compare them: nothing is proposed.")) }}
+{% elif not data.proposals %}{{ ui.empty(_("Nothing to propose.")) }}{% endif %}
+{% for p in data.proposals %}
+{% set n = loop.index %}
+<fieldset class="mb">
+  <legend>{{ _("Proposal %(n)s") % {"n": n} }}</legend>
+  <div class="grid grid-2">
+    {% for unit in [p.first, p.second] %}
+    <div>
+      {% if unit.name %}<p><strong>{{ unit.name | free_text }}</strong></p>{% endif %}
+      {{ texts(unit.texts) }}
+    </div>
+    {% endfor %}
+  </div>
+  {% if is_admin %}
+  <form method="post" action="{{ base_path }}/counterparties/merge" class="form form-inline" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <input type="hidden" name="keys[]" value="{{ p.first.key }}">
+    <input type="hidden" name="keys[]" value="{{ p.second.key }}">
+    <div class="field"><label for="p-{{ n }}">{{ _("Name of the group") }}</label><input type="text" id="p-{{ n }}" name="name" value="{{ p.name }}" maxlength="120" required></div>
+    <button type="submit" class="btn btn-primary">{{ _("Join them") }}</button>
+    {{ ui.error_box() }}
+  </form>
+  <form method="post" action="{{ base_path }}/counterparties/proposals/dismiss" class="inline-form" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <input type="hidden" name="keys[]" value="{{ p.first.key }}">
+    <input type="hidden" name="keys[]" value="{{ p.second.key }}">
+    <button type="submit" class="btn btn-secondary">{{ _("They are not the same") }}<span class="sr-only"> ({{ _("Proposal %(n)s") % {"n": n} }})</span></button>
+    {{ ui.error_box() }}
+  </form>
+  {% endif %}
+</fieldset>
+{% endfor %}
+{% if data.more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": data.more} }}</p>{% endif %}
+{% endcall %}
+
+{% call ui.card(_("Your groups"), id="groups") %}
+{% if not data.groups %}{{ ui.empty(_("There are no groups yet.")) }}{% endif %}
+{% for g in data.groups %}
+<fieldset class="mb" id="group-{{ g.id }}">
+  <legend>{{ g.name | free_text }}</legend>
+  {% if is_admin %}
+  <form method="post" action="{{ base_path }}/counterparties/{{ g.id }}/rename" class="form form-inline" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <div class="field"><label for="g-{{ g.id }}">{{ _("Name of the group") }}</label><input type="text" id="g-{{ g.id }}" name="name" value="{{ g.name }}" maxlength="120" required></div>
+    <button type="submit" class="btn btn-secondary">{{ _("Rename") }}</button>
+    {{ ui.error_box() }}
+  </form>
+  <form method="post" action="{{ base_path }}/counterparties/{{ g.id }}/split" class="form" data-json-form data-redirect="reload">
+    {{ ui.csrf() }}
+    <div class="check-list">
+      {% for t in g.texts %}
+      <div class="field field-check"><input type="checkbox" id="g-{{ g.id }}-{{ loop.index }}" name="keys[]" value="{{ t.key }}">
+        <label for="g-{{ g.id }}-{{ loop.index }}">{% if t.label is none %}{{ _("A text with no movements now") }}{% else %}{{ t.label | free_text }}{% endif %} <span class="muted">({{ ngettext("%(n)s movement", "%(n)s movements", t.count) % {"n": t.count} }})</span></label></div>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Take the ticked texts out") }}</button></div>
+    {{ ui.error_box() }}
+  </form>
+  <form method="post" action="{{ base_path }}/counterparties/{{ g.id }}/delete" class="inline-form" data-json-form data-redirect="reload" data-confirm="{{ _('Take this group apart? Its texts will not be proposed again.') }}">
+    {{ ui.csrf() }}
+    <button type="submit" class="btn btn-danger">{{ _("Undo the group") }}</button>
+    {{ ui.error_box() }}
+  </form>
+  {% else %}
+  {{ texts(g.texts) }}
+  {% endif %}
+</fieldset>
+{% endfor %}
+{% endcall %}
+{% endblock %}

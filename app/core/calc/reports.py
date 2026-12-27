@@ -11,7 +11,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_CEILING, Decimal
 from typing import Final, Literal
@@ -20,7 +20,7 @@ from app.core.calc.cashflow import add_months, month_end, month_start
 from app.core.calc.engine import Calculator
 from app.core.calc.model import CategoryInfo, CountedRow, Direction, GroupKey
 from app.core.calc.networth import NetWorthPoint
-from app.core.calc.numeric import ZERO, in_calc_context
+from app.core.calc.numeric import ZERO, calc_context, in_calc_context
 from app.core.calc.recurring import MonthlyGroups, group_of
 from app.core.types import Money, Scope, ScopeKind
 
@@ -51,6 +51,16 @@ class ReportFilter:
     weights: Mapping[int, Decimal]  # account_id -> w (5.11); absent accounts do not count
     categories: frozenset[int] | None  # None = all; already expanded with their children
     include_uncategorized: bool
+    without_extraordinary: bool = False  # «Without extraordinary movements» (16.2.6)
+
+
+@dataclass(frozen=True)
+class SetAside:
+    """What that switch leaves out of one side."""
+
+    value: Money
+    movement_ids: frozenset[int]
+    category_ids: frozenset[int | None]
 
 
 # ---------------------------------------------------------------- periods
@@ -276,6 +286,9 @@ class RankRow:
     value: Money
     pct: Decimal | None
     movement_ids: tuple[int, ...]  # by (date, id)
+    # 16.2.7: set when the row joins texts that the exact one keeps apart.
+    text_key: str | None = None
+    group_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -329,6 +342,18 @@ def _diff(value: Money, ref: Money | None) -> tuple[Money | None, Decimal | None
     return diff, diff / abs(ref) if ref != 0 else None
 
 
+def heaviest_month(points: Sequence[RatePoint]) -> RatePoint | None:
+    """The month that pulls the rate of these months (the last twelve) furthest: the one whose
+    savings are furthest from what its income would have saved at the rate of them all."""
+    window = [p for p in points[-12:] if p.income != 0 or p.expense != 0]
+    with calc_context():
+        income = sum((p.income for p in window), ZERO)
+        if income <= 0:
+            return None
+        rate = sum((p.savings for p in window), ZERO) / income
+        return max(window, key=lambda p: (abs(p.savings - p.income * rate), p.month))
+
+
 def heat_class(value: Money, max_value: Money) -> int:
     """0 when `value` <= 0, else ⌈9 × value / max⌉ (1 to 9)."""
     if value <= 0 or max_value <= 0:
@@ -372,7 +397,7 @@ class ReportCalculator:
         month = month_start(start)
         while month <= end:
             for r in self._by_month.get(month, ()):
-                if not start <= r.on <= end:
+                if not start <= r.on <= end or (f.without_extraordinary and r.extraordinary):
                     continue
                 weight = f.weights.get(r.account_id)
                 if weight is None or weight == 0:
@@ -384,6 +409,22 @@ class ReportCalculator:
                     continue
                 yield r, weight * r.value
             month = add_months(month, 1)
+
+    @in_calc_context
+    def set_aside(self, f: ReportFilter, start: date, end: date) -> dict[Direction, SetAside]:
+        """The extraordinary movements the filter would count in [start, end], by side."""
+        values: dict[Direction, Money] = dict.fromkeys(SIDES, ZERO)
+        ids: dict[Direction, set[int]] = {side: set() for side in SIDES}
+        categories: dict[Direction, set[int | None]] = {side: set() for side in SIDES}
+        for r, value in self._selected(replace(f, without_extraordinary=False), start, end):
+            if r.extraordinary:
+                values[r.side] += value
+                ids[r.side].add(r.movement_id)
+                categories[r.side].add(r.category_id)
+        return {
+            side: SetAside(values[side], frozenset(ids[side]), frozenset(categories[side]))
+            for side in SIDES
+        }
 
     def _sums(self, f: ReportFilter, start: date, end: date) -> dict[Key, Money]:
         out: dict[Key, Money] = defaultdict(lambda: ZERO)
@@ -484,7 +525,7 @@ class ReportCalculator:
         members = frozenset(
             cid for cid, c in self._categories.items() if category_id in (cid, c.parent_id)
         )
-        only = ReportFilter(f.start, f.end, f.weights, members, False)
+        only = replace(f, categories=members, include_uncategorized=False)
         months = months_of(f.start, f.end)
         if len(months) == 1:
             months = [add_months(months[0], -k) for k in range(11, -1, -1)]
@@ -652,15 +693,22 @@ class ReportCalculator:
 
     @in_calc_context
     def counterparties(
-        self, f: ReportFilter, side: Direction, *, limit: int = RANKING_LIMIT
+        self,
+        f: ReportFilter,
+        side: Direction,
+        *,
+        limit: int = RANKING_LIMIT,
+        groups: Mapping[str, int] | None = None,
     ) -> Ranking:
+        """By the exact text; with `groups` (`text_key` -> group id), by the text without numbers
+        and references and by the groups of the user (16.2.7)."""
+        selected = [(r, v) for r, v in self._selected(f, f.start, f.end) if r.side == side]
+        exact = [r.cp_key if r.cp_key is not None else r.desc_key for r, _ in selected]
+        keys, joined = (exact, {}) if groups is None else _joined(selected, exact, groups)
         values: dict[str | None, Money] = defaultdict(lambda: ZERO)
         members: dict[str | None, list[int]] = defaultdict(list)
         total = ZERO
-        for r, value in self._selected(f, f.start, f.end):
-            if r.side != side:
-                continue
-            key = r.cp_key if r.cp_key is not None else r.desc_key
+        for (r, value), key in zip(selected, keys, strict=True):
             values[key] += value
             members[key].append(r.movement_id)
             total += value
@@ -669,7 +717,14 @@ class ReportCalculator:
             key=lambda k: (-values[k], k is None, k or ""),
         )
         rows = tuple(
-            RankRow(k, len(members[k]), values[k], _ratio(values[k], total), tuple(members[k]))
+            RankRow(
+                k,
+                len(members[k]),
+                values[k],
+                _ratio(values[k], total),
+                tuple(members[k]),
+                *joined.get(k, (None, None)),
+            )
             for k in ranked[:limit]
         )
         rest = ranked[limit:]
@@ -770,6 +825,44 @@ class ReportCalculator:
             )
             out.append(FixedVariablePoint(month, fixed, variable, fixed + variable, tuple(groups)))
         return out
+
+
+def _joined(
+    selected: Sequence[tuple[CountedRow, Decimal]],
+    exact: Sequence[str | None],
+    groups: Mapping[str, int],
+) -> tuple[list[str | None], dict[str | None, tuple[str | None, int | None]]]:
+    """The key of each row once texts are joined, and (`text_key`, group id) of the keys that
+    are not an exact one. A bucket with one exact text keeps that key: it is the same row."""
+    buckets: list[str | None] = []
+    found: dict[str, tuple[str | None, int | None]] = {}
+    for r, _ in selected:
+        if r.text_key is None:  # empty without numbers: not joined
+            buckets.append(None)
+            continue
+        group = groups.get(r.text_key)
+        name = f"text:{r.text_key}" if group is None else f"group:{group}"
+        found[name] = (r.text_key, None) if group is None else (None, group)
+        buckets.append(name)
+    texts: dict[str, set[str | None]] = defaultdict(set)
+    spread: dict[str | None, set[str | None]] = defaultdict(set)
+    for bucket, key in zip(buckets, exact, strict=True):
+        spread[key].add(bucket)
+        if bucket is not None:
+            texts[bucket].add(key)
+    keys: list[str | None] = []
+    joined: dict[str | None, tuple[str | None, int | None]] = {}
+    for bucket, key in zip(buckets, exact, strict=True):
+        if bucket is None:
+            keys.append(key)
+            continue
+        alone = next(iter(texts[bucket]))
+        if found[bucket][1] is None and len(texts[bucket]) == 1 and len(spread[alone]) == 1:
+            keys.append(alone)
+        else:
+            keys.append(bucket)
+            joined[bucket] = found[bucket]
+    return keys, joined
 
 
 ASSET_GROUPS: Mapping[str, str] = {
