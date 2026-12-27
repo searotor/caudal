@@ -39,7 +39,7 @@ from app.api.app import create_app
 from app.api.config import AppConfig
 from app.api.errors import FORBIDDEN_BODY
 from app.api.render import free_text
-from app.api.routes import load_all, masters, movements, system
+from app.api.routes import instruments, load_all, movements, system
 from app.api.routes.common import EXPORT_GATE
 from app.api.routing import ROUTES, RouteDef
 from app.auth.csrf import CSRF_TTL_SECONDS, HmacCsrfTokens
@@ -891,7 +891,7 @@ def test_the_portfolio_export_answers_a_calculation_error(
     def boom(*_args: Any) -> Any:
         raise CalcError(1, 1, TODAY, 1)
 
-    monkeypatch.setattr(masters, "_portfolio_groups", boom)
+    monkeypatch.setattr(instruments, "_portfolio_groups", boom)
     r = books[Mode.STANDALONE].call("admin", "GET", "/instruments/export", headers=JSON)
     assert r.status_code == 409 and r.json()["error"] == "E_CALC", r.text
 
