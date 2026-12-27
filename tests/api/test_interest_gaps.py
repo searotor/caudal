@@ -136,7 +136,7 @@ def test_putting_a_misfiled_charge_under_taxes_settles_it(h: Harness) -> None:
     assert [(e["id"], e["elsewhere"]) for e in gap["entries"]] == [(march, charge)]
     assert (gap["expected"], gap["located"], gap["difference"]) == ("38.00", "0.00", "38.00")
     assert "Un cargo parece su retención" in text(h, "/interest?year=2026")
-    taxes = get(h, "/interest/list?year=2026")["taxes_category_id"]
+    taxes = get(h, "/interest/list?year=2026")["taxes_default_id"]
     post(h, f"/movements/{charge}/category", {"category_id": taxes})
     # now the account is known to have its withholdings apart, so the other one is missing
     assert [e["id"] for e in gaps(h)[0]["entries"]] == [other]

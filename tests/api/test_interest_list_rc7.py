@@ -93,7 +93,7 @@ def test_a_withholding_filed_under_the_interest_is_only_a_hint(h: Harness) -> No
     )
     assert "Poner el cargo en «Impuestos»" in page
 
-    taxes = get(h, "/interest/list?year=2026")["taxes_category_id"]
+    taxes = get(h, "/interest/list?year=2026")["taxes_default_id"]
     post(h, f"/movements/{charge}/category", {"category_id": taxes})
     found = entries(h)
     assert told(found[paid]) == ("auto", "200.00", "38.00", "162.00")

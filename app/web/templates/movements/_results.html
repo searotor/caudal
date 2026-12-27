@@ -8,7 +8,7 @@
 {% set q = request.query_params %}
 {% set params = {} %}
 {% for k in ["search", "account_id", "instrument_id", "type", "date_from", "date_to", "category_id", "uncategorized", "batch_id"] %}{% if q.get(k) %}{% set _p = params.update({k: q.get(k)}) %}{% endif %}{% endfor %}
-{% set report_keys = ["from", "to", "account", "holder", "category", "children", "counted", "cp", "side", "planned_item"] %}
+{% set report_keys = ["from", "to", "account", "holder", "category", "children", "counted", "cp", "cpt", "cpg", "side", "extra", "planned_item"] %}
 {% set extra = [] %}{% for k, v in q.multi_items() if k in report_keys and v %}{% set _e = extra.append((k, v)) %}{% endfor %}
 <div id="movements-results" aria-live="polite">
 {% if extra %}

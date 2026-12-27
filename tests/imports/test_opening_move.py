@@ -103,11 +103,15 @@ def test_rollback_restores_the_previous_opening_exactly(env: Env) -> None:
     (before,) = _openings(env)
     saved = (before.id, before.trade_date, before.amount, before.seq, before.dedupe_key)
     batch = before.import_batch_id
+    with env.factory.begin() as s:
+        row = s.get_one(m.Movement, before.id)
+        row.note, row.extraordinary = "Nota inventada", "no"
     pv = env.importer.resolve(env.importer.preview(OLD, pid, target, ADMIN).batch_id, MOVE, ADMIN)
     env.importer.commit(pv.batch_id, ADMIN)
     env.importer.rollback(pv.batch_id, ADMIN)
     (after,) = _openings(env)
     assert (after.id, after.trade_date, after.amount, after.seq, after.dedupe_key) == saved
+    assert (after.note, after.extraordinary) == ("Nota inventada", "no")
     assert after.import_batch_id == batch and after.origin is m.MovementOrigin.PROFILE
     assert count(env, m.Movement) == 5
     # and the older statement can be imported again and moved again

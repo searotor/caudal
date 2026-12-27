@@ -41,6 +41,8 @@ _SAVED: Final = (
     "external_id",
     "dedupe_key",
     "import_batch_id",
+    "note",
+    "extraordinary",
 )
 
 
@@ -158,6 +160,9 @@ def restore_openings(session: Session, saved: list[dict[str, Any]]) -> int:
             ),
             "category_rule_id": rule,
             "external_id": entry["external_id"],
+            # not in what 1.0 saved
+            "note": entry.get("note"),
+            "extraordinary": entry.get("extraordinary"),
             "dedupe_key": entry["dedupe_key"],
             "import_batch_id": entry["import_batch_id"],
             "origin": m.MovementOrigin.PROFILE,

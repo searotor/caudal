@@ -24,6 +24,7 @@ from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.cashflow.categories import pending_condition
 from app.cashflow.counted import counted_condition
+from app.cashflow.counterparties import movement_ids_for
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
 from app.cashflow.suggestions import MAX_PICKS
@@ -72,6 +73,9 @@ class MovementsQuery(Model):
     counted: int | None = Field(default=None, ge=0, le=1)
     cp: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     side: Literal["income", "expense"] | None = None
+    cpt: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    cpg: int | None = Field(default=None, ge=1, le=2**62)
+    extra: Literal["yes"] | None = None
     planned_item: int | None = Field(default=None, ge=1)
     # 0.1.0.dev11: text in the concept, the counterparty or the note, or an amount (either sign)
     search: str | None = Field(default=None, max_length=SEARCH_MAX_CHARS)
@@ -235,6 +239,17 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         out.append(or_(*chosen))
     if query.counted:
         out.append(counted_condition())
+    if query.extra:
+        out.append(m.Movement.extraordinary == "yes")
+    if query.side and (query.cpt or query.cpg):  # `cp` reads `side` itself
+        income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)
+        positive = cast(m.Movement.amount, REAL) > 0
+        none = m.Movement.category_id.is_(None)
+        out.append(
+            or_(m.Movement.category_id.in_(income), and_(none, positive))
+            if query.side == "income"
+            else or_(m.Movement.category_id.not_in(income), and_(none, ~positive))
+        )
     if query.planned_item:
         linked = select(m.PlannedLink.movement_id).where(
             m.PlannedLink.item_id == query.planned_item,
@@ -359,6 +374,21 @@ def _totals(
     return n, out
 
 
+def _counterparty_ids(
+    session: Session, secret: bytes, query: MovementsQuery, conditions: list[ColumnElement[bool]]
+) -> list[int]:
+    """Ids, newest first, of the movements of the text `cpt` or of the group `cpg`."""
+    ids = session.scalars(
+        select(m.Movement.id)
+        .where(*conditions)
+        .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+        .limit(CP_SCAN_MAX + 1)
+    ).all()
+    if len(ids) > CP_SCAN_MAX:
+        raise ApiError(400, "E_REPORT_RANGE")
+    return movement_ids_for(session, secret, text_key=query.cpt, group_id=query.cpg, ids=ids)
+
+
 def suggestion_data(found: Suggestion | None) -> dict[str, Any] | None:
     if found is None:
         return None
@@ -389,8 +419,9 @@ async def movements_list(request: Request) -> Response:
                 if query.counted or counted_in is not None
                 else None
             )
-            if query.cp is not None:
-                matching = _cp_ids(session, services.secret, query, conditions)
+            if query.cp is not None or query.cpt is not None or query.cpg is not None:
+                find = _cp_ids if query.cp is not None else _counterparty_ids
+                matching = find(session, services.secret, query, conditions)
                 total, totals = _totals(session, [m.Movement.id.in_(matching)], counts_for)
                 conditions = [m.Movement.id.in_(matching[first : first + PAGE_SIZE])]
                 first = 0
@@ -743,8 +774,9 @@ def movements_table(
     the page shown. Refused above EXPORT_MAX_ROWS rows: no partial file."""
     _ = translations(locale).gettext
     conditions = movement_conditions(session, query)
-    if query.cp is not None:
-        conditions = [m.Movement.id.in_(_cp_ids(session, secret, query, conditions))]
+    if query.cp is not None or query.cpt is not None or query.cpg is not None:
+        find = _cp_ids if query.cp is not None else _counterparty_ids
+        conditions = [m.Movement.id.in_(find(session, secret, query, conditions))]
     accounts = {a["id"]: a["name"] for a in lookups.get("accounts", [])}
     instruments = {i["id"]: i["name"] for i in lookups.get("instruments", [])}
     categories = {c["id"]: c["name"] for c in lookups.get("categories", [])}

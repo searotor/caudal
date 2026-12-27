@@ -24,6 +24,7 @@ from app.api.routes.movements import (
     movement_conditions,
 )
 from app.api.routing import route
+from app.api.serialize import to_jsonable
 from app.cashflow.categories import (
     UNSET,
     BulkOptions,
@@ -47,6 +48,7 @@ class CashflowQuery(Model):
     account_id: int | None = Field(default=None, ge=1)
     months: int = Field(default=12, ge=1, le=60)
     end_month: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}$")
+    xo: int | None = Field(default=None, ge=0, le=1)  # without extraordinary movements
 
 
 async def _months(request: Request) -> list[MonthStats]:
@@ -59,12 +61,23 @@ async def _months(request: Request) -> list[MonthStats]:
         end_month=end,
         months=query.months,
         account_id=query.account_id,
+        without_extraordinary=query.xo == 1,
     )
 
 
 @route("GET", "/cashflow", V)
 async def cashflow_summary(request: Request) -> Response:
-    return respond(request, {"months": await _months(request)}, page="cashflow/index.html")
+    query = parse_query(CashflowQuery, request)
+    data: dict[str, Any] = {"months": await _months(request)}
+    if query.xo == 1:
+        data["set_aside"] = await run(
+            sv(request).cashflow.set_aside,
+            actor_of(request),
+            end_month=parse_month(query.end_month) if query.end_month else None,
+            months=query.months,
+            account_id=query.account_id,
+        )
+    return respond(request, data, page="cashflow/index.html")
 
 
 @route("GET", "/cashflow/series.json", V)
@@ -122,9 +135,21 @@ async def cashflow_projection(request: Request) -> Response:
 @route("GET", "/cashflow/{month}", V)
 async def cashflow_month(request: Request) -> Response:
     month = parse_month(str(request.path_params["month"]))
-    account_id = parse_query(CashflowQuery, request).account_id
-    report = await run(sv(request).cashflow.month, month, actor_of(request), account_id=account_id)
-    return respond(request, report, page="cashflow/month.html")
+    query = parse_query(CashflowQuery, request)
+    svc = sv(request).cashflow
+    report = await run(
+        svc.month,
+        month,
+        actor_of(request),
+        account_id=query.account_id,
+        without_extraordinary=query.xo == 1,
+    )
+    if query.xo != 1:
+        return respond(request, report, page="cashflow/month.html")
+    aside = await run(
+        svc.set_aside, actor_of(request), end_month=month, months=1, account_id=query.account_id
+    )
+    return respond(request, {**to_jsonable(report), "set_aside": aside}, page="cashflow/month.html")
 
 
 # ----------------------------------------------------------------------------- categories
