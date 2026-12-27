@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
@@ -18,6 +19,7 @@ from app.api.errors import ApiError
 from app.api.serialize import to_jsonable
 from app.api.services import Services
 from app.core.types import Actor
+from app.db.types import utc_now_text
 
 
 def sv(request: Request) -> Services:
@@ -116,6 +118,17 @@ async def run_export[T](actor: Actor, fn: Callable[..., T], *args: Any, **kwargs
             EXPORT_GATE.leave(key)
 
     return await run(gated)
+
+
+def set_archived(row: Any, archived: bool) -> None:
+    row.archived_at = utc_now_text() if archived else None
+
+
+def row_or_404(session: Session, model: Any, row_id: int) -> Any:
+    row = session.get(model, row_id)
+    if row is None:
+        raise ApiError(404, "E_NOT_FOUND")
+    return row
 
 
 def ok(**data: Any) -> JSONResponse:
