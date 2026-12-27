@@ -412,7 +412,9 @@ class AssetError(ValueError):
 @dataclass(frozen=True)
 class LoanSplit:
     """Split stored in an applied `loan_payment_link` (SPEC 5.13.7), in the movement currency;
-    the three add up to |amount|. Re-exported by `app.core.calc.loan_links`."""
+    the three add up to |amount|. In the entry of a disbursement there is no interest and the fee
+    is what the bank kept: principal - fee = amount (SPEC 16.3.13). Re-exported by
+    `app.core.calc.loan_links`."""
 
     principal: Money
     interest: Money

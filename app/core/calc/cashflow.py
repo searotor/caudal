@@ -286,13 +286,20 @@ def _loan_parts(
     """(part, signed amount in base) of a linked charge (SPEC 5.10): with b = |amount_base|,
     i_base = q4(b × i / a), f_base = q4(b × f / a) and p_base = b − i_base − f_base, all with the
     sign of `amount_base`. In the base currency they are i, f and p. A part of 0 (no interest, no
-    fee) gives no row."""
-    if amount_abs <= 0 or split.principal + split.interest + split.fee != amount_abs:
+    fee) gives no row.
+
+    The entry of a disbursement with a withheld fee has p − f = a (SPEC 16.3.13): the fee is an
+    expense inside an entry, so its sign is the opposite, and p_base = b + f_base."""
+    withheld = split.fee > 0 and split.interest == 0 and split.principal - split.fee == amount_abs
+    total = split.principal + split.interest + split.fee
+    if amount_abs <= 0 or (total != amount_abs and not withheld):
         raise CashflowError("E_LOAN_SPLIT")
     b = abs(amount_base)
     sign = -1 if amount_base < 0 else 1
     interest = q(b * split.interest / amount_abs, MONEY_SCALE)
     fee = q(b * split.fee / amount_abs, MONEY_SCALE)
+    if withheld:
+        return [("fee", -sign * fee), ("principal", sign * (b + fee))]
     principal = b - interest - fee
     parts: list[tuple[LoanPart, Money]] = []
     if split.interest != 0:
@@ -351,8 +358,8 @@ def apply_loan_splits_counted(
         if split is None or r.part != "whole":
             out.append(r)
             continue
-        sign = -1 if r.amount < 0 else 1
         side: Direction = "income" if split.interest_category is not None else "expense"
+        sign = 1 if side == "income" else -1
         for part, value in _loan_parts(r.amount_base, split, abs(r.amount)):
             if part == "principal":
                 continue

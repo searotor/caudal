@@ -4,7 +4,8 @@ interest and fee.
 
 An installment has one charge (`find_loan_links`). The events of a loan are searched apart and may
 have several movements (SPEC 16.3.11 and 16.3.12): the charges of a prepayment
-(`find_prepayment_links`) and the entries of a disbursement (`find_disbursement_links`).
+(`find_prepayment_links`) and the entries of a disbursement (`find_disbursement_links`). So is the
+charge of an expense of the loan that was paid apart (`find_cost_links`, SPEC 16.3.13).
 
 Nothing is linked here: the services propose and the user accepts. The caller passes in
 `linked_movements` every movement that is not eligible for reasons this module cannot see: an
@@ -41,7 +42,7 @@ PAYMENT_DIFFERS: Final = Decimal("0.01")
 LOAN_EVENT_MANUAL_DAYS: Final = 60
 LOAN_EVENT_LINK_MAX: Final = 10  # movements of an event
 
-DueKind = Literal["installment", "prepayment", "disbursement"]
+DueKind = Literal["installment", "prepayment", "disbursement", "cost"]
 DueKey = tuple[int, str, int]  # (loan_id, kind, seq)
 
 
@@ -49,11 +50,11 @@ DueKey = tuple[int, str, int]  # (loan_id, kind, seq)
 class LoanDue:
     loan_id: int
     kind: DueKind
-    seq: int  # installment k, or the id of the event (0: the initial disbursement)
+    seq: int  # installment k, or the id of the event (0: the initial disbursement) or of the cost
     due: date
-    expected: Money  # p_k, X + I + F with the interest I charged at once, or the disbursement
-    principal: Money  # C_k, X, or the disbursement
-    fee: Money  # 0, or F
+    expected: Money  # p_k, X + I + F with the interest I charged at once, D − W, or the cost
+    principal: Money  # C_k, X, the disbursement D, or the cost
+    fee: Money  # 0, F, or W: the expenses taken out of the disbursement
     account_id: int | None  # the charge account; without one there are no proposals
     currency: str
 
@@ -91,6 +92,9 @@ class EventLinkOption:
     movement_ids: tuple[int, ...]  # ascending
     days: int  # of the farthest one
     difference: Money  # |their sum − what is looked for|
+    # id of the opening fee, written as charged apart, that the entry came without: accepting the
+    # option makes it a withheld one (SPEC 16.3.13)
+    opening_fee: int | None = None
 
     @property
     def differs(self) -> bool:  # W_LOAN_PAYMENT_DIFFERS
@@ -147,9 +151,13 @@ def loan_dues(schedule: Schedule, account_id: int | None, start: date, end: date
     return out
 
 
-def loan_disbursements(schedule: Schedule, account_id: int | None) -> list[LoanDue]:
+def loan_disbursements(
+    schedule: Schedule, account_id: int | None, withheld: Mapping[int, Money] | None = None
+) -> list[LoanDue]:
     """The disbursements of a loan, by date (SPEC 16.3.11). They add up to its principal: the
-    initial one, on the signing, is what the entered ones leave, if anything."""
+    initial one, on the signing, is what the entered ones leave, if anything. `withheld`: what the
+    bank kept of each one, by event id (0: the initial one)."""
+    kept = withheld or {}
     terms = schedule.terms
     entered = [e for e in schedule.events if e.kind == "disbursement"]
     initial = terms.principal - sum((e.principal for e in entered), Decimal(0))
@@ -157,10 +165,11 @@ def loan_disbursements(schedule: Schedule, account_id: int | None) -> list[LoanD
     found += [(e.event_id, e.on, e.principal) for e in entered]
     return [
         LoanDue(
-            terms.id, "disbursement", seq, on, amount, amount, Decimal("0.00"), account_id,
+            terms.id, "disbursement", seq, on, amount - fee, amount, fee, account_id,
             terms.currency,
         )
         for seq, on, amount in found
+        for fee in [kept.get(seq, Decimal("0.00"))]
     ]  # fmt: skip
 
 
@@ -412,6 +421,25 @@ def find_prepayment_links(
     return _decide(found, users)
 
 
+def _of_amount(
+    due: LoanDue,
+    amount: Money,
+    rows: Iterable[MovementRow],
+    dismissed: AbstractSet[tuple[DueKey, int]],
+    opening_fee: int | None = None,
+) -> dict[tuple[int, ...], EventLinkOption]:
+    """Each movement of `rows` that is alone what is looked for, to 0.01."""
+    out: dict[tuple[int, ...], EventLinkOption] = {}
+    for row in rows:
+        if (due.key, row.id) in dismissed or not eligible_by_hand(due, row):
+            continue
+        difference = abs(abs(row.amount) - amount)
+        if difference <= PAYMENT_DIFFERS:
+            days = abs((row.trade_date - due.due).days)
+            out[(row.id,)] = EventLinkOption(due, (row.id,), days, difference, opening_fee)
+    return out
+
+
 @in_calc_context
 def find_disbursement_links(
     wanted: Sequence[tuple[LoanDue, Money]],
@@ -421,12 +449,16 @@ def find_disbursement_links(
     linked_dues: AbstractSet[DueKey] = frozenset(),
     linked_movements: AbstractSet[int] = frozenset(),
     pair_budget: int = MATCH_PAIR_BUDGET,
+    opening_fees: Mapping[DueKey, Sequence[tuple[int, Money]]] | None = None,
 ) -> EventLinkResult:
     """The entry of each disbursement (SPEC 16.3.11): in the charge account, at most 7 days away
     and of the amount looked for, to 0.01. `wanted` are the disbursements of every loan with that
     amount. A manual income category does not exclude a movement: the caller leaves it out of
     `linked_movements`. `rows` cover `event_windows`; the limits are those of `find_loan_links`.
-    """
+
+    `opening_fees`: (id, amount) of the opening fees written as charged apart and not linked. Only
+    when nothing has the amount looked for, an entry that lacks one of them is offered, and says
+    so (SPEC 16.3.13)."""
     if len(rows) > LOAN_LINK_SCAN_MAX:
         return EventLinkResult((), (), True)
     index = _RowIndex(rows, MovementType.CONTRIBUTION, linked_movements)
@@ -435,33 +467,66 @@ def find_disbursement_links(
     evaluated = 0
     unique = {d.key: (d, amount) for d, amount in wanted if d.key not in linked_dues}
     for due, amount in sorted(unique.values(), key=lambda x: (x[0].due, x[0].loan_id, x[0].seq)):
-        options: dict[tuple[int, ...], EventLinkOption] = {}
-        for row in index.near(due):
-            evaluated += 1
-            if (due.key, row.id) in dismissed or not eligible_by_hand(due, row):
-                continue
-            difference = abs(row.amount - amount)
-            if difference <= PAYMENT_DIFFERS:
-                users[row.id].add(due.key)
-                days = abs((row.trade_date - due.due).days)
-                options[(row.id,)] = EventLinkOption(due, (row.id,), days, difference)
+        near = index.near(due)
+        evaluated += len(near)
+        options = _of_amount(due, amount, near, dismissed)
+        if not options:
+            for cost_id, fee in (opening_fees or {}).get(due.key, ()):
+                evaluated += len(near)
+                options = _of_amount(due, amount - fee, near, dismissed, cost_id) | options
         if evaluated > pair_budget:
             return EventLinkResult((), (), True)
+        for (movement_id,) in options:
+            users[movement_id].add(due.key)
+        if options:
+            found[due.key] = (due, options)
+    return _decide(found, users)
+
+
+@in_calc_context
+def find_cost_links(
+    costs: Sequence[LoanDue],
+    rows: Sequence[MovementRow],
+    *,
+    linked_movements: AbstractSet[int] = frozenset(),
+    pair_budget: int = MATCH_PAIR_BUDGET,
+) -> EventLinkResult:
+    """The charge of each expense paid apart (SPEC 16.3.13): in the charge account, at most 7 days
+    away and of its amount, to 0.01. `costs` are those of every loan that have no movement yet: a
+    charge that may be of two of them is proposed for neither. The limits are those of
+    `find_loan_links`."""
+    if len(rows) > LOAN_LINK_SCAN_MAX:
+        return EventLinkResult((), (), True)
+    index = _RowIndex(rows, MovementType.WITHDRAWAL, linked_movements)
+    users: dict[int, set[DueKey]] = defaultdict(set)
+    found: dict[DueKey, tuple[LoanDue, dict[tuple[int, ...], EventLinkOption]]] = {}
+    evaluated = 0
+    for due in sorted(costs, key=lambda d: (d.due, d.loan_id, d.seq)):
+        near = index.near(due)
+        evaluated += len(near)
+        if evaluated > pair_budget:
+            return EventLinkResult((), (), True)
+        options = _of_amount(due, due.expected, near, frozenset())
+        for (movement_id,) in options:
+            users[movement_id].add(due.key)
         if options:
             found[due.key] = (due, options)
     return _decide(found, users)
 
 
 def eligible_by_hand(due: LoanDue, row: MovementRow) -> bool:
-    """A movement the user may choose for an event: of any account, in the currency of the loan,
-    without instrument, at most 60 days away; a charge for a prepayment, an entry for a
-    disbursement. The exclusions of other links are the caller's (module doc)."""
+    """A movement the user may choose for an event or a cost: of any account, in the currency of
+    the loan, without instrument, at most 60 days away; a charge for a prepayment, an entry for a
+    disbursement, any of the two for a cost (what is paid in advance may be given back). The
+    exclusions of other links are the caller's (module doc)."""
     if row.instrument_id is not None or row.currency != due.currency:
         return False
     if abs((row.trade_date - due.due).days) > LOAN_EVENT_MANUAL_DAYS:
         return False
     if due.kind == "disbursement":
         return row.type == MovementType.CONTRIBUTION and row.amount > 0
+    if due.kind == "cost" and row.type == MovementType.CONTRIBUTION:
+        return row.amount > 0
     return row.type == MovementType.WITHDRAWAL and row.amount < 0
 
 
@@ -473,19 +538,30 @@ def amount_missing(due: LoanDue, rows: Sequence[MovementRow]) -> Money:
 
 
 def split_event(due: LoanDue, rows: Sequence[MovementRow]) -> dict[int, LoanSplit] | None:
-    """The split of each movement of an event, by movement id; each one adds up to its amount.
+    """The split of each movement of an event, by movement id; each charge adds up to its amount.
     None if the charges of a prepayment do not cover X + F, or the entries of a disbursement go
     over it by more than 0.01.
 
-    A disbursement is all principal. In a prepayment, a charge of exactly F is the fee (the nearest
-    one, then the lowest id); the others, from the largest, cover the principal, then what is left
-    of the fee, and the rest is interest."""
+    A disbursement is all principal. Of the expenses W that were taken out of it, only what the
+    entries lack counts, min(W, D − A), and it goes to the largest entry (then the lowest id),
+    whose principal grows by as much: principal − fee = amount (SPEC 16.3.13).
+
+    In a prepayment, a charge of exactly F is the fee (the nearest one, then the lowest id); the
+    others, from the largest, cover the principal, then what is left of the fee, and the rest is
+    interest."""
     missing = amount_missing(due, rows)
     zero = Decimal("0.00")
     if due.kind == "disbursement":
         if missing < -PAYMENT_DIFFERS:
             return None
-        return {r.id: LoanSplit(r.amount, zero, zero) for r in rows}
+        kept = max(min(due.fee, missing), zero)
+        largest = min(rows, key=lambda r: (-r.amount, r.id)).id if rows else None
+        return {
+            r.id: LoanSplit(r.amount + kept, zero, kept)
+            if r.id == largest and kept
+            else LoanSplit(r.amount, zero, zero)
+            for r in rows
+        }
     if missing > 0:
         return None
     out: dict[int, LoanSplit] = {}
@@ -548,6 +624,7 @@ __all__ = [
     "eligible_by_hand",
     "eligible_movement",
     "event_windows",
+    "find_cost_links",
     "find_disbursement_links",
     "find_loan_links",
     "find_prepayment_links",
