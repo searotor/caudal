@@ -19,9 +19,10 @@ from app.api.routes.common import actor_of, me, ok, path_id, run, see_other, sv
 from app.api.routes.lookups import reference_names
 from app.api.routes.movements import PAGE_SIZE, suggestion_data
 from app.api.routing import route
+from app.cashflow.assignable import rule_matcher
 from app.cashflow.categories import RuleInput, pending_condition
 from app.cashflow.suggestions import enabled
-from app.core.categorize import CategorizableRow, RuleMatcher
+from app.core.categorize import CategorizableRow
 from app.core.roles import require_viewer
 from app.db import models as m
 from app.db.repository import SqlLedgerRepository
@@ -74,9 +75,7 @@ async def review_list(request: Request) -> Response:
                 .limit(PAGE_SIZE)
                 .offset((query.page - 1) * PAGE_SIZE)
             ).all()
-            rules = RuleMatcher(
-                SqlLedgerRepository(services.factory).load_category_rules(session=session)
-            )
+            rules = rule_matcher(SqlLedgerRepository(services.factory), session)
             items: list[dict[str, Any]] = []
             for r in rows:
                 rule = rules.match(
@@ -93,6 +92,9 @@ async def review_list(request: Request) -> Response:
                         "counterparty": r.counterparty,
                         "suggestion": suggestion_data(proposed.get(r.id)),
                         "rule_category_id": None if rule is None else rule.category_id,
+                        # the rule cannot be applied until it is given a subcategory
+                        "rule_needs_child": rule is not None and rule.needs_child,
+                        "note": r.note,
                     }
                 )
             suggestions_on = enabled(session)

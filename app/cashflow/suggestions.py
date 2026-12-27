@@ -30,10 +30,11 @@ from typing import Any, Final
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.cashflow.categories import CategoryError, pending_condition
+from app.cashflow.assignable import CategoryError, assignable_category_ids, rule_matcher
+from app.cashflow.categories import pending_condition
 from app.cashflow.keys import text_words
 from app.core.calc.recurring import recurring_movements
-from app.core.categorize import CategorizableRow, RuleMatcher
+from app.core.categorize import CategorizableRow
 from app.core.roles import require_admin, require_viewer
 from app.core.suggest import (
     MAX_TRAINING,
@@ -191,7 +192,7 @@ class Suggestions:
             trained = self.model(session) if kept is None else kept[1]
             if trained is None:
                 return None
-            rules = RuleMatcher(self._repo.load_category_rules(session=session))
+            rules = rule_matcher(self._repo, session)
             if rules.match(
                 CategorizableRow(row.account_id, row.amount, row.description, row.counterparty)
             ):
@@ -223,7 +224,7 @@ class Suggestions:
             generation = categorisation_generation()
             if self._fits is None or self._fits[0] != generation:
                 with self._factory() as session:
-                    rules = RuleMatcher(self._repo.load_category_rules(session=session))
+                    rules = rule_matcher(self._repo, session)
                     found = {
                         r.id: rules.match(
                             CategorizableRow(r.account_id, r.amount, r.description, r.counterparty)
@@ -258,7 +259,7 @@ class Suggestions:
         trained = self.model(session)
         if trained is None:
             return {}
-        rules = RuleMatcher(self._repo.load_category_rules(session=session))
+        rules = rule_matcher(self._repo, session)
         out: dict[int, Suggestion] = {}
         for r in rows:
             found = trained.suggest(
@@ -273,11 +274,12 @@ class Suggestions:
 
     @staticmethod
     def _train(session: Session) -> Trained:
+        # neither proposed nor learned from: what is archived or needs a subcategory
+        assignable = assignable_category_ids(session)
         kinds: dict[int, CategoryKindName] = {
             category_id: kind.value
-            for category_id, kind in session.execute(
-                select(m.Category.id, m.Category.kind).where(m.Category.archived_at.is_(None))
-            )
+            for category_id, kind in session.execute(select(m.Category.id, m.Category.kind))
+            if category_id in assignable
         }
         institutions: dict[int, int] = {
             account: institution
@@ -351,9 +353,7 @@ class Suggestions:
         done = 0
         ids = sorted(chosen)
         with acting_as(actor), self._factory.begin() as session:
-            live = set(
-                session.scalars(select(m.Category.id).where(m.Category.archived_at.is_(None)))
-            )
+            live = assignable_category_ids(session)
             for start in range(0, len(ids), _CHUNK):
                 # only what is still undecided: a change made meanwhile wins
                 for mv in session.scalars(

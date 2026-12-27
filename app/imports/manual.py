@@ -11,15 +11,20 @@ the cache from the earliest affected date. Only an ``admin`` writes.
 Transfers: ``create_transfer`` makes the two legs of a paired transfer (securities or cash) at once;
 ``pair`` and ``unpair`` act on existing movements. ``update`` refuses a change that would leave an
 existing pair invalid (``E_PAIR_INVALID``): unpair first.
+
+``set_note`` and ``set_extraordinary`` write what the user adds about a movement, whatever it is
+(imported, linked or locked): no figure of the ledger depends on it, so nothing is refused or
+recomputed.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal, localcontext
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -27,6 +32,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.calc.numeric import q
 from app.core.categorize import CATEGORIZABLE_TYPES
 from app.core.numbers import DOMAIN_LIMIT
+from app.core.textcheck import has_unsafe_chars
 from app.core.types import MOVEMENT_DAY_ORDER, Actor, MovementType
 from app.db import models as m
 from app.db.audit import acting_as
@@ -36,8 +42,11 @@ from app.imports.matches import guard_movement, in_group
 from app.imports.rules import MovementDraft, PairLeg, check_movement, pairing_error
 from app.imports.types import ImportError_
 from app.imports.values import clean_text
+from app.logging import log_event
 from app.prices.settings import local_today_factory, require_admin
 from app.prices.validate import CURRENCY_RE
+
+_log = logging.getLogger("caudal.movements")
 
 MT = MovementType
 MIN_DATE: Final = date(1900, 1, 1)
@@ -45,6 +54,8 @@ OPERATION_DAYS_AHEAD: Final = 7
 MAX_DESCRIPTION: Final = 500
 MAX_COUNTERPARTY: Final = 120
 MAX_EXTERNAL_ID: Final = 100
+MAX_NOTE: Final = 500
+MAX_MARKED: Final = 500  # movements per batch, as when a category is assigned
 TRANSFER_VALUE_MIN: Final = Decimal("0.01")
 TRANSFER_VALUE_MAX: Final = Decimal(10**12)
 UNITS_TOLERANCE: Final = Decimal("0.000001")
@@ -533,6 +544,42 @@ class ManualMovements:
                     session.flush()
             session.delete(mv)
         self._invalidate(accounts, day, gone)
+
+    # ------------------------------------------------------------------ note and mark
+
+    def set_note(self, movement_id: int, note: str | None, actor: Actor) -> bool:
+        """Write (or, blank, remove) the note of a movement; whether it has one now."""
+        require_admin(actor)
+        text = "\n".join((note or "").splitlines()).strip() or None
+        if text is not None and (len(text) > MAX_NOTE or has_unsafe_chars(text, multiline=True)):
+            raise MovementError("E_RANGE" if len(text) > MAX_NOTE else "E_TEXT_CHARS", "note")
+        with acting_as(actor), self._factory.begin() as session:
+            mv = session.get(m.Movement, movement_id)
+            if mv is None:
+                raise MovementError("E_NOT_FOUND", "id")
+            mv.note = text
+        log_event(_log, logging.INFO, "movement.note", movement_id=movement_id)
+        return text is not None
+
+    def set_extraordinary(
+        self, movement_ids: Sequence[int], value: Literal["yes", "no"] | None, actor: Actor
+    ) -> int:
+        """Set movements apart (``yes``), say they are ordinary (``no``) or forget it (``None``).
+        All or nothing; returns how many."""
+        require_admin(actor)
+        ids = sorted(set(movement_ids))
+        if not ids:
+            raise MovementError("E_BATCH_EMPTY", "ids")
+        if len(ids) > MAX_MARKED:
+            raise MovementError("E_BATCH_TOO_LARGE", "ids")
+        with acting_as(actor), self._factory.begin() as session:
+            found = session.scalars(select(m.Movement).where(m.Movement.id.in_(ids))).all()
+            if len(found) != len(ids):
+                raise MovementError("E_NOT_FOUND", "ids")
+            for mv in found:
+                mv.extraordinary = value
+        log_event(_log, logging.INFO, "movement.extraordinary", n=len(ids))
+        return len(ids)
 
     # ------------------------------------------------------------------ pairing
 
