@@ -2456,7 +2456,8 @@ Estado del cálculo: capital pendiente B, última cuota vigente N (inicialmente 
   francés), haya una amortización anticipada con `reduce_payment`, una novación o termine una
   carencia. Una revisión no cambia C en el alemán.
 
-**Eventos** (`loan_event`; su fecha debe ser una frontera d_j del cuadro, `E_LOAN_EVENT_DATE`). En
+**Eventos** (`loan_event`; su fecha debe ser una frontera d_j del cuadro, `E_LOAN_EVENT_DATE`, salvo
+las disposiciones y, desde la 1.1.0, las amortizaciones anticipadas, que admiten cualquier día). En
 una misma frontera se aplican en este orden: amortización anticipada → novación → inicio de carencia
 → tipo de la cuota j + 1 → un único recálculo.
 
@@ -2469,22 +2470,41 @@ una misma frontera se aplican en este orden: amortización anticipada → novaci
     con i = i_{j+1}; en el alemán, m* = ⌈B_j / C⌉. Si en la misma frontera cambia el tipo, m* se
     calcula con el tipo nuevo y A no se recalcula. Si ningún m ≤ N − j cumple (el tipo subió), N
     no cambia, se recalcula como `reduce_payment` y se avisa con `W_LOAN_TERM_NOT_REDUCED`.
+- **Amortización entre dos cuotas** (1.1.0; reglas y ejemplo en 16.3.12), d_{k−1} < t < d_k: después de
+  todo lo de la frontera k − 1 y antes de la cuota k. Con B lo que se debía al empezar el periodo:
+  - intereses hasta la fecha, I = q(B × r_k × días(d_{k−1}, t)); intereses del periodo,
+    P = q((B − X) × r_k × f_k) + q(X × r_k × días(d_{k−1}, t)), con la base de cálculo de la cuota k y
+    los días 30E/360 en `30_360`. Un primer periodo irregular se mide entero, de d₀ a d₁;
+  - según `interest_charge`, X = E y la cuota k paga P (`next_installment`), X = E − I (`deducted`) o
+    X = E con I en un cargo aparte (`separate`); en las dos últimas la cuota k paga P − I. El cargo
+    esperado es X + I cobrados con ella + F. Si E es todo el pendiente es la cancelación: X = E, I
+    siempre en el acto y no hay cuota k (puede no haber ninguna);
+  - el capital de la cuota k es el de haber pagado X en d_{k−1}; `reduce_payment` y `reduce_term`,
+    como arriba, contando la k. La deuda baja el día t;
+  - varias en un periodo, por fecha: I cuenta la deuda de cada tramo y resta lo ya cobrado. I no
+    pasa de P (en una cancelación, del periodo completo sobre B), y ni I ni los intereses de la cuota k
+    cambian de signo respecto del tipo;
+  - una disposición del mismo día va antes. Errores: `E_LOAN_PREPAYMENT_TOO_LITTLE` (E ≤ I con
+    `deducted`), `E_LOAN_PREPAYMENT_TOO_MUCH` (X > B, con el máximo) y `E_LOAN_EVENT_CONFLICT` si
+    `reduce_term` deja en la última cuota una disposición de ese periodo.
 - **Novación** (`novation`, 1 ≤ j ≤ N − 1): número de cuotas restantes p (1 ≤ p y j + p ≤ 600 /
   s); N ← j + p y recálculo. Un tipo nuevo de la novación es una fila `rate` de la misma fecha.
 - **Carencia** (`grace`, 0 ≤ j ≤ N − 2): g cuotas (1 ≤ g ≤ N − j − 1) de solo intereses, de la
   j + 1 a la j + g, dentro del plazo (N no cambia); al terminar, recálculo con m = N − j − g. No en
   `bullet`. Una carencia desde la firma es un evento con fecha d₀.
-- Conflictos (`E_LOAN_EVENT_CONFLICT`): un evento en una frontera posterior a N, una novación o una
-  amortización anticipada dentro de una carencia, cualquier evento tras una cancelación. Como mucho
-  un evento de cada tipo por frontera.
+- Conflictos (`E_LOAN_EVENT_CONFLICT`): un evento posterior a la última cuota, una novación o una
+  amortización anticipada con `reduce_term` dentro de una carencia, cualquier evento tras una
+  cancelación. Como mucho un evento de cada tipo por fecha. Desde la 1.1.0, dentro de una carencia se
+  puede cancelar y amortizar con `reduce_payment` (se recalcula al terminar), en cualquier fecha.
 
 **Capital pendiente en una fecha** (deuda): D(d) = 0 si d < d₀; P₀ en [d₀, d₁); B_k desde d_k
-(incluida), ya restada la amortización anticipada de esa frontera; 0 desde d_N. Es solo capital: los
+(incluida), ya restada la amortización anticipada de esa frontera, y la de entre dos cuotas desde su
+fecha; 0 desde d_N. Es solo capital: los
 intereses devengados entre cuotas no se suman. **Porcentaje amortizado** = 1 − D / P₀.
 
 **Totales por año** (para la declaración de la renta): por año natural de la fecha de cuota, Σ
-cuotas, Σ intereses (con X₁), Σ capital y, aparte, Σ amortizaciones anticipadas y Σ comisiones de
-esos eventos.
+cuotas, Σ intereses (con X₁ y los cobrados con las amortizaciones entre cuotas), Σ capital y, aparte,
+Σ amortizaciones anticipadas y Σ comisiones de esos eventos.
 
 #### 5.13.5 Ejemplos del cuadro (a mano; préstamos inventados; serán tests)
 
@@ -2588,7 +2608,8 @@ fila en la frontera 4 y con hoy posterior a d₄, el tipo sigue en 13,20 con
 #### 5.13.7 Enlace de las cuotas con los cargos
 
 **Vencimientos enlazables** de un préstamo con `charge_account_id`: cada cuota k (fecha d_k, cuota
-p_k, capital C_k) y cada amortización anticipada (fecha d_j, importe X, comisión F).
+p_k, capital C_k) y cada amortización anticipada (su fecha, capital X, comisión F y cargo esperado
+X + I + F, con I los intereses cobrados con ella: 0 en la fecha de una cuota).
 
 **Movimiento elegible** m: tipo `withdrawal`, sin instrumento, de la cuenta de cargo y en la divisa
 del préstamo; no está en ninguna fila `applied` de `movement_match`, ni tiene enlace `applied` de
@@ -2596,7 +2617,7 @@ del préstamo; no está en ninguna fila `applied` de `movement_match`, ni tiene 
 
 **Relación** con un vencimiento, con a = |`m.amount`|: |`m.trade_date` − fecha| ≤
 `LOAN_LINK_MAX_DAYS` y, en una cuota, |a − p_k| ≤ `LOAN_LINK_TOL` × p_k y a ≥ C_k; en una
-amortización anticipada, |a − (X + F)| ≤ `LOAN_LINK_TOL` × (X + F) y a ≥ X + F.
+amortización anticipada, |a − (X + I + F)| ≤ `LOAN_LINK_TOL` × (X + I + F) y a ≥ X + F.
 
 **Propuestas, ambiguas y coste**: exactamente como 5.8.4 (unicidad mutua de 6.6.2, sin los pares
 descartados ni los ya enlazados, `AMBIGUOUS_SHOWN` candidatos ordenados por |Δ días|, |a − p| e id;
@@ -2617,6 +2638,23 @@ enlace `applied` se recalcula con el cuadro nuevo (mismo tipo y número de venci
 actualizada, reparto nuevo). Si un vencimiento enlazado ya no existe o a deja de cubrir su capital
 (más comisión), el cambio se rechaza con 409 `E_LOAN_LINK_CONFLICT` y la lista de enlaces que hay que
 deshacer; no se escribe nada.
+
+**Amortizaciones y disposiciones** (1.1.0; reglas en 16.3.11 y 16.3.12). Se buscan aparte de las
+cuotas, 7 días alrededor de cada evento y sin ventana máxima, con los mismos límites de filas y pares
+(cada combinación de cargos cuenta como un par). Pueden tener hasta 10 movimientos.
+
+- **Amortización**: una opción es un cargo con la relación de arriba, o dos o tres que coinciden al
+  céntimo con una forma de repartir X, I y F. Es propuesta si hay una sola opción y ninguno de sus
+  cargos sirve para otra cuota o amortización; si no, ambigua. Una opción con un cargo descartado para
+  ese evento no se ofrece.
+- **Disposición** (las registradas y la inicial, `seq` 0, por lo que falte del principal; no son
+  vencimientos): un abono en la cuenta de cargo por el importe buscado, ± 0,01.
+- **A mano**: cualquier cuenta de la divisa del préstamo, a 60 días o menos. Los cargos de una
+  amortización suman al menos X + F; los abonos de una disposición no pasan de su importe en más de
+  0,01.
+- **Reparto** de varios cargos: uno de exactamente F es la comisión (el de fecha más próxima, después el
+  de menor id); los demás, de mayor a menor, cubren X, lo que falte de F y los intereses. En cada uno,
+  las partes suman su importe. Un abono es todo capital.
 
 **Efecto**: el movimiento no cambia (ni su categoría). Mientras el enlace esté aplicado, su
 aportación a ingresos y gastos es la de 5.10 («Cuotas de préstamo enlazadas»), cubre en la media de
