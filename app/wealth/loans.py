@@ -556,7 +556,7 @@ class LoansService:
                     "principal": money(e.principal),
                     "fee": money(e.fee),
                     "balance_after": money(e.balance_after),
-                    "link": link_of("prepayment", e.after_seq) if e.kind == "prepayment" else None,
+                    "link": link_of("prepayment", e.event_id) if e.kind == "prepayment" else None,
                 }
                 for e in schedule.events
             ],
@@ -1043,6 +1043,9 @@ class LoansService:
             row.kind, row.on_date = m.LoanEventKind(data.kind), data.on_date
             row.amount, row.fee, row.periods = data.amount, data.fee, data.periods
             row.mode = None if data.mode is None else m.PrepaymentMode(data.mode)
+            row.interest_charge = (
+                m.InterestCharge.NEXT_INSTALLMENT if data.kind == "prepayment" else None
+            )
             self._recompute(session, loan)
             return row.id
 

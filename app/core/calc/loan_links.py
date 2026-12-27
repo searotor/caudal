@@ -42,7 +42,7 @@ DueKey = tuple[int, str, int]  # (loan_id, kind, seq)
 class LoanDue:
     loan_id: int
     kind: DueKind
-    seq: int  # installment k, or boundary j of a prepayment
+    seq: int  # installment k, or the id of the event of a prepayment
     due: date
     expected: Money  # p_k, or X + F
     principal: Money  # C_k, or X
@@ -105,7 +105,7 @@ def loan_dues(schedule: Schedule, account_id: int, start: date, end: date) -> li
         if e.kind == "prepayment" and start <= e.on <= end:
             out.append(
                 LoanDue(
-                    terms.id, "prepayment", e.after_seq, e.on, e.principal + e.fee, e.principal,
+                    terms.id, "prepayment", e.event_id, e.on, e.principal + e.fee, e.principal,
                     e.fee, account_id, terms.currency,
                 )
             )  # fmt: skip

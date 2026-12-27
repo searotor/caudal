@@ -151,7 +151,15 @@ _WRITE_STATEMENT = re.compile(
 )
 # What a category suggestion is computed from. `setting` only counts for its own key.
 _CATEGORISATION_TABLES = frozenset(
-    {"movement", "category", "category_rule", "account", "deposit", "loan_payment_link"}
+    {
+        "movement",
+        "category",
+        "category_rule",
+        "account",
+        "deposit",
+        "loan_payment_link",
+        "advance_item",
+    }
 )
 
 

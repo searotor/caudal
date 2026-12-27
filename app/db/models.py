@@ -265,9 +265,83 @@ class PrepaymentMode(StrEnum):
     REDUCE_PAYMENT = "reduce_payment"
 
 
+class InterestCharge(StrEnum):
+    """When the interest up to a partial prepayment between two installments is charged."""
+
+    NEXT_INSTALLMENT = "next_installment"
+    DEDUCTED = "deducted"
+    SEPARATE = "separate"
+
+
 class LoanDueKind(StrEnum):
     INSTALLMENT = "installment"
     PREPAYMENT = "prepayment"
+    DISBURSEMENT = "disbursement"
+
+
+class LoanCostKind(StrEnum):
+    OPENING_FEE = "opening_fee"
+    APPRAISAL = "appraisal"
+    NOTARY = "notary"
+    REGISTRY = "registry"
+    AGENCY = "agency"
+    TAXES = "taxes"
+    BROKER = "broker"
+    OTHER = "other"
+
+
+class LoanCostPaid(StrEnum):
+    CHARGED = "charged"  # with a charge of its own
+    WITHHELD = "withheld"  # taken out of a disbursement
+
+
+class BudgetLineKind(StrEnum):
+    USUAL = "usual"
+    CONTINGENCY = "contingency"
+    LIMIT = "limit"
+
+
+class BudgetOrigin(StrEnum):
+    PROPOSED = "proposed"
+    EDITED = "edited"
+
+
+class BudgetSpecialState(StrEnum):
+    POSSIBLE = "possible"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+
+
+class BudgetMonthLineKind(StrEnum):
+    CATEGORY = "category"  # without a category: what nobody has classified
+    CONTINGENCY = "contingency"
+    LOAN_PRINCIPAL = "loan_principal"
+
+
+class RecurringGroupKind(StrEnum):
+    GROUP = "group"  # a counterparty group
+    TEXT = "text"  # a text of its own (`text_key`)
+
+
+class RecurringReply(StrEnum):
+    KEEP = "keep"
+    CANCEL = "cancel"
+    NOT_RECURRING = "not_recurring"
+
+
+class ObservationKind(StrEnum):
+    GROWTH = "growth"
+    OVERRUN = "overrun"
+    PRICE_RISE = "price_rise"
+    DOUBLE_CHARGE = "double_charge"
+    SMALL_PURCHASES = "small_purchases"
+    BANK_FEES = "bank_fees"
+
+
+class AdvanceState(StrEnum):
+    OPEN = "open"
+    SETTLING = "settling"
+    CLOSED = "closed"
 
 
 class LoanLinkStatus(StrEnum):
@@ -1090,6 +1164,13 @@ class Movement(Base):
             "extraordinary IS NULL OR extraordinary IN ('yes', 'no')", name="extraordinary_enum"
         ),
     )
+    # Migration 0024: day 1 of the month it counts in for the budget, when the user chose one
+    budget_month: Mapped[date | None] = mapped_column(
+        Date,
+        CheckConstraint(
+            "budget_month IS NULL OR substr(budget_month, 9) = '01'", name="budget_month_day"
+        ),
+    )
     external_id: Mapped[str | None] = mapped_column(Text)
     dedupe_key: Mapped[str | None] = mapped_column(Text)
     transfer_peer_id: Mapped[int | None] = mapped_column(_fk("movement.id", "SET NULL"))
@@ -1547,6 +1628,8 @@ class Loan(TimestampMixin, Base):
     arm_periodic_cap_pct: Mapped[Decimal | None] = mapped_column(PCT)
     arm_lifetime_cap_pct: Mapped[Decimal | None] = mapped_column(PCT)
     charge_account_id: Mapped[int | None] = mapped_column(_fk("account.id"))
+    # Always NULL since migration 0024, which moved it to `loan_cost`. The column stays: SQLite
+    # would have to rebuild `loan`, and that deletes in cascade its events, rates and links.
     opening_fee: Mapped[Decimal | None] = mapped_column(MONEY)
     review_notice_days: Mapped[int | None] = mapped_column(Integer)
     include_in_forecast: Mapped[bool] = mapped_column(
@@ -1596,6 +1679,11 @@ class LoanRatePeriod(Base):
     value_pct: Mapped[Decimal] = mapped_column(PCT, nullable=False)
 
 
+def _interest_charge(context: Any) -> InterestCharge | None:
+    kind = context.get_current_parameters().get("kind")
+    return InterestCharge.NEXT_INSTALLMENT if kind == LoanEventKind.PREPAYMENT else None
+
+
 class LoanEvent(Base):
     __tablename__ = "loan_event"
     __table_args__ = (
@@ -1609,6 +1697,14 @@ class LoanEvent(Base):
         _ck("fee_nonneg", f"fee IS NULL OR {_nonneg('fee')}"),
         _ck("mode_iff_prepayment", "(kind = 'prepayment') = (mode IS NOT NULL)"),
         _ck("mode_enum", f"mode IS NULL OR {_in('mode', PrepaymentMode)}"),
+        _ck(
+            "interest_charge_iff_prepayment",
+            "(kind = 'prepayment') = (interest_charge IS NOT NULL)",
+        ),
+        _ck(
+            "interest_charge_enum",
+            f"interest_charge IS NULL OR {_in('interest_charge', InterestCharge)}",
+        ),
         _ck("periods_iff_term_change", "(kind IN ('grace', 'novation')) = (periods IS NOT NULL)"),
         _ck(
             "periods_range",
@@ -1616,6 +1712,7 @@ class LoanEvent(Base):
             " AND periods <= 600)",
         ),
         UniqueConstraint("loan_id", "on_date", "kind"),
+        _ID_AUTOINC,  # `loan_payment_link.seq` keeps the id: it is never used again
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1625,6 +1722,10 @@ class LoanEvent(Base):
     amount: Mapped[Decimal | None] = mapped_column(MONEY)
     fee: Mapped[Decimal | None] = mapped_column(MONEY)
     mode: Mapped[PrepaymentMode | None] = mapped_column(EnumText(PrepaymentMode))
+    # when the interest up to a prepayment between two installments is charged
+    interest_charge: Mapped[InterestCharge | None] = mapped_column(
+        EnumText(InterestCharge), default=_interest_charge
+    )
     periods: Mapped[int | None] = mapped_column(Integer)
 
 
@@ -1655,7 +1756,7 @@ class LoanPaymentLink(Base):
             "kind",
             "seq",
             unique=True,
-            sqlite_where=text("status = 'applied'"),
+            sqlite_where=text("status = 'applied' AND kind = 'installment'"),
         ),
         Index(
             "ux_llink_dismissed",
@@ -1673,6 +1774,7 @@ class LoanPaymentLink(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     loan_id: Mapped[int] = mapped_column(_fk("loan.id", "CASCADE"), nullable=False)
     kind: Mapped[LoanDueKind] = mapped_column(EnumText(LoanDueKind), nullable=False)
+    # the number of the installment, or the id of the event (0: the initial disbursement)
     seq: Mapped[int] = mapped_column(Integer, nullable=False)
     due_on: Mapped[date] = mapped_column(Date, nullable=False)
     movement_id: Mapped[int] = mapped_column(_fk("movement.id", "CASCADE"), nullable=False)
@@ -1682,6 +1784,270 @@ class LoanPaymentLink(Base):
     fee: Mapped[Decimal | None] = mapped_column(MONEY)
     created_at: Mapped[str] = mapped_column(Text, default=utc_now_text, nullable=False)
     created_by: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class LoanCost(Base):
+    """A fee or an expense of a loan (SPEC 16.3.13). `detail` is text of the user: never in logs,
+    audit or MQTT."""
+
+    __tablename__ = "loan_cost"
+    __table_args__ = (
+        _ck("kind_enum", _in("kind", LoanCostKind)),
+        _ck("detail_len", "detail IS NULL OR " + _len("detail", 1, 120)),
+        _ck("detail_in_other", "kind <> 'other' OR detail IS NOT NULL"),
+        _ck("amount_pos", _pos("amount")),
+        _ck("paid_enum", _in("paid", LoanCostPaid)),
+        _ck("disbursement_only_withheld", "disbursement_id IS NULL OR paid = 'withheld'"),
+        Index("ix_loan_cost_loan", "loan_id"),
+        Index("ix_loan_cost_disbursement", "disbursement_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    loan_id: Mapped[int] = mapped_column(_fk("loan.id", "CASCADE"), nullable=False)
+    kind: Mapped[LoanCostKind] = mapped_column(EnumText(LoanCostKind), nullable=False)
+    detail: Mapped[str | None] = mapped_column(Text)
+    on_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    paid: Mapped[LoanCostPaid] = mapped_column(
+        EnumText(LoanCostPaid),
+        nullable=False,
+        default=LoanCostPaid.CHARGED,
+        server_default="charged",
+    )
+    # NULL when withheld: the initial disbursement. NO ACTION, not RESTRICT: deleting the loan
+    # deletes both, in any order.
+    disbursement_id: Mapped[int | None] = mapped_column(_fk("loan_event.id", "NO ACTION"))
+
+
+class LoanCostMovement(Base):
+    """A movement that paid (or gave back) part of a cost: only a relation, no figure changes."""
+
+    __tablename__ = "loan_cost_movement"
+    __table_args__ = (Index("ix_loan_cost_movement_cost", "cost_id"),)
+
+    movement_id: Mapped[int] = mapped_column(_fk("movement.id", "CASCADE"), primary_key=True)
+    cost_id: Mapped[int] = mapped_column(_fk("loan_cost.id", "CASCADE"), nullable=False)
+
+
+# --------------------------------------------------------------------------- advances and budget
+# Migration 0024 (SPEC 16.3). Names and entities of the advances: never in logs, audit or MQTT.
+
+
+def _day_one(col: str) -> str:
+    return f"substr({col}, 9) = '01'"
+
+
+class Advance(Base):
+    """Money of someone else that goes through the accounts of the user."""
+
+    __tablename__ = "advance"
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 120)),
+        _ck("entity_len", "entity IS NULL OR " + _len("entity", 1, 120)),
+        _ck("currency_fmt", _ccy("currency")),
+        _ck("state_enum", _in("state", AdvanceState)),
+        _ck("closed_on_iff_closed", "(state = 'closed') = (closed_on IS NOT NULL)"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    entity: Mapped[str | None] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
+    state: Mapped[AdvanceState] = mapped_column(
+        EnumText(AdvanceState), nullable=False, default=AdvanceState.OPEN, server_default="open"
+    )
+    closed_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class AdvanceItem(Base):
+    """A whole movement of an advance. What is the user's own, without sign: what they typed and
+    what closing the advance added."""
+
+    __tablename__ = "advance_item"
+    __table_args__ = (
+        _ck("own_nonneg", _nonneg("own_amount")),
+        _ck("closing_nonneg", _nonneg("closing_amount")),
+        Index("ix_advance_item_advance", "advance_id"),
+    )
+
+    movement_id: Mapped[int] = mapped_column(_fk("movement.id", "CASCADE"), primary_key=True)
+    advance_id: Mapped[int] = mapped_column(_fk("advance.id", "CASCADE"), nullable=False)
+    own_amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False, default=Decimal(0))
+    closing_amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False, default=Decimal(0))
+
+
+class BudgetLine(Base):
+    """What the user accepted for a category from a month on, in the base currency. A change is
+    another row: the past is not rewritten."""
+
+    __tablename__ = "budget_line"
+    __table_args__ = (
+        _ck("direction_enum", _in("direction", PlannedDirection)),
+        _ck("kind_enum", _in("kind", BudgetLineKind)),
+        # `usual` without a category: what is not classified
+        _ck("contingency_without_category", "kind <> 'contingency' OR category_id IS NULL"),
+        _ck("limit_with_category", "kind <> 'limit' OR category_id IS NOT NULL"),
+        _ck("amount_nonneg", _nonneg("amount")),
+        _ck("origin_enum", _in("origin", BudgetOrigin)),
+        _ck("valid_from_day", _day_one("valid_from")),
+        Index(
+            "ux_budget_line",
+            text("coalesce(category_id, 0)"),
+            "direction",
+            "kind",
+            "valid_from",
+            unique=True,
+        ),
+        Index("ix_budget_line_category", "category_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    category_id: Mapped[int | None] = mapped_column(_fk("category.id", "CASCADE"))
+    direction: Mapped[PlannedDirection] = mapped_column(EnumText(PlannedDirection), nullable=False)
+    kind: Mapped[BudgetLineKind] = mapped_column(EnumText(BudgetLineKind), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    origin: Mapped[BudgetOrigin] = mapped_column(EnumText(BudgetOrigin), nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class BudgetSpecial(Base):
+    """A month of the year that costs (or brings) more, of a category or of a payer."""
+
+    __tablename__ = "budget_special"
+    __table_args__ = (
+        _ck("category_or_group", "(category_id IS NULL) <> (group_key IS NULL)"),
+        _ck("group_key_fmt", "group_key IS NULL OR (" + _hex64("group_key") + ")"),
+        _ck("direction_enum", _in("direction", PlannedDirection)),
+        _ck(
+            "month_range",
+            "typeof(month_of_year) = 'integer' AND month_of_year BETWEEN 1 AND 12",
+        ),
+        _ck("amount_nonneg", _nonneg("amount")),
+        _ck("state_enum", _in("state", BudgetSpecialState)),
+        _ck("valid_from_day", _day_one("valid_from")),
+        Index(
+            "ux_budget_special",
+            text("coalesce(category_id, 0)"),
+            text("coalesce(group_key, '')"),
+            "direction",
+            "month_of_year",
+            "valid_from",
+            unique=True,
+        ),
+        Index("ix_budget_special_category", "category_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    category_id: Mapped[int | None] = mapped_column(_fk("category.id", "CASCADE"))
+    group_key: Mapped[str | None] = mapped_column(Text)  # HMAC, never the text
+    direction: Mapped[PlannedDirection] = mapped_column(EnumText(PlannedDirection), nullable=False)
+    month_of_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    state: Mapped[BudgetSpecialState] = mapped_column(EnumText(BudgetSpecialState), nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class BudgetMonth(Base):
+    """A finished month whose plan is kept as it was."""
+
+    __tablename__ = "budget_month"
+    __table_args__ = (
+        _ck("month_day", _day_one("month")),
+        _ck("provisional_bool", _bool("provisional")),
+    )
+
+    month: Mapped[date] = mapped_column(Date, primary_key=True)
+    provisional: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class BudgetMonthLine(Base):
+    """The plan of a finished month, by category, in the base currency."""
+
+    __tablename__ = "budget_month_line"
+    __table_args__ = (
+        _ck("kind_enum", _in("kind", BudgetMonthLineKind)),
+        _ck("category_only_in_category", "kind = 'category' OR category_id IS NULL"),
+        _ck("direction_enum", _in("direction", PlannedDirection)),
+        Index(
+            "ux_budget_month_line",
+            "month",
+            "kind",
+            text("coalesce(category_id, 0)"),
+            "direction",
+            unique=True,
+        ),
+        Index("ix_budget_month_line_category", "category_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    month: Mapped[date] = mapped_column(_fk("budget_month.month", "CASCADE"), nullable=False)
+    kind: Mapped[BudgetMonthLineKind] = mapped_column(EnumText(BudgetMonthLineKind), nullable=False)
+    category_id: Mapped[int | None] = mapped_column(_fk("category.id", "CASCADE"))
+    direction: Mapped[PlannedDirection] = mapped_column(EnumText(PlannedDirection), nullable=False)
+    receipts: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    usual: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    special: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    total: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+
+
+class RecurringAnswer(Base):
+    """What the user said about something that repeats, and its price that day."""
+
+    __tablename__ = "recurring_answer"
+    __table_args__ = (
+        _ck("direction_enum", _in("direction", PlannedDirection)),
+        _ck("group_kind_enum", _in("group_kind", RecurringGroupKind)),
+        _ck("group_key_fmt", _hex64("group_key")),
+        _ck("currency_fmt", _ccy("currency")),
+        _ck("answer_enum", _in("answer", RecurringReply)),
+        _ck("amount_nonneg", _nonneg("amount")),
+        UniqueConstraint("direction", "group_kind", "group_key", "currency"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    direction: Mapped[PlannedDirection] = mapped_column(EnumText(PlannedDirection), nullable=False)
+    group_kind: Mapped[RecurringGroupKind] = mapped_column(
+        EnumText(RecurringGroupKind), nullable=False
+    )
+    group_key: Mapped[str] = mapped_column(Text, nullable=False)  # HMAC, never the text
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[RecurringReply] = mapped_column(EnumText(RecurringReply), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    answered_on: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class ObservationDismissal(Base):
+    """An observation not to be shown again unless its figure gets worse."""
+
+    __tablename__ = "observation_dismissal"
+    __table_args__ = (
+        _ck("kind_enum", _in("kind", ObservationKind)),
+        # an id or an HMAC, never a text of a movement
+        _ck("subject_fmt", _len("subject", 1, 64) + " AND subject NOT GLOB '*[^0-9a-f]*'"),
+        _ck("amount_nonneg", _nonneg("amount")),
+        UniqueConstraint("kind", "subject"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[ObservationKind] = mapped_column(EnumText(ObservationKind), nullable=False)
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class AccountUpToDate(Base):
+    """The user said an account has nothing newer to load up to this day."""
+
+    __tablename__ = "account_up_to_date"
+
+    account_id: Mapped[int] = mapped_column(_fk("account.id", "CASCADE"), primary_key=True)
+    on_date: Mapped[date] = mapped_column(Date, nullable=False)
 
 
 # --------------------------------------------------------------------------- categories
@@ -2277,6 +2643,15 @@ AUDITED_TABLES: tuple[type[Base], ...] = (
     LoanRatePeriod,
     LoanEvent,
     LoanPaymentLink,
+    LoanCost,
+    LoanCostMovement,
+    Advance,
+    AdvanceItem,
+    BudgetLine,
+    BudgetSpecial,
+    RecurringAnswer,
+    ObservationDismissal,
+    AccountUpToDate,
     Deposit,
     WithholdingRule,
     InterestLink,

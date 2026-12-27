@@ -31,6 +31,9 @@ EXCLUDED = {
     "daily_account_value",
     "daily_flow",
     "provider_usage",
+    # the plan of a finished month, written once by the daily job
+    "budget_month",
+    "budget_month_line",
     # phase 8c: index points (like the price cache history) and shipped reference data
     "value_index",
     "depreciation_table",

@@ -140,14 +140,14 @@ def test_prepayment_dues_and_split() -> None:
     2 760,12; a charge of 2 760,12 splits into 2 732,79 / 0 / 27,33; a charge below X + F does
     not relate."""
     event = LoanEventRow(
-        1, "prepayment", date(2025, 3, 1), D("2732.79"), D("27.33"), "reduce_payment", None
+        7, "prepayment", date(2025, 3, 1), D("2732.79"), D("27.33"), "reduce_payment", None
     )
     s = build_schedule(terms(), [], [event], date(2030, 1, 1))
     [pre] = [
         d for d in loan_dues(s, C, date(2025, 3, 1), date(2025, 3, 1)) if d.kind == "prepayment"
     ]
     assert (pre.seq, pre.expected, pre.principal, pre.fee) == (
-        2,
+        7,  # the id of the event: there may be several in a period
         D("2760.12"),
         D("2732.79"),
         D("27.33"),

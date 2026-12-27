@@ -237,6 +237,32 @@ def fill_features(data: Path) -> None:
                         loan_id=loan.id, kind="installment", seq=1, due_on=DAY,
                         movement_id=movements[4].id, status="dismissed", created_by="test",
                     ),
+                    m.LoanCost(
+                        id=1, loan_id=loan.id, kind="notary", on_date=DAY, amount=Decimal(600)
+                    ),
+                    m.LoanCostMovement(movement_id=movements[4].id, cost_id=1),
+                    m.Advance(id=1, name="Encargo inventado", currency="EUR"),
+                    m.AdvanceItem(movement_id=movements[5].id, advance_id=1, own_amount=Decimal(2)),
+                    m.BudgetLine(
+                        direction="expense", kind="contingency", amount=Decimal(50),
+                        origin="proposed", valid_from=DAY.replace(day=1),
+                    ),
+                    m.BudgetSpecial(
+                        category_id=category, direction="expense", month_of_year=12,
+                        amount=Decimal(300), state="possible", valid_from=DAY.replace(day=1),
+                    ),
+                    m.BudgetMonth(month=DAY.replace(day=1)),
+                    m.BudgetMonthLine(
+                        month=DAY.replace(day=1), kind="category", category_id=category,
+                        direction="expense", receipts=Decimal(1), usual=Decimal(2),
+                        special=Decimal(3), total=Decimal(6),
+                    ),
+                    m.RecurringAnswer(
+                        direction="expense", group_kind="text", group_key="1" * 64, currency="EUR",
+                        answer="keep", amount=Decimal("9.99"), answered_on=DAY,
+                    ),
+                    m.ObservationDismissal(kind="growth", subject="7", amount=Decimal(40)),
+                    m.AccountUpToDate(account_id=account, on_date=DAY),
                     m.PlannedLink(
                         item_id=item.id, due_on=DAY, movement_id=movements[5].id,
                         status="dismissed", created_by="test",

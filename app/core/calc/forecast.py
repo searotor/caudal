@@ -131,7 +131,7 @@ class LoanSource:
                     e.kind == "prepayment"
                     and start <= e.on <= end
                     and e.on >= self._today
-                    and (ref, "prepayment", e.after_seq) not in self._paid
+                    and (ref, "prepayment", e.event_id) not in self._paid
                 ):
                     v = (e.principal + e.fee) * rate
                     yield Occurrence("loan", ref, e.on, "expense", v, v, v)
