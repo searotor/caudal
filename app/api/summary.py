@@ -163,6 +163,7 @@ class SummaryService:
         self._cashflow = cashflow
         self._today = today or local_today_factory(factory)
         self._lock = threading.Lock()
+        self._building = threading.Lock()  # held while the engine is computed
         # each with the generation it was computed from
         self._cached: tuple[tuple[int, int], date, dict[str, Any]] | None = None
         self._engine_cached: tuple[tuple[int, int], Engine] | None = None
@@ -190,17 +191,28 @@ class SummaryService:
         return self._generation, write_generation()
 
     def _engine(self) -> Engine:
+        found, _generation = self._kept()
+        if found is not None:
+            return found
+        with self._building:  # a page and the sensors asking together: one computes, both use it
+            found, generation = self._kept()
+            if found is not None:
+                return found
+            built = self._build(self._today())
+            with self._lock:
+                if generation == self._current():
+                    self._engine_cached = (generation, built)
+            return built
+
+    def _kept(self) -> tuple[Engine | None, tuple[int, int]]:
+        """The engine of today if nothing was written since, and the generation of now."""
         today = self._today()
         with self._lock:
             cached = self._engine_cached
             generation = self._current()
         if cached is not None and cached[0] == generation and cached[1].today == today:
-            return cached[1]
-        built = self._build(today)
-        with self._lock:
-            if generation == self._current():
-                self._engine_cached = (generation, built)
-        return built
+            return cached[1], generation
+        return None, generation
 
     def _build(self, today: date) -> Engine:
         try:
