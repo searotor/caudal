@@ -25,6 +25,8 @@ PAGES: tuple[str, ...] = (
     "/loans/{loan}#tab-schedule",
     "/loans/{loan}#tab-rates",
     "/loans/{loan}#tab-events",
+    "/loans/{loan}#tab-costs",
+    "/loans/{loan}/costs/new",
     "/loans/{loan}#tab-links",
     "/loans/links",
     "/indices",

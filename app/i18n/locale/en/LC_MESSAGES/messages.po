@@ -16,16 +16,16 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
-msgid "%(amount)s are missing to reach the disbursement."
-msgstr "%(amount)s are missing to reach the disbursement."
-
-#, python-format
 msgid "%(amount)s are still left. What happens with them?"
 msgstr "%(amount)s are still left. What happens with them?"
 
 #, python-format
 msgid "%(amount)s are still owed to you. What happens with them?"
 msgstr "%(amount)s are still owed to you. What happens with them?"
+
+#, python-format
+msgid "%(amount)s left to explain."
+msgstr "%(amount)s left to explain."
 
 #, python-format
 msgid "%(amount)s of others, taken off"
@@ -1085,8 +1085,14 @@ msgstr "Add an asset"
 msgid "Add an event"
 msgstr "Add an event"
 
+msgid "Add an expense"
+msgstr "Add an expense"
+
 msgid "Add an official series"
 msgstr "Add an official series"
+
+msgid "Add it as an expense taken out"
+msgstr "Add it as an expense taken out"
 
 msgid "Add or change a point"
 msgstr "Add or change a point"
@@ -1123,6 +1129,9 @@ msgstr "Added as not verified. Verify it before using it."
 
 msgid "Adjustment"
 msgstr "Adjustment"
+
+msgid "Administrative agency"
+msgstr "Administrative agency"
 
 msgid "Administrator"
 msgstr "Administrator"
@@ -1705,6 +1714,9 @@ msgstr "Back to the account"
 msgid "Back to the events"
 msgstr "Back to the events"
 
+msgid "Back to the expenses"
+msgstr "Back to the expenses"
+
 msgid "Back to the instrument"
 msgstr "Back to the instrument"
 
@@ -1785,6 +1797,9 @@ msgstr "Brackets are counted"
 
 msgid "Breakdown"
 msgstr "Breakdown"
+
+msgid "Broker"
+msgstr "Broker"
 
 msgid "Brokerage"
 msgstr "Brokerage"
@@ -2143,6 +2158,14 @@ msgstr "Charges a year"
 
 #, python-format
 msgid ""
+"Charges and refunds of any account in the currency of the loan, up to 60 days away. Mark one or "
+"several, up to %(max)s. They go on counting where they count now."
+msgstr ""
+"Charges and refunds of any account in the currency of the loan, up to 60 days away. Mark one or "
+"several, up to %(max)s. They go on counting where they count now."
+
+#, python-format
+msgid ""
 "Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
 "to %(max)s: together they must cover at least %(amount)s, the principal and the fee."
 msgstr ""
@@ -2455,6 +2478,9 @@ msgstr "Corrected errors"
 msgid "Cost"
 msgstr "Cost"
 
+msgid "Cost of the loan"
+msgstr "Cost of the loan"
+
 msgid "Cost of the units (optional)"
 msgstr "Cost of the units (optional)"
 
@@ -2486,6 +2512,12 @@ msgstr "Counts as liquidity"
 
 msgid "Counts for income and expenses"
 msgstr "Counts for income and expenses"
+
+msgid "Counts only in part"
+msgstr "Counts only in part"
+
+msgid "Counts with the disbursement"
+msgstr "Counts with the disbursement"
 
 msgid "Create"
 msgstr "Create"
@@ -2773,6 +2805,9 @@ msgstr "Delete this asset and its valuations?"
 msgid "Delete this event?"
 msgstr "Delete this event?"
 
+msgid "Delete this expense? Its movements stay as they are."
+msgstr "Delete this expense? Its movements stay as they are."
+
 msgid "Delete this loan?"
 msgstr "Delete this loan?"
 
@@ -2902,6 +2937,9 @@ msgstr "Differs"
 
 msgid "Differs from the schedule"
 msgstr "Differs from the schedule"
+
+msgid "Differs from what is written"
+msgstr "Differs from what is written"
 
 msgid "Differs from what was expected"
 msgstr "Differs from what was expected"
@@ -3203,6 +3241,9 @@ msgstr "Edit the asset"
 msgid "Edit the conditions"
 msgstr "Edit the conditions"
 
+msgid "Edit the expense"
+msgstr "Edit the expense"
+
 msgid "Edit the profile"
 msgstr "Edit the profile"
 
@@ -3340,11 +3381,17 @@ msgstr "Exchange rate missing"
 msgid "Exchange rates"
 msgstr "Exchange rates"
 
+msgid "Expected"
+msgstr "Expected"
+
 msgid "Expected amount"
 msgstr "Expected amount"
 
 msgid "Expected charge"
 msgstr "Expected charge"
+
+msgid "Expected entry"
+msgstr "Expected entry"
 
 msgid "Expected withholding"
 msgstr "Expected withholding"
@@ -3369,6 +3416,9 @@ msgstr "Expenses by category"
 
 msgid "Expenses by category, with what was planned"
 msgstr "Expenses by category, with what was planned"
+
+msgid "Expenses taken out"
+msgstr "Expenses taken out"
 
 msgid "Expired"
 msgstr "Expired"
@@ -3415,11 +3465,17 @@ msgstr "Fee refund"
 msgid "Fees"
 msgstr "Fees"
 
+msgid "Fees and expenses"
+msgstr "Fees and expenses"
+
 msgid "Fees charged on the movement."
 msgstr "Fees charged on the movement."
 
 msgid "Fees included"
 msgstr "Fees included"
+
+msgid "Fees of early repayments"
+msgstr "Fees of early repayments"
 
 msgid "Field"
 msgstr "Field"
@@ -3838,6 +3894,9 @@ msgstr "Household"
 msgid "How Caudal estimates the value between valuations."
 msgstr "How Caudal estimates the value between valuations."
 
+msgid "How it was paid"
+msgstr "How it was paid"
+
 msgid "How many months ahead the planned expenses are counted when the liquidity you need is calculated."
 msgstr "How many months ahead the planned expenses are counted when the liquidity you need is calculated."
 
@@ -4035,6 +4094,9 @@ msgstr "In deposit"
 
 msgid "In force from"
 msgstr "In force from"
+
+msgid "In one of them the money arrived without the opening fee: it will be written down as taken out."
+msgstr "In one of them the money arrived without the opening fee: it will be written down as taken out."
 
 msgid "In progress"
 msgstr "In progress"
@@ -4339,8 +4401,14 @@ msgstr "Issues found while reading the file"
 msgid "It assigns nothing until you choose one."
 msgstr "It assigns nothing until you choose one."
 
+msgid "It becomes the first of its expenses."
+msgstr "It becomes the first of its expenses."
+
 msgid "It becomes yours"
 msgstr "It becomes yours"
+
+msgid "It can be before the signing."
+msgstr "It can be before the signing."
 
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
@@ -4371,6 +4439,9 @@ msgstr "It comes from a row corrected in the preview of import %(n)s."
 
 msgid "It counts in your income and expenses"
 msgstr "It counts in your income and expenses"
+
+msgid "It does not count yet"
+msgstr "It does not count yet"
 
 #, python-format
 msgid "It fits %(n)s of the %(t)s most recent movements checked."
@@ -4454,6 +4525,13 @@ msgstr "It is not the maturity"
 
 msgid "It is right: mark as verified"
 msgstr "It is right: mark as verified"
+
+msgid ""
+"It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not "
+"the APR."
+msgstr ""
+"It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not "
+"the APR."
 
 msgid "It is the same: skip it"
 msgstr "It is the same: skip it"
@@ -4586,6 +4664,9 @@ msgstr "LTV"
 msgid "Land"
 msgstr "Land"
 
+msgid "Land registry"
+msgstr "Land registry"
+
 msgid "Language"
 msgstr "Language"
 
@@ -4686,6 +4767,9 @@ msgstr "Leg with several candidates"
 msgid "Legs chosen: %(n)s."
 msgstr "Legs chosen: %(n)s."
 
+msgid "Less was taken out"
+msgstr "Less was taken out"
+
 msgid "Let the rules decide again"
 msgstr "Let the rules decide again"
 
@@ -4710,6 +4794,9 @@ msgid_plural "Link the %(n)s proposed disbursements"
 msgstr[0] "Link the %(n)s proposed disbursement"
 msgstr[1] "Link the %(n)s proposed disbursements"
 
+msgid "Link the disbursement to its movement and this expense will count."
+msgstr "Link the disbursement to its movement and this expense will count."
+
 msgid "Link the marked movements"
 msgstr "Link the marked movements"
 
@@ -4721,6 +4808,13 @@ msgstr "Linked"
 
 msgid "Linked payments"
 msgstr "Linked payments"
+
+msgid ""
+"Linking an expense to its charge changes no figure: the charge goes on counting in its category. "
+"An expense taken out of a disbursement counts as a bank fee once the disbursement is linked."
+msgstr ""
+"Linking an expense to its charge changes no figure: the charge goes on counting in its category. "
+"An expense taken out of a disbursement counts as a bank fee once the disbursement is linked."
 
 msgid "Links with your movements"
 msgstr "Links with your movements"
@@ -4754,6 +4848,9 @@ msgstr "Loan"
 
 msgid "Loan disbursement"
 msgstr "Loan disbursement"
+
+msgid "Loan expense"
+msgstr "Loan expense"
 
 msgid "Loan payment"
 msgstr "Loan payment"
@@ -5458,6 +5555,9 @@ msgstr "Not verified"
 msgid "Not yet"
 msgstr "Not yet"
 
+msgid "Notary"
+msgstr "Notary"
+
 msgid "Note"
 msgstr "Note"
 
@@ -5725,6 +5825,9 @@ msgstr "Open its events"
 msgid "Open the events"
 msgstr "Open the events"
 
+msgid "Open the expenses"
+msgstr "Open the expenses"
+
 msgid "Open the indices"
 msgstr "Open the indices"
 
@@ -5800,6 +5903,9 @@ msgid ""
 msgstr ""
 "Optional in a trial. Without an account the file is read just the same, but it is not compared "
 "with your movements, so no duplicates are looked for."
+
+msgid "Optional, except in «Other»."
+msgstr "Optional, except in «Other»."
 
 msgid "Or give the maturity date instead."
 msgstr "Or give the maturity date instead."
@@ -5887,6 +5993,10 @@ msgstr "Page %(p)s of %(n)s"
 
 msgid "Pagination"
 msgstr "Pagination"
+
+#, python-format
+msgid "Paid: %(paid)s (%(difference)s)."
+msgstr "Paid: %(paid)s (%(difference)s)."
 
 msgid ""
 "Pair a withdrawal with a contribution, or an outgoing transfer with an incoming one: one has to "
@@ -7399,6 +7509,16 @@ msgstr "Take the ticked texts out"
 msgid "Take this group apart? Its texts will not be proposed again."
 msgstr "Take this group apart? Its texts will not be proposed again."
 
+#, python-format
+msgid "Taken out of the disbursement of %(date)s"
+msgstr "Taken out of the disbursement of %(date)s"
+
+msgid "Taken out of the initial disbursement"
+msgstr "Taken out of the initial disbursement"
+
+msgid "Taken out: the bank paid you less because it kept this expense."
+msgstr "Taken out: the bank paid you less because it kept this expense."
+
 msgid "Tax"
 msgstr "Tax"
 
@@ -7530,11 +7650,11 @@ msgstr "That item already exists."
 msgid "That movement already belongs to another deposit or to a loan payment."
 msgstr "That movement already belongs to another deposit or to a loan payment."
 
+msgid "That movement cannot be linked here."
+msgstr "That movement cannot be linked here."
+
 msgid "That movement cannot be linked to that planned date."
 msgstr "That movement cannot be linked to that planned date."
-
-msgid "That movement cannot be linked to this payment."
-msgstr "That movement cannot be linked to this payment."
 
 msgid ""
 "That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or"
@@ -7960,6 +8080,9 @@ msgstr "The event clashes with the term, another event or a full repayment."
 msgid "The expected return is not valid."
 msgstr "The expected return is not valid."
 
+msgid "The expense does not exist."
+msgstr "The expense does not exist."
+
 msgid "The export contains all your financial data without protection. Keep the file somewhere safe."
 msgstr "The export contains all your financial data without protection. Keep the file somewhere safe."
 
@@ -7975,6 +8098,15 @@ msgstr ""
 
 msgid "The extraordinary movements are left out of the reference too."
 msgstr "The extraordinary movements are left out of the reference too."
+
+msgid ""
+"The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... "
+"Interest and the fees of early repayments have their own place and are added to the cost of the "
+"loan."
+msgstr ""
+"The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... "
+"Interest and the fees of early repayments have their own place and are added to the cost of the "
+"loan."
 
 msgid "The figures cannot be calculated with the current movements. Check the movements of the account."
 msgstr "The figures cannot be calculated with the current movements. Check the movements of the account."
@@ -8086,6 +8218,13 @@ msgstr ""
 "The initial disbursement is linked and the change leaves it below its movements, or too far from "
 "them. Undo its link first, in the events of the loan."
 
+msgid ""
+"The initial disbursement is no longer there, because the ones you entered are the whole loan. The"
+" expenses taken out of it are now written down as paid with a separate charge."
+msgstr ""
+"The initial disbursement is no longer there, because the ones you entered are the whole loan. The"
+" expenses taken out of it are now written down as paid with a separate charge."
+
 msgid "The initial setup is already done."
 msgstr "The initial setup is already done."
 
@@ -8183,6 +8322,9 @@ msgstr "The list is filtered as the figure you came from."
 msgid "The list of profiles at GitHub is not valid. Nothing has changed."
 msgstr "The list of profiles at GitHub is not valid. Nothing has changed."
 
+msgid "The loan already has 100 expenses. Delete one you do not need first."
+msgstr "The loan already has 100 expenses. Delete one you do not need first."
+
 msgid "The loan does not exist."
 msgstr "The loan does not exist."
 
@@ -8209,6 +8351,25 @@ msgstr "The minimum and maximum must surround the expected amount, and only vari
 
 msgid "The minimum rate of the loan was applied."
 msgstr "The minimum rate of the loan was applied."
+
+#, python-format
+msgid ""
+"The money arrived with less taken out than what is written: of the expenses of this disbursement "
+"only %(amount)s count."
+msgstr ""
+"The money arrived with less taken out than what is written: of the expenses of this disbursement "
+"only %(amount)s count."
+
+#, python-format
+msgid "The money arrived with less taken out than what is written: only %(amount)s count as an expense."
+msgstr "The money arrived with less taken out than what is written: only %(amount)s count as an expense."
+
+msgid ""
+"The money arrived without the opening fee. If you accept, that fee will be written down as taken "
+"out of the disbursement."
+msgstr ""
+"The money arrived without the opening fee. If you accept, that fee will be written down as taken "
+"out of the disbursement."
 
 msgid "The money you can use now and how it may evolve with what you expect to receive and spend."
 msgstr "The money you can use now and how it may evolve with what you expect to receive and spend."
@@ -9055,8 +9216,18 @@ msgstr ""
 "categories and the withholding rules of a country) and the audit log stay. It cannot be undone; "
 "export first if in doubt."
 
+msgid "This disbursement has expenses taken out of it. Change or delete those expenses first."
+msgstr "This disbursement has expenses taken out of it. Change or delete those expenses first."
+
 msgid "This exact version is already added."
 msgstr "This exact version is already added."
+
+msgid ""
+"This expense is linked to its charges. Undo the link first to write it down as taken out of a "
+"disbursement."
+msgstr ""
+"This expense is linked to its charges. Undo the link first to write it down as taken out of a "
+"disbursement."
 
 msgid ""
 "This file is not of the type the chosen profile was made for. For example, a bank's .xls is often"
@@ -9152,6 +9323,9 @@ msgstr ""
 
 msgid "This movement is linked to a loan. Undo the link to change its amount, currency, account or type."
 msgstr "This movement is linked to a loan. Undo the link to change its amount, currency, account or type."
+
+msgid "This movement no longer counts as an expense"
+msgstr "This movement no longer counts as an expense"
 
 msgid ""
 "This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, "
@@ -9599,6 +9773,9 @@ msgstr ""
 "Until then it stays pending, and it closes by itself when you assign the movement that leaves it "
 "at zero."
 
+msgid "Until today"
+msgstr "Until today"
+
 msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
 msgstr "Until you decide them, a charge already recorded in the cash account may be counted twice."
 
@@ -9688,6 +9865,9 @@ msgstr "Use this charge"
 
 msgid "Use this profile"
 msgstr "Use this profile"
+
+msgid "Use what was paid"
+msgstr "Use what was paid"
 
 msgid "Used by Caudal"
 msgstr "Used by Caudal"
@@ -10009,6 +10189,9 @@ msgstr "Whole history"
 msgid "Window and type"
 msgstr "Window and type"
 
+msgid "With a separate charge"
+msgstr "With a separate charge"
+
 msgid ""
 "With an index, the rate is the index plus the spread, kept between the minimum and the maximum of"
 " the loan (or the ARM caps). An agreed rate applies as typed."
@@ -10071,6 +10254,9 @@ msgstr "Without extraordinary movements."
 msgid "Without suggestion"
 msgstr "Without suggestion"
 
+msgid "Without the opening fee"
+msgstr "Without the opening fee"
+
 msgid ""
 "Worked out from the amount of the loan, its signing date and the other disbursements: it changes "
 "with them."
@@ -10083,6 +10269,9 @@ msgstr "Working"
 
 msgid "Working..."
 msgstr "Working..."
+
+msgid "Write in the detail what the expense is."
+msgstr "Write in the detail what the expense is."
 
 msgid "Write the Home Assistant user ID (32 characters) or the username."
 msgstr "Write the Home Assistant user ID (32 characters) or the username."
@@ -10545,6 +10734,10 @@ msgstr "number"
 msgid "number %(n)s"
 msgstr "number %(n)s"
 
+#, python-format
+msgid "of which %(amount)s were taken out"
+msgstr "of which %(amount)s were taken out"
+
 msgid "only the planned expenses, as if nothing came in."
 msgstr "only the planned expenses, as if nothing came in."
 
@@ -10616,6 +10809,9 @@ msgstr "starts with"
 #, python-format
 msgid "suggested (%(percent)s %%)"
 msgstr "suggested (%(percent)s %%)"
+
+msgid "taken out"
+msgstr "taken out"
 
 msgid "text"
 msgstr "text"
@@ -10703,6 +10899,9 @@ msgid ""
 msgstr ""
 "«%(name)s» is the original name of the category you renamed «%(current)s». Use that one, or press"
 " the button again if you want another category called «%(name)s»."
+
+#~ msgid "%(amount)s are missing to reach the disbursement."
+#~ msgstr "%(amount)s are missing to reach the disbursement."
 
 #~ msgid "%(n)s movement of last month has no category."
 #~ msgid_plural "%(n)s movements of last month have no category."
@@ -11013,6 +11212,9 @@ msgstr ""
 
 #~ msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
 #~ msgstr "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+
+#~ msgid "That movement cannot be linked to this payment."
+#~ msgstr "That movement cannot be linked to this payment."
 
 #~ msgid ""
 #~ "The ID is safer: a username can be renamed."

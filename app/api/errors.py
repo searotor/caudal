@@ -76,6 +76,8 @@ _CONFLICT: Final = frozenset(
         "E_ITEM_HAS_LINKS",
         "E_ASSET_HAS_DEBT",
         "E_LOAN_HAS_LINKS",
+        "E_LOAN_EVENT_HAS_COSTS",
+        "E_LOAN_COST_HAS_MOVEMENTS",
         "E_LOAN_LINK_CONFLICT",
         "E_LOAN_LINK_STALE",
         "E_LOAN_LINK_NOT_ELIGIBLE",

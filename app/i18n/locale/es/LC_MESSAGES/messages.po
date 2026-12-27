@@ -16,16 +16,16 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
-msgid "%(amount)s are missing to reach the disbursement."
-msgstr "Faltan %(amount)s para llegar al importe de la disposición."
-
-#, python-format
 msgid "%(amount)s are still left. What happens with them?"
 msgstr "Quedan %(amount)s. ¿Qué pasa con ellos?"
 
 #, python-format
 msgid "%(amount)s are still owed to you. What happens with them?"
 msgstr "Aún te deben %(amount)s. ¿Qué pasa con ellos?"
+
+#, python-format
+msgid "%(amount)s left to explain."
+msgstr "Faltan %(amount)s por explicar."
 
 #, python-format
 msgid "%(amount)s of others, taken off"
@@ -1091,8 +1091,14 @@ msgstr "Añadir un bien"
 msgid "Add an event"
 msgstr "Añadir un evento"
 
+msgid "Add an expense"
+msgstr "Añadir un gasto"
+
 msgid "Add an official series"
 msgstr "Añadir una serie oficial"
+
+msgid "Add it as an expense taken out"
+msgstr "Añadirlo como gasto descontado"
 
 msgid "Add or change a point"
 msgstr "Añadir o cambiar un punto"
@@ -1129,6 +1135,9 @@ msgstr "Añadido sin verificar. Verifícalo antes de usarlo."
 
 msgid "Adjustment"
 msgstr "Ajuste"
+
+msgid "Administrative agency"
+msgstr "Gestoría"
 
 msgid "Administrator"
 msgstr "Administrador"
@@ -1716,6 +1725,9 @@ msgstr "Volver a la cuenta"
 msgid "Back to the events"
 msgstr "Volver a los eventos"
 
+msgid "Back to the expenses"
+msgstr "Volver a los gastos"
+
 msgid "Back to the instrument"
 msgstr "Volver al instrumento"
 
@@ -1799,6 +1811,9 @@ msgstr "Los tramos se cuentan"
 
 msgid "Breakdown"
 msgstr "Reparto"
+
+msgid "Broker"
+msgstr "Intermediario"
 
 msgid "Brokerage"
 msgstr "Intermediación"
@@ -2162,6 +2177,14 @@ msgstr "Cobros al año"
 
 #, python-format
 msgid ""
+"Charges and refunds of any account in the currency of the loan, up to 60 days away. Mark one or "
+"several, up to %(max)s. They go on counting where they count now."
+msgstr ""
+"Cargos y devoluciones de cualquier cuenta en la divisa del préstamo, a 60 días o menos. Marca uno"
+" o varios, hasta %(max)s. Siguen contando donde cuentan ahora."
+
+#, python-format
+msgid ""
 "Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
 "to %(max)s: together they must cover at least %(amount)s, the principal and the fee."
 msgstr ""
@@ -2474,6 +2497,9 @@ msgstr "Corregidas"
 msgid "Cost"
 msgstr "Coste"
 
+msgid "Cost of the loan"
+msgstr "Coste del préstamo"
+
 msgid "Cost of the units (optional)"
 msgstr "Coste de las unidades (opcional)"
 
@@ -2505,6 +2531,12 @@ msgstr "Cuenta como liquidez"
 
 msgid "Counts for income and expenses"
 msgstr "Cuenta para ingresos y gastos"
+
+msgid "Counts only in part"
+msgstr "Solo cuenta en parte"
+
+msgid "Counts with the disbursement"
+msgstr "Cuenta con la disposición"
 
 msgid "Create"
 msgstr "Crear"
@@ -2794,6 +2826,9 @@ msgstr "¿Borrar este bien y sus valoraciones?"
 msgid "Delete this event?"
 msgstr "¿Borrar este evento?"
 
+msgid "Delete this expense? Its movements stay as they are."
+msgstr "¿Eliminar este gasto? Sus movimientos se quedan como están."
+
 msgid "Delete this loan?"
 msgstr "¿Borrar este préstamo?"
 
@@ -2923,6 +2958,9 @@ msgstr "Difiere"
 
 msgid "Differs from the schedule"
 msgstr "Difiere del cuadro"
+
+msgid "Differs from what is written"
+msgstr "No coincide con lo escrito"
 
 msgid "Differs from what was expected"
 msgstr "Difiere de lo esperado"
@@ -3223,6 +3261,9 @@ msgstr "Editar el bien"
 msgid "Edit the conditions"
 msgstr "Editar las condiciones"
 
+msgid "Edit the expense"
+msgstr "Editar el gasto"
+
 msgid "Edit the profile"
 msgstr "Editar el perfil"
 
@@ -3362,11 +3403,17 @@ msgstr "Falta un tipo de cambio"
 msgid "Exchange rates"
 msgstr "Tipos de cambio"
 
+msgid "Expected"
+msgstr "Previsto"
+
 msgid "Expected amount"
 msgstr "Importe esperado"
 
 msgid "Expected charge"
 msgstr "Cargo esperado"
+
+msgid "Expected entry"
+msgstr "Abono previsto"
 
 msgid "Expected withholding"
 msgstr "Retención esperada"
@@ -3391,6 +3438,9 @@ msgstr "Gastos por categoría"
 
 msgid "Expenses by category, with what was planned"
 msgstr "Gastos por categoría, con lo previsto"
+
+msgid "Expenses taken out"
+msgstr "Gastos descontados"
 
 msgid "Expired"
 msgstr "Caducado"
@@ -3437,11 +3487,17 @@ msgstr "Devolución de comisión"
 msgid "Fees"
 msgstr "Comisiones"
 
+msgid "Fees and expenses"
+msgstr "Comisiones y gastos"
+
 msgid "Fees charged on the movement."
 msgstr "Comisiones cobradas en el movimiento."
 
 msgid "Fees included"
 msgstr "Comisiones incluidas"
+
+msgid "Fees of early repayments"
+msgstr "Comisiones de amortización"
 
 msgid "Field"
 msgstr "Campo"
@@ -3862,6 +3918,9 @@ msgstr "Hogar"
 msgid "How Caudal estimates the value between valuations."
 msgstr "Cómo estima Caudal el valor entre valoraciones."
 
+msgid "How it was paid"
+msgstr "Cómo se pagó"
+
 msgid "How many months ahead the planned expenses are counted when the liquidity you need is calculated."
 msgstr "Cuántos meses hacia delante se cuentan los gastos previstos al calcular la liquidez que necesitas."
 
@@ -4061,6 +4120,9 @@ msgstr "En depósito"
 
 msgid "In force from"
 msgstr "Se aplica desde"
+
+msgid "In one of them the money arrived without the opening fee: it will be written down as taken out."
+msgstr "En una de ellas el abono llegó sin la comisión de apertura: pasará a descontada."
 
 msgid "In progress"
 msgstr "En curso"
@@ -4367,8 +4429,14 @@ msgstr "Incidencias encontradas al leer el fichero"
 msgid "It assigns nothing until you choose one."
 msgstr "No asigna nada hasta que elijas una."
 
+msgid "It becomes the first of its expenses."
+msgstr "Será el primero de sus gastos."
+
 msgid "It becomes yours"
 msgstr "Pasa a ser tuyo"
+
+msgid "It can be before the signing."
+msgstr "Puede ser anterior a la firma."
 
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
@@ -4399,6 +4467,9 @@ msgstr "Viene de una fila corregida en la vista previa de la importación %(n)s.
 
 msgid "It counts in your income and expenses"
 msgstr "Cuenta en tus ingresos y gastos"
+
+msgid "It does not count yet"
+msgstr "Aún no cuenta"
 
 #, python-format
 msgid "It fits %(n)s of the %(t)s most recent movements checked."
@@ -4482,6 +4553,11 @@ msgstr "No es el vencimiento"
 
 msgid "It is right: mark as verified"
 msgstr "Es correcto: marcar como verificado"
+
+msgid ""
+"It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not "
+"the APR."
+msgstr "Es el coste calculado por Caudal con el cuadro y los gastos que apuntas. No es la TAE."
 
 msgid "It is the same: skip it"
 msgstr "Es el mismo: omitirlo"
@@ -4614,6 +4690,9 @@ msgstr "LTV"
 msgid "Land"
 msgstr "Terreno"
 
+msgid "Land registry"
+msgstr "Registro"
+
 msgid "Language"
 msgstr "Idioma"
 
@@ -4716,6 +4795,9 @@ msgstr "Movimiento con varias opciones"
 msgid "Legs chosen: %(n)s."
 msgstr "Patas elegidas: %(n)s."
 
+msgid "Less was taken out"
+msgstr "Se descontó menos"
+
 msgid "Let the rules decide again"
 msgstr "Dejar que decidan de nuevo las reglas"
 
@@ -4740,6 +4822,9 @@ msgid_plural "Link the %(n)s proposed disbursements"
 msgstr[0] "Vincular la disposición propuesta (%(n)s)"
 msgstr[1] "Vincular las %(n)s disposiciones propuestas"
 
+msgid "Link the disbursement to its movement and this expense will count."
+msgstr "Vincula la disposición con su abono y este gasto contará."
+
 msgid "Link the marked movements"
 msgstr "Vincular los movimientos marcados"
 
@@ -4751,6 +4836,14 @@ msgstr "Vinculado"
 
 msgid "Linked payments"
 msgstr "Cuotas enlazadas"
+
+msgid ""
+"Linking an expense to its charge changes no figure: the charge goes on counting in its category. "
+"An expense taken out of a disbursement counts as a bank fee once the disbursement is linked."
+msgstr ""
+"Vincular un gasto con su cargo no cambia ninguna cifra: el cargo sigue contando en su categoría. "
+"Un gasto descontado de una disposición cuenta en «Comisiones bancarias» cuando la disposición "
+"está vinculada."
 
 msgid "Links with your movements"
 msgstr "Enlaces con tus movimientos"
@@ -4784,6 +4877,9 @@ msgstr "Préstamo"
 
 msgid "Loan disbursement"
 msgstr "Disposición de préstamo"
+
+msgid "Loan expense"
+msgstr "Gasto de préstamo"
 
 msgid "Loan payment"
 msgstr "Cuota de préstamo"
@@ -5491,6 +5587,9 @@ msgstr "Sin verificar"
 msgid "Not yet"
 msgstr "Todavía no"
 
+msgid "Notary"
+msgstr "Notaría"
+
 msgid "Note"
 msgstr "Observación"
 
@@ -5762,6 +5861,9 @@ msgstr "Abrir sus eventos"
 msgid "Open the events"
 msgstr "Abrir los eventos"
 
+msgid "Open the expenses"
+msgstr "Abrir los gastos"
+
 msgid "Open the indices"
 msgstr "Abrir los índices"
 
@@ -5837,6 +5939,9 @@ msgid ""
 msgstr ""
 "Opcional en una prueba. Sin cuenta, el fichero se lee igual, pero no se compara con tus "
 "movimientos, así que no se buscan duplicados."
+
+msgid "Optional, except in «Other»."
+msgstr "Opcional, salvo en «Otro»."
 
 msgid "Or give the maturity date instead."
 msgstr "O indica la fecha de vencimiento."
@@ -5924,6 +6029,10 @@ msgstr "Página %(p)s de %(n)s"
 
 msgid "Pagination"
 msgstr "Paginación"
+
+#, python-format
+msgid "Paid: %(paid)s (%(difference)s)."
+msgstr "Pagado: %(paid)s (%(difference)s)."
 
 msgid ""
 "Pair a withdrawal with a contribution, or an outgoing transfer with an incoming one: one has to "
@@ -7444,6 +7553,16 @@ msgstr "Sacar los textos marcados"
 msgid "Take this group apart? Its texts will not be proposed again."
 msgstr "¿Deshacer este grupo? No se volverán a proponer sus textos."
 
+#, python-format
+msgid "Taken out of the disbursement of %(date)s"
+msgstr "Descontado de la disposición del %(date)s"
+
+msgid "Taken out of the initial disbursement"
+msgstr "Descontado de la disposición inicial"
+
+msgid "Taken out: the bank paid you less because it kept this expense."
+msgstr "Descontado: el banco te entregó menos porque se quedó este gasto."
+
 msgid "Tax"
 msgstr "Impuesto"
 
@@ -7575,11 +7694,11 @@ msgstr "Ese elemento ya existe."
 msgid "That movement already belongs to another deposit or to a loan payment."
 msgstr "Ese movimiento ya pertenece a otro depósito o a una cuota de préstamo."
 
+msgid "That movement cannot be linked here."
+msgstr "Ese movimiento no se puede enlazar aquí."
+
 msgid "That movement cannot be linked to that planned date."
 msgstr "Ese movimiento no se puede enlazar con esa fecha prevista."
-
-msgid "That movement cannot be linked to this payment."
-msgstr "Ese movimiento no se puede enlazar con esta cuota."
 
 msgid ""
 "That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or"
@@ -8010,6 +8129,9 @@ msgstr "El evento choca con el plazo, con otro evento o con una cancelación tot
 msgid "The expected return is not valid."
 msgstr "La rentabilidad esperada no es válida."
 
+msgid "The expense does not exist."
+msgstr "El gasto no existe."
+
 msgid "The export contains all your financial data without protection. Keep the file somewhere safe."
 msgstr ""
 "La exportación contiene todos tus datos financieros sin protección. Guarda el fichero en un lugar"
@@ -8027,6 +8149,15 @@ msgstr ""
 
 msgid "The extraordinary movements are left out of the reference too."
 msgstr "Los extraordinarios también se apartan de la referencia."
+
+msgid ""
+"The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... "
+"Interest and the fees of early repayments have their own place and are added to the cost of the "
+"loan."
+msgstr ""
+"Las comisiones y los gastos del préstamo: apertura, tasación, notaría, registro, gestoría, "
+"impuestos... Los intereses y las comisiones de amortización ya tienen su sitio y se suman en el "
+"coste del préstamo."
 
 msgid "The figures cannot be calculated with the current movements. Check the movements of the account."
 msgstr ""
@@ -8142,6 +8273,13 @@ msgstr ""
 "La disposición inicial está vinculada y el cambio la deja por debajo de sus abonos o demasiado "
 "lejos de ellos. Deshaz antes su vínculo en los eventos del préstamo."
 
+msgid ""
+"The initial disbursement is no longer there, because the ones you entered are the whole loan. The"
+" expenses taken out of it are now written down as paid with a separate charge."
+msgstr ""
+"La disposición inicial ya no existe, porque las que has registrado suman todo el préstamo. Los "
+"gastos que se descontaban de ella han pasado a «con un cargo aparte»."
+
 msgid "The initial setup is already done."
 msgstr "La configuración inicial ya está hecha."
 
@@ -8241,6 +8379,9 @@ msgstr "La lista está filtrada según la cifra desde la que has llegado."
 msgid "The list of profiles at GitHub is not valid. Nothing has changed."
 msgstr "La lista de perfiles de GitHub no es válida. No ha cambiado nada."
 
+msgid "The loan already has 100 expenses. Delete one you do not need first."
+msgstr "El préstamo ya tiene 100 gastos. Elimina antes uno que no necesites."
+
 msgid "The loan does not exist."
 msgstr "El préstamo no existe."
 
@@ -8269,6 +8410,23 @@ msgstr ""
 
 msgid "The minimum rate of the loan was applied."
 msgstr "Se ha aplicado el tipo mínimo del préstamo."
+
+#, python-format
+msgid ""
+"The money arrived with less taken out than what is written: of the expenses of this disbursement "
+"only %(amount)s count."
+msgstr ""
+"El abono llegó con menos descuento del escrito: de los gastos de esta disposición solo cuentan "
+"%(amount)s."
+
+#, python-format
+msgid "The money arrived with less taken out than what is written: only %(amount)s count as an expense."
+msgstr "El abono llegó con menos descuento del escrito: solo cuentan %(amount)s como gasto."
+
+msgid ""
+"The money arrived without the opening fee. If you accept, that fee will be written down as taken "
+"out of the disbursement."
+msgstr "El abono llegó sin la comisión de apertura. Al aceptar, pasará a descontada."
 
 msgid "The money you can use now and how it may evolve with what you expect to receive and spend."
 msgstr "El dinero del que dispones ahora y cómo puede evolucionar con lo que esperas ingresar y gastar."
@@ -9124,8 +9282,18 @@ msgstr ""
 "ajustes (incluidas las categorías y las reglas de retención de un país) y el registro de "
 "auditoría se conservan. No se puede deshacer; si dudas, exporta antes."
 
+msgid "This disbursement has expenses taken out of it. Change or delete those expenses first."
+msgstr "Esta disposición tiene gastos descontados. Cambia o elimina antes esos gastos."
+
 msgid "This exact version is already added."
 msgstr "Esta versión exacta ya está añadida."
+
+msgid ""
+"This expense is linked to its charges. Undo the link first to write it down as taken out of a "
+"disbursement."
+msgstr ""
+"Este gasto está vinculado con sus cargos. Deshaz antes el vínculo para apuntarlo como descontado "
+"de una disposición."
 
 msgid ""
 "This file is not of the type the chosen profile was made for. For example, a bank's .xls is often"
@@ -9226,6 +9394,9 @@ msgid "This movement is linked to a loan. Undo the link to change its amount, cu
 msgstr ""
 "Este movimiento está vinculado a un préstamo. Deshaz el vínculo para cambiar su importe, divisa, "
 "cuenta o tipo."
+
+msgid "This movement no longer counts as an expense"
+msgstr "Este movimiento ya no cuenta como gasto"
 
 msgid ""
 "This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, "
@@ -9675,6 +9846,9 @@ msgid ""
 "at zero."
 msgstr "Hasta entonces sigue pendiente, y se cierra solo cuando asignes el movimiento que lo deje a cero."
 
+msgid "Until today"
+msgstr "Hasta hoy"
+
 msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
 msgstr "Hasta que las decidas, un cargo ya registrado en la cuenta de efectivo puede contarse dos veces."
 
@@ -9765,6 +9939,9 @@ msgstr "Usar este cargo"
 
 msgid "Use this profile"
 msgstr "Usar este perfil"
+
+msgid "Use what was paid"
+msgstr "Usar lo pagado"
 
 msgid "Used by Caudal"
 msgstr "Usada por Caudal"
@@ -10084,6 +10261,9 @@ msgstr "Histórico completo"
 msgid "Window and type"
 msgstr "Ventana y tipo"
 
+msgid "With a separate charge"
+msgstr "Con un cargo aparte"
+
 msgid ""
 "With an index, the rate is the index plus the spread, kept between the minimum and the maximum of"
 " the loan (or the ARM caps). An agreed rate applies as typed."
@@ -10146,6 +10326,9 @@ msgstr "Sin extraordinarios."
 msgid "Without suggestion"
 msgstr "Sin sugerencia"
 
+msgid "Without the opening fee"
+msgstr "Sin la comisión de apertura"
+
 msgid ""
 "Worked out from the amount of the loan, its signing date and the other disbursements: it changes "
 "with them."
@@ -10158,6 +10341,9 @@ msgstr "En curso"
 
 msgid "Working..."
 msgstr "En curso..."
+
+msgid "Write in the detail what the expense is."
+msgstr "Escribe en el detalle qué gasto es."
 
 msgid "Write the Home Assistant user ID (32 characters) or the username."
 msgstr "Escribe el ID de usuario de Home Assistant (32 caracteres) o el nombre de usuario."
@@ -10622,6 +10808,10 @@ msgstr "número"
 msgid "number %(n)s"
 msgstr "número %(n)s"
 
+#, python-format
+msgid "of which %(amount)s were taken out"
+msgstr "de los que se descontaron %(amount)s"
+
 msgid "only the planned expenses, as if nothing came in."
 msgstr "solo los gastos previstos, como si no entrara nada."
 
@@ -10693,6 +10883,9 @@ msgstr "empieza por"
 #, python-format
 msgid "suggested (%(percent)s %%)"
 msgstr "sugerida (%(percent)s %%)"
+
+msgid "taken out"
+msgstr "descontado"
 
 msgid "text"
 msgstr "texto"
@@ -10780,6 +10973,9 @@ msgid ""
 msgstr ""
 "«%(name)s» es el nombre original de la categoría a la que llamaste «%(current)s». Usa esa, o "
 "vuelve a pulsar el botón si quieres otra categoría llamada «%(name)s»."
+
+#~ msgid "%(amount)s are missing to reach the disbursement."
+#~ msgstr "Faltan %(amount)s para llegar al importe de la disposición."
 
 #~ msgid "%(n)s movement of last month has no category."
 #~ msgid_plural "%(n)s movements of last month have no category."
@@ -11097,6 +11293,9 @@ msgstr ""
 
 #~ msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
 #~ msgstr "Texto del concepto o de la contrapartida, sin importar mayúsculas ni tildes, o un importe."
+
+#~ msgid "That movement cannot be linked to this payment."
+#~ msgstr "Ese movimiento no se puede enlazar con esta cuota."
 
 #~ msgid ""
 #~ "The ID is safer: a username can be renamed."

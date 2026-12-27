@@ -566,6 +566,20 @@ def test_what_was_taken_out_is_not_a_recurring_expense(h: Harness, account: int)
     assert post(h, f"{loan}/disbursements/link")["applied"] == 6
     assert month(h, "2024-10") == (0, 50)
     assert get_json(h, "/forecast/proposals")["proposals"] == []
+    # nor a fixed one, and on the side of the expenses although it is money in
+    report = get_json(h, "/reports/fixed-variable.json?months=12&end=2024-10")
+    october = report["points"][-1]
+    assert (Decimal(october["fixed"]), Decimal(october["variable"])) == (0, 50)
+    (row,) = get_json(h, "/movements?from=2024-10-01&to=2024-10-31&counted=1")["items"]
+    assert Decimal(row["amount"]) == 950
+    for exact in ("", "&exact=1"):
+        report = get_json(h, f"/reports/counterparties.json?period=month&ref=2024-10{exact}")
+        (bank,) = [x for x in report["rows"] if x["label"] == "Invented Bank"]
+        assert Decimal(bank["value"]) == 50
+        assert "side=expense" in bank["href"]
+        assert [x["id"] for x in get_json(h, bank["href"])["items"]] == [row["id"]]
+        other = bank["href"].replace("side=expense", "side=income")
+        assert get_json(h, other)["total"] == 0
 
 
 def test_the_export_has_them(h: Harness, account: int) -> None:

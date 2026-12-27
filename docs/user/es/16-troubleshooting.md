@@ -562,9 +562,14 @@ repórtalo.
 | `E_LOAN_NEGATIVE_AMORTIZATION` | Con estas condiciones la cuota no cubriría los intereses. |
 | `E_LOAN_ASSET_SHARES` | Da a todos los bienes un porcentaje que sume 100, o a ninguno. |
 | `E_LOAN_HAS_LINKS` | El préstamo tiene cuotas enlazadas. Deshazlas o archiva el préstamo. |
+| `E_LOAN_COST_NOT_FOUND` | El gasto no existe. |
+| `E_LOAN_COST_DETAIL` | Escribe en el detalle qué gasto es. |
+| `E_LOAN_COST_LIMIT` | El préstamo ya tiene 100 gastos. Elimina antes uno que no necesites. |
+| `E_LOAN_COST_HAS_MOVEMENTS` | Este gasto está vinculado con sus cargos. Deshaz antes el vínculo para apuntarlo como descontado de una disposición. |
+| `E_LOAN_EVENT_HAS_COSTS` | Esta disposición tiene gastos descontados. Cambia o elimina antes esos gastos. |
 | `E_LOAN_LINK_NOT_FOUND` | El enlace no existe. |
 | `E_LOAN_LINK_STALE` | Los datos han cambiado. Recarga y revisa la propuesta. |
-| `E_LOAN_LINK_NOT_ELIGIBLE` | Ese movimiento no se puede enlazar con esta cuota. |
+| `E_LOAN_LINK_NOT_ELIGIBLE` | Ese movimiento no se puede enlazar aquí. |
 | `E_LOAN_LINK_SHORT` | Los cargos no cubren el capital y la comisión de la amortización. Marca los que faltan. |
 | `E_LOAN_LINK_OVER` | Los movimientos suman más que la disposición. Desmarca los que no son de ella. |
 | `E_LOAN_LINK_CONFLICT` | El cambio deja cuotas enlazadas que ya no encajan. Deshaz antes esos enlaces. |
@@ -587,6 +592,7 @@ repórtalo.
 | `W_ASSET_NO_VALUE` | No hay valor para esta fecha: añade una valoración o un precio de adquisición. |
 | `W_INDEX_MISSING` | El índice no tiene punto para esta fecha; se mantiene el último valor conocido. |
 | `W_ASSET_DEBT_OVER_VALUE` | La deuda supera el valor estimado. |
+| `W_LOAN_COSTS_CHARGED` | La disposición inicial ya no existe, porque las que has registrado suman todo el préstamo. Los gastos que se descontaban de ella han pasado a «con un cargo aparte». |
 | `W_LOAN_REVIEW_MISSING` | Ha pasado una revisión de tipo sin el valor del índice; se mantiene el tipo anterior. |
 | `W_LOAN_TERM_NOT_REDUCED` | No se pudo reducir el plazo, así que se ha recalculado la cuota. |
 | `W_LOAN_PAYMENT_DIFFERS` | El cargo difiere de la cuota prevista. |

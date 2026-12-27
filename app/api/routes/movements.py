@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
-from sqlalchemy import REAL, ColumnElement, and_, cast, func, or_, select
+from sqlalchemy import REAL, ColumnElement, Select, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import Response
@@ -46,6 +46,7 @@ from app.forecast.present import money
 from app.i18n import translations
 from app.imports.manual import MAX_NOTE, MovementInput
 from app.reports.export import ReportTable, export_table, money_cell
+from app.wealth.loan_costs import cost_loans
 from app.wealth.splits import load_splits
 
 PAGE_SIZE = 50
@@ -266,10 +267,11 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)
         positive = cast(m.Movement.amount, REAL) > 0
         none = m.Movement.category_id.is_(None)
+        drawn = m.Movement.id.in_(_disbursed())
         out.append(
-            or_(m.Movement.category_id.in_(income), and_(none, positive))
+            and_(~drawn, or_(m.Movement.category_id.in_(income), and_(none, positive)))
             if query.side == "income"
-            else or_(m.Movement.category_id.not_in(income), and_(none, ~positive))
+            else or_(drawn, m.Movement.category_id.not_in(income), and_(none, ~positive))
         )
     if query.planned_item:
         linked = select(m.PlannedLink.movement_id).where(
@@ -278,6 +280,15 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         )
         out.append(m.Movement.id.in_(linked))
     return out
+
+
+def _disbursed() -> Select[int]:
+    """The entries of loan disbursements: money in that only counts by the expenses the bank took
+    out of it (SPEC 16.3.13)."""
+    return select(m.LoanPaymentLink.movement_id).where(
+        m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
+        m.LoanPaymentLink.kind == m.LoanDueKind.DISBURSEMENT,
+    )
 
 
 def _cp_ids(
@@ -291,6 +302,7 @@ def _cp_ids(
     kinds = dict(
         (cid, kind) for cid, kind in session.execute(select(m.Category.id, m.Category.kind))
     )
+    disbursed = set(session.scalars(_disbursed())) if query.side is not None else set()
     keys: dict[tuple[str, str], str] = {}
     stripped: dict[tuple[str | None, str | None], str | None] = {}
     found: list[int] = []
@@ -325,7 +337,9 @@ def _cp_ids(
                 continue
         if query.side is not None:
             kind = kinds.get(category_id or 0)
-            if kind is None:
+            if movement_id in disbursed:
+                side = "expense"
+            elif kind is None:
                 side = "income" if amount > 0 else "expense"
             else:
                 side = "income" if kind == m.CategoryKindEnum.INCOME else "expense"
@@ -540,6 +554,7 @@ async def movements_list(request: Request) -> Response:
             loan_kinds = services.loan_links.kinds_of(
                 session, [i for i in page_ids if i in splits.loan_of]
             )
+            loan_costs = cost_loans(session, page_ids)
             for did, open_id, close_id in session.execute(
                 select(m.Deposit.id, m.Deposit.open_movement_id, m.Deposit.close_movement_id).where(
                     or_(
@@ -565,6 +580,8 @@ async def movements_list(request: Request) -> Response:
                 split = splits.by_movement.get(r.id)
                 kind = loan_kinds.get(r.id)
                 item["deposit"] = deposits.get(r.id)
+                if r.id in loan_costs:
+                    item["loan_cost"] = loan_costs[r.id]
                 item["not_deposit"] = r.id in no_deposit
                 item["loan_link"] = (
                     None
