@@ -6,6 +6,8 @@ reviews, the totals by year, the warnings and the debt of every day, or the erro
 be written again: a difference here means that an existing loan would change.
 
 The prepayments inside a grace are left out: they used to be refused and are now valid (3.12).
+The one declared change is a grace that starts after the signing: 1.0.2 did not work out the payment
+again when it ended, against SPEC 5.13.4, and left what was missing for the last installment.
 """
 
 from __future__ import annotations
@@ -167,21 +169,25 @@ def _lines(s: Schedule) -> Iterator[str]:
         yield f"{outstanding(s, on - timedelta(days=1))} {outstanding(s, on)}"
 
 
-def digests() -> list[str]:
-    rng = random.Random(SEED)
-    out = []
-    for _ in range(CASES):
-        try:
-            text = "\n".join(_lines(build_schedule(*_case(rng), TODAY)))
-        except LoanError as err:
-            out.append(err.code)
-        else:
-            out.append(hashlib.sha256(text.encode()).hexdigest()[:20])
-    return out
+def _digest(case: Case) -> str:
+    try:
+        text = "\n".join(_lines(build_schedule(*case, TODAY)))
+    except LoanError as err:
+        return err.code
+    return hashlib.sha256(text.encode()).hexdigest()[:20]
+
+
+def _later_grace(case: Case) -> bool:
+    terms, _rates, events = case
+    return any(e.kind == "grace" and e.on > terms.signed_on for e in events)
 
 
 def test_no_existing_loan_changes() -> None:
     stored = DIGESTS.split()
     assert len(stored) == CASES
     assert sum(1 for x in stored if not x.startswith("E_")) > CASES / 2  # most of them compute
-    assert digests() == stored
+    rng = random.Random(SEED)
+    cases = [_case(rng) for _ in range(CASES)]
+    changed = [k for k, case in enumerate(cases) if _digest(case) != stored[k]]
+    assert changed  # the declared change is in the sample
+    assert [k for k in changed if not _later_grace(cases[k])] == []

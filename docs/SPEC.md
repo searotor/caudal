@@ -2491,7 +2491,8 @@ una misma frontera se aplican en este orden: amortización anticipada → novaci
   s); N ← j + p y recálculo. Un tipo nuevo de la novación es una fila `rate` de la misma fecha.
 - **Carencia** (`grace`, 0 ≤ j ≤ N − 2): g cuotas (1 ≤ g ≤ N − j − 1) de solo intereses, de la
   j + 1 a la j + g, dentro del plazo (N no cambia); al terminar, recálculo con m = N − j − g. No en
-  `bullet`. Una carencia desde la firma es un evento con fecha d₀.
+  `bullet`. Una carencia desde la firma es un evento con fecha d₀. Hasta la 1.0.2 ese recálculo faltaba cuando la
+  carencia empezaba después de la firma.
 - Conflictos (`E_LOAN_EVENT_CONFLICT`): un evento posterior a la última cuota, una novación o una
   amortización anticipada con `reduce_term` dentro de una carencia, cualquier evento tras una
   cancelación. Como mucho un evento de cada tipo por fecha. Desde la 1.1.0, dentro de una carencia se

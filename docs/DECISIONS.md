@@ -1561,3 +1561,6 @@ antes de la fase 1.
 - **Vuelta atrás de la 0024.** Se niega antes de tocar nada si la versión anterior no puede guardar lo que hay:
   amortizaciones entre cuotas o con varios cargos, y gastos que no son la comisión de apertura. Los anticipos y el
   presupuesto se pierden, porque antes no existían.
+- **Carencia posterior a la firma (cambia cifras).** Hasta la 1.0.2, al terminar una carencia que no empezaba en la firma la
+  cuota no se recalculaba, contra 5.13.4, y la última acumulaba lo que faltaba. Se corrige por decisión del mantenedor. Es el
+  único cambio en préstamos ya creados; los demás son idénticos, comprobado con 600 préstamos al azar.

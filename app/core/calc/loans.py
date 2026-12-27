@@ -751,6 +751,7 @@ def build_schedule(
             if in_grace or j > st.last - 2 or g > st.last - j - 1:
                 raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
             st.grace_first, st.grace_last = j + 1, j + g
+            st.pending = True  # fewer installments are left to repay the debt when it ends
             consumed_events.add((j, grace.kind))
             applied.append(
                 AppliedEvent(grace.id, j, due_j, "grace", CENTS_ZERO, CENTS_ZERO, st.balance)
