@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.types import MovementType
 from app.db import models as m
 from app.imports.assemble import Assembly, BatchState, Item, movement_totals, recount
+from app.imports.match_universe import _converter
 from app.imports.matches import (
     FileRowInfo,
     MatchError,
@@ -35,7 +36,6 @@ from app.imports.matches import (
     MatchSideView,
     StoredLeg,
     StoredOp,
-    _converter,
     _views,
     dismissed_pairs,
     stored_legs,
