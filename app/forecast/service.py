@@ -20,7 +20,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.categories import Categories
-from app.cashflow.counted import Counted, live_links_condition, load_counted, with_settled
+from app.cashflow.counted import (
+    Counted,
+    applied_links,
+    live_links_condition,
+    load_counted,
+    with_settled,
+)
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import text_words
 from app.cashflow.suggestions import Suggestions, Trained
@@ -201,14 +207,6 @@ class ForecastService:
         rows = session.execute(select(m.PlannedItem.id, m.PlannedItem.name))
         return {i: n for i, n in rows}
 
-    @staticmethod
-    def _applied(session: Session) -> dict[int, int]:
-        """movement_id -> item_id of the applied links whose movement still counts."""
-        rows = session.execute(
-            select(m.PlannedLink.movement_id, m.PlannedLink.item_id).where(live_links_condition())
-        )
-        return {movement: item for movement, item in rows}
-
     # ------------------------------------------------------------------ items
 
     def items(self, actor: Actor, *, locale: str = "es") -> dict[str, Any]:
@@ -280,7 +278,7 @@ class ForecastService:
                 since=add_months(month_start(today), -UNPLANNED_WINDOW),
                 until=month_end(today),
             )
-            linked = self._applied(session)
+            linked = applied_links(session)
             loans = forecast_loans(session, today)
             items = with_settled(session, items, today)
             to_link = self._received_early(session, today)
@@ -489,19 +487,23 @@ class ForecastService:
 
     # ------------------------------------------------------------------ recurring proposals
 
+    def _recurring_rows(self, session: Session, today: date) -> tuple[date, Counted]:
+        """The last complete month and what counted in the 24 that end in it."""
+        ref = add_months(month_start(today), -1)
+        since, until = add_months(ref, -23), month_end(ref)
+        return ref, load_counted(
+            session, self._secret, text_keys=True, since=since, until=until, limit=RECUR_SCAN_MAX
+        )
+
     def _detect(
         self, session: Session, today: date
     ) -> tuple[list[RecurringProposal], Counted, bool]:
         """(proposals, rows of the 24 months, truncated); dismissals and covered excluded."""
-        ref = add_months(month_start(today), -1)
-        since, until = add_months(ref, -23), month_end(ref)
-        counted = load_counted(
-            session, self._secret, text_keys=True, since=since, until=until, limit=RECUR_SCAN_MAX
-        )
+        ref, counted = self._recurring_rows(session, today)
         if counted.truncated:
             return [], counted, True
         items = self._items(session)
-        linked = self._applied(session)
+        linked = applied_links(session)
         paid = load_splits(session).by_movement
         if paid:  # loan payments are never proposed as recurring (5.8.5)
             counted = replace(counted, rows=[r for r in counted.rows if r.movement_id not in paid])
@@ -613,15 +615,7 @@ class ForecastService:
                 labels: dict[str, str] = {}
                 if any(d.group_kind is m.GroupKind.COUNTERPARTY for d in rows_d):
                     # The window of the detection: an older group is listed without label.
-                    ref = add_months(month_start(today), -1)
-                    counted = load_counted(
-                        session,
-                        self._secret,
-                        text_keys=True,
-                        since=add_months(ref, -23),
-                        until=month_end(ref),
-                        limit=RECUR_SCAN_MAX,
-                    )
+                    _ref, counted = self._recurring_rows(session, today)
                     for r in counted.rows:
                         if r.cp_key is not None and r.cp_key not in labels:
                             labels[r.cp_key] = counted.texts[r.movement_id][0] or ""
@@ -1170,15 +1164,7 @@ class ForecastService:
             previous = self._stored(session, occurrence, movement_id, m.PlannedLinkStatus.DISMISSED)
             if previous is not None:
                 session.delete(previous)
-            session.add(
-                m.PlannedLink(
-                    item_id=occurrence.item_id,
-                    due_on=occurrence.due,
-                    movement_id=movement_id,
-                    status=m.PlannedLinkStatus.APPLIED,
-                    created_by=_actor_text(actor),
-                )
-            )
+            session.add(_new_link(key, m.PlannedLinkStatus.APPLIED, actor))
             session.flush()
         write_audit(
             session.connection(),
@@ -1222,7 +1208,7 @@ class ForecastService:
                 until=min(due + window, self._today()),
                 limit=LINK_SCAN_MAX,
             )
-            taken = set(self._applied(session)) | set(load_splits(session).loans)
+            taken = set(applied_links(session)) | set(load_splits(session).loans)
             found = [
                 r for r in counted.rows if r.movement_id not in taken and _can_settle(item, due, r)
             ]
@@ -1276,13 +1262,7 @@ class ForecastService:
             if self._stored(session, occurrence, movement_id, m.PlannedLinkStatus.APPLIED):
                 raise ForecastError("E_LINK_STALE")
             self._check_link(session, key, self._load_movements(session, [key]))
-            row = m.PlannedLink(
-                item_id=occurrence.item_id,
-                due_on=occurrence.due,
-                movement_id=movement_id,
-                status=m.PlannedLinkStatus.DISMISSED,
-                created_by=_actor_text(actor),
-            )
+            row = _new_link(key, m.PlannedLinkStatus.DISMISSED, actor)
             session.add(row)
             session.flush()
             write_audit(
@@ -1311,13 +1291,7 @@ class ForecastService:
             session.flush()
             if not self._stored(session, occurrence, movement_id, m.PlannedLinkStatus.DISMISSED):
                 session.add(
-                    m.PlannedLink(
-                        item_id=occurrence.item_id,
-                        due_on=occurrence.due,
-                        movement_id=movement_id,
-                        status=m.PlannedLinkStatus.DISMISSED,
-                        created_by=_actor_text(actor),
-                    )
+                    _new_link((occurrence, movement_id), m.PlannedLinkStatus.DISMISSED, actor)
                 )
             write_audit(
                 session.connection(),
@@ -1338,6 +1312,17 @@ class ForecastService:
                 object_id=link_id,
                 actor=actor,
             )
+
+
+def _new_link(key: LinkKey, status: m.PlannedLinkStatus, actor: Actor) -> m.PlannedLink:
+    occurrence, movement_id = key
+    return m.PlannedLink(
+        item_id=occurrence.item_id,
+        due_on=occurrence.due,
+        movement_id=movement_id,
+        status=status,
+        created_by=_actor_text(actor),
+    )
 
 
 def _can_settle(item: PlannedItemInfo, due: date, row: CountedRow) -> bool:

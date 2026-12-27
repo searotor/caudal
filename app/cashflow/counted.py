@@ -75,6 +75,14 @@ def live_links_condition() -> ColumnElement[bool]:
     )
 
 
+def applied_links(session: Session) -> dict[int, int]:
+    """movement_id -> item_id of the applied links whose movement still counts."""
+    rows = session.execute(
+        select(m.PlannedLink.movement_id, m.PlannedLink.item_id).where(live_links_condition())
+    )
+    return {movement: item for movement, item in rows}
+
+
 def with_settled(
     session: Session, items: Sequence[PlannedItemInfo], today: date
 ) -> list[PlannedItemInfo]:
