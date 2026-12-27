@@ -19,6 +19,10 @@
     {{ ui.select("compare", _("Compare with"), [("none", _("Nothing")), ("prev", _("Previous period")), ("prev_year", _("Same period a year earlier")), ("avg12", _("Average of the 12 months before"))], selected=q.get("compare") or ("prev" if tab == "compare" else "none"), id="rf-compare") }}
   </div>
   {% endif %}
+  {% if tab in ["breakdown", "category", "compare", "savings_rate", "fixed_variable"] %}
+  <div class="field field-check"><input type="checkbox" id="rf-xo" name="xo" value="1"{% if q.get("xo") == "1" %} checked{% endif %}><label for="rf-xo">{{ _("Without extraordinary movements") }}</label></div>
+  {% endif %}
+  {% if tab == "counterparties" and q.get("exact") %}<input type="hidden" name="exact" value="{{ q.get('exact') }}">{% endif %}
   {% set chosen_accounts = q.getlist("account") %}
   {% set chosen_holders = q.getlist("holder") %}
   {% set chosen_categories = q.getlist("category") %}

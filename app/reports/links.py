@@ -24,6 +24,8 @@ class Scope:
         categories: Iterable[int] = (),
         uncategorized: str | None = None,
         cp: str | None = None,
+        cpt: str | None = None,
+        cpg: str | None = None,
         side: str | None = None,
     ) -> str:
         pairs: list[tuple[str, str]] = [("from", start.isoformat()), ("to", end.isoformat())]
@@ -36,8 +38,9 @@ class Scope:
             pairs.append(("children", "1"))
         if uncategorized is not None:
             pairs.append(("uncategorized", uncategorized))
-        if cp is not None:
-            pairs.append(("cp", cp))
+        for name, value in (("cp", cp), ("cpt", cpt), ("cpg", cpg)):
+            if value is not None:
+                pairs.append((name, value))
         if side is not None:
             pairs.append(("side", side))
         return "/movements?" + urlencode(pairs)

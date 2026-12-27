@@ -3,6 +3,7 @@
 {% import "reports/_parts.html" as rp with context %}
 {% include "reports/_head.html" %}
 {% include "reports/_series_form.html" %}
+{{ rp.set_aside(data.get("set_aside"), data.get("currency")) }}
 {% call ui.card(_("Fixed and variable expenses"), id="fixed-variable-card") %}
 {% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
 {{ rp.chart("chart-fixed-variable", {"type": "bar", "months": true, "stacked": true, "currency": data.get("currency"), "labels": data.points | map(attribute="month") | list, "datasets": [

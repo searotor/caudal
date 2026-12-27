@@ -8,6 +8,12 @@
   <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports?{{ ([("tab", "counterparties"), ("side", value)] + export_query | rejectattr("0", "equalto", "side") | list) | urlencode }}"{% if side == value %} aria-current="true"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>
+{% set exact = request.query_params.get("exact") == "1" %}
+<p class="row">
+  <span class="muted">{% if exact %}{{ _("Each text apart, exactly as written.") }}{% else %}{{ _("Texts that only differ in numbers or references are added together, and so are your groups.") }}{% endif %}</span>
+  <a class="btn btn-secondary btn-sm" href="{{ base_path }}/reports?{{ ([("tab", "counterparties")] + (export_query | rejectattr("0", "equalto", "exact") | list) + ([] if exact else [("exact", "1")])) | urlencode }}">{% if exact %}{{ _("Join equal texts") }}{% else %}{{ _("See the exact texts") }}{% endif %}</a>
+  <a href="{{ base_path }}/counterparties">{{ _("Manage counterparties") }}</a>
+</p>
 {% call ui.card(_("Counterparties"), id="counterparties-card") %}
 {% set others = data.get("others") %}
 {% if not data.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}

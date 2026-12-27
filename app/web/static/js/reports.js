@@ -65,6 +65,44 @@
     }
   }
 
+  // A bar beyond the limits of the axis is cut at the edge: its real value is written on it.
+  function edgeLabels(spec) {
+    return {
+      id: "edgeLabels",
+      afterDatasetsDraw: function (chart) {
+        const charts = window.caudalChart;
+        const area = chart.chartArea;
+        const context = chart.ctx;
+        const format = charts.numberFormat({ maximumFractionDigits: 1 });
+        chart.data.datasets.forEach(function (dataset, i) {
+          if ((dataset.type || spec.type) !== "bar" || !chart.isDatasetVisible(i)) {
+            return;
+          }
+          chart.getDatasetMeta(i).data.forEach(function (bar, j) {
+            const value = dataset.data[j];
+            if (value === null || (value >= spec.min && value <= spec.max)) {
+              return;
+            }
+            const below = value < spec.min;
+            const label = format.format(value) + " %";
+            context.save();
+            context.translate(bar.x, below ? area.bottom - 3 : area.top + 3);
+            context.rotate(-Math.PI / 2);
+            context.font = "600 11px sans-serif";
+            context.textAlign = below ? "left" : "right";
+            context.textBaseline = "middle";
+            const width = context.measureText(label).width;
+            context.fillStyle = charts.css("--surface", "#ffffff");
+            context.fillRect(below ? -2 : -width - 2, -7, width + 4, 14);
+            context.fillStyle = charts.css("--text", "#17202b");
+            context.fillText(label, 0, 0);
+            context.restore();
+          });
+        });
+      },
+    };
+  }
+
   function config(spec) {
     const charts = window.caudalChart;
     const palette = charts.palette();
@@ -100,9 +138,15 @@
       },
       grid: { color: grid },
     };
+    const limited = spec.min !== undefined && spec.max !== undefined;
+    if (limited) {
+      valueAxis.min = spec.min;
+      valueAxis.max = spec.max;
+    }
     const nameAxis = { stacked: Boolean(spec.stacked), ticks: { color: text }, grid: { color: grid } };
     return {
       type: spec.type,
+      plugins: limited ? [edgeLabels(spec)] : [],
       data: { labels: spec.months ? spec.labels.map(charts.monthLabel) : spec.labels, datasets: datasets },
       options: {
         responsive: true,

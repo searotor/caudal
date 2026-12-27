@@ -2,7 +2,9 @@
 {% import "_macros.html" as ui with context %}
 {% import "reports/_parts.html" as rp with context %}
 {% include "reports/_head.html" %}
+{{ rp.set_aside(data.get("set_aside"), data.get("currency")) }}
 <p class="muted">{% if data.get("ref_start") %}{{ _("Reference period: %(start)s to %(end)s") % {"start": ui.fdate(data.ref_start) | striptags, "end": ui.fdate(data.ref_end) | striptags} }}{% else %}{{ _("There is no reference for this period: the comparison is not calculable.") }}{% endif %}</p>
+{% if data.get("set_aside") %}<p class="muted">{{ _("The extraordinary movements are left out of the reference too.") }}</p>{% endif %}
 {% set totals = data.get("totals") or {} %}
 {% for side, title in [("expense", _("Expenses")), ("income", _("Income"))] %}
 {% set rows = data[side] %}

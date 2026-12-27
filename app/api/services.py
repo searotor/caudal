@@ -31,6 +31,7 @@ from app.auth.throttle import LoginThrottle
 from app.auth.tls import TlsFiles, prepare_tls
 from app.auth.users import UserService
 from app.cashflow.categories import Categories
+from app.cashflow.counterparties import CounterpartiesService
 from app.cashflow.service import CashflowService
 from app.cashflow.suggestions import Suggestions
 from app.community.catalog import MergedCatalog
@@ -114,6 +115,7 @@ class Services:
     categories: Categories
     suggestions: Suggestions
     cashflow: CashflowService
+    counterparties: CounterpartiesService
     forecast: ForecastService
     reports: ReportsService
     assets: AssetsService
@@ -280,6 +282,7 @@ def build_services(
         categories=categories,
         suggestions=suggestions,
         cashflow=cashflow,
+        counterparties=CounterpartiesService(factory, secret=secret),
         prices=price_service,
         keys=keys,
         summary=summary,
