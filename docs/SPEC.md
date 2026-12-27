@@ -6538,9 +6538,11 @@ def detect_recurring(
     *,
     excluded: AbstractSet[tuple[Direction, GroupKey]],
 ) -> list[RecurringProposal]: ...  # orden de 5.8.3; independiente del orden de entrada
-def monthly_recurrent_groups(
-    rows: Sequence[CountedRow], month: date
-) -> frozenset[tuple[Direction, GroupKey]]: ...  # regla mensual (5.12)
+class MonthlyGroups:  # regla mensual (5.12), agrupando las filas una sola vez
+    def __init__(self, rows: Sequence[CountedRow]) -> None: ...
+    def at(
+        self, month: date, among: AbstractSet[tuple[Direction, GroupKey]] | None = None
+    ) -> frozenset[tuple[Direction, GroupKey]]: ...
 
 
 # app/core/calc/planned_links.py
