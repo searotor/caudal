@@ -88,7 +88,7 @@
       <input type="radio" id="close-later" name="choice" value="later" required{% if data.state == "settling" %} checked{% endif %} aria-describedby="close-later-help">
       <label for="close-later">{{ _("They will be paid to me") if over else _("I will give them back") }}</label>
     </div>
-    <p class="help" id="close-later-help">{{ _("It keeps counting in the net worth, and it closes by itself when you assign the movement that leaves it at zero.") }}</p>
+    <p class="help" id="close-later-help">{{ _("Until then it stays pending, and it closes by itself when you assign the movement that leaves it at zero.") }}</p>
     <div class="field field-check">
       <input type="radio" id="close-assume" name="choice" value="assume" required aria-describedby="close-assume-help">
       <label for="close-assume">{{ _("I take them on, as an expense of mine") if over else _("I keep them, as income of mine") }}</label>
