@@ -1517,3 +1517,5 @@ antes de la fase 1.
   los valores diarios, la conciliación de cada cuenta y el ahorro. Bajar más pide conservar resultados parciales entre
   escrituras, con el riesgo de enseñar una cifra anticuada, y se deja así. Las otras tres pantallas lentas ya no lo son.
 - **SQLAlchemy 2.1** ya no instala `greenlet`, que Caudal no usa: sale de los avisos de licencias.
+- **Pruebas en GitHub.** Las de `tests/api` pasan a un trabajo propio, sin medir cobertura: el principal llegaba a 78 de sus
+  90 minutos. El mínimo de cobertura de `app/core/calc` lo siguen midiendo las demás.

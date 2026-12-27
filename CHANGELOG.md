@@ -5,6 +5,8 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
+## [1.1.0] - in development
+
 ### Changed
 
 - Accounts, Institutions, the summary, Interest, Reconciliation, the forecast calendar and the list of possible
