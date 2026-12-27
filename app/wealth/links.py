@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Final, Literal
 
-from sqlalchemy import or_, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.calc.cashflow import add_months
@@ -156,20 +156,18 @@ class LoanLinksService:
             dues += loan_dues(schedules[loan.id], loan.charge_account_id, start, end)
         low, high = scan_window(start, end)
         accounts = {d.account_id for d in dues}
-        rows = [
-            MovementRow(*r)
-            for r in session.execute(
-                select(*_COLUMNS)
-                .where(
-                    m.Movement.account_id.in_(accounts),
-                    m.Movement.type == "withdrawal",
-                    m.Movement.instrument_id.is_(None),
-                    m.Movement.trade_date >= low,
-                    m.Movement.trade_date <= high,
-                )
-                .limit(LOAN_LINK_SCAN_MAX + 1)
+        charges: Select[*tuple[Any, ...]] = (
+            select(*_COLUMNS)
+            .where(
+                m.Movement.account_id.in_(accounts),
+                m.Movement.type == "withdrawal",
+                m.Movement.instrument_id.is_(None),
+                m.Movement.trade_date >= low,
+                m.Movement.trade_date <= high,
             )
-        ]
+            .limit(LOAN_LINK_SCAN_MAX + 1)
+        )
+        rows = [MovementRow(*r) for r in session.execute(charges)]
         dismissed: set[tuple[tuple[int, str, int], int]] = set()
         linked: set[tuple[int, str, int]] = set()
         ids = [x.id for x in loans]
@@ -449,13 +447,8 @@ class LoanLinksService:
             if x.charge_account_id is not None
         }
         movement_ids = [k[3] for k in keys]
-        movements = {
-            r.id: r
-            for r in (
-                MovementRow(*row)
-                for row in session.execute(select(*_COLUMNS).where(m.Movement.id.in_(movement_ids)))
-            )
-        }
+        chosen: Select[*tuple[Any, ...]] = select(*_COLUMNS).where(m.Movement.id.in_(movement_ids))
+        movements = {r.id: r for r in (MovementRow(*row) for row in session.execute(chosen))}
         taken = excluded_movements(session, movement_ids)
         applied = {
             (loan_id, kind.value, seq)

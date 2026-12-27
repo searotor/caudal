@@ -19,7 +19,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import select
+from sqlalchemy import NotNullable, select
 from sqlalchemy.orm import Session
 
 from app.core.types import MovementType, split_proportions
@@ -135,7 +135,7 @@ def reference_price(session: Session, instrument_id: int, on: date) -> Decimal |
         ref_price, ref_date = found
     else:
         declared = session.execute(
-            select(m.DeclaredPosition.price, m.DeclaredPosition.price_date)
+            select(m.DeclaredPosition.price, NotNullable(m.DeclaredPosition.price_date))
             .where(
                 m.DeclaredPosition.instrument_id == instrument_id,
                 m.DeclaredPosition.price.is_not(None),

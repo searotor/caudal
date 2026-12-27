@@ -249,9 +249,9 @@ class ForecastService:
                     "category_id": row.category_id,
                     "category_name": categories.get(row.category_id or 0),
                     "account_id": row.account_id,
-                    "account_name": accounts.get(row.account_id),
+                    "account_name": accounts.get(row.account_id or 0),
                     "holder_id": row.holder_id,
-                    "holder_name": holders.get(row.holder_id),
+                    "holder_name": holders.get(row.holder_id or 0),
                     "origin": row.origin.value,
                     "tracked_from": row.tracked_from,
                     "active": row.active,
@@ -452,8 +452,8 @@ class ForecastService:
             source_missing = False
             if deposits:
                 _ledger, calc, gaps = tolerant_calculator(ledger)
-                for account_id, name, due in deposits:
-                    if due is None:  # pragma: no cover - excluded by the query
+                for account_id, name, matures_on in deposits:
+                    if matures_on is None:  # pragma: no cover - excluded by the query
                         continue
                     if account_id in gaps.account_ids:
                         source_missing = True
@@ -461,7 +461,7 @@ class ForecastService:
                     amount = calc.value(Scope(ScopeKind.ACCOUNT, account_id), today)
                     totals["deposits"] += amount
                     value = money(amount)
-                    days.setdefault(due, []).append(
+                    days.setdefault(matures_on, []).append(
                         {
                             "source": "deposit",
                             "ref": account_id,

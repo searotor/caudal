@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
-from sqlalchemy import select
+from sqlalchemy import NotNullable, select
 from sqlalchemy.orm import Session
 
 from app.core.types import MovementType
@@ -854,7 +854,7 @@ def _existing_keys(session: Session, keys: set[str]) -> set[tuple[int, str]]:
     found: set[tuple[int, str]] = set()
     for chunk in chunks(sorted(keys)):
         for account_id, key in session.execute(
-            select(m.Movement.account_id, m.Movement.dedupe_key).where(
+            select(m.Movement.account_id, NotNullable(m.Movement.dedupe_key)).where(
                 m.Movement.dedupe_key.in_(chunk)
             )
         ):
@@ -1214,9 +1214,9 @@ def _price_plan(
             stored[ins_id][on] = (price, source, bool(review))
         for ins_id, on, price in session.execute(
             select(
-                m.DeclaredPosition.instrument_id,
-                m.DeclaredPosition.price_date,
-                m.DeclaredPosition.price,
+                NotNullable(m.DeclaredPosition.instrument_id),
+                NotNullable(m.DeclaredPosition.price_date),
+                NotNullable(m.DeclaredPosition.price),
             ).where(
                 m.DeclaredPosition.instrument_id.in_(chunk),
                 m.DeclaredPosition.price.is_not(None),
@@ -1235,9 +1235,10 @@ def _price_plan(
     counts = {"new": 0, "replaced": 0, "kept": 0}
     planned: dict[tuple[int, date], Decimal] = {}
     conflicts: list[SourceRef] = []
-    for ref, ins_id, on, price in todo:
-        if ins_id is None or on is None or price is None:  # filtered out above
+    for ref, target, day, quote in todo:
+        if target is None or day is None or quote is None:  # filtered out above
             continue
+        ins_id, on, price = target, day, quote
         slot = (ins_id, on)
         if slot in planned:
             if planned[slot] != price:

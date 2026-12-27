@@ -127,9 +127,7 @@ def _file_legs(
                 m.Account.id.in_(sorted({int(it.account_id or 0) for _p, it, _r in rows})),
                 m.Account.archived_at.is_(None),
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     legs: list[SecurityLeg] = []
     for place, it, row in rows:
