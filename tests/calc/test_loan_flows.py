@@ -29,9 +29,6 @@ from app.core.calc.forecast import (
     LoanSource,
     Occurrence,
     PlannedItemsSource,
-    UnplannedAverage,
-    covered_movements,
-    estimated_monthly_savings,
     loan_planned_duplicates,
     project_scenarios,
 )
@@ -242,7 +239,7 @@ def test_example_of_5_8_5() -> None:
     assert old == new
 
 
-def test_loan_source_and_estimated_savings() -> None:
+def test_loan_source() -> None:
     schedule = loan_on_day_10()
     source = LoanSource([schedule], "EUR", MappingFxSeries("EUR", {}), TODAY)
     found = list(source.occurrences(TODAY, date(2025, 6, 30)))
@@ -254,11 +251,6 @@ def test_loan_source_and_estimated_savings() -> None:
     usd = LoanSource([schedule], "USD", MappingFxSeries("USD", {}), TODAY)
     assert usd.fx_missing == 1
     assert list(usd.occurrences(TODAY, date(2025, 6, 30))) == []
-    # s_est: installments are expenses, deposit maturities are own money (left out)
-    avg = UnplannedAverage(12, D("3000"), D("1000"))
-    deposit = DepositSource([(9, date(2025, 6, 15), D("5000.00"))])
-    assert estimated_monthly_savings([deposit], avg, TODAY) == D(2000)
-    assert estimated_monthly_savings([source], avg, TODAY) == D(2000) - D("554.60")
 
 
 def test_what_was_paid_before_its_date_is_not_counted_again() -> None:
@@ -276,22 +268,7 @@ def test_what_was_paid_before_its_date_is_not_counted_again() -> None:
     assert [p.conservative for p in points] == [D(1000), D(900)]
 
 
-def test_linked_movements_are_covered_and_duplicates_warn() -> None:
-    row = CountedRow(
-        7,
-        date(2025, 3, 3),
-        1,
-        "EUR",
-        D("-554.60"),
-        D("-554.60"),
-        None,
-        "expense",
-        D("554.60"),
-        None,
-        None,
-    )
-    assert covered_movements([row], [], {}, {}, TODAY, horizon_months=3) == frozenset()
-    assert covered_movements([row], [], {}, {}, TODAY, horizon_months=3, loan_linked={7}) == {7}
+def test_duplicates_warn() -> None:
     schedule = loan_on_day_10()
     items = [
         item(1, "expense", "550.00", "2025-04-10"),  # |4,60| ≤ 5,546

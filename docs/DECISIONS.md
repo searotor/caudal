@@ -1607,3 +1607,23 @@ antes de la fase 1.
   pondera toda entrada y salida de una cuenta, también la de un anticipo, y puede moverse algunas milésimas.
 - **Anticipo que deja de sumar cero.** Se enseña abierto y con aviso desde ese momento, y se guarda como abierto en el
   siguiente cambio: una lectura no escribe.
+- **Estimación: qué es especial.** El importe es lo que pasa de la media de los demás meses. Un mes que se ha visto dos años y solo
+  uno es alto no es especial; una paga extra sí se pregunta si la última lo fue. Los de una categoría piden 12 meses de
+  historial; los de un pagador, no. Lo que se repite dos años no es extraordinario.
+- **Contestar «no se repite»** devuelve el gasto a lo habitual o a Imprevistos. Una paga extra rechazada queda fuera. Lo
+  extraordinario del mes en curso va a la línea de Imprevistos, y el especial pendiente baja con la curva y con lo gastado por
+  encima de lo habitual.
+- **Nada se cuenta dos veces.** Una partida se reconoce por su enlace, por su contraparte o porque Previsión propondría enlazarla;
+  si no tiene enlace ni contraparte y es recurrente, cubre su categoría. Un cargo sin enlazar como la cuota (1 %, día parecido)
+  es el pago del préstamo.
+- **Series.** El mes en curso no crea ni rompe ninguna, y no terminan mientras su cuenta no esté cargada. «Voy a cancelarla»
+  sigue contando hasta que deja de cobrarse.
+- **Previsión** toma del ritmo solo lo que queda del mes en curso. Más allá de 12 meses, partidas y préstamos siguen su propio
+  calendario. Lo habitual nunca baja de 0, y una cuenta archivada cuenta como cargada.
+- **Suelo de 150 € en los meses especiales de categoría**, el mismo que en extraordinarios y pagas (hay que pasar de 150, no
+  llegar). El «Posible anual» sigue en 50 €.
+- **Último mes sin cargar.** No entra en la ventana: un mes a medias bajaría lo habitual. Como mucho dos meses, para que una cuenta
+  abandonada no pare la estimación, y nunca dejando menos de tres, porque entonces no habría ninguna. «Sin cargar» es un hueco
+  mayor que el más largo de esa cuenta en 12 meses: exigir datos hasta el último día apartaba sin motivo un mes de cada tres.
+- **Se avisa a partir de un 5 % sobre el presupuesto.** Sin margen, casi 3 de cada 10 meses que acababan bien daban un aviso
+  falso el día 10; con él, 1 de cada 10 (hogares inventados).

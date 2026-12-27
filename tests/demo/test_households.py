@@ -61,7 +61,9 @@ def test_same_seed_gives_the_same_data_and_other_seeds_differ() -> None:
 def test_true_recurring_charges_are_in_the_movements_in_their_month_and_amount() -> None:
     for months in hh.MONTH_CHOICES:
         for seed in range(1, 6):
-            house = hh.household(seed, months, income="salary12", accounts=1, specials=False)
+            house = hh.household(
+                seed, months, income="salary12", accounts=1, specials=False, rent=False
+            )
             assert 3 <= len(house.recurring) <= 8
             names = {r.counterparty for r in house.recurring}
             assert hh.VARIABLE_BILL[0] in names
@@ -127,6 +129,38 @@ def test_counterparties_are_clearly_invented() -> None:
     assert names <= hh.COUNTERPARTIES
 
 
+def test_rent_is_fixed_and_comes_in_the_first_five_days() -> None:
+    house = hh.household(4, 14, rent=True)
+    [rent] = [r for r in house.recurring if r.counterparty == hh.RENT[0]]
+    assert [_month(c.trade_date) for c in rent.charges] == _history_months(house)
+    assert all(1 <= c.trade_date.day <= 5 for c in rent.charges)
+    assert len({c.amount for c in rent.charges}) == 1
+    assert Decimal(400) <= -rent.charges[0].amount <= Decimal(1100)
+    assert set(rent.charges) <= set(house.movements)
+    without = hh.household(4, 14, rent=False)
+    assert hh.RENT[0] not in {m.counterparty for m in without.movements}
+
+
+def test_two_thirds_of_the_households_have_a_rent() -> None:
+    names = [{r.counterparty for r in h.recurring} for h in hh.sample(300, 42)]
+    assert 170 <= sum(hh.RENT[0] in found for found in names) <= 230  # 200, give or take 30
+
+
+def test_each_household_has_its_level_of_purchases() -> None:
+    levels = set()
+    for house in hh.sample(50, 42):
+        level = house.purchases_a_month
+        levels.add(level)
+        assert 20 <= level <= 120
+        for month in _history_months(house):
+            made = sum(
+                1 for m in house.movements if m.kind == "purchase" and _month(m.trade_date) == month
+            )
+            # 25 per cent up or down, and half a purchase for the rounding
+            assert abs(made - level) <= level * Decimal("0.25") + Decimal("0.5")
+    assert max(levels) - min(levels) > 50
+
+
 def test_purchases_and_extraordinary_and_special_months_follow_their_ranges() -> None:
     for seed in range(1, 6):
         house = hh.household(seed, 14, specials=True, income="salary14_separate")
@@ -136,7 +170,7 @@ def test_purchases_and_extraordinary_and_special_months_follow_their_ranges() ->
             purchases = [
                 m for m in house.movements if m.kind == "purchase" and _month(m.trade_date) == month
             ]
-            assert 20 <= len(purchases) <= 120
+            assert purchases
             assert {m.category for m in purchases} <= set(hh.CATEGORIES)
         for extra in house.extraordinary:
             assert Decimal(200) <= -extra.amount <= Decimal(3000)

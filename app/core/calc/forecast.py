@@ -1,7 +1,7 @@
 """Forecast of income and expenses (SPEC 5.8.1, 5.8.2, 8.4 ter): pure, no database, no network.
 
-Three month-by-month scenarios from the liquidity (conservative, planned and estimated) and the
-average of what was not planned, leaving out the movements that a planned item already covers.
+Three month-by-month scenarios from the liquidity: conservative, planned and estimated. The
+estimated one takes what the budget expects (`app.core.calc.budget`).
 Every amount is a `Decimal` in the base currency, computed with 34 digits and never quantized.
 
 Not re-exported by `app.core.calc` (like `cashflow`): import `app.core.calc.forecast`.
@@ -27,7 +27,6 @@ from app.core.calc.cashflow import (
 from app.core.calc.loans import Schedule, step_months
 from app.core.calc.model import (
     CategoryInfo,
-    CountedRow,
     Direction,
     FxMissing,
     FxSeries,
@@ -37,8 +36,7 @@ from app.core.calc.model import (
 from app.core.calc.numeric import ONE, ZERO, in_calc_context
 from app.core.types import Money
 
-UNPLANNED_WINDOW: Final = 12  # complete months of the average of what was not planned
-UNPLANNED_MIN_MONTHS: Final = 3  # fewer months of data: no estimated scenario
+UNPLANNED_WINDOW: Final = 12  # complete months whose categories a planned item may cover
 RECUR_TOLERANCE: Final = Decimal("0.10")
 RECUR_MAX_PER_MONTH: Final = 2
 RECUR_SCAN_MAX: Final = 20_000
@@ -181,13 +179,6 @@ def loan_planned_duplicates(
     return out
 
 
-@dataclass(frozen=True)
-class UnplannedAverage:
-    months: int
-    income: Money
-    expense: Money  # monthly means, not quantized
-
-
 def covered_categories(items: Iterable[PlannedItemInfo]) -> frozenset[int]:
     return frozenset(p.category_id for p in items if p.active and p.category_id is not None)
 
@@ -223,64 +214,6 @@ def is_covered_category(
     return info is not None and info.parent_id in covered
 
 
-def covered_movements(
-    rows: Sequence[CountedRow],
-    items: Sequence[PlannedItemInfo],
-    linked: Mapping[int, int],  # movement_id -> item_id (applied links)
-    categories: Mapping[int, CategoryInfo],
-    today: date,
-    *,
-    horizon_months: int,
-    window: int = UNPLANNED_WINDOW,
-    loan_linked: AbstractSet[int] = frozenset(),
-) -> frozenset[int]:
-    """Movements that a planned item already counts (SPEC 5.8.2, «no contar dos veces»), and
-    those with an applied `loan_payment_link` (`loan_linked`, SPEC 5.8.5): the loan source
-    forecasts their installments."""
-    active = {p.id for p in items if p.active}
-    by_category = covering_categories(items, today, horizon_months, window)
-    return frozenset(
-        r.movement_id
-        for r in rows
-        if r.movement_id in loan_linked
-        or linked.get(r.movement_id) in active
-        or is_covered_category(r.category_id, by_category, categories)
-    )
-
-
-def _month_index(d: date) -> int:
-    return d.year * 12 + d.month - 1
-
-
-@in_calc_context
-def unplanned_average(
-    rows: Sequence[CountedRow],
-    covered: AbstractSet[int],
-    today: date,
-    first_month: date | None,
-    *,
-    window: int = UNPLANNED_WINDOW,
-) -> UnplannedAverage | None:
-    """Monthly means of the movements not covered, over the `n` complete months that end before
-    `today`'s month, n = min(window, months since `first_month`). None when n < 3."""
-    if first_month is None:
-        return None
-    n = min(window, _month_index(today) - _month_index(first_month))
-    if n < UNPLANNED_MIN_MONTHS:
-        return None
-    end = month_start(today)
-    start = add_months(end, -n)
-    income = expense = ZERO
-    for r in rows:
-        if r.movement_id in covered or not start <= r.on < end:
-            continue
-        if r.side == "income":
-            income += r.value
-        else:
-            expense += r.value
-    return UnplannedAverage(n, income / Decimal(n), expense / Decimal(n))
-
-
 @dataclass(frozen=True)
 class ScenarioPoint:
     month: date
@@ -302,7 +235,7 @@ class ScenarioPoint:
 def project_scenarios(
     liquidity: Money,
     sources: Sequence[ForecastSource],
-    avg: UnplannedAverage | None,
+    expected: Sequence[Money] | None,
     today: date,
     horizon_months: int,
     *,
@@ -314,11 +247,16 @@ def project_scenarios(
     the scenarios start from it and each maturity ("deposit" occurrence) enters all three, the
     conservative one too: C_k = L_caja − Σ_{j≤k} E_j + Σ_{j≤k} Dep_j. Without it they start from
     `liquidity` (the behaviour before 0.1.0.dev6).
+
+    `expected` is what the budget expects to come in less what it expects to go out in each month,
+    from today on and with the whole payment of the loans, without the maturities (SPEC 16.3.8);
+    None = no estimated scenario. Its range is that of the planned items with a minimum and a
+    maximum.
     """
     out: list[ScenarioPoint] = []
     start_value = liquidity if liquidity_cash is None else liquidity_cash
     conservative = planned = low = high = start_value
-    unplanned = ZERO
+    net = ZERO
     for k in range(horizon_months):
         first = add_months(month_start(today), k)
         last = month_end(first)
@@ -342,12 +280,11 @@ def project_scenarios(
         low += income_low - expense_high
         high += income_high - expense_low
         estimated = estimated_low = estimated_high = None
-        if avg is not None:
-            left = Decimal((last - start).days + 1) / Decimal(last.day)
-            unplanned += left * (avg.income - avg.expense)
-            estimated = planned + unplanned
-            estimated_low = low + unplanned
-            estimated_high = high + unplanned
+        if expected is not None:
+            net += expected[k] + deposits
+            estimated = start_value + net
+            estimated_low = estimated + low - planned
+            estimated_high = estimated + high - planned
         out.append(
             ScenarioPoint(
                 first,
@@ -366,23 +303,3 @@ def project_scenarios(
             )
         )
     return out
-
-
-@in_calc_context
-def estimated_monthly_savings(
-    sources: Sequence[ForecastSource], avg: UnplannedAverage | None, today: date
-) -> Money | None:
-    """s_est: mean planned income minus expense of the next 12 complete months, plus the mean of
-    what is not planned (SPEC 5.8.2). None without `avg`. Deposit maturities are own money, not
-    income (5.8.5), so they are left out; loan installments count as expenses."""
-    if avg is None:
-        return None
-    start = add_months(month_start(today), 1)
-    end = month_end(add_months(start, 11))
-    net = ZERO
-    for source in sources:
-        for o in source.occurrences(start, end):
-            if o.source == "deposit":
-                continue
-            net += o.expected if o.direction == "income" else -o.expected
-    return net / Decimal(12) + (avg.income - avg.expense)
