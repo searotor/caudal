@@ -1649,4 +1649,5 @@ antes de la fase 1.
   intereses que falten no se esperan. Con un presupuesto aceptado, una partida mensual nueva se suma entera a su categoría
   hasta que se acepta la propuesta de cambio, que llega el primer mes de la partida y lo corrige. Si la partida ya existía al
   aceptar, no pasa; pero si después se borra o se retrasa, falta su importe hasta que llega el mes en que empezaba. Dos cobros
-  al mes con el mismo texto se sustituyen juntos.
+  al mes con el mismo texto se sustituyen juntos. Una partida anual pagada antes de su mes sigue en ese mes en Presupuesto y Previsión
+  no la vuelve a restar: es la excepción a que entre ambos solo haya la diferencia del capital de préstamos y depósitos.

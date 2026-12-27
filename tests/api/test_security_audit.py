@@ -313,7 +313,8 @@ def test_a_guest_reads_no_data(
         r = h.call("guest", "GET", path, headers=accept)
         assert r.status_code < 500
         assert MARK.encode() not in r.content, (definition.path, accept)
-        assert b"7919" not in r.content, (definition.path, accept)
+        for amount in (b"7919.31", b"7.919,31", b"7,919.31"):  # 7919 alone is in some tokens
+            assert amount not in r.content, (definition.path, accept)
         if _above(definition, Role.GUEST):
             assert r.status_code == 403, (definition.path, accept)
             if accept == {"Accept": "application/json"}:  # a browser gets the 403 page
