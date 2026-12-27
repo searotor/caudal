@@ -22,11 +22,13 @@ MONTH_CHOICES = (2, 4, 8, 14, 30)
 INCOME_CHOICES = ("salary12", "salary14_separate", "salary14_summed", "self_employed", "pension")
 DEFAULT_AS_OF = date(2025, 12, 31)
 STALE_DAYS = 10
-OPTIONS = frozenset({"as_of", "income", "accounts", "specials", "stale"})
+OPTIONS = frozenset({"as_of", "income", "accounts", "specials", "stale", "rent"})
 SPECIAL_MONTHS = (8, 12)
 SALARY_DAY = 26
 EXTRA_PAY_DAYS = (20, 20)  # June and December (the two extra pays of a 14-pay salary)
 EXTRA_PAY_MONTHS = (6, 12)
+PURCHASES_A_MONTH = (20, 120)  # the level of each household
+PURCHASES_VARY = 25  # per cent, up or down, each month
 
 # SPEC 4.2 category codes. The six purchase categories are the ones every household uses.
 CATEGORIES = (
@@ -56,7 +58,11 @@ UTILITY = "expense.housing.utilities"
 # monthly subscription that raises its price once inside the history.
 VARIABLE_BILL = ("Recibo Demo Agua", "monthly", UTILITY)
 PRICE_RISE = ("Streaming Ficticio SL", "monthly", "expense.leisure.subscriptions")
-# The rest of the bills, drawn at random (3 to 8 bills in total).
+# The rent or housing payment that two thirds of the households have, besides those bills.
+RENT = ("Alquiler Demo Vivienda", "monthly", "expense.housing.rent_mortgage")
+RENT_CENTS = (40000, 110000)
+RENT_DAY = 3  # it moves up to 2 days: always in the first 5
+# The rest of the bills, drawn at random (3 to 8 bills in total, without the rent).
 OTHER_BILLS = (
     ("Recibo Demo Internet", "monthly", UTILITY),
     ("Recibo Demo Gas", "quarterly", UTILITY),
@@ -75,6 +81,7 @@ COUNTERPARTIES = frozenset(
         REPAIRS,
         VARIABLE_BILL[0],
         PRICE_RISE[0],
+        RENT[0],
         *(name for name, _, _ in OTHER_BILLS),
     ]
 )
@@ -119,6 +126,7 @@ class Household:
     movements: tuple[Movement, ...]
     categories: tuple[str, ...]
     recurring: tuple[Recurring, ...]
+    purchases_a_month: int  # its level; each month is within PURCHASES_VARY per cent of it
     extraordinary: tuple[Movement, ...]
     special_months: tuple[int, ...]
     specials: tuple[Movement, ...]
@@ -288,10 +296,23 @@ def _recurring_bills(win: _Window, count: int) -> list[Recurring]:
     ]
 
 
-def _purchases(win: _Window) -> list[Movement]:
+def _rent(win: _Window) -> Recurring:
+    """The same amount every month, in its first 5 days."""
+    counterparty, periodicity, category = RENT
+    amount = _money(-win.rng.randint(*RENT_CENTS))
+    charges = [
+        Movement(1, day, f"Recibo {counterparty}", counterparty, category, amount, "recurring")
+        for first in win.firsts
+        if (day := date(first.year, first.month, RENT_DAY + win.rng.randint(-2, 2))) <= win.as_of
+    ]
+    return Recurring(counterparty, periodicity, RENT_DAY, False, False, tuple(charges))
+
+
+def _purchases(win: _Window, level: int) -> list[Movement]:
     out: list[Movement] = []
     for first in win.firsts:
-        for _ in range(win.rng.randint(20, 120)):
+        share = 100 + win.rng.randint(-PURCHASES_VARY, PURCHASES_VARY)
+        for _ in range(_scale(level, share)):
             category = win.rng.choice(CATEGORIES)
             day = date(first.year, first.month, win.rng.randint(1, win.last_day(first)))
             cents = win.rng.randint(200, 15000)
@@ -372,6 +393,7 @@ def household(seed: int, months: int, **options: Any) -> Household:
     - income: one of INCOME_CHOICES;
     - accounts: 1 or 2;
     - specials: True for August and December special spending;
+    - rent: True for a monthly rent or housing payment (two thirds of the households);
     - stale: True when the second account has no data in the last STALE_DAYS days (needs 2 accounts).
     """
     unknown = set(options) - OPTIONS
@@ -408,7 +430,11 @@ def household(seed: int, months: int, **options: Any) -> Household:
     else:
         incomes = _pension(win)
     recurring = _recurring_bills(win, bills)
-    purchases = _purchases(win)
+    rent = rng.randrange(3) < 2
+    if options.get("rent", rent):
+        recurring.append(_rent(win))
+    level = rng.randint(*PURCHASES_A_MONTH)
+    purchases = _purchases(win, level)
     extraordinary = _extraordinary(win, months)
     specials_list = _specials(win) if specials else []
 
@@ -432,6 +458,7 @@ def household(seed: int, months: int, **options: Any) -> Household:
         movements=tuple(sorted(movements, key=_order)),
         categories=CATEGORIES,
         recurring=tuple(recurring),
+        purchases_a_month=level,
         extraordinary=tuple(extraordinary),
         special_months=SPECIAL_MONTHS if specials else (),
         specials=tuple(specials_list),
