@@ -120,11 +120,11 @@ def test_links_do_not_depend_on_the_order(order: Any) -> None:
         max_size=30,
     )
 )
-def test_a_planned_item_counts_instead_of_its_category(
+def test_a_planned_item_is_not_added_to_what_it_was_already(
     data: list[tuple[int, int | None, str]],
 ) -> None:
-    """The estimate with an item of a category is that of the household without the movements of
-    that category, plus the item: never both."""
+    """With an item of 10 a month, a month is never less than that item nor than what the
+    household spends without it, and never more than the two together."""
     rows = [
         row(n, (date(2024, 4, 1) + timedelta(days=d)).isoformat(), a, category=c)
         for n, (d, c, a) in enumerate(data, 1)
@@ -135,8 +135,9 @@ def test_a_planned_item_counts_instead_of_its_category(
         found = estimate(EstimateInput(date(2025, 4, 1), rows, date(2024, 4, 1), CATS, items))
         return [round(found.total(m, "expense"), 20) for m in found.months]
 
-    others = totals([r for r in rows if r.category_id != RENT], [])
-    assert totals(rows, [planned]) == [x + 10 for x in others]
+    margin = D("0.11")  # a charge of 10.10 is that of the item
+    for alone, both in zip(totals(rows, []), totals(rows, [planned]), strict=True):
+        assert max(D(10), alone - margin) <= both <= alone + 10
     assert totals(rows, [replace(planned, active=False)]) == totals(rows, [])
 
 

@@ -61,6 +61,7 @@ LATE_DAYS: Final = SHIFT_DAYS  # what has not come this long after its date is n
 LOAN_AMOUNT_TOL: Final = Decimal("0.01")
 LOAN_PART_MARGIN: Final = Decimal("0.05")
 ITEM_CATEGORY_TOL: Final = Decimal("0.25")  # between a planned item and what it stands for
+ITEM_FAR_DAYS: Final = {"monthly": 0, "quarterly": 20, "yearly": 45}
 WARNING_OVER: Final = Decimal("0.05")  # the screens warn when the closing is over by more
 UNLOADED_MONTHS: Final = 2  # as many as may be left out for not being loaded
 # two years, what they may go back, and the year the oldest expenses are compared with
@@ -780,7 +781,10 @@ class Analysis:
             for due in _dues_backwards(p, start, data.today):
                 if due in linked:
                     continue
-                for _, r in history.of_item(p, due, data.categories):
+                found = [r for _, r in history.of_item(p, due, data.categories)]
+                if p.recurrence != "none" and p.counterparty_key is None:
+                    found += self._like_item(p, due, history)
+                for r in found:
                     if r.movement_id not in past:
                         past.add(r.movement_id)
                         n += 1
@@ -830,6 +834,17 @@ class Analysis:
             if any((r.side, key) in by_key for key in (r.cp_key, r.text_key, self.text_group(r))):
                 covered.add(r.movement_id)
         return covered | past
+
+    def _like_item(self, p: PlannedItemInfo, due: date, history: _RowIndex) -> Iterator[CountedRow]:
+        """For a yearly or quarterly item without a payer, a charge of its category of much the
+        same amount some weeks away: what was paid last year is seldom on the same day."""
+        days = ITEM_FAR_DAYS[_periodicity_of(p)]
+        if p.category_id is None or not days:
+            return
+        margin = ITEM_CATEGORY_TOL * p.amount
+        for _, r in history.find(p.direction, due, p.amount - margin, p.amount + margin, days):
+            if p.category_id in self._chain(r.category_id):
+                yield r
 
     def _chain(self, category_id: int | None) -> tuple[int, ...]:
         """A category and the one it is under."""
