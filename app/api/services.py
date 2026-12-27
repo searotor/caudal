@@ -31,6 +31,8 @@ from app.auth.throttle import LoginThrottle
 from app.auth.tls import TlsFiles, prepare_tls
 from app.auth.users import UserService
 from app.budget.estimates import BudgetEstimates
+from app.budget.observations import Observations
+from app.budget.recurring import RecurringService
 from app.cashflow.categories import Categories
 from app.cashflow.counterparties import CounterpartiesService
 from app.cashflow.service import CashflowService
@@ -119,6 +121,8 @@ class Services:
     cashflow: CashflowService
     counterparties: CounterpartiesService
     estimates: BudgetEstimates  # the one the budget, the forecast and the savings share
+    recurring: RecurringService
+    observations: Observations
     forecast: ForecastService
     reports: ReportsService
     assets: AssetsService
@@ -293,6 +297,8 @@ def build_services(
         summary=summary,
         secret=secret,
         estimates=estimates,
+        recurring=RecurringService(factory, estimates, categories, secret=secret, today=today),
+        observations=Observations(factory, estimates, secret=secret, today=today),
         forecast=ForecastService(
             factory, secret=secret, today=today, suggestions=suggestions, estimates=estimates
         ),
