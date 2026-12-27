@@ -87,6 +87,23 @@ def test_the_tax_of_the_movement_and_the_charges_found_apart(h: Harness) -> None
     assert not any(r["answerable"] for r in found.values())
 
 
+def test_the_subcategories_of_account_interest_count_too(h: Harness) -> None:
+    a = account(h)
+    root = next(
+        c["id"] for c in get(h, "/categories")["categories"] if c["system_key"] == "income.interest"
+    )
+    body = {"name": "Remunerada", "kind": "income", "parent_id": root}
+    child = int(post(h, "/categories", body, status=201)["id"])
+    paid = move(h, a, "contribution", "2025-02-01", "100")
+    post(h, "/movements/category", {"ids": [paid], "category_id": child}, status=200)
+    charge = move(h, a, "withdrawal", "2025-02-05", "-19")
+    assert figures(rows(h)[a]) == ("unknown", "100.00", None, None, None)
+    [listed] = get(h, "/interest/list?year=2025")["entries"]
+    assert listed["id"] == paid
+    post(h, f"/interest/links/{paid}", {"charge_id": charge}, status=200)
+    assert figures(rows(h)[a]) == ("detected", "81.00", "100.00", "19.00", "81.00")
+
+
 @pytest.mark.parametrize(
     ("kind", "on", "amount"),
     [

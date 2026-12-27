@@ -154,6 +154,9 @@ class CategoryRuleSpec:
     sign: RuleSign
     account_id: int | None
     category_id: int
+    # Its category has subcategories now (SPEC 16.2.2): it still wins the rows it fits, so that no
+    # later rule takes them, but it gives them nothing: they wait for the user.
+    needs_child: bool = False
 
     def __post_init__(self) -> None:
         if self.field not in RULE_FIELDS:
@@ -370,6 +373,7 @@ def apply_rules(
     - `only_uncategorized=True` («solo sin categoría») only fills movements without category.
       Otherwise («también las asignadas por reglas») every non-manual movement takes the result
       of the rules, and a rule-assigned category that no rule matches any more is removed.
+    - A movement won by a rule marked `needs_child` stays as it is.
     - Only real changes are returned (category, source or rule), so applying the result and
       running again returns nothing (idempotent).
 
@@ -383,6 +387,8 @@ def apply_rules(
         if only_uncategorized and t.category_id is not None:
             continue
         hit = matcher.match(t.row)
+        if hit is not None and hit.needs_child:
+            continue
         if hit is None:
             new: tuple[int | None, CategorySource | None, int | None] = (None, None, None)
         else:

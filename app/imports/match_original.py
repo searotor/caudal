@@ -59,6 +59,8 @@ class AbsorbedLine(BaseModel):
     dedupe_key: str | None
     import_batch_id: int | None
     origin: Literal["manual", "profile", "portfolio_performance"]
+    note: str | None = None
+    extraordinary: Literal["yes", "no"] | None = None
 
 
 class RestatedOp(BaseModel):

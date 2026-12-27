@@ -106,6 +106,8 @@ def _absorbed_of(mv: m.Movement) -> AbsorbedLine:
         dedupe_key=mv.dedupe_key,
         import_batch_id=mv.import_batch_id,
         origin=_origin(mv.origin),
+        note=mv.note,
+        extraordinary=mv.extraordinary,
     )
 
 
@@ -570,6 +572,8 @@ def _insert_absorbed(session: Session, a: AbsorbedLine) -> int:
         dedupe_key=a.dedupe_key,
         import_batch_id=a.import_batch_id,
         origin=MovementOrigin(a.origin),
+        note=a.note,
+        extraordinary=a.extraordinary,
     )
     session.add(mv)
     session.flush()

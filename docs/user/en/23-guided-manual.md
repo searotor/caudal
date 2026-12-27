@@ -538,7 +538,7 @@ The load is finished when:
 1. **Download** the month's statements and transactions.
 2. **Import** each file with its profile, as in section 3.4.
 3. **Apply** the transfers and internal charges that Caudal proposes.
-4. **Categorise** the pending movements.
+4. **Categorise** the uncategorised movements.
 5. **Check** the balances and the units with your bank or broker, as in section 4.
 6. **Look at** the Summary. The **Pending** box links to whatever still needs your attention.
 
@@ -548,7 +548,7 @@ Prices are updated every day on their own if you have activated a provider.
 
 ### 5.2. Categorise
 
-In **Movements**, open **Pending movements**. Choose the category in each row and press **Assign**. For several equal
+In **Movements**, open **Uncategorised movements**. Choose the category in each row and press **Assign**. For several equal
 movements, tick them and use **Apply to the selected**.
 
 ![Choose the category of a movement and press Assign](img/guided-manual/17-categorizar.png)

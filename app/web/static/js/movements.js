@@ -1,4 +1,5 @@
-/* Movements screen: the manual form shows only the fields valid for the chosen type, edits a
+/* Movement lists (also «Uncategorised movements» and «To be reassigned»): selecting the rows of
+   the page. Movements screen: the manual form shows only the fields valid for the chosen type, edits a
    row in place, applies the sign of the type to the amounts, selects the rows to pair and
    fills the paired-transfer form. Plain DOM; values travel through form.value / setAttribute. */
 (function () {
@@ -23,6 +24,75 @@
   };
 
   function $(id) { return document.getElementById(id); }
+
+  // ---------------------------------------------------------------- selection of the page
+  // Only the rows on screen: a new page or filter brings new, unticked boxes.
+  function boxes(form) {
+    return Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"][name="ids[]"][form="' + form.id + '"]'));
+  }
+
+  function headerOf(form) {
+    return document.querySelector('[data-select-page="' + form.id + '"]');
+  }
+
+  function count(form) {
+    var all = boxes(form);
+    var n = all.filter(function (box) { return box.checked; }).length;
+    var header = headerOf(form);
+    if (header) {
+      header.checked = n > 0 && n === all.length;
+      header.indeterminate = n > 0 && n < all.length;
+    }
+    var line = form.querySelector("[data-selection-count]");
+    var text = n === 0 ? line.dataset.none : n === 1 ? line.dataset.one : line.dataset.many.replace("%(n)s", String(n));
+    if (line.textContent !== text) { line.textContent = text; }
+    var category = form.querySelector('select[name="category_id"]');
+    var chosen = category.selectedIndex >= 0 && !(category.required && category.value === "");
+    form.querySelectorAll("[data-needs-selection]").forEach(function (button) {
+      button.disabled = n === 0 || (button.hasAttribute("data-needs-category") && !chosen);
+    });
+  }
+
+  function selections() {
+    document.querySelectorAll("form[data-selection]").forEach(function (form) {
+      if (!form.dataset.ready) {
+        form.dataset.ready = "1";
+        var header = headerOf(form);
+        if (header) { header.hidden = false; header.checked = false; }
+        var category = form.querySelector("select[data-unchosen]");
+        if (category) {
+          // nothing chosen yet, which is not the same as «No category»
+          category.selectedIndex = -1;
+          if (window.CaudalPicker) { window.CaudalPicker.refresh(category); }
+        }
+      }
+      count(form);
+    });
+  }
+
+  document.addEventListener("change", function (ev) {
+    var el = ev.target;
+    if (!(el instanceof Element)) { return; }
+    var page = el.getAttribute("data-select-page");
+    if (page) {
+      boxes($(page)).forEach(function (box) { box.checked = el.checked; });
+    }
+    var id = page || el.getAttribute("form") || (el.form && el.form.id);
+    var form = id && $(id);
+    if (form && form.hasAttribute("data-selection")) { count(form); }
+  });
+  // the mark travels in a field, as the form is sent as JSON; without JavaScript the list
+  // has no header box and the buttons stay as they are
+  document.addEventListener("click", function (ev) {
+    var button = ev.target instanceof Element ? ev.target.closest("[data-mark]") : null;
+    var field = button && button.form.querySelector("[data-mark-value]");
+    if (field) {
+      field.value = button.dataset.mark;
+      field.disabled = button.dataset.mark === "";
+    }
+  });
+  document.addEventListener("htmx:afterSettle", selections);
+  selections();
 
   function signed(entry, sign) {
     // Applies the sign to a decimal written as text without converting it to a number.

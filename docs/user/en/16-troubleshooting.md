@@ -423,6 +423,11 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You can add subcategories to it. |
 | `E_CATEGORY_INITIAL` | An initial category cannot be deleted. You can archive it. |
 | `E_CATEGORY_USED` | The category has movements, rules, planned items or subcategories, so it cannot be deleted. You can archive it. |
+| `E_CATEGORY_NEEDS_CHILD` | Choose a subcategory of this category. |
+| `E_CATEGORY_NO_CHILDREN` | The category has no subcategories yet: create the first one by hand. |
+| `E_COUNTERPARTY_GROUP_NOT_FOUND` | The group does not exist. Reload the page. |
+| `E_COUNTERPARTY_TOO_MANY` | A group cannot have more than 200 texts. Make a smaller one. |
+| `E_COUNTERPARTY_UNKNOWN` | Some of those texts are not there any more. Reload the page and choose again. |
 | `E_CATEGORIES_LIMIT` | There are too many categories. |
 | `E_UNKNOWN_CATEGORY` | The category does not exist. |
 | `E_UNKNOWN_ACCOUNT` | The account does not exist. |

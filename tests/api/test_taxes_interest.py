@@ -118,7 +118,7 @@ def test_each_interest_with_its_withholding_and_warnings(h: Harness) -> None:
     for text in ("badge-warn", f"/movements/{charge}/category", f"/interest/links/{odd}"):
         assert text in page.text
     post(h, f"/movements/{charge}/category",
-         {"category_id": get(h, "/interest/list?year=2026")["taxes_category_id"]})  # fmt: skip
+         {"category_id": get(h, "/interest/list?year=2026")["taxes_default_id"]})  # fmt: skip
     assert entries(h)[plain]["charge"]["uncategorized"] is False
 
 

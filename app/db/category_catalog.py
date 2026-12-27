@@ -60,6 +60,14 @@ _KEYS: Final[tuple[str, ...]] = (
     N_c("category", "internal.own_assets"),
     # Migration 0011 (phase 8c): appended so that the earlier sort orders do not move.
     N_c("category", "expense.loan_interest"),
+    # Migration 0023 (1.1), appended for the same reason.
+    N_c("category", "expense.taxes.taxes"),
+    N_c("category", "expense.taxes.admin_fees"),
+    N_c("category", "expense.insurance.home"),
+    N_c("category", "expense.insurance.vehicle"),
+    N_c("category", "expense.insurance.health"),
+    N_c("category", "expense.insurance.life"),
+    N_c("category", "expense.insurance.other"),
 )  # fmt: skip
 
 

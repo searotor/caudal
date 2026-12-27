@@ -1079,6 +1079,17 @@ class Movement(Base):
         default=False,
         server_default="0",
     )
+    # Migration 0023: free text of the user, and whether they set it apart as extraordinary
+    # (None: not decided; "no": they said it is not).
+    note: Mapped[str | None] = mapped_column(
+        Text, CheckConstraint("note IS NULL OR length(note) BETWEEN 1 AND 500", name="note_len")
+    )
+    extraordinary: Mapped[str | None] = mapped_column(
+        Text,
+        CheckConstraint(
+            "extraordinary IS NULL OR extraordinary IN ('yes', 'no')", name="extraordinary_enum"
+        ),
+    )
     external_id: Mapped[str | None] = mapped_column(Text)
     dedupe_key: Mapped[str | None] = mapped_column(Text)
     transfer_peer_id: Mapped[int | None] = mapped_column(_fk("movement.id", "SET NULL"))
@@ -1710,6 +1721,51 @@ class Category(Base):
     archived_at: Mapped[str | None] = mapped_column(Text)
 
 
+class CounterpartyGroup(Base):
+    """Texts of movements that are the same counterparty for the user (SPEC 16.2)."""
+
+    __tablename__ = "counterparty_group"
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 120)),
+        _ck("parent_not_self", "parent_id IS NULL OR parent_id <> id"),
+        Index("ix_counterparty_group_parent", "parent_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+    # the group it was joined into, which counts instead of this one until it is undone
+    parent_id: Mapped[int | None] = mapped_column(_fk("counterparty_group.id", "SET NULL"))
+
+
+class CounterpartyGroupKey(Base):
+    """A text of a group, by its `text_key`: the text itself is not kept."""
+
+    __tablename__ = "counterparty_group_key"
+    __table_args__ = (
+        _ck("text_key_fmt", _hex64("text_key")),
+        Index("ix_counterparty_group_key_group", "group_id"),
+    )
+
+    text_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    group_id: Mapped[int] = mapped_column(_fk("counterparty_group.id", "CASCADE"), nullable=False)
+
+
+class CounterpartyDismissal(Base):
+    """Two texts the user said are not the same counterparty: not proposed again."""
+
+    __tablename__ = "counterparty_dismissal"
+    __table_args__ = (
+        _ck("key_a_fmt", _hex64("key_a")),
+        _ck("key_b_fmt", _hex64("key_b")),
+        _ck("ordered", "key_a < key_b"),
+    )
+
+    key_a: Mapped[str] = mapped_column(Text, primary_key=True)
+    key_b: Mapped[str] = mapped_column(Text, primary_key=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
 class CategoryRule(Base):
     """Literal categorization rule (SPEC 4.2). At most 500 per installation: service limit."""
 
@@ -2208,6 +2264,7 @@ AUDITED_TABLES: tuple[type[Base], ...] = (
     ForecastDismissal,
     Category,
     CategoryRule,
+    CounterpartyGroup,
     MovementMatch,
     MovementMatchLeg,
     ValueSeries,

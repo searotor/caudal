@@ -48,3 +48,4 @@
 {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}{{ super() }}{% if is_admin %}{% import "_category_picker.html" as picker with context %}{{ picker.assets() }}{% endif %}{% endblock %}

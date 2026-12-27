@@ -80,6 +80,7 @@
     <details class="confirm-inline">
       <summary>{{ _("Revert") }}</summary>
       <p>{{ _("Reverting removes what this import created. Movements you changed by hand afterwards stop it.") }}</p>
+      {% if b.get("notes") %}<p class="alert alert-warning" role="status">{{ ngettext("%(n)s note written on these movements will be lost.", "%(n)s notes written on these movements will be lost.", b.notes) % {"n": b.notes} }}</p>{% endif %}
       <p class="muted">{{ _("If a match applied afterwards depends on this import, the revert is refused. Undo it first in Possible transfers, Applied.") }} <a href="{{ base_path }}/transfers/candidates?section=applied">{{ _("Open Possible transfers") }}</a></p>
       <button type="button" class="btn btn-danger btn-sm" data-action="rollback" data-batch-id="{{ b.id }}">{{ _("Confirm revert") }}</button>
     </details>

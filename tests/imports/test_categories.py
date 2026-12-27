@@ -58,7 +58,7 @@ def code_of(call: Any, *args: Any, **kw: Any) -> str:
 def test_the_tree_has_the_seeded_set_in_both_languages(svc: Categories) -> None:
     es = svc.tree(VIEWER, "es")
     en = svc.tree(VIEWER, "en")
-    assert len(es) == len(en) == 31
+    assert len(es) == len(en) == 38
     assert {c.name for c in es} != {c.name for c in en}
     by_id = {c.id: c for c in es}
     for c in es:  # depth-first: a child comes after its parent

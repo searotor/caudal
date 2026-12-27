@@ -15,6 +15,8 @@
   {% elif key == "category" %}{% set keep = common + ["category_id"] %}
   {% elif key in ["heatmap", "counterparties"] %}{% set keep = common + ["side"] %}
   {% else %}{% set keep = common %}{% endif %}
+  {% if key in ["breakdown", "category", "compare", "savings_rate", "fixed_variable"] %}{% set keep = keep + ["xo"] %}
+  {% elif key == "counterparties" %}{% set keep = keep + ["exact"] %}{% endif %}
   {% set params = [("tab", key)] %}
   {% for k, v in pairs if k in keep and v %}{% set _p = params.append((k, v)) %}{% endfor %}
   <a href="{{ base_path }}/reports?{{ params | urlencode }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>

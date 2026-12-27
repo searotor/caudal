@@ -29,6 +29,7 @@ CATEGORIES = [
         "name": "Salary demo",
         "full_name": "Salary demo",
         "archived": False,
+        "assignable": True,
     },
     {
         "id": 2,
@@ -37,6 +38,7 @@ CATEGORIES = [
         "name": EVIL,
         "full_name": EVIL,
         "archived": False,
+        "assignable": True,
     },
     {
         "id": 3,
@@ -45,6 +47,7 @@ CATEGORIES = [
         "name": "Fuel demo",
         "full_name": "Fuel demo",
         "archived": False,
+        "assignable": True,
     },
 ]
 ACCOUNTS = [{"id": 1, "name": "Checking Demo", "archived": False, "track_cashflow": True}]

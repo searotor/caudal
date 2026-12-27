@@ -1519,3 +1519,34 @@ antes de la fase 1.
 - **SQLAlchemy 2.1** ya no instala `greenlet`, que Caudal no usa: sale de los avisos de licencias.
 - **Pruebas en GitHub.** Las de `tests/api` pasan a un trabajo propio, sin medir cobertura: el principal llegaba a 78 de sus
   90 minutos. El mínimo de cobertura de `app/core/calc` lo siguen midiendo las demás.
+
+## 2026-12-27 - 1.1, etapa 2: movimientos y categorías
+
+- **Foto de cifras.** Con la migración 0023 cambian textos y ninguna cifra: `expense.taxes` se llama «Impuestos y tasas» y
+  las listas de categorías traen las siete nuevas. Comprobado al rehacer la foto con el nombre anterior: los informes y las
+  propuestas del hogar de diez años salieron idénticos a los de la 1.0.2.
+- **Vuelta atrás de la 0023.** Una subcategoría de fábrica nueva que tenga nombre propio o algo asignado se queda como
+  propia; las demás se borran. Así bajar de versión no deja movimientos sin categoría.
+- **Auditoría de contrapartes.** Se audita el grupo y cada unión, separación o descarte como una sola acción. Las claves de
+  texto no van en el registro.
+- **Primera subcategoría.** Si quien llama no dice qué hacer con lo que ya tiene la principal, no se mueve nada
+  (`later`). La pantalla pregunta siempre que haya algo que mover.
+- **Reglas sin subcategoría.** Una regla que apunta a una principal con subcategorías sigue ganando y no asigna nada: lo que
+  encaja queda pendiente y no pasa a la regla siguiente, para que el orden de las reglas no cambie de significado.
+- **Intereses con subcategorías.** Las subcategorías de «Intereses de cuentas» cuentan como interés en la pantalla
+  Intereses.
+- **Grupos dentro de grupos.** Al juntar dos grupos, los dos quedan guardados dentro del nuevo (`parent_id`), para que
+  deshacer la unión devuelva exactamente lo que había. Solo cuenta el de fuera.
+- **Extraordinarios.** Cada gasto se compara con los 12 meses completos anteriores a su propio mes, y no con los de hoy: si
+  no, al ver tres años, un alquiler de hace dos parecería extraordinario. Un mes sin gasto cuenta como cero desde el primer mes con datos. Lo habitual se calcula con todas
+  las cuentas seguidas. Sin categoría no se propone nada. La lista enseña como mucho 50. Con el filtro puesto, qué gasto es
+  fijo se sigue decidiendo con todos los movimientos y solo cambian las sumas.
+- **Tasa de ahorro.** El informe acaba en el último mes completo, también en JSON y en la exportación.
+- **Parecido de contrapartes.** Umbral de 0,75: en el juego de textos inventados, las parejas que deben unirse puntúan 0,79
+  o más y las que no, 0,67 o menos. Topes: 5.000 textos, 500.000 comparaciones, 200 textos por grupo y 30 propuestas en
+  pantalla. En un libro con muy pocos textos una pareja corta puede quedarse por debajo y no proponerse; se junta a mano en la
+  misma pantalla.
+- **Total de lo filtrado.** Lo clasificado en una categoría interna cuenta como traspaso entre cuentas propias. Se suma en `Decimal` y no en SQL, por exactitud. Con 40.000 movimientos y sin filtro, la lista
+  pasa de 0,06 a 0,3 segundos.
+- **Observaciones y marcas al deshacer.** Un emparejamiento o un saldo inicial movido que se deshace devuelve la
+  observación y la marca que tenía la línea.

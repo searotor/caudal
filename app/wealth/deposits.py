@@ -18,9 +18,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cashflow.assignable import assignable_category_ids
 from app.cashflow.counted import Counted, load_counted
 from app.core.calc.cashflow import add_months
 from app.core.calc.deposits import (
@@ -60,6 +61,7 @@ PROPOSALS_MAX: Final = 500  # open deposits whose closing entry is looked for, n
 SUGGEST_SCAN: Final = 1_000  # newest withdrawals looked at for the suggestions
 RENEWAL_DAYS: Final = 3  # a deposit opened this close to the closing of another renews it
 TAXES_KEY: Final = "expense.taxes"
+TAXES_CHILD_KEY: Final = "expense.taxes.taxes"
 CASH_TYPES: Final = (m.AccountType.CURRENT, m.AccountType.SAVINGS)
 PICK_DAYS: Final = 31  # a charge chosen by hand may be this far from its interest
 HINTS_PER_DAY: Final = 50  # interests of one account and day compared with each charge
@@ -661,6 +663,23 @@ class DepositsService:
             found |= wanted & self.interest_checks(actor, year).charges
         return found
 
+    def withholding_category(self, actor: Actor) -> int | None:
+        """The category a withholding is offered (SPEC 16.2.2): «Taxes» while it has no
+        subcategories, else its factory «Taxes» subcategory if active, else none: one of the
+        others has to be chosen."""
+        require_viewer(actor)
+        with self._factory() as session:
+            found = {
+                key: i
+                for i, key in session.execute(
+                    select(m.Category.id, m.Category.system_key).where(
+                        m.Category.system_key.in_((TAXES_KEY, TAXES_CHILD_KEY)),
+                        m.Category.id.in_(sorted(assignable_category_ids(session))),
+                    )
+                )
+            }
+        return found.get(TAXES_KEY, found.get(TAXES_CHILD_KEY))
+
     def interest_checks(self, actor: Actor, year: int) -> InterestChecks:
         """What the other screens need of the withholdings of a year, without the list of each
         interest and the charges it could take, which is much slower. Kept until the next write;
@@ -776,11 +795,10 @@ class DepositsService:
 
     @staticmethod
     def _interest_movement(session: Session, movement_id: int) -> m.Movement:
-        interest = select(m.Category.id).where(m.Category.system_key == DEPOSIT_INTEREST_KEY)
         found = session.scalar(
             select(m.Movement).where(
                 m.Movement.id == movement_id,
-                m.Movement.category_id.in_(interest),
+                m.Movement.category_id.in_(_interest_categories()),
                 m.Movement.instrument_id.is_(None),
                 m.Movement.amount > Decimal(0),
                 m.Movement.id.not_in(_taken_closes()),
@@ -962,15 +980,21 @@ class _Analysis:
     rules: Rules
 
 
+def _interest_categories() -> Select[int]:
+    """«Account interest» and its subcategories: with them, a movement can only be in one."""
+    root = select(m.Category.id).where(m.Category.system_key == DEPOSIT_INTEREST_KEY)
+    return select(m.Category.id).where(
+        or_(m.Category.system_key == DEPOSIT_INTEREST_KEY, m.Category.parent_id.in_(root))
+    )
+
+
 def _analyse(session: Session, year: int) -> _Analysis:
     # A margin around the year: a charge can fall in the next one, and an interest of the end
     # of the previous one takes its own charge first.
     margin = timedelta(days=PICK_DAYS)
     since, until = date(year, 1, 1) - margin, date(year, 12, 31) + margin
     counted = load_counted(session, None, since=since, until=until)
-    interest_id = session.scalar(
-        select(m.Category.id).where(m.Category.system_key == DEPOSIT_INTEREST_KEY)
-    )
+    interest_ids = set(session.scalars(_interest_categories()))
     rules = load_rules(session)
     closing = set(session.scalars(_taken_closes()))
     deposit_gross = {
@@ -983,11 +1007,7 @@ def _analyse(session: Session, year: int) -> _Analysis:
             select(m.InterestLink.interest_movement_id, m.InterestLink.charge_movement_id)
         )
     }
-    earned = [
-        r
-        for r in counted.rows
-        if interest_id is not None and r.category_id == interest_id and r.side == "income"
-    ]
+    earned = [r for r in counted.rows if r.category_id in interest_ids and r.side == "income"]
     with calc_context():
         own = [r for r in earned if r.movement_id not in closing and r.value > 0]
         taxed = {
@@ -1082,9 +1102,7 @@ def cash_results(
     engine has its gross and withholding), the parts of a movement linked to a loan payment,
     the internal categories and the transfers. Each movement counts once. Raises
     `CashflowDomainError` when an exchange rate is missing, like the interest screen."""
-    interest_id = session.scalar(
-        select(m.Category.id).where(m.Category.system_key == DEPOSIT_INTEREST_KEY)
-    )
+    interest_ids = set(session.scalars(_interest_categories()))
     fees_root = select(m.Category.id).where(m.Category.system_key == BANK_FEES_KEY)
     fee_ids = set(
         session.scalars(
@@ -1102,12 +1120,12 @@ def cash_results(
         m.Movement.instrument_id.is_(None),
     )
     years: builtins.list[int] = []
-    if interest_id is not None:
+    if interest_ids:
         dates = session.scalars(
             select(balance_date()).where(
                 m.Movement.account_id == account_id,
                 m.Movement.instrument_id.is_(None),
-                m.Movement.category_id == interest_id,
+                m.Movement.category_id.in_(interest_ids),
                 balance_date().between(since, until),
             )
         )

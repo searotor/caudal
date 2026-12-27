@@ -7,8 +7,27 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [1.1.0] - in development
 
+### Added
+
+- Category picker with search: the ones you use most, main categories and their subcategories, by keyboard, mouse or touch.
+- Movements: a box to select the whole page, and the total of everything filtered (money in, money out and net, per
+  currency, with transfers between own accounts told apart).
+- Movements: filter by amount, from and to, without minding the sign.
+- Notes on movements, up to 500 characters. The search finds them and the exports carry them.
+- Extraordinary movements: a mark, a list of possible ones to confirm, and a switch that leaves them out of Income and
+  expenses and of five reports, always showing how much was set aside.
+- Counterparties: texts that only differ in numbers or references are added together in the report, and a screen proposes
+  joining those that look alike. It runs on the user's machine and stores keys, not texts.
+- Initial categories: «Taxes» becomes «Taxes and fees», with two subcategories, and «Insurance» gains five. Migration 0023
+  adopts the ones the user already has with those names and moves no movement.
+
 ### Changed
 
+- A main category with active subcategories can no longer be assigned: it only adds them up. What was already in one stays
+  there and is listed under «To be reassigned». A rule that points to one assigns nothing until it has a subcategory.
+- «Pending movements» is now «Uncategorised movements», with its number, and its card stays in Movements while there are any.
+- Movement lists show one card per movement on narrow screens.
+- Savings rate report: the axis goes from −100 % to 100 %, cut bars carry their value and only complete months are shown.
 - Accounts, Institutions, the summary, Interest, Reconciliation, the forecast calendar and the list of possible
   transfers read much less from the database and open faster with many years of movements. No figure changes: the
   figures of two invented households, taken with 1.0.2, are now compared by the tests.

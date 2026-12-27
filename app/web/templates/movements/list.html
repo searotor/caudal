@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
+{% import "_category_picker.html" as picker with context %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block title %}{{ _("Movements") }}{% endblock %}
 {% block content %}
 {% set L = data.lookups %}
@@ -9,7 +11,7 @@
   {{ ui.reveal_button("movement-panel", _("New movement"), "primary") }}
   <a class="btn btn-secondary" href="{{ base_path }}/import">{{ _("Import a file") }}</a>
   {% endif %}
-  <a class="btn btn-secondary" href="{{ base_path }}/movements/review">{{ _("Pending movements") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/movements/review">{{ _("Uncategorised movements") }}{% if data.get("pending") %} ({{ data.pending }}){% endif %}</a>
   <a class="btn btn-secondary" href="{{ base_path }}/transfers/candidates">{{ _("Possible transfers") }}</a>
 {% endcall %}
 
@@ -18,12 +20,14 @@
 {% set cat_opts = [] %}{% for c in L.categories %}{% set _c = cat_opts.append((c.id, c.full_name)) %}{% endfor %}
 <form method="get" action="{{ base_path }}/movements" class="filters card" data-clean-get aria-label="{{ _('Filters') }}"
       hx-get="{{ base_path }}/movements" hx-target="#movements-results" hx-swap="outerHTML" hx-push-url="true">
-  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept or the counterparty, without minding capitals or accents, or an amount.")) }}
+  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept, the counterparty or the note, without minding capitals or accents, or an amount.")) }}
   {{ ui.select("account_id", _("Account"), acc_opts, selected=q.get("account_id"), blank=_("All")) }}
   {{ ui.select("instrument_id", _("Instrument"), ins_opts, selected=q.get("instrument_id"), blank=_("All")) }}
   {{ ui.select("type", _("Type"), ui.MOVEMENT_TYPES, selected=q.get("type"), blank=_("All")) }}
   {{ ui.field("date_from", _("From"), type="date", value=q.get("date_from") or "") }}
   {{ ui.field("date_to", _("To"), type="date", value=q.get("date_to") or "") }}
+  {{ ui.field("amount_min", _("Amount from"), value=q.get("amount_min") or "", attrs={"maxlength": "30", "inputmode": "decimal", "autocomplete": "off", "pattern": " *-?[0-9]+([.,][0-9]{3})*([.,][0-9]{1,4})? *€? *", "title": _("A number, such as 1234.56")}, help=_("Money in and money out, without the sign.")) }}
+  {{ ui.field("amount_max", _("Amount to"), value=q.get("amount_max") or "", attrs={"maxlength": "30", "inputmode": "decimal", "autocomplete": "off", "pattern": " *-?[0-9]+([.,][0-9]{3})*([.,][0-9]{1,4})? *€? *", "title": _("A number, such as 1234.56")}) }}
   {{ ui.select("category_id", _("Category"), cat_opts, selected=q.get("category_id"), blank=_("All")) }}
   <div class="field field-check">
     <input type="checkbox" id="f-uncategorized" name="uncategorized" value="true"{% if q.get("uncategorized") == "true" %} checked{% endif %}>
@@ -145,4 +149,4 @@
 {% endcall %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if is_admin %}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if is_admin %}{{ picker.assets() }}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

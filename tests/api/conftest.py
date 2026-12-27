@@ -258,6 +258,14 @@ def _reset_export_rate_limit() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _reset_denial_log() -> None:
+    """The log of denials writes a few lines per minute for the whole process."""
+    from app.api.denials import DENIALS
+
+    DENIALS._state.clear()
+
+
+@pytest.fixture(autouse=True)
 def _no_export_cooldown(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests export many times in a row; the pause has its own test."""
     from app.api.routes.common import EXPORT_GATE

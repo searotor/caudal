@@ -441,8 +441,9 @@ def test_decisions_on_changed_rows_are_dropped_and_others_kept(env: Env) -> None
     data = (HEAD + TWIN + "05/02/2025;Ejemplo;-3,00\n06/02/2025;Otro;-4,00\n").encode()
     pv = preview(env, data, pid, account)
     with env.factory() as s:
-        category = s.scalars(select(m.Category.id).where(m.Category.kind == "expense")).first()
-    assert category is not None
+        category = s.scalars(
+            select(m.Category.id).where(m.Category.system_key == "expense.health")
+        ).one()
     env.importer.resolve(
         pv.batch_id,
         PreviewDecisions(

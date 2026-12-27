@@ -19,10 +19,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 TABLES = ("movement", "position_snapshot", "declared_position", "price")
-# Wall clock values, and the columns added by migrations 0010, 0011, 0019 and 0021.
+# Wall clock values, and the columns added by migrations 0010, 0011, 0019, 0021 and 0023.
 EXCLUDED = frozenset(
     {"created_at", "updated_at", "fetched_at"}
     | {"edited_row", "transfer_value", "category_suggested", "accepted_bulk"}
+    | {"note", "extraordinary"}
 )
 
 

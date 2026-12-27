@@ -62,7 +62,7 @@ def test_downgrade_and_upgrade_keep_the_demo(baseline: Baseline, tmp_path: Path)
     assert {t: v for t, v in after.items() if t != "category"} == {
         t: v for t, v in before.items() if t != "category"
     }
-    assert len(after["category"]) == len(before["category"]) + 1
+    assert len(after["category"]) == len(before["category"]) + 1 + 7  # 0011 and 0023
     assert figures() == at_head
     command.downgrade(config, "0010")
     assert _contents(factory, columns) == before

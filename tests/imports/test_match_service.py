@@ -193,6 +193,9 @@ def test_apply_and_undo_a_transfer_leave_the_book_as_it_was(
 def test_apply_and_undo_a_charge_ignore_reinserts_the_line_with_the_same_id(
     env: Env, svc: MatchService, world: dict[str, int]
 ) -> None:
+    with env.factory.begin() as s:
+        line = s.get_one(m.Movement, world["r8"])
+        line.note, line.extraordinary = "Nota inventada", "yes"
     before = snapshot(env)
     key = MatchKey("charge", 9, world["r8"])
     match_id = svc.apply(key, ADMIN, expected_action="ignore")

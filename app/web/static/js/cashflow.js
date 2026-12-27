@@ -79,7 +79,15 @@
     const value = form.querySelector("input[type=month]").value;
     if (/^\d{4}-\d{2}$/.test(value)) {
       const account = document.getElementById("cf-account");
-      C.goto("/cashflow/" + value + (account && account.value ? "?account_id=" + encodeURIComponent(account.value) : ""));
+      const query = [];
+      if (account && account.value) {
+        query.push("account_id=" + encodeURIComponent(account.value));
+      }
+      const page = document.querySelector("[data-page='cashflow']");
+      if (page && page.dataset.xo) {
+        query.push("xo=1");
+      }
+      C.goto("/cashflow/" + value + (query.length ? "?" + query.join("&") : ""));
     }
   };
 

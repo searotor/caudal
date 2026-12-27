@@ -36,6 +36,20 @@
 {%- endfor %}
 {%- endmacro -%}
 
+{#- What «Without extraordinary movements» leaves out (16.2.6), with the link to it. -#}
+{%- macro set_aside(aside, currency=none) -%}
+{%- if aside %}
+<div class="alert alert-info" role="status" data-set-aside>
+  <strong>{{ _("Without extraordinary movements.") }}</strong> {{ _("Set aside:") }}
+  {% for side, label in [("expense", _("Expenses")), ("income", _("Income"))] if side in aside %}
+  {% set left = aside[side] %}
+  <span class="nowrap">{{ label }} {{ ui.money(left.value, currency) }}</span>
+  {% if left.href %}<a href="{{ base_path }}{{ left.href }}">{{ ngettext("%(n)s movement", "%(n)s movements", left.count) % {"n": left.count} }}<span class="sr-only"> ({{ label }})</span></a>{% endif %}{{ ";" if not loop.last }}
+  {% endfor %}
+</div>
+{%- endif %}
+{%- endmacro -%}
+
 {%- macro export_links(report, query) -%}
 <p class="row">
   <span class="muted">{{ _("Download the table:") }}</span>

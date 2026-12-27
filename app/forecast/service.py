@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cashflow.assignable import require_assignable
 from app.cashflow.categories import Categories
 from app.cashflow.counted import (
     Counted,
@@ -619,6 +620,7 @@ class ForecastService(PlannedAgainstReal):
                 raise ForecastError("E_CATEGORY_NOT_FOUND")
             if category.kind.value != data.direction or category.archived_at is not None:
                 raise ForecastError("E_PLANNED_CATEGORY_KIND")
+            require_assignable(session, category.id)
         if data.account_id is not None:
             account = session.get(m.Account, data.account_id)
             if account is None or not account.track_cashflow:

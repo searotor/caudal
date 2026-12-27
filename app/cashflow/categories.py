@@ -31,7 +31,7 @@ import logging
 import threading
 import time
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -42,8 +42,18 @@ from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker
 
-from app.cashflow.errors import CashflowDomainError, SimilarCategoryError
+from app.cashflow.assignable import E_CATEGORY_ARCHIVED as E_CATEGORY_ARCHIVED
+from app.cashflow.assignable import E_CATEGORY_NEEDS_CHILD as E_CATEGORY_NEEDS_CHILD
+from app.cashflow.assignable import E_CATEGORY_NOT_FOUND as E_CATEGORY_NOT_FOUND
+from app.cashflow.assignable import CategoryError as CategoryError
+from app.cashflow.assignable import (
+    categories_needing_child,
+    require_assignable,
+    rule_matcher,
+)
+from app.cashflow.errors import SimilarCategoryError
 from app.cashflow.similar_names import is_generic, similar_names
+from app.core.calc.cashflow import add_months
 from app.core.categorize import (
     CATEGORIZABLE_TYPES,
     MAX_RULE_VALUE_CHARS,
@@ -75,6 +85,7 @@ from app.db.category_catalog import (
     seed_names,
 )
 from app.db.repository import SqlLedgerRepository, uncategorized_condition
+from app.i18n import translations
 from app.imports.personal import iban_spans
 from app.logging import log_event
 
@@ -89,16 +100,16 @@ _CHUNK: Final = 1000
 _CHECK_EVERY: Final = 500  # rows between two looks at the clock
 PRIORITY_STEP: Final = 10
 _MIN_DATE: Final = date(1900, 1, 1)
+RECENT_MONTHS: Final = 12
+_OTHER_FOLDED: Final = frozenset({"otros", "otras", "otro", "otra", "other", "others"})
 
 # Error codes (closed list); the HTTP mapping of phase 5 is 404 for *_NOT_FOUND, 409 for
 # conflicts and 400 for the rest.
-E_CATEGORY_NOT_FOUND: Final = "E_CATEGORY_NOT_FOUND"
 E_CATEGORY_NAME: Final = "E_CATEGORY_NAME"
 E_CATEGORY_NAME_EXISTS: Final = "E_CATEGORY_NAME_EXISTS"
 E_CATEGORY_KIND: Final = "E_CATEGORY_KIND"
 E_CATEGORY_DEPTH: Final = "E_CATEGORY_DEPTH"
 E_CATEGORY_SYSTEM: Final = "E_CATEGORY_SYSTEM"
-E_CATEGORY_ARCHIVED: Final = "E_CATEGORY_ARCHIVED"
 E_CATEGORY_PARENT_ARCHIVED: Final = "E_CATEGORY_PARENT_ARCHIVED"
 E_CATEGORY_HAS_RULES: Final = "E_CATEGORY_HAS_RULES"
 E_CATEGORY_FACTORY_NAME: Final = "E_CATEGORY_FACTORY_NAME"  # of a renamed one: ask first
@@ -106,6 +117,7 @@ E_CATEGORY_IN_USE_BY_CAUDAL: Final = "E_CATEGORY_IN_USE_BY_CAUDAL"
 E_CATEGORY_INITIAL: Final = "E_CATEGORY_INITIAL"  # an initial category is never deleted
 E_CATEGORY_USED: Final = "E_CATEGORY_USED"
 E_CATEGORIES_LIMIT: Final = "E_CATEGORIES_LIMIT"
+E_CATEGORY_NO_CHILDREN: Final = "E_CATEGORY_NO_CHILDREN"
 E_RULE_NOT_FOUND: Final = "E_RULE_NOT_FOUND"
 E_RULE_NO_TEXT: Final = "E_RULE_NO_TEXT"
 E_RULE_REORDER: Final = "E_RULE_REORDER"
@@ -129,8 +141,9 @@ class _Unset(Enum):
 UNSET: Final = _Unset.UNSET  # "leave the parent as it is" (None means "make it first-level")
 
 
-class CategoryError(CashflowDomainError):
-    """A refused action; ``code`` is one of the ``E_*`` constants above (never a text)."""
+# What happens to the movements, rules and planned items of a category when it gets its first active
+# subcategory (SPEC 16.2.2): they go to that one, to an «Other» one, or stay to be decided later.
+Existing = Literal["new", "other", "later"]
 
 
 # --------------------------------------------------------------------------- views
@@ -150,6 +163,9 @@ class CategoryView:
     full_name: str  # with its parent, «Housing › Other» (`category_full_name`)
     in_use_by_caudal: bool = False  # one of `KEYS_IN_USE`: cannot be archived
     factory_names: tuple[str, ...] = ()  # of a renamed initial category
+    assignable: bool = False  # active and without active subcategories (SPEC 16.2.2)
+    has_other: bool = False  # one of its active subcategories is «Other»
+    recent_uses: int = 0  # movements of the last 12 months, when `tree` is told the day
 
     @property
     def seeded(self) -> bool:
@@ -198,6 +214,7 @@ class RuleView:
     account_id: int | None
     category_id: int
     active: bool
+    needs_child: bool = False  # its category has subcategories now: it assigns nothing
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,7 +290,19 @@ def _folded(text: str) -> str:
     return normalize_text(text)
 
 
-def _view(c: m.Category, locale: CatalogLocale, parent: m.Category | None) -> CategoryView:
+def _is_other(c: m.Category) -> bool:
+    """A subcategory called «Other», in any language."""
+    names = seed_names(c.system_key) if c.name is None else (c.name,)
+    return any(_folded(n) in _OTHER_FOLDED for n in names)
+
+
+def _view(
+    c: m.Category,
+    locale: CatalogLocale,
+    parent: m.Category | None,
+    children: Sequence[m.Category],
+    recent: Mapping[int, int],
+) -> CategoryView:
     name = category_display_name(c.system_key, c.name, locale)
     over = None if parent is None else category_display_name(parent.system_key, parent.name, locale)
     return CategoryView(
@@ -287,10 +316,13 @@ def _view(c: m.Category, locale: CatalogLocale, parent: m.Category | None) -> Ca
         full_name=category_full_name(name, over),
         in_use_by_caudal=c.system_key in KEYS_IN_USE,
         factory_names=() if c.name is None else tuple(sorted(seed_names(c.system_key))),
+        assignable=c.archived_at is None and not children,
+        has_other=any(_is_other(x) for x in children),
+        recent_uses=recent.get(c.id, 0),
     )
 
 
-def _rule_view(r: m.CategoryRule) -> RuleView:
+def _rule_view(r: m.CategoryRule, parents: Collection[int]) -> RuleView:
     return RuleView(
         r.id,
         r.priority,
@@ -301,6 +333,7 @@ def _rule_view(r: m.CategoryRule) -> RuleView:
         r.account_id,
         r.category_id,
         r.active,
+        r.category_id in parents,
     )
 
 
@@ -343,18 +376,35 @@ class Categories:
     # ------------------------------------------------------------------ reading
 
     def tree(
-        self, actor: Actor, locale: str = "es", *, include_archived: bool = False
+        self,
+        actor: Actor,
+        locale: str = "es",
+        *,
+        include_archived: bool = False,
+        today: date | None = None,
     ) -> list[CategoryView]:
-        """Depth-first: each first-level category followed by its children, by ``sort_order``."""
+        """Depth-first: each first-level category followed by its children, by ``sort_order``.
+        With ``today``, also how many movements each one got in the last 12 months."""
         require_viewer(actor)
         loc = _check_locale(locale)
         with self._factory() as session:
             rows = list(
                 session.scalars(select(m.Category).order_by(m.Category.sort_order, m.Category.id))
             )
+            recent = {} if today is None else self._recent_uses(session, today)
         by_id = {c.id: c for c in rows}
+        active: dict[int, list[m.Category]] = {}
+        for c in rows:
+            if c.parent_id is not None and c.archived_at is None:
+                active.setdefault(c.parent_id, []).append(c)
         views = [
-            _view(c, loc, None if c.parent_id is None else by_id.get(c.parent_id))
+            _view(
+                c,
+                loc,
+                None if c.parent_id is None else by_id.get(c.parent_id),
+                active.get(c.id, ()),
+                recent,
+            )
             for c in rows
             if include_archived or c.archived_at is None
         ]
@@ -367,12 +417,26 @@ class Categories:
             out.extend(children.get(root.id, []))
         return out
 
+    @staticmethod
+    def _recent_uses(session: Session, today: date) -> dict[int, int]:
+        rows = session.execute(
+            select(m.Movement.category_id, func.count())
+            .where(
+                m.Movement.category_id.is_not(None),
+                m.Movement.trade_date > add_months(today, -RECENT_MONTHS),
+                m.Movement.trade_date <= today,
+            )
+            .group_by(m.Movement.category_id)
+        )
+        return {cid: n for cid, n in rows if cid is not None}
+
     def rules(self, actor: Actor) -> list[RuleView]:
         """Every rule, in evaluation order (priority, then id)."""
         require_viewer(actor)
         with self._factory() as session:
             stmt = select(m.CategoryRule).order_by(m.CategoryRule.priority, m.CategoryRule.id)
-            return [_rule_view(r) for r in session.scalars(stmt)]
+            parents = categories_needing_child(session)
+            return [_rule_view(r, parents) for r in session.scalars(stmt)]
 
     # ------------------------------------------------------------------ categories (A)
 
@@ -446,12 +510,16 @@ class Categories:
         kind: CategoryKind | None = None,
         allow_factory_name: bool = False,
         allow_similar: bool = False,
+        existing: Existing = "later",
+        locale: str = "es",
     ) -> int:
         """A new own category. With a parent it takes the parent's kind (``kind`` must agree or
         be None) and the parent must be a first-level, active category; without a parent,
-        ``kind`` is required."""
+        ``kind`` is required. ``existing``: what happens to what the parent has when this is its
+        first active subcategory (`_first_child`); ``locale`` names an «Other» it creates."""
         require_admin(actor)
         clean = _clean_name(name)
+        loc = _check_locale(locale)
         with acting_as(actor), self._factory.begin() as session:
             total = session.scalar(select(func.count()).select_from(m.Category)) or 0
             if total >= MAX_CATEGORIES:
@@ -476,31 +544,127 @@ class Categories:
             )
             if not allow_similar:
                 self._check_similar(session, parent_id, final_kind, clean)
-            order = (
-                session.scalar(
-                    select(func.max(m.Category.sort_order)).where(
-                        m.Category.parent_id.is_(None)
-                        if parent_id is None
-                        else m.Category.parent_id == parent_id
-                    )
-                )
-                or 0
-            )
-            row = m.Category(
-                id=self._fresh_id(session),
-                parent_id=parent_id,
-                kind=m.CategoryKindEnum(final_kind),
-                name=clean,
-                sort_order=int(order) + 1,
-            )
-            session.add(row)
-            try:
-                session.flush()
-            except IntegrityError:
-                raise CategoryError(E_CATEGORY_NAME_EXISTS) from None
+            first = parent_id is not None and self._takes_first_child(session, parent_id)
+            row = self._add_category(session, clean, parent_id, final_kind)
+            if first:
+                self._first_child(session, row, existing, loc, actor)
             new_id = row.id
         log_event(_log, logging.INFO, "category.create", category_id=new_id)
         return new_id
+
+    def _add_category(
+        self, session: Session, name: str, parent_id: int | None, kind: str
+    ) -> m.Category:
+        """The row of an own category, last among its siblings. The caller checked everything."""
+        order = session.scalar(
+            select(func.max(m.Category.sort_order)).where(
+                m.Category.parent_id.is_(None)
+                if parent_id is None
+                else m.Category.parent_id == parent_id
+            )
+        )
+        row = m.Category(
+            id=self._fresh_id(session),
+            parent_id=parent_id,
+            kind=m.CategoryKindEnum(kind),
+            name=name,
+            sort_order=int(order or 0) + 1,
+        )
+        session.add(row)
+        try:
+            session.flush()
+        except IntegrityError:
+            raise CategoryError(E_CATEGORY_NAME_EXISTS) from None
+        return row
+
+    # ------------------------------------------------------------------ first subcategory (A)
+
+    @staticmethod
+    def _takes_first_child(session: Session, parent_id: int) -> bool:
+        return parent_id not in categories_needing_child(session)
+
+    def _first_child(
+        self,
+        session: Session,
+        child: m.Category,
+        existing: Existing,
+        locale: CatalogLocale,
+        actor: Actor,
+    ) -> None:
+        """``child`` has just become the first active subcategory of its parent, which from now on
+        is only a total: what it had goes to ``child``, to «Other» or nowhere yet."""
+        if existing == "later" or child.parent_id is None:
+            return
+        parent = session.get_one(m.Category, child.parent_id)
+        uses = self._uses(session, parent.id).get(parent.id, CategoryUses())
+        if not uses.movements + uses.rules + uses.planned_items:
+            return
+        target = child
+        if existing == "other" and not _is_other(child):
+            target = self._other_of(session, parent, locale)
+        rules = select(m.CategoryRule).where(m.CategoryRule.category_id == parent.id)
+        for rule in session.scalars(rules):
+            rule.category_id = target.id
+        items = select(m.PlannedItem).where(m.PlannedItem.category_id == parent.id)
+        for item in session.scalars(items):
+            item.category_id = target.id
+        # one statement however many there are; as every bulk write, audited with its count
+        session.execute(
+            update(m.Movement)
+            .where(m.Movement.category_id == parent.id)
+            .values(category_id=target.id)
+            .execution_options(synchronize_session=False)
+        )
+        session.flush()
+        write_audit(
+            session.connection(),
+            AuditAction.CATEGORY_BULK_APPLY,
+            object_type="category",
+            object_id=target.id,
+            detail={
+                "from_category": parent.id,
+                "changed": uses.movements,
+                "rules": uses.rules,
+                "planned_items": uses.planned_items,
+            },
+            actor=actor,
+        )
+
+    def _other_of(self, session: Session, parent: m.Category, locale: CatalogLocale) -> m.Category:
+        """The «Other» subcategory: the one there is, back from the archive if need be, or new."""
+        siblings = session.scalars(
+            select(m.Category)
+            .where(m.Category.parent_id == parent.id)
+            .order_by(m.Category.archived_at.is_not(None), m.Category.sort_order, m.Category.id)
+        )
+        for found in siblings:
+            if _is_other(found):
+                found.archived_at = None
+                session.flush()
+                return found
+        total = session.scalar(select(func.count()).select_from(m.Category)) or 0
+        if total >= MAX_CATEGORIES:
+            raise CategoryError(E_CATEGORIES_LIMIT)
+        name = translations(locale).gettext("Other")
+        return self._add_category(session, name, parent.id, parent.kind.value)
+
+    def ensure_other(self, category_id: int, actor: Actor, *, locale: str = "es") -> int:
+        """Give a first-level category its «Other» subcategory; the id of the one it has if any.
+        Only where there are subcategories already (``E_CATEGORY_NO_CHILDREN``): the first one
+        is created by hand, which asks what to do with what the category has."""
+        require_admin(actor)
+        loc = _check_locale(locale)
+        with acting_as(actor), self._factory.begin() as session:
+            parent = session.get(m.Category, category_id)
+            if parent is None:
+                raise CategoryError(E_CATEGORY_NOT_FOUND)
+            if parent.archived_at is not None:
+                raise CategoryError(E_CATEGORY_ARCHIVED)
+            if self._takes_first_child(session, category_id):
+                raise CategoryError(E_CATEGORY_NO_CHILDREN)
+            other_id = self._other_of(session, parent, loc).id
+        log_event(_log, logging.INFO, "category.create", category_id=other_id)
+        return other_id
 
     def update_category(
         self,
@@ -511,6 +675,8 @@ class Categories:
         parent_id: int | _Unset | None = UNSET,
         sort_order: int | None = None,
         allow_factory_name: bool = False,
+        existing: Existing = "later",
+        locale: str = "es",
     ) -> None:
         """Rename, move (an own category only; a category with children cannot get a parent)
         and reorder.
@@ -519,10 +685,12 @@ class Categories:
         (0.1.0.dev10), keeping their key, rules and movements, and the name of the catalog in any
         language takes them back to the translated name. Internal ones only take ``sort_order``.
         Sending the current name or parent again is not a change (``E_CATEGORY_SYSTEM``
-        otherwise)."""
+        otherwise). ``existing``: as in `create_category`, when it moves into a category
+        without active subcategories."""
         require_admin(actor)
         if sort_order is not None and not 0 <= sort_order <= 100_000:
             raise CategoryError("E_RANGE")
+        loc = _check_locale(locale)
         with acting_as(actor), self._factory.begin() as session:
             cat = session.get(m.Category, category_id)
             if cat is None:
@@ -549,6 +717,12 @@ class Categories:
                     exclude=cat.id,
                     allow_factory_name=allow_factory_name,
                 )
+            first = (
+                new_parent is not None
+                and new_parent != cat.parent_id
+                and cat.archived_at is None
+                and self._takes_first_child(session, new_parent)
+            )
             cat.name = new_name
             cat.parent_id = new_parent
             if sort_order is not None:
@@ -557,6 +731,8 @@ class Categories:
                 session.flush()
             except IntegrityError:
                 raise CategoryError(E_CATEGORY_NAME_EXISTS) from None
+            if first:
+                self._first_child(session, cat, existing, loc, actor)
         log_event(_log, logging.INFO, "category.update", category_id=category_id)
 
     @staticmethod
@@ -578,13 +754,23 @@ class Categories:
         if has_children:
             raise CategoryError(E_CATEGORY_DEPTH)
 
-    def archive_category(self, category_id: int, actor: Actor, *, archived: bool = True) -> None:
+    def archive_category(
+        self,
+        category_id: int,
+        actor: Actor,
+        *,
+        archived: bool = True,
+        existing: Existing = "later",
+        locale: str = "es",
+    ) -> None:
         """Archive (or restore) a category. Archiving also archives its children and is refused
         while a rule points at the category or one of its children (``E_CATEGORY_HAS_RULES``) and
         for those Caudal uses (``E_CATEGORY_IN_USE_BY_CAUDAL``; restoring one is always allowed).
         Archived categories stay on the movements they already classify; they cannot be assigned
-        again. Restoring a child needs its parent restored first."""
+        again. Restoring a child needs its parent restored first; ``existing``: as in
+        `create_category`, when it is then the only active one."""
         require_admin(actor)
+        loc = _check_locale(locale)
         with acting_as(actor), self._factory.begin() as session:
             cat = session.get(m.Category, category_id)
             if cat is None:
@@ -613,7 +799,15 @@ class Categories:
                     parent = session.get(m.Category, cat.parent_id)
                     if parent is not None and parent.archived_at is not None:
                         raise CategoryError(E_CATEGORY_PARENT_ARCHIVED)
+                first = (
+                    cat.parent_id is not None
+                    and cat.archived_at is not None
+                    and self._takes_first_child(session, cat.parent_id)
+                )
                 cat.archived_at = None
+                session.flush()
+                if first:
+                    self._first_child(session, cat, existing, loc, actor)
             session.flush()
         log_event(_log, logging.INFO, "category.archive", category_id=category_id)
 
@@ -669,8 +863,16 @@ class Categories:
     # ------------------------------------------------------------------ rules (A)
 
     @staticmethod
-    def _spec(session: Session, data: RuleInput, rule_id: int, priority: int) -> CategoryRuleSpec:
-        """Validate a rule with the same class the matcher uses; closed codes only."""
+    def _spec(
+        session: Session,
+        data: RuleInput,
+        rule_id: int,
+        priority: int,
+        *,
+        kept_category: int | None = None,
+    ) -> CategoryRuleSpec:
+        """Validate a rule with the same class the matcher uses; closed codes only.
+        ``kept_category``: one the rule already has and may keep although it needs a child."""
         try:
             value = normalize_rule_value(data.value)
             spec = CategoryRuleSpec(
@@ -687,11 +889,8 @@ class Categories:
             raise CategoryError(error.code) from None
         if iban_spans(spec.value):  # a rule value is shown to every viewer and audited by id
             raise CategoryError(E_RULE_VALUE_PERSONAL)
-        cat = session.get(m.Category, spec.category_id)
-        if cat is None:
-            raise CategoryError(E_CATEGORY_NOT_FOUND)
-        if cat.archived_at is not None:
-            raise CategoryError(E_CATEGORY_ARCHIVED)
+        if spec.category_id != kept_category:
+            require_assignable(session, spec.category_id)
         if spec.account_id is not None and session.get(m.Account, spec.account_id) is None:
             raise CategoryError(E_ACCOUNT_NOT_FOUND)
         return spec
@@ -757,7 +956,7 @@ class Categories:
         """Ids of the undecided movements that ``spec`` would categorise: those it fits and no
         earlier rule does (``rule_id`` 0 for a rule not saved yet)."""
         others = [r for r in self._repo.load_category_rules(session=session) if r.id != rule_id]
-        matcher = RuleMatcher([*others, spec])
+        matcher = RuleMatcher([*others, spec])  # `spec` is assignable; the rest only win or not
         rows = session.execute(
             select(
                 m.Movement.id,
@@ -810,14 +1009,16 @@ class Categories:
         return new_id, len(ids)
 
     def update_rule(self, rule_id: int, data: RuleInput, actor: Actor) -> None:
-        """Replace the values of a rule (``priority=None`` keeps its priority)."""
+        """Replace the values of a rule (``priority=None`` keeps its priority). One whose
+        category needs a subcategory now has to be given it, except to turn the rule off."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             row = session.get(m.CategoryRule, rule_id)
             if row is None:
                 raise CategoryError(E_RULE_NOT_FOUND)
             priority = row.priority if data.priority is None else data.priority
-            spec = self._spec(session, data, rule_id, priority)
+            kept = None if data.active else row.category_id
+            spec = self._spec(session, data, rule_id, priority, kept_category=kept)
             row.priority = spec.priority
             row.field = m.RuleField(spec.field)
             row.op = m.RuleOp(spec.op)
@@ -932,16 +1133,13 @@ class Categories:
 
         Rules never touch a manual assignment, a removal included. All or nothing: a movement that
         is not categorizable (``E_NOT_CATEGORIZABLE``), unknown (``E_MOVEMENT_NOT_FOUND``), more
-        than 500 ids (``E_BATCH_TOO_LARGE``) or an archived category refuses the whole batch.
+        than 500 ids (``E_BATCH_TOO_LARGE``), an archived category or one with subcategories
+        (``E_CATEGORY_NEEDS_CHILD``) refuses the whole batch.
         Returns the number of movements."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             if category_id is not None:
-                cat = session.get(m.Category, category_id)
-                if cat is None:
-                    raise CategoryError(E_CATEGORY_NOT_FOUND)
-                if cat.archived_at is not None:
-                    raise CategoryError(E_CATEGORY_ARCHIVED)
+                require_assignable(session, category_id)
             movements = self._load_categorizable(session, movement_ids)
             for mv in movements:
                 mv.category_id = category_id
@@ -955,15 +1153,18 @@ class Categories:
         return n
 
     def release_to_rules(self, movement_ids: Sequence[int], actor: Actor) -> int:
-        """Drop the manual mark: the movements go back to the rules and take their result now."""
+        """Drop the manual mark: the movements go back to the rules and take their result now
+        (none, when the rule that wins needs a subcategory)."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             movements = self._load_categorizable(session, movement_ids)
-            matcher = RuleMatcher(self._repo.load_category_rules(session=session))
+            matcher = rule_matcher(self._repo, session)
             for mv in movements:
                 hit = matcher.match(
                     CategorizableRow(mv.account_id, mv.amount, mv.description, mv.counterparty)
                 )
+                if hit is not None and hit.needs_child:
+                    hit = None
                 mv.category_id = None if hit is None else hit.category_id
                 mv.category_source = None if hit is None else m.CategorySource.RULE
                 mv.category_rule_id = None if hit is None else hit.id
@@ -1041,7 +1242,7 @@ class Categories:
     def _compute(
         self, session: Session, options: BulkOptions, deadline: float
     ) -> tuple[int, list[CategoryChange]]:
-        matcher = RuleMatcher(self._repo.load_category_rules(session=session))
+        matcher = rule_matcher(self._repo, session)
         stmt = (
             select(
                 m.Movement.id,

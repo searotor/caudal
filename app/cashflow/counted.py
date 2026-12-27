@@ -136,6 +136,7 @@ def load_counted(
         m.Movement.category_id,
         m.Movement.counterparty,
         m.Movement.description,
+        m.Movement.extraordinary,
     ).order_by(day, m.Movement.id)
 
     keys: dict[tuple[str, str], str] = {}
@@ -176,6 +177,7 @@ def load_counted(
         cid,
         party,
         concept,
+        extraordinary,
     ) in found:
         category = None if cid is None else categories.get(cid)
         if category is not None and category.kind == "internal" and mid not in splits.by_movement:
@@ -209,6 +211,7 @@ def load_counted(
                 cp_key=key_of(party, "cp"),
                 desc_key=key_of(concept, "desc"),
                 text_key=text_of(party, concept),
+                extraordinary=extraordinary == "yes",
             )
         )
         texts[mid] = (party, concept)

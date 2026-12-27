@@ -74,12 +74,15 @@ def test_a_withholding_goes_to_the_chosen_subcategory(h: Harness) -> None:
     march = interest(h, a, "2026-03-01", "200")
     charge = move(h, a, "withdrawal", "2026-03-01", "-38", "income.interest")
     url = "/interest/list?year=2026"
-    assert "Poner el cargo en «Impuestos»" in text(h, url)  # without subcategories, as before
-    taxes = get(h, url)["taxes_category_id"]
+    data = get(h, url)
+    taxes, default = data["taxes_category_id"], data["taxes_default_id"]
+    assert (taxes, default) == (_seed(h, "expense.taxes"), _seed(h, "expense.taxes.taxes"))
+    r = post(h, "admin", f"/movements/{charge}/category", {"category_id": taxes})
+    assert _code(r) == (400, "E_CATEGORY_NEEDS_CHILD")  # one of its subcategories (16.2.2)
     child = _created(h, "/categories", {"name": "Retenciones", "kind": "expense",
                                         "parent_id": taxes})  # fmt: skip
     page = text(h, url)
-    assert "Impuestos › Retenciones" in page and "Poner el cargo en esta categoría" in page
+    assert "Impuestos y tasas › Retenciones" in page and "Poner el cargo en esta categoría" in page
     form = f'id="tax-gap-{charge}-category"'
     assert form in page
     assert f'<option value="{child}" selected>' not in page  # nothing used yet: he chooses

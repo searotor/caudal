@@ -21,8 +21,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.categories import Categories
 from app.cashflow.counted import Counted, load_counted
+from app.cashflow.counterparties import effective_groups, plain_name
 from app.cashflow.errors import CashflowDomainError
 from app.core.calc.cashflow import add_months, month_end, month_start
+from app.core.calc.extraordinary import suggest_extraordinary
 from app.core.calc.fx_gaps import tolerant_calculator
 from app.core.calc.numeric import calc_context
 from app.core.calc.periods import Period, period_start
@@ -32,18 +34,22 @@ from app.core.calc.reports import (
     Flow,
     FlowNode,
     PeriodKind,
+    RankRow,
     ReportCalculator,
     ReportError,
     ReportFilter,
+    heaviest_month,
     period_bounds,
     reference_period,
     value_by_group,
 )
 from app.core.roles import require_viewer
+from app.core.suggest import significant_words
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
 from app.db.clock import local_today_factory
+from app.db.generation_cache import GenerationCache
 from app.db.repository import SqlLedgerRepository
 from app.forecast.present import money, month_text, percent
 from app.reports.export import ReportTable, export_table
@@ -56,6 +62,7 @@ from app.wealth.state import load_wealth
 W_REPORT_IN_PROGRESS: Final = "W_REPORT_IN_PROGRESS"
 W_REPORT_UNASSIGNED_ACCOUNTS: Final = "W_REPORT_UNASSIGNED_ACCOUNTS"
 SERIES_MONTHS: Final = (12, 24, 36)
+CANDIDATES_SHOWN: Final = 50
 MAX_NETWORTH_POINTS: Final = 400
 SANKEY_SIZE: Final = (900, 480)
 PERIOD_MARGIN_MONTHS: Final = 14  # read before a period (SPEC 5.11)
@@ -158,13 +165,24 @@ class ReportQuery(AccountQuery):
     compare: CompareMode = "none"
 
 
+class XoQuery(ReportQuery):
+    """The reports that can leave the extraordinary movements out (16.2.6)."""
+
+    xo: int | None = Field(default=None, ge=0, le=1)
+
+
 class SideQuery(ReportQuery):
     side: Side = "expense"
+
+
+class CounterpartyQuery(SideQuery):
+    exact: int | None = Field(default=None, ge=0, le=1)  # the exact text, nothing joined
 
 
 class SeriesQuery(AccountQuery):
     end: str | None = Field(default=None, max_length=7)
     months: int = 12
+    xo: int | None = Field(default=None, ge=0, le=1)
 
 
 class NetWorthQuery(_Query):
@@ -172,7 +190,8 @@ class NetWorthQuery(_Query):
     group: Literal["kind", "asset_class"] = "kind"
 
 
-class ExportQuery(ReportQuery):
+class ExportQuery(XoQuery):
+    exact: int | None = Field(default=None, ge=0, le=1)
     report: str = Field(max_length=20)
     format: str = Field(max_length=4)
     side: Side = "expense"
@@ -207,6 +226,7 @@ class ReportsService:
         self._repo = SqlLedgerRepository(factory)
         self._categories = Categories(factory)
         self._engine = engine  # the summary's cached ledger and calculator
+        self._notes: GenerationCache[tuple[date, str, str], dict[str, Any]] = GenerationCache(8)
 
     # ------------------------------------------------------------------ loading
 
@@ -218,13 +238,16 @@ class ReportsService:
         start: date,
         end: date,
         since: date,
+        text_keys: bool = False,
     ) -> _Loaded:
         tree = self._categories.tree(actor, locale, include_archived=True)
         names = {c.id: c.name for c in tree}
         wanted = getattr(query, "category", [])
         uncat = getattr(query, "uncat", None)
         with self._factory() as session:
-            counted = load_counted(session, self._secret, since=since, until=end)
+            counted = load_counted(
+                session, self._secret, since=since, until=end, text_keys=text_keys
+            )
             weights, unassigned = self._weights(session, query)
         categories: frozenset[int] | None = None
         if wanted:
@@ -240,7 +263,7 @@ class ReportsService:
             counted,
             names,
             {c.id: c.full_name for c in tree},
-            ReportFilter(start, end, weights, categories, include),
+            ReportFilter(start, end, weights, categories, include, getattr(query, "xo", None) == 1),
             LinkScope(tuple(query.account), tuple(query.holder)),
             unassigned,
             self._today(),
@@ -272,7 +295,7 @@ class ReportsService:
         return weights, len(tracked - owned)
 
     def _period(
-        self, actor: Actor, q: ReportQuery, locale: str
+        self, actor: Actor, q: ReportQuery, locale: str, *, text_keys: bool = False
     ) -> tuple[_Loaded, ReportCalculator, date, date]:
         require_viewer(actor)
         try:
@@ -285,7 +308,7 @@ class ReportsService:
         reference = reference_period(q.period, start, end, q.compare)
         if reference is not None:
             since = min(since, reference[0])
-        loaded = self._load(actor, q, locale, start, end, since)
+        loaded = self._load(actor, q, locale, start, end, since, text_keys)
         return loaded, self._calculator(loaded), start, end
 
     @staticmethod
@@ -324,6 +347,32 @@ class ReportsService:
             return None
         return loaded.scope.href(start, end, categories=ids, uncategorized=uncategorized)
 
+    def _set_aside(
+        self,
+        loaded: _Loaded,
+        calc: ReportCalculator,
+        start: date,
+        end: date,
+        *,
+        only: ReportFilter | None = None,
+        sides: Sequence[Side] = ("income", "expense"),
+    ) -> dict[str, Any]:
+        """`set_aside` of the answer, only with the switch on: what was left out, linked."""
+        chosen = only or loaded.filter
+        if not chosen.without_extraordinary:
+            return {}
+        found = calc.set_aside(chosen, start, end)
+        out = {}
+        for side in sides:
+            left = found[side]
+            href = self._href(loaded, start, end, side, list(left.category_ids))
+            out[side] = {
+                "value": money(left.value),
+                "count": len(left.movement_ids),
+                "href": None if href is None else f"{href}&extra=yes",
+            }
+        return {"set_aside": out}
+
     def _all_href(self, loaded: _Loaded, start: date, end: date, **extra: str) -> str:
         """Every counted movement the filters let through."""
         chosen = loaded.filter.categories
@@ -341,6 +390,8 @@ class ReportsService:
             categories=chosen,
             uncategorized=uncategorized,
             cp=extra.get("cp"),
+            cpt=extra.get("cpt"),
+            cpg=extra.get("cpg"),
             side=side,
         )
 
@@ -428,6 +479,7 @@ class ReportsService:
             return {
                 **self._meta(loaded, q, start, end),
                 **sides,
+                **self._set_aside(loaded, calc, start, end),
                 "savings": money(report.savings),
                 "savings_rate": percent(report.savings_rate),
                 "compare": None
@@ -446,15 +498,24 @@ class ReportsService:
             raise ReportServiceError("E_CATEGORY_NOT_FOUND")
         if info.kind == "internal":
             raise ReportServiceError("E_REPORT_FILTER")
-        only = ReportFilter(start, end, loaded.filter.weights, None, False)
+        only = ReportFilter(
+            start, end, loaded.filter.weights, None, False, loaded.filter.without_extraordinary
+        )
         try:
             series = calc.category_series(only, category_id)
         except ReportError as error:
             raise ReportServiceError(error.code) from None
         scope = loaded.scope
+        # the months of the table, which are twelve when the period is one month
+        first, last = series.points[0].month, month_end(series.points[-1].month)
+        ids = frozenset(
+            c for c, i in loaded.counted.categories.items() if category_id in (c, i.parent_id)
+        )
+        mine = ReportFilter(first, last, only.weights, ids, False, only.without_extraordinary)
         with calc_context():
             return {
                 **self._meta(loaded, q, start, end),
+                **self._set_aside(loaded, calc, first, last, only=mine, sides=(series.side,)),
                 "category_id": category_id,
                 "name": loaded.names.get(category_id),
                 "side": series.side,
@@ -494,6 +555,7 @@ class ReportsService:
         with calc_context():
             return {
                 **self._meta(loaded, q, start, end),
+                **self._set_aside(loaded, calc, start, end),
                 "mode": q.compare,
                 "ref_start": report.ref_start,
                 "ref_end": report.ref_end,
@@ -592,8 +654,18 @@ class ReportsService:
     def counterparties(
         self, actor: Actor, q: ReportQuery, side: Side = "expense", *, locale: str = "es"
     ) -> dict[str, Any]:
-        loaded, calc, start, end = self._period(actor, q, locale)
-        report = calc.counterparties(loaded.filter, side)
+        """Texts that are the same counterparty share a row (16.2.7), unless `q` asks for the
+        exact text (`CounterpartyQuery.exact`)."""
+        exact = getattr(q, "exact", None) == 1
+        loaded, calc, start, end = self._period(actor, q, locale, text_keys=not exact)
+        groups: dict[str, int] = {}
+        names: dict[int, str] = {}
+        if not exact:
+            with self._factory() as session:
+                groups = effective_groups(session)
+                rows = session.execute(select(m.CounterpartyGroup.id, m.CounterpartyGroup.name))
+                names = {ident: name for ident, name in rows}
+        report = calc.counterparties(loaded.filter, side, groups=None if exact else groups)
         texts = loaded.counted.texts
         by_id = {r.movement_id: r for r in loaded.counted.rows}
 
@@ -602,23 +674,38 @@ class ReportsService:
             party, concept = texts[first.movement_id]
             return party if first.cp_key is not None else concept if first.desc_key else None
 
+        def row(r: RankRow) -> dict[str, Any]:
+            extra: dict[str, Any] = {}
+            text: str | None
+            link: dict[str, str] | None
+            if r.group_id is not None:
+                text = names[r.group_id]
+                link = {"cpg": str(r.group_id)}
+                extra = {"group_id": r.group_id}
+            elif r.text_key is not None:
+                party, concept = texts[r.movement_ids[-1]]  # as written the last time, no reference
+                text = plain_name((party if significant_words(party) else concept) or "")
+                link = {"cpt": r.text_key}
+            else:
+                text = None if r.key is None else label(r.movement_ids)
+                link = None if r.key is None else {"cp": r.key}
+            return {
+                "key": r.key,
+                "label": text,
+                "count": r.count,
+                "value": money(r.value),
+                "pct": percent(r.pct),
+                "href": None
+                if link is None
+                else self._all_href(loaded, start, end, side=side, **link),
+                **extra,
+            }
+
         with calc_context():
             return {
                 **self._meta(loaded, q, start, end),
                 "side": side,
-                "rows": [
-                    {
-                        "key": r.key,
-                        "label": None if r.key is None else label(r.movement_ids),
-                        "count": r.count,
-                        "value": money(r.value),
-                        "pct": percent(r.pct),
-                        "href": None
-                        if r.key is None
-                        else self._all_href(loaded, start, end, cp=r.key, side=side),
-                    }
-                    for r in report.rows
-                ],
+                "rows": [row(r) for r in report.rows],
                 "others": {
                     "count": report.others_count,
                     "value": money(report.others_value),
@@ -680,7 +767,7 @@ class ReportsService:
             }
 
     def _series(
-        self, actor: Actor, q: SeriesQuery, locale: str, *, margin: int
+        self, actor: Actor, q: SeriesQuery, locale: str, *, margin: int, complete: bool = False
     ) -> tuple[_Loaded, ReportCalculator, date]:
         require_viewer(actor)
         if q.months not in SERIES_MONTHS:
@@ -693,6 +780,8 @@ class ReportsService:
                 end = period_bounds("month", q.end, None, None, today)[0]
             except ReportError as error:
                 raise ReportServiceError(error.code) from None
+        if complete:  # the savings rate of half a month says nothing
+            end = min(end, add_months(month_start(today), -1))
         start = add_months(end, -(q.months - 1))
         since = add_months(start, -margin)
         loaded = self._load(actor, q, locale, start, month_end(end), since)
@@ -721,10 +810,11 @@ class ReportsService:
         }
 
     def savings_rate(self, actor: Actor, q: SeriesQuery, *, locale: str = "es") -> dict[str, Any]:
-        loaded, calc, end = self._series(actor, q, locale, margin=11)
+        loaded, calc, end = self._series(actor, q, locale, margin=11, complete=True)
         with calc_context():
             return {
                 **self._series_meta(loaded, q, end),
+                **self._set_aside(loaded, calc, loaded.filter.start, month_end(end)),
                 "points": [
                     {
                         "month": month_text(p.month),
@@ -740,6 +830,67 @@ class ReportsService:
                     for p in calc.savings_rate(loaded.filter, end, q.months)
                 ],
             }
+
+    def savings_notes(self, actor: Actor, q: SeriesQuery, *, locale: str = "es") -> dict[str, Any]:
+        """What the page of the savings rate says besides its figures (16.2.6): the month that
+        weighs most in the average and the movements that look extraordinary. Not in the JSON.
+        They read two more years of the book, so they are kept until the next write; the result is
+        shared between requests: only to be read."""
+        require_viewer(actor)
+        return self._notes.get(
+            (self._today(), q.model_dump_json(), locale),
+            lambda: self._build_savings_notes(actor, q, locale),
+        )
+
+    def _build_savings_notes(self, actor: Actor, q: SeriesQuery, locale: str) -> dict[str, Any]:
+        loaded, calc, end = self._series(actor, q, locale, margin=11, complete=True)
+        start = loaded.filter.start
+        with calc_context():
+            heaviest = heaviest_month(calc.savings_rate(loaded.filter, end, q.months))
+        with self._factory() as session:
+            # The year each expense is compared with, and one more to know if the data is older.
+            counted = load_counted(
+                session, self._secret, since=add_months(start, -24), until=month_end(end)
+            )
+            weights, _ = self._weights(session, AccountQuery())
+            decided = set(
+                session.scalars(select(m.Movement.id).where(m.Movement.extraordinary.is_not(None)))
+            )
+        rows = [r for r in counted.rows if r.account_id in weights]
+        usual = suggest_extraordinary(rows, counted.categories)
+        found: dict[int, dict[str, Any]] = {}
+        for r in rows:
+            if (
+                r.movement_id in usual
+                and r.movement_id not in decided
+                and r.side == "expense"
+                and start <= r.on <= month_end(end)
+                and loaded.filter.weights.get(r.account_id)
+            ):
+                party, concept = counted.texts[r.movement_id]
+                entry = found.setdefault(
+                    r.movement_id,
+                    {
+                        "id": r.movement_id,
+                        "date": r.on,
+                        "category": loaded.full_names.get(r.category_id or 0),
+                        "text": party or concept,
+                        "value": ZERO,
+                        "usual": money(usual[r.movement_id]),
+                    },
+                )
+                entry["value"] += r.value
+        candidates = sorted(found.values(), key=lambda c: (c["date"], c["id"]), reverse=True)
+        for c in candidates:
+            c["value"] = money(c["value"])
+        return {
+            "currency": counted.base,
+            "heaviest": None
+            if heaviest is None
+            else {"month": month_text(heaviest.month), "rate": percent(heaviest.rate)},
+            "candidates": candidates[:CANDIDATES_SHOWN],
+            "more": max(0, len(candidates) - CANDIDATES_SHOWN),
+        }
 
     def _linked_recurring(self) -> frozenset[int]:
         """Movements that are fixed by their link: recurring planned expenses and loan
@@ -761,11 +912,15 @@ class ReportsService:
         loaded, calc, end = self._series(actor, q, locale, margin=3)
         linked = self._linked_recurring()
         with calc_context():
+            aside = self._set_aside(
+                loaded, calc, loaded.filter.start, month_end(end), sides=("expense",)
+            )
             points = calc.fixed_variable(loaded.filter, end, q.months, linked_recurring=linked)
             of_category: dict[int, set[int]] = defaultdict(set)  # of the last month
             for r in loaded.counted.rows:
                 if (
                     r.category_id is not None
+                    and not (loaded.filter.without_extraordinary and r.extraordinary)
                     and month_start(r.on) == end
                     and r.account_id in loaded.filter.weights
                 ):
@@ -794,6 +949,7 @@ class ReportsService:
                 )
             return {
                 **self._series_meta(loaded, q, end),
+                **aside,
                 "points": [
                     {
                         "month": month_text(p.month),
@@ -856,9 +1012,10 @@ class ReportsService:
         values = {k: getattr(q, k) for k in ReportQuery.model_fields}
         values["from"] = values.pop("from_")
         base = ReportQuery.model_validate(values)
+        xo = XoQuery.model_validate({**values, "xo": q.xo})  # only the reports that have it
         rows: list[list[str | Decimal | None]] = []
         if report == "breakdown":
-            data = self.breakdown(actor, base, locale=locale)
+            data = self.breakdown(actor, xo, locale=locale)
             keys = ["value", "pct"]
             if base.compare != "none":
                 keys += ["ref", "diff", "diff_pct"]
@@ -868,9 +1025,9 @@ class ReportsService:
                         rows.append([title(side), name(r), sub, *(number(entry[k]) for k in keys)])
             header = [title(k) for k in ["side", "category", "subcategory", *keys]]
         elif report == "compare":
-            if base.compare == "none":  # as on the screen
-                base = base.model_copy(update={"compare": "prev"})
-            data = self.compare(actor, base, locale=locale)
+            if xo.compare == "none":  # as on the screen
+                xo = xo.model_copy(update={"compare": "prev"})
+            data = self.compare(actor, xo, locale=locale)
             keys = ["value", "ref", "diff", "diff_pct"]
             for side in ("income", "expense"):
                 rows += [[title(side), name(r), *(number(r[k]) for k in keys)] for r in data[side]]
@@ -879,7 +1036,7 @@ class ReportsService:
             category_id = q.id if q.id is not None else next(iter(q.category), None)
             if category_id is None:
                 raise ReportServiceError("E_REPORT_FILTER")
-            data = self.category(actor, category_id, base, locale=locale)
+            data = self.category(actor, category_id, xo, locale=locale)
             rows = [[p["month"], number(p["value"]), number(p["ma3"])] for p in data["points"]]
             header = [title(k) for k in ["month", "value", "ma3"]]
         elif report == "flow":
@@ -904,7 +1061,8 @@ class ReportsService:
             rows.append([title("total"), *map(number, data["col_totals"]), number(data["total"])])
             header = [title("category"), *data["months"], title("total")]
         elif report == "counterparties":
-            data = self.counterparties(actor, base, q.side, locale=locale)
+            texts = CounterpartyQuery.model_validate({**values, "side": q.side, "exact": q.exact})
+            data = self.counterparties(actor, texts, q.side, locale=locale)
             rows = [
                 [
                     r["label"] if r["key"] is not None else title("no_counterparty"),
@@ -926,7 +1084,9 @@ class ReportsService:
                 )
             header = [title(k) for k in ["counterparty", "count", "value", "pct"]]
         else:
-            series = SeriesQuery(account=q.account, holder=q.holder, end=q.end, months=q.months)
+            series = SeriesQuery(
+                account=q.account, holder=q.holder, end=q.end, months=q.months, xo=q.xo
+            )
             if report == "savings_rate":
                 keys = ["income", "expense", "savings", "rate", "rate_12m"]
                 data = self.savings_rate(actor, series, locale=locale)

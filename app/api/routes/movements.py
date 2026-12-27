@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
@@ -21,7 +22,9 @@ from app.api.render import respond
 from app.api.routes.common import actor_of, created, me, ok, path_id, run, run_export, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.cashflow.categories import pending_condition
 from app.cashflow.counted import counted_condition
+from app.cashflow.counterparties import movement_ids_for
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
 from app.cashflow.suggestions import MAX_PICKS
@@ -30,6 +33,7 @@ from app.core.categorize import categorizable_fields
 from app.core.numbers import NumberError, parse_scaled
 from app.core.roles import require_viewer
 from app.core.suggest import Suggestion
+from app.core.textcheck import NoteText
 from app.core.textnorm import normalize_text, search_fold
 from app.core.types import MovementType
 from app.db import models as m
@@ -37,7 +41,7 @@ from app.db.audit import AuditAction, write_audit
 from app.db.repository import balance_date, uncategorized_condition
 from app.forecast.present import money
 from app.i18n import translations
-from app.imports.manual import MovementInput
+from app.imports.manual import MAX_NOTE, MovementInput
 from app.reports.export import ReportTable, export_table, money_cell
 from app.wealth.splits import load_splits
 
@@ -45,6 +49,7 @@ PAGE_SIZE = 50
 SEARCH_MAX_CHARS = 100
 CP_SCAN_MAX = 20_000  # movements that the `cp` filter reads
 MAX_BATCH_IDS = 500
+_TRANSFERS = frozenset({MovementType.TRANSFER_IN, MovementType.TRANSFER_OUT})
 
 
 class MovementsQuery(Model):
@@ -68,9 +73,25 @@ class MovementsQuery(Model):
     counted: int | None = Field(default=None, ge=0, le=1)
     cp: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     side: Literal["income", "expense"] | None = None
+    cpt: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    cpg: int | None = Field(default=None, ge=1, le=2**62)
+    extra: Literal["yes"] | None = None
     planned_item: int | None = Field(default=None, ge=1)
-    # 0.1.0.dev11: text in the concept or the counterparty, or an amount (either sign)
+    # 0.1.0.dev11: text in the concept, the counterparty or the note, or an amount (either sign)
     search: str | None = Field(default=None, max_length=SEARCH_MAX_CHARS)
+    # 1.1: the size of the amount, whatever its sign; written as in the search
+    amount_min: Decimal | None = None
+    amount_max: Decimal | None = None
+
+    @field_validator("amount_min", "amount_max", mode="before")
+    @classmethod
+    def _amounts(cls, value: object) -> object:
+        if not isinstance(value, str) or not value.strip():
+            return None
+        found = search_amount(value)
+        if found is None:
+            raise ValueError("amount")
+        return found
 
     @field_validator("account", "holder", "category", mode="before")
     @classmethod
@@ -158,13 +179,14 @@ def search_amount(text: str) -> Decimal | None:
 
 
 def _search(text: str) -> ColumnElement[bool] | None:
-    """Concept or counterparty containing `text` (case and accents aside), or the amount."""
+    """Concept, counterparty or note containing `text` (case and accents aside), or the amount."""
     needle = search_fold(text)
     if not needle:
         return None
     found: list[ColumnElement[bool]] = [
         func.caudal_fold(m.Movement.description).contains(needle, autoescape=True),
         func.caudal_fold(m.Movement.counterparty).contains(needle, autoescape=True),
+        func.caudal_fold(m.Movement.note).contains(needle, autoescape=True),
     ]
     amount = search_amount(text)
     if amount is not None and amount != 0:
@@ -172,13 +194,18 @@ def _search(text: str) -> ColumnElement[bool] | None:
     return or_(*found)
 
 
-def _conditions(session: Session, query: MovementsQuery) -> list[ColumnElement[bool]]:
+def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnElement[bool]]:
     """Every filter of the list but `cp`, which needs the keys (see `_cp_ids`)."""
     out: list[ColumnElement[bool]] = []
     if query.search:
         found = _search(query.search)
         if found is not None:
             out.append(found)
+    size = func.abs(cast(m.Movement.amount, REAL))
+    if query.amount_min is not None:
+        out.append(size >= cast(format(query.amount_min, "f"), REAL))
+    if query.amount_max is not None:
+        out.append(size <= cast(format(query.amount_max, "f"), REAL))
     if query.account_id:
         out.append(m.Movement.account_id == query.account_id)
     if query.instrument_id:
@@ -230,6 +257,17 @@ def _conditions(session: Session, query: MovementsQuery) -> list[ColumnElement[b
         out.append(or_(*chosen))
     if query.counted:
         out.append(counted_condition())
+    if query.extra:
+        out.append(m.Movement.extraordinary == "yes")
+    if query.side and (query.cpt or query.cpg):  # `cp` reads `side` itself
+        income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)
+        positive = cast(m.Movement.amount, REAL) > 0
+        none = m.Movement.category_id.is_(None)
+        out.append(
+            or_(m.Movement.category_id.in_(income), and_(none, positive))
+            if query.side == "income"
+            else or_(m.Movement.category_id.not_in(income), and_(none, ~positive))
+        )
     if query.planned_item:
         linked = select(m.PlannedLink.movement_id).where(
             m.PlannedLink.item_id == query.planned_item,
@@ -294,6 +332,92 @@ def _cp_ids(
     return found
 
 
+def _counted_in(session: Session, query: MovementsQuery) -> set[int] | None:
+    """The categories of the filter (`Splits.counted`), or ``None`` without one."""
+    if not query.category and not query.category_id:
+        return None
+    found = {*query.category}
+    if query.category_id:
+        found.add(query.category_id)
+    if query.children:
+        found |= set(
+            session.scalars(select(m.Category.id).where(m.Category.parent_id.in_(query.category)))
+        )
+    return found
+
+
+def _totals(
+    session: Session,
+    conditions: list[ColumnElement[bool]],
+    counted: Callable[[int], Decimal | None] | None,
+) -> tuple[int, list[dict[str, Any]]]:
+    """(movements, their totals by currency) of the whole filter, not only of the page: money in,
+    money out (< 0) and net, by the sign of each amount. The transfers between own accounts (by
+    their type or by an internal category) are in them and also apart. ``counted``: what a
+    movement counts for when it is not its amount; with it, each total also has the «Amount that
+    counts»."""
+    rows = session.execute(
+        select(
+            m.Movement.id,
+            m.Movement.type,
+            m.Movement.amount,
+            m.Movement.currency,
+            m.Movement.category_id,
+        )
+        .where(*conditions)
+        .execution_options(yield_per=5000)
+    )
+    internal = set(
+        session.scalars(select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INTERNAL))
+    )
+    n = 0
+    by_currency: dict[str, list[Decimal]] = {}
+    transfers: dict[str, int] = {}
+    for movement_id, kind, amount, currency, category in rows:
+        n += 1
+        sums = by_currency.get(currency)
+        if sums is None:
+            sums = by_currency[currency] = [Decimal(0)] * 5
+            transfers[currency] = 0
+        side = 0 if amount > 0 else 1
+        sums[side] += amount
+        # a transfer of securities moves no money
+        if amount and (kind in _TRANSFERS or category in internal):
+            transfers[currency] += 1
+            sums[2 + side] += amount
+        if counted is not None:
+            part = counted(movement_id)
+            sums[4] += amount if part is None else part
+    out = []
+    for currency, sums in sorted(by_currency.items()):
+        entry: dict[str, Any] = {
+            "currency": currency,
+            "income": sums[0],
+            "outflow": sums[1],
+            "net": sums[0] + sums[1],
+            "transfers": {"count": transfers[currency], "income": sums[2], "outflow": sums[3]},
+        }
+        if counted is not None:
+            entry["counted"] = sums[4]
+        out.append(entry)
+    return n, out
+
+
+def _counterparty_ids(
+    session: Session, secret: bytes, query: MovementsQuery, conditions: list[ColumnElement[bool]]
+) -> list[int]:
+    """Ids, newest first, of the movements of the text `cpt` or of the group `cpg`."""
+    ids = session.scalars(
+        select(m.Movement.id)
+        .where(*conditions)
+        .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+        .limit(CP_SCAN_MAX + 1)
+    ).all()
+    if len(ids) > CP_SCAN_MAX:
+        raise ApiError(400, "E_REPORT_RANGE")
+    return movement_ids_for(session, secret, text_key=query.cpt, group_id=query.cpg, ids=ids)
+
+
 def suggestion_data(found: Suggestion | None) -> dict[str, Any] | None:
     if found is None:
         return None
@@ -314,18 +438,27 @@ async def movements_list(request: Request) -> Response:
     def load() -> dict[str, Any]:
         require_viewer(actor)
         with services.factory() as session:
-            conditions = _conditions(session, query)
+            conditions = movement_conditions(session, query)
             first = (query.page - 1) * PAGE_SIZE
-            if query.cp is not None:
-                matching = _cp_ids(session, services.secret, query, conditions)
-                total = len(matching)
+            splits = load_splits(session)
+            counted_in = _counted_in(session, query)
+            # the lists that come from a figure say what counts in it, not only what moved
+            counts_for = (
+                (lambda movement_id: splits.counted(movement_id, counted_in))
+                if query.counted or counted_in is not None
+                else None
+            )
+            if query.cp is not None or query.cpt is not None or query.cpg is not None:
+                find = _cp_ids if query.cp is not None else _counterparty_ids
+                matching = find(session, services.secret, query, conditions)
+                total, totals = _totals(session, [m.Movement.id.in_(matching)], counts_for)
                 conditions = [m.Movement.id.in_(matching[first : first + PAGE_SIZE])]
                 first = 0
             else:
-                total = (
-                    session.scalar(select(func.count()).select_from(m.Movement).where(*conditions))
-                    or 0
-                )
+                total, totals = _totals(session, conditions, counts_for)
+            pending = session.scalar(
+                select(func.count()).select_from(m.Movement).where(pending_condition())
+            )
             tracked = set(
                 session.scalars(select(m.Account.id).where(m.Account.track_cashflow.is_(True)))
             )
@@ -338,18 +471,6 @@ async def movements_list(request: Request) -> Response:
             )
             page_rows = list(rows)
             linked = _linked_matches(session, [r.id for r in page_rows])
-            splits = load_splits(session)
-            counted_in: set[int] | None = None
-            if query.category or query.category_id:
-                counted_in = {*query.category}
-                if query.category_id:
-                    counted_in.add(query.category_id)
-                if query.children:
-                    counted_in |= set(
-                        session.scalars(
-                            select(m.Category.id).where(m.Category.parent_id.in_(query.category))
-                        )
-                    )
             proposed = services.suggestions.pending(actor)
             items: list[dict[str, Any]] = [
                 {
@@ -389,6 +510,8 @@ async def movements_list(request: Request) -> Response:
                     "split_from": r.split_from,
                     "split_to": r.split_to,
                     "external_id": r.external_id,
+                    "note": r.note,
+                    "extraordinary": r.extraordinary,
                 }
                 for r in page_rows
             ]
@@ -433,7 +556,9 @@ async def movements_list(request: Request) -> Response:
                 item["counted_amount"] = r.amount if part is None else part
         return {
             "items": items,
-            "total": total or 0,
+            "total": total,
+            "totals": totals,
+            "pending": pending or 0,
             "page": query.page,
             "page_size": PAGE_SIZE,
             "suggestions": {
@@ -564,6 +689,48 @@ async def movement_release(request: Request) -> Response:
     return ok(changed=n)
 
 
+# ----------------------------------------------------------------------------- note and mark
+
+
+class NoteBody(Model):
+    # twice as long: a form sends each line break as two characters; the service counts one
+    note: NoteText | None = Field(default=None, max_length=2 * MAX_NOTE)
+
+
+class ExtraordinaryBody(Model):
+    ids: list[int] = Field(min_length=1, max_length=MAX_BATCH_IDS)
+    # yes: set apart; no: the user said it is not; blank or missing: not decided
+    value: Literal["yes", "no", ""] | None = None
+
+    @field_validator("ids", mode="before")
+    @classmethod
+    def _one(cls, value: object) -> object:
+        return [value] if isinstance(value, str) else value  # a form with a single box marked
+
+    @field_validator("ids")
+    @classmethod
+    def _positive(cls, value: list[int]) -> list[int]:
+        if any(not 1 <= v <= 2**62 for v in value):
+            raise ValueError("ids")
+        return value
+
+
+@route("POST", "/movements/{id:int}/note", A)
+async def movement_note(request: Request) -> Response:
+    body = parse(NoteBody, await read_body(request))
+    kept = await run(sv(request).manual.set_note, path_id(request), body.note, actor_of(request))
+    return ok(note=kept)
+
+
+@route("POST", "/movements/extraordinary", A)
+async def movements_extraordinary(request: Request) -> Response:
+    body = parse(ExtraordinaryBody, await read_body(request))
+    n = await run(
+        sv(request).manual.set_extraordinary, body.ids, body.value or None, actor_of(request)
+    )
+    return ok(changed=n)
+
+
 # ----------------------------------------------------------------------------- suggestions
 
 
@@ -635,9 +802,10 @@ def movements_table(
     """Every movement that meets the filters and the search of the list, newest first, not only
     the page shown. Refused above EXPORT_MAX_ROWS rows: no partial file."""
     _ = translations(locale).gettext
-    conditions = _conditions(session, query)
-    if query.cp is not None:
-        conditions = [m.Movement.id.in_(_cp_ids(session, secret, query, conditions))]
+    conditions = movement_conditions(session, query)
+    if query.cp is not None or query.cpt is not None or query.cpg is not None:
+        find = _cp_ids if query.cp is not None else _counterparty_ids
+        conditions = [m.Movement.id.in_(find(session, secret, query, conditions))]
     accounts = {a["id"]: a["name"] for a in lookups.get("accounts", [])}
     instruments = {i["id"]: i["name"] for i in lookups.get("instruments", [])}
     categories = {c["id"]: c["name"] for c in lookups.get("categories", [])}
@@ -650,7 +818,7 @@ def movements_table(
     header = [
         _("Date"), _("Value date"), _("Account"), _("Type"), _("Instrument"), _("Description"),
         _("Counterparty"), _("Category"), _("Amount"), _("Currency"), _("Amount in base currency"),
-        _("Units"), _("Price"), _("Fee"), _("Tax"),
+        _("Units"), _("Price"), _("Fee"), _("Tax"), _("Note"),
     ]  # fmt: skip
     # Only the columns of the file, read in blocks: no ORM entity per row (audit H-3).
     columns = (
@@ -658,6 +826,7 @@ def movements_table(
         m.Movement.instrument_id, m.Movement.description, m.Movement.counterparty,
         m.Movement.category_id, m.Movement.amount, m.Movement.currency, m.Movement.amount_base,
         m.Movement.units, m.Movement.price, m.Movement.fee, m.Movement.tax,
+        m.Movement.note,
     )  # fmt: skip
     found = session.execute(
         select(*columns)
@@ -691,6 +860,7 @@ def movements_table(
                 None if r.price is None else r.price.normalize(),
                 money_cell(r.fee),
                 money_cell(r.tax),
+                r.note,
             ]
         )
     return ReportTable(header, body)

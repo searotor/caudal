@@ -1,6 +1,7 @@
 {#- Shared pieces of the forecast screens (SPEC 5.8, 10). Import with context. -#}
 {%- import "_macros.html" as ui with context -%}
 {%- from "_error_texts.html" import ERROR_TEXTS with context -%}
+{%- import "_category_picker.html" as picker with context -%}
 
 {%- macro tabs(current) -%}
 <nav class="tabs tabs-scroll" aria-label="{{ _('Forecast sections') }}">
@@ -74,9 +75,9 @@
     <div data-variable>{{ ui.field("amount_max", _("Maximum (optional)"), value=v.get("amount_max") or "", id=fid ~ "-amount_max", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}</div>
     {{ ui.field("currency", _("Currency"), value=v.get("currency") or currency, required=true, id=fid ~ "-currency", attrs={"maxlength": "3", "pattern": "[A-Z]{3}"}) }}
     <div class="field"><label for="{{ fid }}-category_id">{{ _("Category") }}</label>
-      <select id="{{ fid }}-category_id" name="category_id">
+      <select id="{{ fid }}-category_id" name="category_id" data-category-picker data-sense-from="field:{{ fid }}-direction">
         <option value="">{{ _("None") }}</option>
-        {% for c in lookups.categories if c.kind in ["income", "expense"] and (not c.archived or c.id == v.get("category_id")) %}<option value="{{ c.id }}" data-kind="{{ c.kind }}"{% if c.id == v.get("category_id") %} selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
+        {% for c in lookups.categories if c.kind in ["income", "expense"] and (not c.archived or c.id == v.get("category_id")) %}<option value="{{ c.id }}" data-kind="{{ c.kind }}"{% if not c.assignable %} data-group{% endif %}{% if c.id == v.get("category_id") %} selected{% elif not c.assignable %} disabled{% endif %}>{{ c.full_name }}</option>{% endfor %}
       </select></div>
     <div class="field"><label for="{{ fid }}-account_id">{{ _("Account") }}</label>
       <select id="{{ fid }}-account_id" name="account_id">

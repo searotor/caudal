@@ -35,6 +35,7 @@ from sqlalchemy import NotNullable, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cashflow.assignable import assignable_category_ids
 from app.core.types import Actor, AssetClass, InstrumentKind, MovementType
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
@@ -786,6 +787,8 @@ class Importer:
                     raise ImportError_("E_CATEGORY_NOT_FOUND")
                 if any(archived is not None for archived in found.values()):
                     raise ImportError_("E_CATEGORY_ARCHIVED")
+                if not wanted <= assignable_category_ids(session):
+                    raise ImportError_("E_CATEGORY_NEEDS_CHILD")
             merge_overrides(
                 state, {(int(w.sheet), int(w.row)): c for w, c in d.category_overrides.items()}
             )

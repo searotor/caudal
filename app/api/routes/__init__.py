@@ -8,6 +8,7 @@ def load_all() -> None:
         auth_routes,
         cashflow_routes,
         charts,
+        counterparties_routes,
         deposits_routes,
         forecast_routes,
         grid_routes,
