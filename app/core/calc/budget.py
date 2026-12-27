@@ -29,7 +29,7 @@ from app.core.calc.cashflow import (
     month_start,
     planned_occurrences,
 )
-from app.core.calc.extraordinary import suggest_extraordinary
+from app.core.calc.extraordinary import EXTRA_MIN, suggest_extraordinary
 from app.core.calc.forecast import LINK_MAX_DAYS, RECUR_TOLERANCE
 from app.core.calc.model import CategoryInfo, CountedRow, Direction, PlannedItemInfo
 from app.core.calc.numeric import ONE, ZERO, in_calc_context
@@ -49,10 +49,11 @@ CURVE_MONTHS: Final = 6  # fewer: provisional, and the usual spending is spread 
 SPECIAL_YEARS: Final = 2
 SPECIAL_OVER: Final = Decimal("1.3")
 EXTRA_PAY_OVER: Final = Decimal("0.3")
-EXTRA_PAY_MIN: Final = Decimal(150)
 LATE_DAYS: Final = SHIFT_DAYS  # what has not come this long after its date is not expected
 LOAN_AMOUNT_TOL: Final = Decimal("0.01")
-HISTORY_MONTHS: Final = 36  # two years, and the one the oldest expenses are compared with
+UNLOADED_MONTHS: Final = 2  # as many as may be left out for not being loaded
+# two years, what they may go back, and the year the oldest expenses are compared with
+HISTORY_MONTHS: Final = 36 + UNLOADED_MONTHS
 
 LoanRef = tuple[int, str, int]  # loan, kind and number of the due
 Line = tuple[int | None, Direction]  # first-level category and side
@@ -205,6 +206,7 @@ class Estimate:
     specials: tuple[PossibleSpecial, ...]  # those that are added
     contingency_by_month: tuple[Money, ...]  # with what the user accepted; as `months`
     contingency_accepted: bool
+    unloaded_months: int = 0  # the last ones, left out because an account lacks their end
 
     @in_calc_context
     def total(self, month: date, direction: Direction) -> Money:
@@ -297,6 +299,7 @@ class _Analysis:
         self.rows = [
             r for r in data.rows if r.on <= data.today and r.movement_id not in data.loans_paid
         ]
+        self.unloaded = self._unloaded()
         found = detect_series(
             [r for r in self.rows if not r.extraordinary],
             self.month,
@@ -351,6 +354,27 @@ class _Analysis:
             return 0
         n = (self.month.year - first.year) * 12 + self.month.month - first.month
         return max(0, n)
+
+    def _unloaded(self) -> int:
+        """How many of the last complete months lack their end in some account: they are not what
+        is usual. An account with less than an expense a month does not count for this, and
+        neither does what would leave too few months to estimate anything."""
+        n = min(self.history, WINDOW_MONTHS)
+        inside = set(_months_back(self.month, n))
+        used = Counter(
+            r.account_id
+            for r in self.data.rows
+            if r.side == "expense" and month_start(r.on) in inside
+        )
+        until = [d for account, d in self.data.data_until.items() if used[account] >= max(n, 1)]
+        missing = 0
+        while (
+            missing < min(UNLOADED_MONTHS, self.history - MIN_MONTHS)
+            and until
+            and min(until) < month_end(add_months(self.month, -missing - 1))
+        ):
+            missing += 1
+        return missing
 
     def top(self, category_id: int | None) -> int | None:
         """The first level it is under today: old movements follow their category."""
@@ -544,8 +568,9 @@ class _Analysis:
     def _usual(self) -> list[PossibleSpecial]:
         """Fills `usual`, `usual_rows`, `extraordinary` and `category_specials`."""
         data = self.data
-        n = min(self.history, 2 * WINDOW_MONTHS)
-        months = _months_back(self.month, n)
+        until, loaded = add_months(self.month, -self.unloaded), self.history - self.unloaded
+        n = min(loaded, 2 * WINDOW_MONTHS)
+        months = _months_back(until, n)
         inside = set(months)
         suggested = {
             i for i in suggest_extraordinary(self.rows, data.categories) if i not in data.ordinary
@@ -588,7 +613,9 @@ class _Analysis:
                 if (
                     self._declined(line[0], None, line[1], k)
                     or base < 0
-                    or not all(v > SPECIAL_OVER * base for v in over.values())
+                    or not all(
+                        v > SPECIAL_OVER * base and v - base > EXTRA_MIN for v in over.values()
+                    )
                 ):
                     continue
                 for m, value in over.items():
@@ -609,8 +636,8 @@ class _Analysis:
         ]
         kept_ids = {r.movement_id for r in kept}
         self.extraordinary |= {r.movement_id: r for r in apart if r.movement_id not in kept_ids}
-        self.window = min(self.history, data.window)
-        window = set(_months_back(self.month, self.window))
+        self.window = min(loaded, data.window)
+        window = set(_months_back(until, self.window))
         self.extraordinary = {
             i: r for i, r in self.extraordinary.items() if self.month_of_row(r) in window
         }
@@ -794,7 +821,7 @@ class _Analysis:
 
 def is_extra_pay(paid: Money, base: Money) -> bool:
     over = paid - base
-    return over > EXTRA_PAY_OVER * base and over > EXTRA_PAY_MIN
+    return over > EXTRA_PAY_OVER * base and over > EXTRA_MIN
 
 
 # ---------------------------------------------------------------- the estimate
@@ -853,6 +880,7 @@ def _estimate(a: _Analysis) -> Estimate:
         tuple(a.specials),
         tuple(contingencies),
         accepted_now[0][1] is not None,
+        a.unloaded,
     )
 
 

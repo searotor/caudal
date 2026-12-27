@@ -566,7 +566,7 @@ class CashflowService:
         payment of the loans and the savings window (SPEC 16.3.8). None unless there is data in
         all the months of the window."""
         found = self._estimates.outlook(actor, months=13, window=window).estimate
-        if found.history_months < window:
+        if found.history_months + found.unloaded_months < window:
             return None
         with calc_context():
             return sum(monthly_net(found, {})[1:], Decimal(0)) / Decimal(12)

@@ -384,20 +384,117 @@ def test_special_august_two_years() -> None:
 
 
 def test_special_august_seen_once_adds_nothing_until_confirmed() -> None:
-    """One year: 100 a month and 220 in August, in small purchases. The other eleven average 100,
-    120 more is over 30 %: a question. The usual is (1320 - 120) / 12 = 100."""
+    """One year: 100 a month and 280 in August, in small purchases. The other eleven average 100,
+    180 more is over 30 % and over 150: a question. The usual is (1380 - 180) / 12 = 100."""
     rows = [
         *every_month("2024-06-01", 12, 10, "-100", LEISURE),
-        *(row(f"2024-08-{d}", "-40", LEISURE) for d in (12, 13, 14)),
+        *(row(f"2024-08-{d}", "-60", LEISURE) for d in (12, 13, 14)),
     ]
     data = book("2025-06-10", rows)
     found = estimate(data)
     assert [(x.category_id, x.month_of_year, x.amount) for x in found.possible] == [
-        (LEISURE, 8, 120)
+        (LEISURE, 8, 180)
     ]
     assert parts(found, "2025-08-01", LEISURE) == [0, 100, 0]
-    yes = SpecialAnswer(LEISURE, None, "expense", 8, D(120), True, date(2025, 6, 1))
-    assert parts(estimate(replace(data, specials=[yes])), "2025-08-01", LEISURE) == [0, 100, 120]
+    yes = SpecialAnswer(LEISURE, None, "expense", 8, D(180), True, date(2025, 6, 1))
+    assert parts(estimate(replace(data, specials=[yes])), "2025-08-01", LEISURE) == [0, 100, 180]
+
+
+@pytest.mark.parametrize(
+    ("more", "usual", "asked"), [("50.00", "112.5", []), ("50.01", "100", [D("150.01")])]
+)
+def test_a_special_month_of_a_category_is_worth_more_than_150(
+    more: str, usual: str, asked: list[D]
+) -> None:
+    """100 a month and, in August, 100 more and another 50.00 or 50.01. Exactly 150 over the
+    other months is not asked and stays in the usual, (1200 + 150) / 12 = 112.50; a cent more is
+    a question, and the usual is 100. With two years, 150 each time is not set apart either:
+    (2400 + 300 - 1200 - 150) / 12 = 112.50 in the last twelve months."""
+    august = [("12", "-100"), ("13", f"-{more}")]
+    rows = [
+        *every_month("2024-06-01", 12, 10, "-100", LEISURE),
+        *(row(f"2024-08-{d}", amount, LEISURE) for d, amount in august),
+    ]
+    found = estimate(book("2025-06-10", rows))
+    assert [x.amount for x in found.possible] == asked
+    assert parts(found, "2025-08-01", LEISURE) == [0, D(usual), 0]
+    before = [
+        *every_month("2023-06-01", 12, 10, "-100", LEISURE),
+        *(row(f"2023-08-{d}", amount, LEISURE) for d, amount in august),
+    ]
+    twice = estimate(book("2025-06-10", [*before, *rows]))
+    assert parts(twice, "2025-08-01", LEISURE) == [0, D(usual), sum(asked, D(0))]
+    assert not twice.possible
+
+
+# ---------------------------------------------------------------- the last month not loaded
+
+
+def loaded(until: str, *, small: int = 0) -> Estimate:
+    """On 5 June, with the bank loaded to the 4th and the card up to `until`. Each month from
+    April 2024, 100 of food from the bank on the 10th and, with the card, 100 on the 5th and 100
+    on the 25th; of a repair, 240 in May 2024 and 600 in May 2025. `small` payments with a third
+    account, not loaded since January."""
+    rows = [
+        *every_month("2024-04-01", 14, 10, "-100", FOOD),
+        *every_month("2024-04-01", 14, 5, "-100", FOOD, account=CARD),
+        *every_month("2024-04-01", 14, 25, "-100", FOOD, account=CARD),
+        row("2024-05-14", "-240", HOUSING, extraordinary=True),
+        row("2025-05-14", "-600", HOUSING, extraordinary=True),
+        *(row(date(2025, 1, d + 1), "-12", LEISURE, account=3) for d in range(small)),
+    ]
+    end = date.fromisoformat(until)
+    rows = [r for r in rows if r.account_id != CARD or r.on <= end]
+    data_until = {1: date(2025, 6, 4), CARD: end}
+    if small:
+        data_until[3] = date(2025, 1, 31)
+    return estimate(book("2025-06-05", rows, data_until=data_until))
+
+
+def test_a_last_month_not_loaded_does_not_count() -> None:
+    """The card has nothing since 12 May, so May lacks its end. The window goes from May 2024 to
+    April 2025: 300 of food a month, and 240 / 12 = 20 of contingency."""
+    found = loaded("2025-05-12")
+    assert parts(found, "2025-07-01", FOOD) == [0, 300, 0]
+    assert (found.contingency, found.history_months) == (20, 12)
+
+
+def test_an_account_up_to_date_makes_its_last_month_count() -> None:
+    """The card is said to be loaded to 31 May: its month is whole. June 2024 to May 2025, with
+    300 of food a month, and 600 / 12 = 50 of contingency."""
+    found = loaded("2025-05-31")
+    assert parts(found, "2025-07-01", FOOD) == [0, 300, 0]
+    assert found.contingency == 50
+
+
+def test_an_abandoned_account_takes_the_window_back_two_months_and_no_more() -> None:
+    """The card ends on 20 January: May and April are left out, February and March are not. From
+    April 2024 to March 2025 there are 12 x 100 of the bank and, of the card, 9 x 200 up to
+    December and the 100 of 5 January: 3100 / 12. The repair of May 2024 is inside."""
+    found = loaded("2025-01-20")
+    assert round(parts(found, "2025-07-01", FOOD)[1], 20) == round(D(3100) / 12, 20)
+    assert found.contingency == 20
+
+
+@pytest.mark.parametrize(("payments", "contingency"), [(11, 50), (12, 20)])
+def test_an_account_with_less_than_a_payment_a_month_does_not_stop_the_window(
+    payments: int, contingency: int
+) -> None:
+    """Another account, last loaded in January. With 11 payments in the 12 months it does not
+    count for the rule, and May does: 600 / 12 = 50. With 12 it takes the window two months back,
+    to April 2024 to March 2025, where the repair is that of 240."""
+    assert loaded("2025-05-31", small=payments).contingency == contingency
+
+
+def test_the_months_not_loaded_never_leave_less_than_three() -> None:
+    """Three months of history and the last one without its end: going back would leave two and
+    no estimate at all, so it still counts: (300 + 300 + 100) / 3."""
+    rows = [
+        *every_month("2025-03-01", 3, 5, "-100", FOOD),
+        *every_month("2025-03-01", 2, 25, "-200", FOOD),
+    ]
+    found = estimate(book("2025-06-05", rows, data_until={1: date(2025, 5, 5)}))
+    assert round(parts(found, "2025-07-01", FOOD)[1], 20) == round(D(700) / 3, 20)
 
 
 def test_a_repair_goes_to_the_contingency() -> None:
@@ -573,20 +670,20 @@ def test_the_fee_of_a_loan_has_its_own_category() -> None:
 
 
 def test_what_does_not_come_back_is_spending_like_any_other() -> None:
-    """The user answers that the August of 120 more does not repeat: 1320 / 12 = 110 usual. And
+    """The user answers that the August of 180 more does not repeat: 1380 / 12 = 115 usual. And
     that the insurance of 310 does not either: it is then a contingency, 310 / 12 a month."""
     rows = [
         *every_month("2024-06-01", 12, 10, "-100", LEISURE),
-        *(row(f"2024-08-{d}", "-40", LEISURE) for d in (12, 13, 14)),
+        *(row(f"2024-08-{d}", "-60", LEISURE) for d in (12, 13, 14)),
         row("2025-03-12", "-310", INSURANCE, "cover"),
     ]
     no = [
-        SpecialAnswer(LEISURE, None, "expense", 8, D(120), False, date(2025, 6, 1)),
+        SpecialAnswer(LEISURE, None, "expense", 8, D(180), False, date(2025, 6, 1)),
         SpecialAnswer(None, "cover", "expense", 3, D(310), False, date(2025, 6, 1)),
     ]
     found = estimate(book("2025-06-10", rows, specials=no))
     assert not found.possible
-    assert parts(found, "2025-08-01", LEISURE) == [0, 110, 0]
+    assert parts(found, "2025-08-01", LEISURE) == [0, 115, 0]
     assert round(found.contingency, 20) == round(D(310) / 12, 20)
 
 

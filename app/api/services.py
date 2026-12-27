@@ -30,6 +30,7 @@ from app.auth.setup import SetupToken
 from app.auth.throttle import LoginThrottle
 from app.auth.tls import TlsFiles, prepare_tls
 from app.auth.users import UserService
+from app.budget.estimates import BudgetEstimates
 from app.cashflow.categories import Categories
 from app.cashflow.counterparties import CounterpartiesService
 from app.cashflow.service import CashflowService
@@ -117,6 +118,7 @@ class Services:
     suggestions: Suggestions
     cashflow: CashflowService
     counterparties: CounterpartiesService
+    estimates: BudgetEstimates  # the one the budget, the forecast and the savings share
     forecast: ForecastService
     reports: ReportsService
     assets: AssetsService
@@ -237,7 +239,8 @@ def build_services(
         tls_files = None
     tmp = TmpFiles(paths.tmp)
     box = sandbox or ReaderSandbox(paths.tmp)
-    cashflow = CashflowService(factory, today=today)
+    estimates = BudgetEstimates(factory, secret=secret, today=today)
+    cashflow = CashflowService(factory, today=today, estimates=estimates)
     prices_http = http or GuardedHttpClient(allowed_hosts())
     catalog = MergedCatalog(config.data_dir, catalog_root)
     keys = FileProviderKeyStore(config.data_dir, factory)
@@ -289,7 +292,10 @@ def build_services(
         keys=keys,
         summary=summary,
         secret=secret,
-        forecast=ForecastService(factory, secret=secret, today=today, suggestions=suggestions),
+        estimates=estimates,
+        forecast=ForecastService(
+            factory, secret=secret, today=today, suggestions=suggestions, estimates=estimates
+        ),
         reports=ReportsService(factory, secret=secret, today=today, engine=summary.engine),
         assets=AssetsService(factory, today=today),
         indices=IndicesService(factory, prices_http, today=today),
