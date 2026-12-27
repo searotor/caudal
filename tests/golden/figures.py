@@ -11,19 +11,24 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
-from dataclasses import fields, is_dataclass
+from contextlib import closing, contextmanager
+from dataclasses import dataclass, fields, is_dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from httpx import Response
 from sqlalchemy import select
+from starlette.testclient import TestClient
 
+from app.api.app import create_app
+from app.api.config import AppConfig
 from app.api.services import Services
-from app.auth.modes import Mode
+from app.auth.modes import AddonOptions, Mode
 from app.core.calc import Calculator
 from app.core.calc.cashflow import add_months, month_start
 from app.core.calc.numeric import calc_context
@@ -31,7 +36,13 @@ from app.core.calc.periods import period_start
 from app.core.types import Scope, ScopeKind
 from app.db import models as m
 from app.reports.service import ReportQuery, SeriesQuery
-from tests.api.conftest import Harness, build_harness
+from tests.api.conftest import (
+    PROXY,
+    fast_hasher,
+    ha_headers,
+    offline_catalog_http,
+    offline_http,
+)
 from tests.golden.households import ADMIN, SECRET
 
 Section = dict[str, Any]
@@ -43,21 +54,43 @@ SPANS = ("1m", "6m", "ytd", "1y", "5y", "all")
 _HMAC = re.compile(r"\b([0-9a-f]{8})[0-9a-f]{56}\b")
 
 
+@dataclass(frozen=True)
+class Application:
+    services: Services
+    client: TestClient
+
+    def get(self, url: str, accept: str) -> Response:
+        """The answer to the administrator (`build_harness` would open the Summary first)."""
+        return self.client.get(url, headers={**ha_headers("admin"), "Accept": accept})
+
+
 @contextmanager
-def application(database: Path, root: Path, today: date) -> Iterator[Harness]:
+def application(database: Path, root: Path, today: date) -> Iterator[Application]:
     """The whole application over a copy of `database`, with a fixed day and fixed keys."""
     root.mkdir(mode=0o700)
     for name in ("secret.key", "pepper.key"):
         (root / name).write_bytes(SECRET)
         (root / name).chmod(0o600)
+    with (
+        closing(sqlite3.connect(database)) as src,
+        closing(sqlite3.connect(root / "caudal.db")) as dst,
+    ):
+        src.backup(dst)
     environment = dict(os.environ)  # the application clears secrets from it when it starts
-    harness = build_harness(
-        root, Mode.INGRESS, db_source=database, app_options={"today": lambda: today}
+    umask = os.umask(0o022)  # and it sets its own for the life of the process
+    app = create_app(
+        AppConfig(mode=Mode.INGRESS, data_dir=root, addon_options=AddonOptions(admins=("alice",))),
+        hasher=fast_hasher(),
+        http=offline_http(),
+        catalog_http=offline_catalog_http,
+        today=lambda: today,
     )
+    services: Services = app.state.services
     try:
-        yield harness
+        yield Application(services, TestClient(app, client=PROXY))
     finally:
-        harness.services.engine.dispose()
+        services.engine.dispose()
+        os.umask(umask)
         os.environ.update(environment)
 
 
@@ -393,13 +426,13 @@ _CLOCK = re.compile(r'"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[^"]*"')
 _NOT_FIGURES = ("/settings", "/profiles", "/ha-users", "/audit", "/export", "/import")
 
 
-def responses(harness: Harness, today: date) -> dict[str, str]:
+def responses(app: Application, today: date) -> dict[str, str]:
     """Address -> digest of its JSON answer, for the screens that show data of the household."""
     out = {}
-    for url in screens(harness.services, today):
+    for url in screens(app.services, today):
         if url.startswith(_NOT_FIGURES):
             continue
-        answer = harness.call("admin", "GET", url, headers={"Accept": "application/json"})
+        answer = app.get(url, "application/json")
         assert answer.status_code == 200, (url, answer.text)
         text = _CLOCK.sub('"<clock>"', answer.text)
         out[url] = digest(text)
@@ -443,7 +476,7 @@ def condensed(sections: dict[str, Section]) -> dict[str, Any]:
 
 def snapshot(database: Path, root: Path, today: date, *, whole: bool) -> str:
     """The text of the golden file of a household."""
-    with application(database, root, today) as harness:
-        sections = figures(harness.services, today)
-        answers = responses(harness, today)
+    with application(database, root, today) as app:
+        sections = figures(app.services, today)
+        answers = responses(app, today)
     return dump({**(sections if whole else condensed(sections)), "responses": answers})
