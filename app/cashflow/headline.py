@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.cashflow.errors import CashflowDomainError
-from app.cashflow.service import CashflowService
+from app.cashflow.service import CashflowService, MonthReport
 from app.core.calc.cashflow import add_months, month_end, month_start
 from app.core.calc.model import Ledger
 from app.core.types import SYSTEM_ACTOR, Money
@@ -29,6 +29,11 @@ def last_month_savings(
         report = service.month(last, SYSTEM_ACTOR, ledger=ledger)
     except CashflowDomainError:
         return LastMonthSavings(last, None, None)
+    return headline_of(last, report)
+
+
+def headline_of(last: date, report: MonthReport) -> LastMonthSavings:
+    """The headline of the month ``last`` from its report."""
     if report.first_month is None or report.first_month > month_end(last):
         return LastMonthSavings(last, None, None)
     return LastMonthSavings(last, report.stats.savings, report.rolling12.period_rate)

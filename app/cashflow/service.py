@@ -444,6 +444,21 @@ class CashflowService:
         report = self._report(calc, start, None, warnings)
         return report, [calc.month(add_months(start, -k)) for k in range(months - 1, -1, -1)]
 
+    def recent(
+        self, actor: Actor, month: date, *, months: int, ledger: Ledger
+    ) -> tuple[MonthReport, MonthReport, list[MonthStats]]:
+        """``month`` of the month before, and ``trend``, from one calculator (the Summary). The
+        planned items in another currency of both months take the rate of ``month``."""
+        require_viewer(actor)
+        start = self._check_month(month)
+        with self._factory() as session:
+            _ledger, calc, warnings = self._calculator(session, month_end(start), ledger)
+        return (
+            self._report(calc, add_months(start, -1), None, warnings),
+            self._report(calc, start, None, warnings),
+            [calc.month(add_months(start, -k)) for k in range(months - 1, -1, -1)],
+        )
+
     # ------------------------------------------------------------------ wealth bridge
 
     def _bridges(self, end: date, months: int) -> list[WealthBridge]:

@@ -257,6 +257,7 @@ def build_services(
             1 for status in reconciler.overview() if status.status == "diff"
         ),
     )
+    reconciler.household = summary.household
     services = Services(
         config=config,
         paths=paths,

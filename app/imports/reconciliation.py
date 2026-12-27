@@ -301,6 +301,40 @@ class _Books:
         return self._built[key][1]
 
 
+class _HouseholdBooks:
+    """The same answers as ``_Books`` from the ledger and calculator of the Summary: units and
+    balances at a date do not depend on what comes later, nor on accounts that are not linked.
+    There are two exceptions, which are left to ``_Books``: a group of transfers with movements
+    at both sides of the date, and a split that two accounts record in a different way."""
+
+    def __init__(self, repo: SqlLedgerRepository, session: Session, until: date, book: Book):
+        self._linked = _Books(repo, session)
+        self._by_value_date = book[1]
+        ledger = repo.by_movement_date(book[0], until, session=session)
+        self._book = book if ledger is book[0] else (ledger, Calculator(ledger))
+        self._conflict = self._book[1].has_split_conflict
+        self._groups: list[tuple[date, date]] = []  # first and last date of each group
+        if ledger.transfer_groups:
+            on = {x.id: x.trade_date for x in ledger.movements}
+            for group in ledger.transfer_groups:
+                legs = (group.single_id, *(leg for leg, _weight in group.many))
+                days = [on.get(leg, date.max) for leg in legs]  # not there: it comes later
+                self._groups.append((min(days), max(days)))
+
+    def _apart(self, declared: DeclaredSnapshot) -> bool:
+        return self._conflict or any(first <= declared.as_of < last for first, last in self._groups)
+
+    def by_movement_date(self, declared: DeclaredSnapshot) -> Book:
+        if self._apart(declared):
+            return self._linked.by_movement_date(declared)
+        return self._book
+
+    def by_value_date(self, declared: DeclaredSnapshot) -> Calculator:
+        if self._apart(declared):
+            return self._linked.by_value_date(declared)
+        return self._by_value_date
+
+
 def run_reconcile(
     ledger: Ledger,
     declared: DeclaredSnapshot,
@@ -330,7 +364,9 @@ def _typed_cash(
     calc = by_value_date()
     lines = []
     for line in report.lines:
-        if _cash_differs(line) and calc.has_cash_pocket(declared.account_id, line.currency):
+        if _cash_differs(line) and calc.has_cash_pocket(
+            declared.account_id, line.currency, declared.as_of
+        ):
             balance = calc.cash_balance(declared.account_id, line.currency, declared.as_of)
             if abs((line.declared_cash or ZERO) - balance) <= tolerances.cash:
                 line = replace(line, computed_cash=balance, status="ok", by_value_date=True)
@@ -358,6 +394,8 @@ def _own_cash(ledger: Ledger, account_id: int) -> bool:
 class Reconciler:
     def __init__(self, factory: sessionmaker[Session]) -> None:
         self._factory = factory
+        # the ledger and calculator of the Summary, which reach a date or are None
+        self.household: Callable[[date], Book | None] | None = None
         self._repo = SqlLedgerRepository(factory)
         # until the next write (the Summary, the accounts and the check page ask again and again)
         self._statuses: GenerationCache[tuple[int, ...] | None, tuple[SnapshotStatus, ...]] = (
@@ -427,19 +465,21 @@ class Reconciler:
 
     def _overview(self, account_ids: Sequence[int] | None) -> list[SnapshotStatus]:
         out: list[SnapshotStatus] = []
+        alone = account_ids is not None and len(account_ids) == 1
+        household = None if alone else self._of_the_household(account_ids)
         with self._factory() as session:
             latest = _latest_snapshots(session, account_ids)
             if not latest:
                 return []
             tolerances = reconciliation_tolerances(session)
-            books = _Books(self._repo, session)
+            books = self._books(session, max(snap.as_of for snap, _ in latest), household)
             found = zip(latest, _with_lines(session, [snap for snap, _ in latest]), strict=True)
             for (snap, from_cash), declared in sorted(
                 found, key=lambda x: x[1].as_of, reverse=True
             ):
                 status: Literal["ok", "reviewed", "diff", "fx_missing"]
                 try:
-                    if account_ids is not None and len(account_ids) == 1:
+                    if alone:
                         report = self._compare_alone(session, declared, snap, tolerances)
                     else:
                         report = _compare(*books.by_movement_date(declared), declared, tolerances)
@@ -469,6 +509,28 @@ class Reconciler:
                     )
                 )
         return sorted(out, key=lambda x: x.account_id)
+
+    def _of_the_household(self, account_ids: Sequence[int] | None) -> tuple[date, Book] | None:
+        """The books of the Summary and the date up to which they are asked for. Outside any
+        session: whoever waits for them must not hold a connection that their computation needs."""
+        if self.household is None:
+            return None
+        with self._factory() as session:
+            until = max((x.as_of for x, _ in _latest_snapshots(session, account_ids)), default=None)
+        book = None if until is None else self.household(until)
+        return None if until is None or book is None else (until, book)
+
+    def _books(
+        self, session: Session, until: date, household: tuple[date, Book] | None
+    ) -> _Books | _HouseholdBooks:
+        """Those of the household when nothing is missing in it. Without a rate, each account is
+        read by itself, so that the others can still be compared."""
+        if household is not None and until <= household[0]:  # no later snapshot meanwhile
+            try:
+                return _HouseholdBooks(self._repo, session, until, household[1])
+            except FxMissing:
+                pass
+        return _Books(self._repo, session)
 
     def estimated_cost_movements(self, account_id: int) -> list[int]:
         """Ids of the movements of the account with ``W_OPENING_COST_ESTIMATED`` (permanent)."""

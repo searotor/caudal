@@ -88,7 +88,7 @@ def reconcile(
             computed_cash = calc.cash_balance(account_id, line.currency, as_of)
             if balance is None:  # pragma: no cover - excluded by the table CHECK
                 status = "ok"
-            elif not calc.has_cash_pocket(account_id, line.currency) and balance != 0:
+            elif not calc.has_cash_pocket(account_id, line.currency, as_of) and balance != 0:
                 status = "missing_in_ledger"
             else:
                 status = "ok" if abs(balance - computed_cash) <= tol.cash else "diff"
