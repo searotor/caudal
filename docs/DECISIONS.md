@@ -1506,3 +1506,14 @@ antes de la fase 1.
 - Solo al crear, y solo pregunta. Se compara sin acentos, plurales ni palabras pequeñas, con una errata (dos en nombres
   largos), o cuando un nombre es el principio del otro y sigue «y». Las cifras distintas son nombres distintos. Una
   subcategoría se compara con sus hermanas, porque «Otros» se repite en cada categoría.
+
+## 2026-12-27 - 1.1, etapa 1: foto de cifras y pantallas lentas
+
+- **Foto de cifras.** `tests/golden` guarda lo que calculaba la 1.0.2 con dos hogares inventados. La cambia solo
+  `scripts/update_figures.py`, y solo cuando una etapa declara qué cifra cambia y por qué. El hogar de diez años va en las
+  pruebas lentas. Los dos ficheros de la foto son una excepción de `check_versioned_extensions.py`.
+- **Resumen en frío.** Con diez años y 40.000 movimientos, la primera visita a `/` después de escribir un dato sigue por
+  encima de 3 s (unos 5,5 s en la máquina de trabajo; las siguientes, menos de 0,1 s). Reúne en una visita el libro entero,
+  los valores diarios, la conciliación de cada cuenta y el ahorro. Bajar más pide conservar resultados parciales entre
+  escrituras, con el riesgo de enseñar una cifra anticuada, y se deja así. Las otras tres pantallas lentas ya no lo son.
+- **SQLAlchemy 2.1** ya no instala `greenlet`, que Caudal no usa: sale de los avisos de licencias.

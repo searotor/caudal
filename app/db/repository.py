@@ -261,10 +261,6 @@ class SqlLedgerRepository:
 
     # ----------------------------------------------------------------- related accounts
 
-    def related_accounts(self, session: Session, seeds: frozenset[int]) -> frozenset[int]:
-        """The accounts a ledger loaded for ``seeds`` contains."""
-        return self._related_accounts(session, seeds)
-
     @staticmethod
     def _related_accounts(session: Session, seeds: frozenset[int]) -> frozenset[int]:
         """Transitive closure of accounts whose results can depend on each other.

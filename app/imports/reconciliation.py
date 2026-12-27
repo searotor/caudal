@@ -377,7 +377,7 @@ class Reconciler:
             dates="movement",
         )
 
-    def _kept(self, account_id: int, as_of: date, dates: DateBasis) -> Book:
+    def kept(self, account_id: int, as_of: date, dates: DateBasis) -> Book:
         """The ledger of one account and its calculator, shared with the page that checks a
         portfolio (``calculators``) until the next write."""
 
@@ -398,14 +398,14 @@ class Reconciler:
     ) -> ReconciliationReport:
         """One snapshot by itself, with the ledgers that its page asks for too."""
         account_id, as_of = declared.account_id, declared.as_of
-        ledger, calc = self._kept(account_id, as_of, "movement")
+        ledger, calc = self.kept(account_id, as_of, "movement")
         wanted = {x.instrument_id for x in declared.lines if x.instrument_id is not None}
         if not wanted <= ledger.instruments.keys():  # declared, but nothing moved it
             ledger = self._load_ledger(session, declared)
             calc = Calculator(ledger)
         report = _compare(ledger, calc, declared, tolerances)
         return _typed_cash(
-            declared, snap, report, tolerances, lambda: self._kept(account_id, as_of, "value")[1]
+            declared, snap, report, tolerances, lambda: self.kept(account_id, as_of, "value")[1]
         )
 
     # ------------------------------------------------------------------ reading

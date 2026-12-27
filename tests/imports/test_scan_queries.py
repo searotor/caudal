@@ -14,13 +14,14 @@ from decimal import Decimal
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.db import models as m
 from app.imports.group_store import StoredGroupLegs, Valuer, stored_group_legs
 from app.imports.match_universe import Universe, dismissed_pairs, stored_legs, stored_ops
 from app.imports.matches import MatchService
 from app.imports.matching import SCAN_MAX_SPAN_DAYS
+from app.imports.newest import NewestFirst
 from tests.imports.recon_support import MT, add, extend_seed
 from tests.imports.service_support import ADMIN, Env, add_profile, make_env
 from tests.imports.test_overview_queries import statements
@@ -198,3 +199,19 @@ def test_a_page_over_the_limit_is_still_truncated(
         add(env, account=ids["cash"], type=MT.WITHDRAWAL, amount=D(-6), seq=n,
             day=END - timedelta(days=1400))  # fmt: skip
     assert service.page(ADMIN, start=start, end=END).truncated
+
+
+def test_the_limit_of_a_window_also_counts_the_rows_kept_from_the_last_one(
+    book: tuple[Env, dict[str, int]],
+) -> None:
+    """The room for securities changes from piece to piece: five rows fit in the first window (10),
+    and those same five do not fit in the second one (4), though it reads no new row."""
+    env, ids = book
+    _clear(env)
+    for n in range(5):
+        add(env, account=ids["cash"], type=MT.CONTRIBUTION, day=END, amount=Decimal(10), seq=n)
+    with env.factory() as session:
+        rows = NewestFirst(session, select(m.Movement.id, m.Movement.trade_date))
+        held, full = rows.window(END - timedelta(days=1), END, 10)
+        assert (len(held), full) == (5, False)
+        assert rows.window(END - timedelta(days=9), END, 4) == ([], True)

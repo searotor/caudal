@@ -7,9 +7,9 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ### Changed
 
-- Accounts, Institutions, the summary, Interest, Import, Reconciliation, the forecast calendar and the list of possible
+- Accounts, Institutions, the summary, Interest, Reconciliation, the forecast calendar and the list of possible
   transfers read much less from the database and open faster with many years of movements. No figure changes: the
-  figures of two invented households, taken with 1.0.2, are now compared in every test run.
+  figures of two invented households, taken with 1.0.2, are now compared by the tests.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 

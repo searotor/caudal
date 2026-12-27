@@ -33,6 +33,8 @@ class NewestFirst:
         are not all there and no other window may be asked for. Each window starts and ends
         before the last one; they may overlap."""
         self._held = [r for r in self._held if r.trade_date <= end]
+        if len(self._held) >= limit:  # the limit may be lower than that of the last window
+            return [], True
         while self._next is not None and self._next.trade_date >= start:
             if self._next.trade_date <= end:
                 self._held.append(self._next)
