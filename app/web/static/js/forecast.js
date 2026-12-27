@@ -26,11 +26,16 @@
     Array.prototype.forEach.call(category.options, function (option) {
       const wrong = Boolean(option.dataset.kind) && option.dataset.kind !== direction;
       option.hidden = wrong;
-      option.disabled = wrong;
       if (wrong && option.selected) {
         category.value = "";
       }
+      // a category with subcategories cannot be chosen; the one an old item has stays, so the
+      // server can ask for a subcategory instead of the item losing its category
+      option.disabled = wrong || (option.hasAttribute("data-group") && !option.selected);
     });
+    if (window.CaudalPicker) {
+      window.CaudalPicker.refresh(category);
+    }
   }
 
   document.querySelectorAll("form.item-form").forEach(sync);

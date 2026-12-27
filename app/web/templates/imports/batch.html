@@ -76,6 +76,7 @@
 <details class="confirm-inline">
   <summary>{{ _("Revert this import") }}</summary>
   <p>{{ _("Reverting removes what this import created. Movements you changed by hand afterwards stop it.") }}</p>
+  {% if data.get("notes") %}<p class="alert alert-warning" role="status">{{ ngettext("%(n)s note written on these movements will be lost.", "%(n)s notes written on these movements will be lost.", data.notes) % {"n": data.notes} }}</p>{% endif %}
   <p class="muted">{{ _("If a match applied afterwards depends on this import, the revert is refused. Undo it first in Possible transfers, Applied.") }} <a href="{{ base_path }}/transfers/candidates?section=applied">{{ _("Open Possible transfers") }}</a></p>
   <button type="button" class="btn btn-danger" data-action="rollback" data-batch-id="{{ data.batch_id }}" data-after="import">{{ _("Confirm revert") }}</button>
 </details>
@@ -579,7 +580,7 @@
   <td>{% if r.category.source == "manual" %}{{ _("By hand") }}{% elif r.category.source == "rule" %}{{ _("Rule") }} #{{ r.category.rule_id }}{% else %}-{% endif %}</td>
   <td>
     <label class="sr-only" for="cat-row-{{ r.ref.sheet }}-{{ r.ref.row }}">{{ _("Category for row %(n)s") % {"n": r.ref.row} }}</label>
-    <select id="cat-row-{{ r.ref.sheet }}-{{ r.ref.row }}" class="category-override" data-decision="category" data-ref='{{ r.ref | tojson }}' data-lazy="categories">
+    <select id="cat-row-{{ r.ref.sheet }}-{{ r.ref.row }}" class="category-override" data-decision="category" data-ref='{{ r.ref | tojson }}' data-lazy="categories" data-category-picker data-sense="{{ 'expense' if (r.amount | string).startswith('-') else 'income' }}">
       <option value="">{{ _("Keep the proposal") }}</option>
       <option value="none">{{ _("No category") }}</option>
     </select>
@@ -623,6 +624,7 @@
 {% endblock %}
 {% block scripts %}
 {% include "_page_i18n.html" %}
+{% import "_category_picker.html" as picker with context %}{{ picker.assets() }}
 <script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
 <script src="{{ base_path }}/static/js/imports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
 <script src="{{ base_path }}/static/js/import_grid.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>

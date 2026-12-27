@@ -91,7 +91,10 @@ def test_a_withholding_filed_under_the_interest_is_only_a_hint(h: Harness) -> No
         "Parece la retención de un interés, pero está en otra categoría." in page
         and f"/movements/{charge}/category" in page
     )
-    assert "Poner el cargo en «Impuestos»" in page
+    # «Taxes» has subcategories: one is chosen, and «Taxes» itself comes chosen
+    default = get(h, "/interest/list?year=2026")["taxes_default_id"]
+    assert "Poner el cargo en esta categoría" in page
+    assert f'<option value="{default}" selected>' in page
 
     taxes = get(h, "/interest/list?year=2026")["taxes_default_id"]
     post(h, f"/movements/{charge}/category", {"category_id": taxes})

@@ -8,3 +8,46 @@
 .review-assign { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .25rem; }
 .review-category { min-width: 14rem; }
 .review-rule { margin-top: .5rem; max-width: 32rem; }
+/* on a phone the bar with its counter would cover the list */
+@media (max-width: 40rem) { .review-bar { position: static; } .review-bar-form, .review-bar .picker-trigger { width: 100%; } }
+/* Movement lists: selection, totals, notes and the question of the first subcategory. */
+.selection-count { margin: 0; font-weight: 600; width: 100%; }
+.selection-row { align-items: flex-end; margin-bottom: .5rem; }
+.selection-category { flex: 1 1 16rem; max-width: 28rem; min-width: 0; }
+.selection-bar { max-width: none; }
+.select-page { display: inline-flex; }
+.movement-totals { list-style: none; margin: -.5rem 0 .75rem; padding: 0; display: grid; gap: .25rem; }
+.movement-totals-line { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.movement-totals-transfers { display: block; font-size: .85rem; }
+.movement-note > summary { display: inline-flex; align-items: center; gap: .25rem; min-height: 2rem; min-width: 2rem; font-weight: 400; font-size: .85rem; color: var(--muted); list-style: none; }
+.movement-note > summary::-webkit-details-marker { display: none; }
+.movement-note.has-note > summary { color: var(--accent); }
+.movement-note-form { gap: .4rem; min-width: 14rem; max-width: 24rem; }
+.movement-note-text { max-width: 24rem; margin: 0; white-space: pre-line; }
+.first-child { max-width: min(30rem, calc(100vw - 2rem)); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.first-child::backdrop { background: rgb(0 0 0 / .45); }
+.first-child-choices { display: grid; gap: .5rem; }
+.first-child-choices .btn { white-space: normal; }
+/* One card per movement when the table does not fit (the breakpoint of `row-cards`): the header
+   keeps only the box of the whole page, and each card has its own box beside the date. */
+@media (max-width: 72rem) {
+  table.data.row-cards.selectable thead, table.data.row-cards.selectable thead tr { display: block; }
+  table.data.row-cards.selectable thead th { display: none; }
+  table.data.row-cards.selectable thead th:first-child { display: block; }
+  table.data.row-cards.selectable .select-page { align-items: center; gap: .5rem; }
+  table.data.row-cards.selectable .select-page > .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+  table.data.row-cards.selectable tbody tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  table.data.row-cards.selectable tbody td { grid-column: 2 / -1; }
+  table.data.row-cards.selectable tbody td.cell-pick { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
+  table.data.row-cards.selectable tbody td.cell-title { grid-column: 2; }
+  table.data.row-cards.selectable tbody td.cell-side { grid-column: 3; grid-row: 1; }
+  table.data.row-cards td .row-actions { width: auto; max-width: none; }
+  table.data.row-cards .review-category { min-width: 0; }
+  table.data.row-cards .review-assign .picker-trigger { width: 100%; min-width: 0; max-width: 24rem; }
+}
+/* A laptop with the side menu: the actions of a row stack, so that none is left out of sight. */
+@media (min-width: 72.01rem) and (max-width: 85rem) {
+  table.data.movements td .row-actions { max-width: 7.75rem; }
+  table.data.movements td .row-actions .btn { white-space: normal; }
+}
+table.data.row-cards .cell-title .muted { font-weight: 400; }

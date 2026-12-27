@@ -1,6 +1,8 @@
 {#- Results of the movements list: the part HTMX replaces (hx-target="#movements-results"). -#}
 {% import "_macros.html" as ui with context %}
 {% import "movements/_explain.html" as explain with context %}
+{% import "movements/_note.html" as notes with context %}
+{% import "_category_picker.html" as picker with context %}
 {% set L = data.lookups %}
 {% set amap = {} %}{% for a in L.accounts %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
 {% set imap = {} %}{% for i in L.instruments %}{% set _i = imap.update({i.id: i}) %}{% endfor %}
@@ -14,10 +16,26 @@
 {% if extra %}
 <div class="alert alert-info" role="status">{{ _("The list is filtered as the figure you came from.") }}
   {% if q.get("from") and q.get("to") %}{{ ui.fdate(q.get("from")) }} - {{ ui.fdate(q.get("to")) }}, {{ _("by value date") }}.{% endif %}
+  {% if q.get("extra") %}{{ _("Only the movements set apart as extraordinary.") }}{% endif %}
+  {% if q.get("cp") or q.get("cpt") or q.get("cpg") %}{{ _("Only the movements of one counterparty.") }}{% endif %}
   {% if q.get("holder") %}<strong>{{ _("The report applies the ownership percentage of each account; the list shows the full amounts.") }}</strong>{% endif %}
   <a href="{{ base_path }}/movements">{{ _("Show all the movements") }}</a></div>
 {% endif %}
 <p class="muted">{{ ngettext("%(n)s movement", "%(n)s movements", data.total) % {"n": data.total} }}</p>
+{% if data.total and data.get("totals") %}
+<ul class="movement-totals" aria-label="{{ _('Totals of all the movements listed, on every page') }}">
+  {% for t in data.totals %}
+  <li>
+    <span class="movement-totals-line"><strong>{{ t.currency }}</strong>
+      <span>{{ _("Money in") }} {{ ui.money(t.income) }}</span>
+      <span>{{ _("Money out") }} {{ ui.money(t.outflow) }}</span>
+      <span>{{ _("Net") }} <strong>{{ ui.money(t.net) }}</strong></span>
+      {% if "counted" in t %}<span>{{ _("Amount that counts") }} <strong>{{ ui.money(t.counted) }}</strong></span>{% endif %}</span>
+    {% if t.transfers["count"] %}<span class="muted movement-totals-transfers">{{ ngettext("It includes %(n)s transfer between your own accounts, which is not spending:", "It includes %(n)s transfers between your own accounts, which are not spending:", t.transfers["count"]) % {"n": t.transfers["count"]} }} {{ _("money in") }} {{ ui.money(t.transfers.income) }}, {{ _("money out") }} {{ ui.money(t.transfers.outflow) }}.</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% if data.total %}
 {% set export_q = [] %}{% for k, v in q.multi_items() if k not in ("page", "format") and v %}{% set _x = export_q.append((k, v)) %}{% endfor %}
 <p class="export-links" id="movements-export"><span class="muted">{{ _("Export what is filtered:") }}</span>
@@ -25,30 +43,39 @@
 </p>
 {% endif %}
 {% if is_admin and data["items"] %}
-<form id="bulk-form" method="post" action="{{ base_path }}/movements/category" class="card form form-wide" data-json-form data-redirect="reload" aria-label="{{ _('Assign a category to the selected movements') }}">
+<form id="bulk-form" method="post" action="{{ base_path }}/movements/category" class="card form form-wide selection-bar" data-json-form data-redirect="reload" data-selection aria-label="{{ _('Assign a category to the selected movements') }}">
   {{ ui.csrf() }}
-  <div class="row">
-    <div class="field">
+  <input type="hidden" name="value" value="yes" data-mark-value disabled>
+  <p class="selection-count" aria-live="polite" data-selection-count data-none="{{ _('Select movements to assign them a category at once.') }}" data-one="{{ ngettext('%(n)s movement selected', '%(n)s movements selected', 1) % {'n': 1} }}" data-many="{{ ngettext('%(n)s movement selected', '%(n)s movements selected', 2) % {'n': '%(n)s'} }}">{{ _("Select movements to assign them a category at once.") }}</p>
+  <div class="row selection-row">
+    <div class="field selection-category">
       <label for="bulk-category">{{ _("Category for the selected movements") }}</label>
-      <select id="bulk-category" name="category_id">
+      <select id="bulk-category" name="category_id" data-category-picker data-sense-from="selection" data-blank-removes data-unchosen>
         <option value="">{{ _("No category") }}</option>
-        {% for c in L.categories %}{% if not c.archived %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endif %}{% endfor %}
+        {% for c in L.categories %}{% if not c.archived %}{{ picker.option(c) }}{% endif %}{% endfor %}
       </select>
     </div>
-    <button type="submit" class="btn btn-primary">{{ _("Apply to the selected") }}</button>
-    <button type="submit" class="btn btn-secondary" formaction="{{ base_path }}/movements/category/release" data-omit="category_id">{{ _("Let the rules decide again") }}</button>
+    <button type="submit" class="btn btn-primary" data-needs-selection data-needs-category>{{ _("Apply to the selected") }}</button>
+  </div>
+  <div class="row">
+    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ base_path }}/movements/category/release" data-omit="category_id value" data-needs-selection>{{ _("Let the rules decide again") }}</button>
+    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ base_path }}/movements/extraordinary" data-omit="category_id" data-mark="yes" data-needs-selection name="value" value="yes">{{ _("Mark as extraordinary") }}</button>
+    <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ base_path }}/movements/extraordinary" data-omit="category_id value" data-mark="" data-needs-selection>{{ _("Remove the extraordinary mark") }}</button>
   </div>
   {{ ui.error_box() }}
 </form>
 {% endif %}
 {% set sugg = data.get("suggestions") %}
-{% if is_admin and sugg and sugg.total %}
+{% set pending = data.get("pending") %}
+{% if pending %}
 <div class="card" id="suggestions">
-  <h2>{{ _("Category suggestions") }}</h2>
-  <p>{{ ngettext("%(n)s movement without category has a suggestion.", "%(n)s movements without category have a suggestion.", sugg.total) % {"n": sugg.total} }}
+  <h2>{{ _("Uncategorised movements") }}</h2>
+  <p>{{ ngettext("%(n)s movement has no category.", "%(n)s movements have no category.", pending) % {"n": pending} }}
+    <a href="{{ base_path }}/movements/review">{{ _("Review them") }}</a></p>
+  {% if is_admin and sugg and sugg.total %}
+  <p>{{ ngettext("%(n)s of them has a suggestion.", "%(n)s of them have a suggestion.", sugg.total) % {"n": sugg.total} }}
     {{ ngettext("%(n)s with high confidence.", "%(n)s with high confidence.", sugg.confident) % {"n": sugg.confident} }}
-    {{ _("They are learned from your own categorised movements. Check the others, mark the right ones and accept them.") }}
-    <a href="{{ base_path }}/movements/review">{{ _("Review the pending movements") }}</a></p>
+    {{ _("They are learned from your own categorised movements. Check the others, mark the right ones and accept them.") }}</p>
   <div class="row">
     {% if sugg.confident %}{{ ui.action_button("/movements/suggestions/accept-all", ngettext("Accept the %(n)s confident suggestion", "Accept all %(n)s confident suggestions", sugg.confident) % {"n": sugg.confident}, "primary", _("Set the suggested category on every movement with a high confidence suggestion?")) }}{% endif %}
     <form id="suggest-form" method="post" action="{{ base_path }}/movements/suggestions/accept" class="inline-form" data-json-form data-redirect="reload">
@@ -57,14 +84,18 @@
       {{ ui.error_box() }}
     </form>
   </div>
+  {% endif %}
 </div>
+{% elif pending == 0 %}
+<p class="muted" id="no-pending">{{ _("No movement is waiting for a category.") }}</p>
 {% endif %}
 {% set counted_column = q.get("counted") or q.getlist("category") or q.get("category_id") %}
-{% set select_header %}<span class="sr-only">{{ _("Select") }}</span>{% endset %}
-{% set headers = [(select_header, false), (_("Date"), false), (_("Account"), false), (_("Type"), false), (_("Description"), false), (_("Category"), false), (_("Amount"), true)] %}
+{% set select_header %}<label class="select-page"><input type="checkbox" data-select-page="bulk-form" autocomplete="off" hidden><span class="sr-only">{{ _("Select the whole page") }}</span></label>{% endset %}
+{% set headers = [(_("Date"), false), (_("Account"), false), (_("Type"), false), (_("Description"), false), (_("Category"), false), (_("Amount"), true)] %}
 {% if counted_column %}{% set headers = headers + [(_("Amount that counts"), true)] %}{% endif %}
 {% set headers = headers + [(_("Actions"), false)] %}
-{% call ui.table(_("Movements"), headers, rows=data["items"] | length) %}
+{% if is_admin %}{% set headers = [(select_header, false)] + headers %}{% endif %}
+{% call ui.table(_("Movements"), headers, rows=data["items"] | length, cls="row-cards selectable movements" if is_admin else "row-cards") %}
   {% for r in data["items"] %}
   {% set acc = amap[r.account_id] if r.account_id in amap else none %}
   {% set ins = imap[r.instrument_id] if (r.instrument_id is not none and r.instrument_id in imap) else none %}
@@ -72,12 +103,12 @@
   {% set linked = (r.linked | default(false)) or ((r.match_id | default(none)) is not none) %}
   {% set loan = r.get("loan_link") %}
   <tr>
-    <td>{% if is_admin %}<input type="checkbox" name="ids[]" value="{{ r.id }}" form="bulk-form" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}">{% endif %}</td>
-    <td>{{ ui.fdate(r.trade_date) }}{% if r.value_date and r.value_date != r.trade_date %}<br><span class="muted nowrap">{{ _("value") }} {{ ui.fdate(r.value_date) }}</span>{% endif %}</td>
-    <td>{% if acc %}<a href="{{ base_path }}/accounts/{{ acc.id }}">{{ acc.name }}</a>{% else %}{{ r.account_id }}{% endif %}</td>
-    <td>{{ ui.movement_type(r.type) }}{% if r.transfer_peer_id %} {{ ui.badge(_("Paired"), "info") }}{% endif %}{% if r.edited_row is defined and r.edited_row %}{% set why = _("It comes from a row corrected in the preview of import %(n)s.") % {"n": r.import_batch_id | default("-")} %} <span class="edited-mark" title="{{ why }}">{{ ui.badge(_("Edited"), "info") }}<span class="sr-only"> {{ why }}</span></span>{% endif %}{% if linked %} <a href="{{ base_path }}/transfers/candidates?section=applied" class="badge-link" title="{{ _('This movement belongs to an applied match. See Possible transfers, Applied.') }}">{{ ui.badge(_("Linked"), "info") }}</a>{% endif %}{% if r.get("deposit") %} <a href="{{ base_path }}/deposits#deposit-{{ r.deposit.id }}" class="badge-link">{{ ui.badge(_("Deposit maturity") if r.deposit.role == "close" else _("Deposit"), "info") }}</a>{% elif is_admin and r.type == "withdrawal" and r.instrument_id is none and r.amount | float < 0 and not r.get("not_deposit") %} <a href="{{ base_path }}/deposits/candidates?account={{ r.account_id }}&amp;from={{ r.trade_date }}&amp;to={{ r.trade_date }}" class="badge-link muted">{{ _("Is it a deposit?") }}</a>{% endif %}{% if loan %} <a href="{{ base_path }}/loans/{{ loan.loan_id }}#tab-links" class="badge-link">{{ ui.badge(_("Loan payment"), "info") }}</a><br><span class="muted">{{ _("principal") }} {{ ui.money(loan.principal) }}, {{ _("interest") }} {{ ui.money(loan.interest) }}{% if loan.get("fee") and loan.fee not in ["0", "0.00"] %}, {{ _("fees") }} {{ ui.money(loan.fee) }}{% endif %}</span>{% endif %}</td>
-    <td class="movement-text">{% if ins %}<a href="{{ base_path }}/instruments/{{ ins.id }}">{{ ins.name }}</a>{% if r.description %}<br>{% endif %}{% endif %}{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}</td>
-    <td>{% if cat %}{{ cat.full_name }}{% if r.category_source == "manual" %} <span class="muted">({{ _("accepted suggestion") if r.get("category_suggested") else _("manual") }})</span>{% endif %}{% elif r.categorizable is defined and r.categorizable %}{{ ui.badge(_("Uncategorized"), "warn") }}{% set sg = r.get("suggestion") %}{% if sg and sg.category_id in cmap %}{% set pick = r.id ~ ":" ~ sg.category_id %}
+    {% if is_admin %}<td class="cell-pick"><input type="checkbox" name="ids[]" value="{{ r.id }}" form="bulk-form" autocomplete="off" data-sense="{{ 'expense' if (r.amount | string).startswith('-') else 'income' }}" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}"></td>{% endif %}
+    <td class="cell-title">{{ ui.fdate(r.trade_date) }}{% if r.value_date and r.value_date != r.trade_date %}<br><span class="muted nowrap">{{ _("value") }} {{ ui.fdate(r.value_date) }}</span>{% endif %}</td>
+    <td data-label="{{ _('Account') }}">{% if acc %}<a href="{{ base_path }}/accounts/{{ acc.id }}">{{ acc.name }}</a>{% else %}{{ r.account_id }}{% endif %}</td>
+    <td data-label="{{ _('Type') }}">{{ ui.movement_type(r.type) }}{% if r.transfer_peer_id %} {{ ui.badge(_("Paired"), "info") }}{% endif %}{% if r.edited_row is defined and r.edited_row %}{% set why = _("It comes from a row corrected in the preview of import %(n)s.") % {"n": r.import_batch_id | default("-")} %} <span class="edited-mark" title="{{ why }}">{{ ui.badge(_("Edited"), "info") }}<span class="sr-only"> {{ why }}</span></span>{% endif %}{% if linked %} <a href="{{ base_path }}/transfers/candidates?section=applied" class="badge-link" title="{{ _('This movement belongs to an applied match. See Possible transfers, Applied.') }}">{{ ui.badge(_("Linked"), "info") }}</a>{% endif %}{% if r.get("deposit") %} <a href="{{ base_path }}/deposits#deposit-{{ r.deposit.id }}" class="badge-link">{{ ui.badge(_("Deposit maturity") if r.deposit.role == "close" else _("Deposit"), "info") }}</a>{% elif is_admin and r.type == "withdrawal" and r.instrument_id is none and r.amount | float < 0 and not r.get("not_deposit") %} <a href="{{ base_path }}/deposits/candidates?account={{ r.account_id }}&amp;from={{ r.trade_date }}&amp;to={{ r.trade_date }}" class="badge-link muted">{{ _("Is it a deposit?") }}</a>{% endif %}{% if loan %} <a href="{{ base_path }}/loans/{{ loan.loan_id }}#tab-links" class="badge-link">{{ ui.badge(_("Loan payment"), "info") }}</a><br><span class="muted">{{ _("principal") }} {{ ui.money(loan.principal) }}, {{ _("interest") }} {{ ui.money(loan.interest) }}{% if loan.get("fee") and loan.fee not in ["0", "0.00"] %}, {{ _("fees") }} {{ ui.money(loan.fee) }}{% endif %}</span>{% endif %}</td>
+    <td class="movement-text">{% if ins %}<a href="{{ base_path }}/instruments/{{ ins.id }}">{{ ins.name }}</a>{% if r.description %}<br>{% endif %}{% endif %}{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}{% if r.get("extraordinary") == "yes" %}<br>{{ ui.badge(_("Extraordinary"), "info") }}{% endif %}{{ notes.note(r.id, r.get("note")) }}</td>
+    <td data-label="{{ _('Category') }}">{% if cat %}{{ cat.full_name }}{% if r.category_source == "manual" %} <span class="muted">({{ _("accepted suggestion") if r.get("category_suggested") else _("manual") }})</span>{% endif %}{% elif r.categorizable is defined and r.categorizable %}{{ ui.badge(_("Uncategorized"), "warn") }}{% set sg = r.get("suggestion") %}{% if sg and sg.category_id in cmap %}{% set pick = r.id ~ ":" ~ sg.category_id %}
       <div class="suggestion">
         <span class="muted">{{ _("Suggested: %(category)s (%(percent)s %%)") % {"category": cmap[sg.category_id].full_name, "percent": sg.percent} }}</span>
         {% if not sg.confident %} {{ ui.badge(_("To check"), "warn") }}{% endif %}
@@ -87,8 +118,8 @@
         {{ ui.action_button("/movements/suggestions/accept", _("Accept"), "secondary", none, "reload", {"picks[]": pick}) }}
         {% endif %}
       </div>{% endif %}{% else %}-{% endif %}</td>
-    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}{% if r.units is not none %}<span class="units-line">{{ ui.num(r.units, 0, 6) }} {{ _("units") }}</span>{% endif %}</td>
-    {% if counted_column %}<td class="num">{{ ui.money(r.get("counted_amount", r.amount), r.currency, signed=true) }}</td>{% endif %}
+    <td class="num cell-side">{{ ui.money(r.amount, r.currency, signed=true) }}{% if r.units is not none %}<span class="units-line">{{ ui.num(r.units, 0, 6) }} {{ _("units") }}</span>{% endif %}</td>
+    {% if counted_column %}<td class="num" data-label="{{ _('Amount that counts') }}">{{ ui.money(r.get("counted_amount", r.amount), r.currency, signed=true) }}</td>{% endif %}
     <td>
       {% if is_admin %}
       <div class="row row-actions">
@@ -106,6 +137,14 @@
         <button type="button" class="btn btn-secondary btn-sm" hx-get="{{ base_path }}/transfers/groups/compose?single={{ r.id }}" hx-target="#movement-compose" hx-swap="innerHTML">{{ _("Compose transfer") }}</button>
         {% endif %}
         <a class="btn btn-secondary btn-sm" href="{{ base_path }}/categories/rules?from_movement={{ r.id }}">{{ _("Create rule") }}</a>
+        {% set marked = r.get("extraordinary") == "yes" %}
+        <form method="post" action="{{ base_path }}/movements/extraordinary" class="inline-form" data-json-form data-redirect="reload">
+          {{ ui.csrf() }}
+          <input type="hidden" name="ids.0" value="{{ r.id }}">
+          {% if not marked %}<input type="hidden" name="value" value="yes">{% endif %}
+          <button type="submit" class="btn btn-secondary btn-sm" aria-label="{{ (_('Remove the extraordinary mark of movement %(id)s') if marked else _('Mark movement %(id)s as extraordinary')) % {'id': r.id} }}">{{ _("Not extraordinary") if marked else _("Extraordinary") }}</button>
+          {{ ui.error_box() }}
+        </form>
         {% if linked %}
         <span class="muted">{{ _("Undo the match in Possible transfers to unpair or delete it.") }}</span>
         {% else %}

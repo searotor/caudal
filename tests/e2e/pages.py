@@ -48,6 +48,7 @@ PAGES: tuple[str, ...] = (
     "/forecast/actual",
     "/forecast/calendar",
     "/categories",
+    "/categories/reassign",
     "/categories/rules",
     "/categories/rules?from_movement={movement}",
     "/import",

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
 {% import "interest/_tabs.html" as it with context %}
+{% import "_category_picker.html" as picker with context %}
 {% set nav_current = "/interest" %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block title %}{{ _("Interest") }}{% endblock %}
@@ -8,12 +9,13 @@
 {% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
 {% set sources = {"carried": _("Written in the movement"), "auto": _("Charge found automatically"), "manual": _("Charge chosen by hand"), "removed": _("No charge, by your choice"), "none": _("No charge found"), "charge": _("Interest returned or corrected")} %}
 {% set gaps = {} %}{% for g in data.gaps %}{% for x in g.entries %}{% set _g = gaps.update({x.id: x}) %}{% endfor %}{% endfor %}
-{#- where a withholding can go: «Taxes» or one of its subcategories; the one last used comes chosen -#}
-{% set under = [] %}{% for c in data.lookups.categories if not c.archived and data.taxes_category_id and data.taxes_category_id in (c.id, c.parent_id) %}{% set _u = under.append((c.id, c.full_name)) %}{% endfor %}
+{#- where a withholding can go: the subcategories of «Taxes», or «Taxes» itself without any; the one
+    last used comes chosen, else the one Caudal offers -#}
+{% set under = [] %}{% for c in data.lookups.categories if not c.archived and c.assignable and data.taxes_category_id and data.taxes_category_id in (c.id, c.parent_id) %}{% set _u = under.append((c.id, c.full_name)) %}{% endfor %}
 {% set used = [] %}{% for e in data.entries if e.charge and e.charge.category_id in (under | map(attribute=0) | list) %}{% set _u = used.append(e.charge.category_id) %}{% endfor %}
 {%- macro put_under_taxes(charge, where) -%}
-{%- if under | length < 2 %}{{ ui.action_button("/movements/" ~ charge ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": data.taxes_category_id}) }}
-{%- else %}{% call ui.form("/movements/" ~ charge ~ "/category", id="tax-" ~ where ~ "-" ~ charge, submit=_("Put the charge in this category"), cls="form-inline") %}{{ ui.select("category_id", _("Category of the withholding"), under, selected=used | first if used else none, required=true, blank=_("Choose one"), id="tax-" ~ where ~ "-" ~ charge ~ "-category") }}{% endcall %}{% endif -%}
+{%- if under | length == 1 %}{{ ui.action_button("/movements/" ~ charge ~ "/category", _("Put the charge under «Taxes»"), "primary", body={"category_id": under[0][0]}) }}
+{%- elif under %}{% call ui.form("/movements/" ~ charge ~ "/category", id="tax-" ~ where ~ "-" ~ charge, submit=_("Put the charge in this category"), cls="form-inline") %}{{ ui.select("category_id", _("Category of the withholding"), under, selected=used | first if used else data.taxes_default_id, required=true, blank=_("Choose one"), id="tax-" ~ where ~ "-" ~ charge ~ "-category", attrs={"data-category-picker": "", "data-sense": "expense"}) }}{% endcall %}{% endif -%}
 {%- endmacro -%}
 <div data-page="interest-list">
 {% call ui.page_header(_("Interest"), _("Each interest of your accounts with what was withheld from it.")) %}{% endcall %}
@@ -98,3 +100,4 @@
 {% endcall %}
 </div>
 {% endblock %}
+{% block scripts %}{% if is_admin %}{{ picker.assets() }}{% endif %}{% endblock %}
