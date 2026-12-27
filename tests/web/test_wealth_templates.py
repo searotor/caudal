@@ -104,9 +104,50 @@ LOAN_DETAIL["event_links"] = {
         event(6, "disbursement", "ambiguous"),
         event(7, "grace", None, amount=None, periods=3),
         event(8, "prepayment", "free", mode="reduce_term", fee="10.00", expected="30010.00"),
+        event(10, "disbursement", "proposed", movements=[ENTRY], opening_fee=3),
+        event(11, "disbursement", "linked", movements=[ENTRY], withheld="9.00", counted="5.00",
+              link_id=6),
         event(9, "prepayment", "linked", movements=[CHARGE, CHARGE], cancels=True, link_id=5,
               difference="-2.00"),
     ],
+}  # fmt: skip
+PAID = {**CHARGE, "counts": False}
+
+
+def cost(cid: int, state: str, **changes: Any) -> dict[str, Any]:
+    return {
+        "id": cid, "kind": "other", "detail": EVIL, "on_date": "2025-02-01", "amount": "600.00",
+        "withheld_from": None, "state": state, "movements": [], **changes,
+    }  # fmt: skip
+
+
+def taken(seq: int, linked: bool, counted: str | None = None) -> dict[str, Any]:
+    return {
+        "seq": seq, "on_date": "2025-02-01", "amount": "30000.00", "linked": linked,
+        "counted": counted,
+    }  # fmt: skip
+
+
+PART = {"until_today": "10.00", "expected": "5.00", "total": "15.00"}
+LOAN_DETAIL["costs"] = {
+    "loan_id": 9, "currency": "EUR", "max": 100, "warnings": ["W_LOAN_LINK_TRUNCATED"],
+    "total": dict.fromkeys(("interest", "prepayment_fees", "expenses", "total"), PART),
+    "disbursements": [{"seq": 0, "on_date": "2025-01-01", "amount": "132000.00"},
+                      {"seq": 5, "on_date": "2025-02-01", "amount": "30000.00"}],
+    "costs": [
+        cost(1, "linked", movements=[PAID, PAID], paid="612.50", difference="12.50"),
+        cost(2, "linked", movements=[PAID], paid="-5.00", difference="-605.00"),
+        cost(3, "proposed", movements=[PAID]),
+        cost(4, "ambiguous", kind="notary", detail=None),
+        cost(5, "free"),
+        cost(6, "withheld", withheld_from=0, disbursement=taken(0, False)),
+        cost(7, "withheld", withheld_from=5, disbursement=taken(5, True)),
+        cost(8, "withheld", withheld_from=5, disbursement=taken(5, True, "400.00")),
+    ],
+}  # fmt: skip
+COST_PAGE = {
+    "loan_id": 9, "loan_name": EVIL, "currency": "EUR", "cost": cost(1, "free"),
+    "disbursements": LOAN_DETAIL["costs"]["disbursements"],
 }  # fmt: skip
 CHOICES: dict[str, Any] = {
     "loan_id": 9, "loan_name": EVIL, "currency": "EUR", "event": event(8, "prepayment", None),
@@ -139,6 +180,13 @@ ADMIN_PAGES: list[tuple[str, dict[str, Any]]] = [
     ("loans/event_movements.html", CHOICES),
     ("loans/event_movements.html", {**CHOICES, "event": event(0, "disbursement", None),
                                     "movements": [], "options": []}),
+    ("loans/event_movements.html", {
+        **{k: v for k, v in CHOICES.items() if k != "event"}, "cost": cost(1, "free")}),
+    ("loans/event_movements.html", {
+        **CHOICES, "event": event(0, "disbursement", None), "withheld": "1.00",
+        "options": [{"movement_ids": [78], "movements": [ENTRY], "opening_fee": 3}]}),
+    ("loans/cost.html", COST_PAGE),
+    ("loans/cost.html", {**COST_PAGE, "cost": {}}),
 ]  # fmt: skip
 PAGES: list[tuple[str, dict[str, Any]]] = [
     ("assets/list.html", {"currency": "EUR", "items": [ASSET], "lookups": LOOKUPS}),

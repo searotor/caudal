@@ -30,6 +30,7 @@ from app.db.repository import base_currency
 from app.wealth.assets import AssetInput, ValuationInput
 from app.wealth.indices import CSV_MAX_BYTES, ManualSeriesInput
 from app.wealth.links import default_window
+from app.wealth.loan_costs import CostInput, LoanCostsService
 from app.wealth.loans import (
     EventInput,
     EventPreviewInput,
@@ -487,6 +488,7 @@ async def loan_detail(request: Request) -> Response:
         data["schedule"] = services.loans.schedule(actor, loan_id)
         if not wants_json(request):  # /loans/{id}/events.json has them
             data["event_links"] = services.loan_links.events(actor, loan_id)
+            data["costs"] = _costs(request).costs(actor, loan_id)
         return {**data, "lookups": _lookups(request)["lookups"]}
 
     return respond(request, await run(load), page="loans/detail.html")
@@ -550,8 +552,8 @@ async def event_preview(request: Request) -> Response:
 @route("POST", "/loans/{id:int}", A)
 async def loan_update(request: Request) -> Response:
     body = parse(LoanInput, await read_body(request))
-    await run(sv(request).loans.update, path_id(request), body, actor_of(request))
-    return ok()
+    warnings = await run(sv(request).loans.update, path_id(request), body, actor_of(request))
+    return ok(**_warned(warnings))
 
 
 @route("POST", "/loans/{id:int}/archive", A)
@@ -620,8 +622,17 @@ class DayQuery(Model):
     date: date
 
 
-class EventMovementsBody(Model):
+class MovementsBody(Model):
     movement_ids: list[Annotated[int, _Id]] = Field(min_length=1, max_length=LOAN_EVENT_LINK_MAX)
+
+
+class EventLinkBody(MovementsBody):
+    # the opening fee, written as charged apart, that the entry came without
+    opening_fee: int | None = Field(default=None, ge=1, le=2**62)
+
+
+def _warned(warnings: list[str]) -> dict[str, Any]:
+    return {"warnings": warnings} if warnings else {}
 
 
 @route("GET", "/loans/{id:int}/events.json", V)
@@ -653,20 +664,21 @@ async def loan_event_choices(request: Request) -> Response:
 
 @route("POST", "/loans/{id:int}/events/{eid:int}/link", A)
 async def loan_event_link(request: Request) -> Response:
-    body = parse(EventMovementsBody, await read_body(request))
+    body = parse(EventLinkBody, await read_body(request))
     await run(
         sv(request).loan_links.link_event,
         actor_of(request),
         path_id(request),
         path_id(request, "eid"),
         body.movement_ids,
+        opening_fee=body.opening_fee,
     )
     return ok()
 
 
 @route("POST", "/loans/{id:int}/events/{eid:int}/dismiss", A)
 async def loan_event_dismiss(request: Request) -> Response:
-    body = parse(EventMovementsBody, await read_body(request))
+    body = parse(MovementsBody, await read_body(request))
     await run(
         sv(request).loan_links.dismiss_event,
         actor_of(request),
@@ -688,21 +700,23 @@ async def loan_disbursements_link(request: Request) -> Response:
 @route("POST", "/loans/{id:int}/events", A)
 async def event_create(request: Request) -> Response:
     body = parse(EventInput, await read_body(request))
-    new = await run(sv(request).loans.set_event, path_id(request), body, actor_of(request))
-    return created(id=new)
+    new, warnings = await run(
+        sv(request).loans.set_event, path_id(request), body, actor_of(request)
+    )
+    return created(id=new, **_warned(warnings))
 
 
 @route("POST", "/loans/{id:int}/events/{eid:int}", A)
 async def event_update(request: Request) -> Response:
     body = parse(EventInput, await read_body(request))
-    await run(
+    _id, warnings = await run(
         sv(request).loans.set_event,
         path_id(request),
         body,
         actor_of(request),
         event_id=path_id(request, "eid"),
     )
-    return ok()
+    return ok(**_warned(warnings))
 
 
 @route("POST", "/loans/{id:int}/events/{eid:int}/delete", A)
@@ -714,6 +728,114 @@ async def event_delete(request: Request) -> Response:
         path_id(request, "eid"),
         actor_of(request),
     )
+    return ok()
+
+
+# ----------------------------------------------------------------------------- expenses of a loan
+
+
+def _costs(request: Request) -> LoanCostsService:
+    services = sv(request)
+    return LoanCostsService(services.factory, today=services.today)
+
+
+class NewCostQuery(Model):
+    withheld_from: int | None = Field(default=None, ge=0, le=2**62)
+
+
+@route("GET", "/loans/{id:int}/costs.json", V)
+async def loan_costs(request: Request) -> Response:
+    data = await run(_costs(request).costs, actor_of(request), path_id(request))
+    return respond(request, data)
+
+
+@route("GET", "/loans/{id:int}/costs/new", A)
+async def loan_cost_new(request: Request) -> Response:
+    query = parse_query(NewCostQuery, request)
+    data = await run(
+        _costs(request).form,
+        actor_of(request),
+        path_id(request),
+        withheld_from=query.withheld_from,
+    )
+    return respond(request, data, page="loans/cost.html")
+
+
+@route("GET", "/loans/{id:int}/costs/{cid:int}", A)
+async def loan_cost_detail(request: Request) -> Response:
+    data = await run(
+        _costs(request).form,
+        actor_of(request),
+        path_id(request),
+        cost_id=path_id(request, "cid"),
+    )
+    return respond(request, data, page="loans/cost.html")
+
+
+@route("GET", "/loans/{id:int}/costs/{cid:int}/movements", A)
+async def loan_cost_choices(request: Request) -> Response:
+    actor, loan_id, cost_id = actor_of(request), path_id(request), path_id(request, "cid")
+
+    def load() -> dict[str, Any]:
+        data = _costs(request).choices(actor, loan_id, cost_id)
+        return {**data, "lookups": _lookups(request)["lookups"]}
+
+    return respond(request, await run(load), page="loans/event_movements.html")
+
+
+@route("POST", "/loans/{id:int}/costs", A)
+async def loan_cost_create(request: Request) -> Response:
+    body = parse(CostInput, await read_body(request))
+    new = await run(_costs(request).set_cost, actor_of(request), path_id(request), body)
+    return created(id=new)
+
+
+@route("POST", "/loans/{id:int}/costs/{cid:int}", A)
+async def loan_cost_update(request: Request) -> Response:
+    body = parse(CostInput, await read_body(request))
+    await run(
+        _costs(request).set_cost,
+        actor_of(request),
+        path_id(request),
+        body,
+        cost_id=path_id(request, "cid"),
+    )
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/costs/{cid:int}/link", A)
+async def loan_cost_link(request: Request) -> Response:
+    body = parse(MovementsBody, await read_body(request))
+    await run(
+        _costs(request).link,
+        actor_of(request),
+        path_id(request),
+        path_id(request, "cid"),
+        body.movement_ids,
+    )
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/costs/{cid:int}/undo", A)
+async def loan_cost_unlink(request: Request) -> Response:
+    parse(EmptyBody, await read_body(request))
+    await run(_costs(request).unlink, actor_of(request), path_id(request), path_id(request, "cid"))
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/costs/{cid:int}/use-paid", A)
+async def loan_cost_use_paid(request: Request) -> Response:
+    parse(EmptyBody, await read_body(request))
+    await run(
+        _costs(request).use_paid, actor_of(request), path_id(request), path_id(request, "cid")
+    )
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/costs/{cid:int}/delete", A)
+async def loan_cost_delete(request: Request) -> Response:
+    parse(EmptyBody, await read_body(request))
+    await run(_costs(request).delete, actor_of(request), path_id(request), path_id(request, "cid"))
     return ok()
 
 

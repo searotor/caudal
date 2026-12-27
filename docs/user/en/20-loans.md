@@ -100,6 +100,45 @@ Nothing is linked until you accept it. Once linked:
 **Choose others** replaces the linked movements and **Undo** removes the link of all those of that event. A linked disbursement
 or early repayment cannot be deleted until you undo its link.
 
+## Expenses
+
+The **Expenses** tab gathers the fees and expenses of the loan: opening fee, appraisal, notary, land registry,
+administrative agency, taxes, broker or others. The date can be before the signing, and there is room for 100. If you enter
+the **opening fee** when you add the loan, it is created here as the first expense; from then on you change it in this list.
+The fees of early repayments stay in their event.
+
+Under **How it was paid** you choose one of these two options.
+
+### With a separate charge
+
+Caudal proposes the charge when there is only one of the same amount in the charge account, up to 7 days away. With
+**Choose the charges** you look up to 60 days before and after, in any account in the currency of the loan, and mark from
+one to ten. You can mark a refund too: it is taken off what was paid.
+
+**Linking it changes no figure.** The charge goes on counting in its category, and if it has none it still needs one. If
+what was paid is not what you wrote, the difference is shown and you can press **Use what was paid**. The movement is
+not locked: if you change it or delete it, the expense shows it.
+
+### Taken out of a disbursement
+
+Sometimes the bank pays you less because it keeps an expense. For example, 99,000 arrive of a loan of 100,000, and
+the other 1,000 are the opening fee. Choose then **Taken out of the initial disbursement**, or of another one: you owe
+the 100,000, and the 1,000 are an expense.
+
+- It counts under **Bank fees**, on the date the money came in, once you link the disbursement on **Events**. Until then
+  the expense says **It does not count yet**.
+- Caudal looks for the entry with the expense already taken out. If the money arrived without the opening fee and you had
+  it as a separate charge, it is proposed too and you are told: when you accept, the fee becomes taken out.
+- If more money is missing than you wrote down, **Events** says how much is **left to explain**. It does not count as an
+  expense until you add it. If less is missing, only what is missing counts.
+- A disbursement with expenses taken out of it cannot be deleted: change or delete those expenses first.
+
+### What the loan costs
+
+The **Cost of the loan** card, on the page of the loan, adds up the interest, the fees of early repayments and these
+expenses, and separates what there is **until today** from what is **expected**. Of an expense linked to its charges, what was
+paid is added. It is the cost worked out by Caudal; **it is not the APR**.
+
 ## Linking payments
 
 Under **Wealth > Payment links** Caudal proposes which charge of the account matches each payment (by date and
@@ -112,9 +151,9 @@ When some payments are already linked, Caudal prefers the charges with the same 
 or a transfer of a similar amount no longer leaves the payment in doubt. A charge of the same loan with another
 concept, such as a fee, is not preferred. So it helps to link the first doubtful payment by hand.
 
-While a movement is linked you cannot change its amount, currency, account or type; undo the link first. In
-**Movements** it carries a label that says whether it is a payment, a disbursement, an early repayment or the
-repayment of the whole loan.
+While a movement is linked to a payment or to an event you cannot change its amount, currency, account or type; undo the link first. In
+**Movements** it carries a label that says whether it is a payment, a disbursement, an early repayment, the
+repayment of the whole loan or a loan expense. A disbursement also shows the part that was taken out.
 
 ## Forecast and sensors
 

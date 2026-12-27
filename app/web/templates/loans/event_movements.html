@@ -1,29 +1,34 @@
-{#- Choose by hand the movements of an event of a loan (SPEC 16.3.11 and 16.3.12). -#}
+{#- Choose by hand the movements of an event of a loan (SPEC 16.3.11 and 16.3.12), or of one of its
+    expenses (16.3.13). -#}
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
 {% import "wealth/_parts.html" as wp with context %}
+{% import "loans/_cost_form.html" as cf with context %}
 {% set nav_current = "/loans" %}
-{% set entry = data.event.kind == "disbursement" %}
+{% set cost = data.get("cost") %}
+{% set e = cost or data.event %}
+{% set entry = not cost and e.kind == "disbursement" %}
 {% set title = _("Choose the entry") if entry else _("Choose the charges") %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">
 <link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block title %}{{ title }}{% endblock %}
 {% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
 {% block content %}
-{% set e = data.event %}
 {% set cur = data.currency %}
-{% set base = "/loans/" ~ data.loan_id ~ "/events/" ~ e.seq %}
-{% set back = "/loans/" ~ data.loan_id ~ "#tab-events" %}
+{% set base = "/loans/" ~ data.loan_id ~ ("/costs/" ~ e.id if cost else "/events/" ~ e.seq) %}
+{% set back = "/loans/" ~ data.loan_id ~ ("#tab-costs" if cost else "#tab-events") %}
 {% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
 <div data-page="loan-event-movements">
 {% call ui.page_header(title, data.loan_name) %}
-<a class="btn btn-secondary" href="{{ base_path }}{{ back }}">{{ _("Back to the events") }}</a>
+<a class="btn btn-secondary" href="{{ base_path }}{{ back }}">{{ _("Back to the expenses") if cost else _("Back to the events") }}</a>
 {% endcall %}
-{% call ui.card(wp.event_name(e), id="event-facts") %}
+{% call ui.card(cf.cost_name(e) if cost else wp.event_name(e), id="event-facts") %}
 <dl class="facts">
   <dt>{{ _("Date") }}</dt><dd>{{ ui.fdate(e.on_date) }}</dd>
   <dt>{{ _("Amount") }}</dt><dd>{{ ui.money(e.amount, cur) }}</dd>
-  {% if not entry %}<dt>{{ _("Expected charge") }}</dt><dd>{{ ui.money(data.expected, cur) }}</dd>{% endif %}
+  {% if data.get("withheld") %}<dt>{{ _("Expenses taken out") }}</dt><dd>{{ ui.money(data.withheld, cur) }}</dd>
+  <dt>{{ _("Expected entry") }}</dt><dd>{{ ui.money(data.expected, cur) }}</dd>{% endif %}
+  {% if not entry and not cost %}<dt>{{ _("Expected charge") }}</dt><dd>{{ ui.money(data.expected, cur) }}</dd>{% endif %}
 </dl>
 {% endcall %}
 {% if data.options %}
@@ -36,9 +41,11 @@
     <div class="match-side"><span>{{ ui.fdate(mv.date) }} &middot; {{ amap.get(mv.account_id, mv.account_id) }} &middot; {{ ui.money(mv.amount, cur, signed=true) }}</span>
       <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
     {% endfor %}
+    {% set fee = o.get("opening_fee") %}
+    {% if fee %}<p class="match-note">{{ _("The money arrived without the opening fee. If you accept, that fee will be written down as taken out of the disbursement.") }}</p>{% endif %}
     <div class="match-actions">
-      {{ ui.action_button(base ~ "/link", _("Choose"), "primary", none, back, ids) }}
-      {{ ui.action_button(base ~ "/dismiss", _("Dismiss"), "secondary", none, "reload", ids) }}
+      {{ ui.action_button(base ~ "/link", _("Choose"), "primary", none, back, dict(ids, opening_fee=fee) if fee else ids) }}
+      {% if not cost %}{{ ui.action_button(base ~ "/dismiss", _("Dismiss"), "secondary", none, "reload", ids) }}{% endif %}
     </div>
   </li>
   {% endfor %}
@@ -46,10 +53,10 @@
 {% endcall %}
 {% endif %}
 {% call ui.card(_("Choose by hand"), id="event-by-hand") %}
-<p class="help">{% if entry %}{{ _("Money in of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they cannot be more than the disbursement.") % {"max": data.max} }}{% else %}{{ _("Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they must cover at least %(amount)s, the principal and the fee.") % {"max": data.max, "amount": ui.money(data.target, cur) | striptags} }}{% endif %}</p>
+<p class="help">{% if cost %}{{ _("Charges and refunds of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s. They go on counting where they count now.") % {"max": data.max} }}{% elif entry %}{{ _("Money in of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they cannot be more than the disbursement.") % {"max": data.max} }}{% else %}{{ _("Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they must cover at least %(amount)s, the principal and the fee.") % {"max": data.max, "amount": ui.money(data.target, cur) | striptags} }}{% endif %}</p>
 {% if data.truncated %}{{ ui.alert("info", _("There are too many movements: only the nearest ones are shown.")) }}{% endif %}
 {% if not data.movements %}{{ ui.empty(_("There are no movements to choose around that date.")) }}{% else %}
-<form method="post" action="{{ base_path }}{{ base }}/link" id="event-link-form" data-json-form data-redirect="{{ back }}" data-event-sum="{{ data.expected }}" data-currency="{{ cur }}">
+<form method="post" action="{{ base_path }}{{ base }}/link" id="event-link-form" data-json-form data-redirect="{{ back }}" data-event-sum="{{ data.expected }}"{% if cost %} data-net{% endif %} data-currency="{{ cur }}">
   {{ ui.csrf() }}
   <div class="card review-bar">
     <p class="selection-count" role="status" aria-live="polite">{{ _("Marked:") }} <strong data-sum-marked>-</strong> &middot; <span data-sum-missing>{{ _("Missing:") }}</span><span data-sum-over hidden>{{ _("Over:") }}</span> <strong data-sum-rest>-</strong></p>

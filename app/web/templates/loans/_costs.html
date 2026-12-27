@@ -1,0 +1,57 @@
+{#- The fees and expenses of a loan with their movements (SPEC 16.3.13). -#}
+{% import "loans/_cost_form.html" as cf with context %}
+{% set C = data.costs %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% macro charges(c) %}
+<ul class="list-plain">
+{% for mv in c.movements %}
+  <li>{{ ui.fdate(mv.date) }} &middot; <a href="{{ base_path }}/movements?{{ {"account_id": mv.account_id, "date_from": mv.date, "date_to": mv.date} | urlencode }}">{{ amap.get(mv.account_id, mv.account_id) }}</a> &middot; {{ ui.money(mv.amount, mv.currency, signed=true) }}
+  {% if c.state == "linked" and not mv.counts %}<br>{{ ui.badge(_("This movement no longer counts as an expense"), "warn") }}{% endif %}</li>
+{% endfor %}
+</ul>
+{% endmacro %}
+{{ wp.warnings(C.warnings) }}
+{% set headers = [(_("Date"), false), (_("Concept"), false), (_("Amount"), true), (_("How it was paid"), false), (_("Movement"), false)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Expenses"), headers, rows=C.costs | length, cls="row-cards") %}
+{% for c in C.costs %}
+{% set base = "/loans/" ~ data.id ~ "/costs/" ~ c.id %}
+{% set from = c.get("disbursement") %}
+<tr id="cost-{{ c.id }}">
+  <td class="cell-title">{{ ui.fdate(c.on_date) }}</td>
+  <td data-label="{{ _('Concept') }}">{{ cf.cost_name(c) }}</td>
+  <td class="num" data-label="{{ _('Amount') }}">{{ ui.money(c.amount, cur) }}</td>
+  <td data-label="{{ _('How it was paid') }}">{% if not from %}{{ _("With a separate charge") }}{% elif from.seq == 0 %}{{ _("Taken out of the initial disbursement") }}{% else %}{{ _("Taken out of the disbursement of %(date)s") % {"date": ui.fdate(from.on_date) | striptags} }}{% endif %}</td>
+  <td>
+  {%- if from %}
+    {%- if not from.linked %}{{ ui.badge(_("It does not count yet"), "warn") }}<p class="match-note">{{ _("Link the disbursement to its movement and this expense will count.") }} <a href="#tab-events">{{ _("Open the events") }}</a></p>
+    {%- elif from.counted is not none %}{{ ui.badge(_("Counts only in part"), "warn") }}<p class="match-note">{{ _("The money arrived with less taken out than what is written: of the expenses of this disbursement only %(amount)s count.") % {"amount": ui.money(from.counted, cur) | striptags} }}</p>
+    {%- else %}{{ ui.badge(_("Counts with the disbursement"), "ok") }}{% endif %}
+  {%- elif c.state == "linked" %}{{ ui.badge(_("Linked"), "ok") }}{{ charges(c) }}
+    {% if c.get("difference") %}<p class="match-note">{{ ui.badge(_("Differs from what is written"), "warn") }} {{ _("Paid: %(paid)s (%(difference)s).") % {"paid": ui.money(c.paid, cur) | striptags, "difference": ui.money(c.difference, cur, signed=true) | striptags} }}</p>{% endif %}
+    {% if is_admin %}<div class="match-actions">
+      {% if c.get("difference") and not c.paid.startswith("-") and c.paid != "0.00" %}{{ ui.action_button(base ~ "/use-paid", _("Use what was paid")) }}{% endif %}
+      {{ ui.action_button(base ~ "/undo", _("Undo"), "secondary", _("Undo this link?") if c.movements | length == 1 else _("Undo the links of all these movements?")) }}
+      <a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose others") }}<span class="sr-only"> {{ cf.cost_name(c) }}</span></a>
+    </div>{% endif %}
+  {%- elif c.state == "proposed" %}{{ ui.badge(_("Proposed"), "info") }}{{ charges(c) }}
+    {% if is_admin %}<div class="match-actions">
+      {{ ui.action_button(base ~ "/link", _("Accept"), "primary", body={"movement_ids.0": c.movements[0].id}) }}
+      <a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose others") }}<span class="sr-only"> {{ cf.cost_name(c) }}</span></a>
+    </div>{% endif %}
+  {%- elif c.state == "ambiguous" %}{{ ui.badge(_("Several possible"), "warn") }}
+    {% if is_admin %}<div class="match-actions"><a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose") }}<span class="sr-only"> {{ cf.cost_name(c) }}</span></a></div>{% endif %}
+  {%- else %}<span class="muted">{{ _("Not linked") }}</span>
+    {% if is_admin %}<div class="match-actions"><a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose the charges") }}<span class="sr-only"> {{ cf.cost_name(c) }}</span></a></div>{% endif %}
+  {%- endif %}</td>
+  {% if is_admin %}<td><div class="row row-actions">
+    <a class="btn btn-secondary btn-sm" href="{{ base_path }}{{ base }}">{{ _("Edit") }}<span class="sr-only"> {{ cf.cost_name(c) }}</span></a>
+    {{ ui.action_button(base ~ "/delete", _("Delete"), "danger", _("Delete this expense? Its movements stay as they are.")) }}
+  </div></td>{% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
+{% if is_admin and C.costs | length < C.max %}
+<h3>{{ _("Add an expense") }}</h3>
+{{ cf.cost_form("cost-add", "/loans/" ~ data.id ~ "/costs", {}, C.disbursements, cur) }}
+{% endif %}

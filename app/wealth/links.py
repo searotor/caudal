@@ -10,7 +10,7 @@ however old they are, and may have several movements: they are linked, replaced 
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Final
@@ -57,6 +57,7 @@ from app.forecast.present import money
 from app.wealth.common import loan_schedules, movement_rows
 from app.wealth.errors import WealthError
 from app.wealth.loans import is_cancellation, payment_differs, schedule_dues
+from app.wealth.splits import withheld_amounts
 
 PAGE_SIZE: Final = 50
 CHOICES_MAX: Final = 1000  # movements offered to choose by hand, the nearest ones
@@ -66,11 +67,12 @@ LinkKey = tuple[int, str, int, int]  # (loan_id, kind, seq, movement_id)
 
 
 def excluded_movements(
-    session: Session, ids: Sequence[int], *, manual_income: bool = True
+    session: Session, ids: Sequence[int], *, manual_income: bool = True, planned: bool = True
 ) -> set[int]:
     """Movements of `ids` that cannot take a loan link: in an applied match or planned link,
-    already linked to a loan, part of a deposit, in an advance to justify, or with a manual
-    income category (which does not exclude the entry of a disbursement: `manual_income`)."""
+    already linked to a loan or to one of its expenses, part of a deposit, in an advance to
+    justify, or with a manual income category (which does not exclude the entry of a disbursement:
+    `manual_income`). What pays an expense may be a planned item too (`planned`)."""
     wanted = set(ids)
     out: set[int] = set()
     chunks = [list(ids[i : i + 500]) for i in range(0, len(ids), 500)]
@@ -82,11 +84,19 @@ def excluded_movements(
             )
         ):
             out.update(x for x in (first_id, second_id) if x in wanted)
+        if planned:
+            out.update(
+                session.scalars(
+                    select(m.PlannedLink.movement_id).where(
+                        m.PlannedLink.status == m.PlannedLinkStatus.APPLIED,
+                        m.PlannedLink.movement_id.in_(chunk),
+                    )
+                )
+            )
         out.update(
             session.scalars(
-                select(m.PlannedLink.movement_id).where(
-                    m.PlannedLink.status == m.PlannedLinkStatus.APPLIED,
-                    m.PlannedLink.movement_id.in_(chunk),
+                select(m.LoanCostMovement.movement_id).where(
+                    m.LoanCostMovement.movement_id.in_(chunk)
                 )
             )
         )
@@ -254,7 +264,7 @@ class LoanLinksService:
             rows: list[dict[str, Any]]
             if section == "proposals":
                 proposals = found.result.proposals[first : first + PAGE_SIZE]
-                movements = _movements(session, [p.movement_id for p in proposals])
+                movements = movements_by_id(session, [p.movement_id for p in proposals])
                 rows = []
                 for p in proposals:
                     movement = movements[p.movement_id]
@@ -263,7 +273,7 @@ class LoanLinksService:
                         {
                             **_due_row(found.loans[p.due.loan_id], p.due),
                             "movement_id": p.movement_id,
-                            "movement": _movement_view(movement),
+                            "movement": movement_view(movement),
                             "days": p.days,
                             "differs": p.differs,
                             "difference": money(abs(movement.amount) - p.due.expected)
@@ -274,7 +284,7 @@ class LoanLinksService:
                     )
             elif section == "ambiguous":
                 ambiguous = found.result.ambiguous[first : first + PAGE_SIZE]
-                movements = _movements(
+                movements = movements_by_id(
                     session, [c.movement_id for a in ambiguous for c in a.candidates]
                 )
                 rows = [
@@ -283,7 +293,7 @@ class LoanLinksService:
                         "candidates": [
                             {
                                 "movement_id": c.movement_id,
-                                "movement": _movement_view(movements[c.movement_id]),
+                                "movement": movement_view(movements[c.movement_id]),
                                 "differs": c.differs,
                                 "split": _split_view(
                                     split_payment(c.due, abs(movements[c.movement_id].amount))
@@ -365,7 +375,7 @@ class LoanLinksService:
             )
         }
         dues = self._dues(session, loans.values())
-        movements = _movements(session, [k.movement_id for k in links])
+        movements = movements_by_id(session, [k.movement_id for k in links])
         rows = []
         for link in links:
             loan = loans[link.loan_id]
@@ -383,7 +393,7 @@ class LoanLinksService:
                     "principal": None if due is None else money(due.principal),
                     "currency": loan.currency,
                     "movement_id": link.movement_id,
-                    "movement": _movement_view(movement),
+                    "movement": movement_view(movement),
                     "differs": link.status is m.LoanLinkStatus.APPLIED
                     and due is not None
                     and payment_differs(due, abs(movement.amount)),
@@ -667,8 +677,11 @@ class LoanLinksService:
                 linked.add((loan_id, kind.value, seq))
             else:
                 dismissed.add(((loan_id, kind.value, seq), movement_id))
+        withheld = withheld_amounts(session, [x.id for x in loans])
         entries = [
-            d for x in loans for d in loan_disbursements(schedules[x.id], x.charge_account_id)
+            d
+            for x in loans
+            for d in loan_disbursements(schedules[x.id], x.charge_account_id, withheld.get(x.id))
         ]
         wanted = [
             d
@@ -680,22 +693,9 @@ class LoanLinksService:
         if not wanted:
             return _Events()
         windows = event_windows(wanted)
-        rows: list[MovementRow] = []
-        for i in range(0, len(windows), _WINDOWS_PER_QUERY):
-            near = [
-                m.Movement.trade_date.between(low, high)
-                for low, high in windows[i : i + _WINDOWS_PER_QUERY]
-            ]
-            rows += movement_rows(
-                session,
-                m.Movement.account_id.in_({d.account_id for d in wanted}),
-                m.Movement.type.in_([MovementType.WITHDRAWAL, MovementType.CONTRIBUTION]),
-                m.Movement.instrument_id.is_(None),
-                or_(*near),
-                limit=LOAN_LINK_SCAN_MAX + 1 - len(rows),
-            )
-            if len(rows) > LOAN_LINK_SCAN_MAX:
-                return _Events(truncated=True)
+        rows = rows_near(session, wanted, [MovementType.WITHDRAWAL, MovementType.CONTRIBUTION])
+        if rows is None:
+            return _Events(truncated=True)
         charges = [r for r in rows if r.type == MovementType.WITHDRAWAL]
         deposits = [r for r in rows if r.type == MovementType.CONTRIBUTION]
         dues = [
@@ -712,6 +712,7 @@ class LoanLinksService:
             linked_movements=excluded_movements(
                 session, [r.id for r in deposits], manual_income=False
             ),
+            opening_fees=_opening_fees(session),
         )  # fmt: skip
         keys = {d.key for d in wanted}
         return _Events(
@@ -728,7 +729,8 @@ class LoanLinksService:
         if loan is None:
             raise WealthError("E_LOAN_NOT_FOUND")
         schedule = loan_schedules(session, self._today(), [loan])[loan_id]
-        dues = schedule_dues(schedule, loan.charge_account_id)
+        withheld = withheld_amounts(session, [loan_id]).get(loan_id)
+        dues = schedule_dues(schedule, loan.charge_account_id, withheld)
         applied = {(e.kind, e.event_id): e for e in schedule.events}
         stored = session.scalars(
             select(m.LoanEvent)
@@ -780,12 +782,14 @@ class LoanLinksService:
                 links.setdefault((link.kind.value, link.seq), []).append(link)
             shown = [x.movement_id for each in links.values() for x in each]
             shown += [i for p in found.proposals.values() for i in p.movement_ids]
-            movements = _movements(session, shown)
+            movements = movements_by_id(session, shown)
             for row in rows:
                 due = dues.get((row["kind"], row["seq"]))
                 row.update(state=None, movements=[], missing=None, difference=None)
                 if due is None:
                     continue
+                if due.kind == "disbursement" and due.fee:
+                    row["withheld"] = money(due.fee)
                 linked = links.get((due.kind, due.seq), [])
                 proposal = found.proposals.get(due.key)
                 ids = [x.movement_id for x in linked]
@@ -793,6 +797,11 @@ class LoanLinksService:
                 row["state"] = "linked" if linked else "free"
                 if proposal is not None:
                     row["state"], ids = "proposed", list(proposal.movement_ids)
+                    if proposal.opening_fee is not None:
+                        row["opening_fee"] = proposal.opening_fee
+                        due = _without(
+                            due, session.get_one(m.LoanCost, proposal.opening_fee).amount
+                        )
                     splits = split_event(due, [_as_row(movements[i]) for i in ids]) or {}
                 elif due.key in found.ambiguous:
                     row["state"] = "ambiguous"
@@ -801,12 +810,18 @@ class LoanLinksService:
                 chosen = sorted((movements[i] for i in ids), key=lambda x: (x.trade_date, x.id))
                 row["link_id"] = linked[0].id if linked else None
                 row["movements"] = [
-                    {**_movement_view(x), "split": _split_view(splits.get(x.id))} for x in chosen
+                    {**movement_view(x), "split": _split_view(splits.get(x.id))} for x in chosen
                 ]
                 rest = due.expected - sum((abs(x.amount) for x in chosen), Decimal(0))
-                if abs(rest) > PAYMENT_DIFFERS:
-                    key = "missing" if due.kind == "disbursement" else "difference"
-                    row[key] = money(rest if key == "missing" else -rest)
+                if due.kind == "prepayment":
+                    if abs(rest) > PAYMENT_DIFFERS:
+                        row["difference"] = money(-rest)
+                elif rest > PAYMENT_DIFFERS:
+                    row["missing"] = money(rest)
+                elif due.fee and rest < -PAYMENT_DIFFERS:  # less was kept than what is written
+                    row["counted"] = money(
+                        sum((x.fee for x in splits.values() if x.fee), Decimal(0))
+                    )
             proposed = [k for k in found.proposals if k[1] == "disbursement"]
             return {
                 "loan_id": loan_id,
@@ -853,7 +868,9 @@ class LoanLinksService:
             proposal = found.proposals.get(due.key)
             options = list(doubt.options) if doubt else [proposal] if proposal else []
             shown = [r.id for r in free[:CHOICES_MAX]]
-            movements = _movements(session, [*shown, *(i for o in options for i in o.movement_ids)])
+            movements = movements_by_id(
+                session, [*shown, *(i for o in options for i in o.movement_ids)]
+            )
             return {
                 "loan_id": loan_id,
                 "loan_name": loan.name,
@@ -861,17 +878,19 @@ class LoanLinksService:
                 "event": next(x for x in events if x["seq"] == seq and x["kind"] == due.kind),
                 # what the movements must reach (a repayment) or not go over (a disbursement)
                 "target": money(amount_missing(due, [])),
-                "expected": money(due.expected),
+                "expected": money(max(due.expected, Decimal(0))),
+                "withheld": money(due.fee) if entry and due.fee else None,
                 "max": LOAN_EVENT_LINK_MAX,
                 "options": [
                     {
+                        **({} if o.opening_fee is None else {"opening_fee": o.opening_fee}),
                         "movement_ids": list(o.movement_ids),
-                        "movements": [_movement_view(movements[i]) for i in o.movement_ids],
+                        "movements": [movement_view(movements[i]) for i in o.movement_ids],
                     }
                     for o in options
                 ],
                 "movements": [
-                    {**_movement_view(movements[i]), "chosen": i in current}
+                    {**movement_view(movements[i]), "chosen": i in current}
                     for i in sorted(shown, key=lambda i: (movements[i].trade_date, i))
                 ],
                 "truncated": len(free) > CHOICES_MAX,
@@ -927,8 +946,17 @@ class LoanLinksService:
 
     # ------------------------------------------------------------------ events: writes
 
-    def link_event(self, actor: Actor, loan_id: int, seq: int, movement_ids: Sequence[int]) -> None:
-        """Link an event to these movements and no others, or change nothing."""
+    def link_event(
+        self,
+        actor: Actor,
+        loan_id: int,
+        seq: int,
+        movement_ids: Sequence[int],
+        *,
+        opening_fee: int | None = None,
+    ) -> None:
+        """Link an event to these movements and no others, or change nothing. `opening_fee`: the id
+        of that expense, when the entry came without it and it becomes a withheld one."""
         require_admin(actor)
         if not 1 <= len(movement_ids) <= LOAN_EVENT_LINK_MAX or len(set(movement_ids)) != len(
             movement_ids
@@ -936,7 +964,7 @@ class LoanLinksService:
             raise WealthError("E_VALIDATION", field="movement_ids")
         with acting_as(actor), self._factory.begin() as session:
             due = self._event_due(session, loan_id, seq)
-            self._link_event(session, due, movement_ids, actor)
+            self._link_event(session, due, movement_ids, actor, opening_fee)
 
     def link_disbursements(self, actor: Actor, loan_id: int) -> int:
         """Every disbursement of the loan with a clear proposal; returns how many."""
@@ -950,15 +978,29 @@ class LoanLinksService:
                 if p.due.kind == "disbursement"
             ]
             for p in found:
-                self._link_event(session, p.due, p.movement_ids, actor)
+                self._link_event(session, p.due, p.movement_ids, actor, p.opening_fee)
         return len(found)
 
     def _link_event(
-        self, session: Session, due: LoanDue, movement_ids: Sequence[int], actor: Actor
+        self,
+        session: Session,
+        due: LoanDue,
+        movement_ids: Sequence[int],
+        actor: Actor,
+        opening_fee: int | None = None,
     ) -> None:
         rows = movement_rows(session, m.Movement.id.in_(movement_ids))
         if len(rows) != len(movement_ids):
             raise WealthError("E_LOAN_LINK_STALE")
+        if opening_fee is not None:
+            fees = _opening_fees(session).get(due.key, [])
+            if due.seq != 0 or opening_fee not in {cost_id for cost_id, _amount in fees}:
+                raise WealthError("E_LOAN_LINK_STALE")
+            cost = session.get_one(m.LoanCost, opening_fee)
+            due = _without(due, cost.amount)
+            if abs(sum((r.amount for r in rows), Decimal(0)) - due.expected) > PAYMENT_DIFFERS:
+                raise WealthError("E_LOAN_LINK_STALE")
+            cost.paid = m.LoanCostPaid.WITHHELD
         current = {x.movement_id: x for x in self._applied(session, due.loan_id, due.kind, due.seq)}
         taken = excluded_movements(
             session,
@@ -984,10 +1026,57 @@ class LoanLinksService:
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             due = self._event_due(session, loan_id, seq)
-            if len(_movements(session, movement_ids)) != len(movement_ids):
+            if len(movements_by_id(session, movement_ids)) != len(movement_ids):
                 raise WealthError("E_LOAN_LINK_STALE")
             for movement_id in movement_ids:
                 self._dismiss(session, due, movement_id, actor)
+
+
+def rows_near(
+    session: Session, dues: Collection[LoanDue], kinds: Collection[MovementType]
+) -> list[MovementRow] | None:
+    """The movements without instrument of those accounts around those dates (`event_windows`), or
+    None if there are too many."""
+    windows = event_windows(dues)
+    rows: list[MovementRow] = []
+    for i in range(0, len(windows), _WINDOWS_PER_QUERY):
+        near = [
+            m.Movement.trade_date.between(low, high)
+            for low, high in windows[i : i + _WINDOWS_PER_QUERY]
+        ]
+        rows += movement_rows(
+            session,
+            m.Movement.account_id.in_({d.account_id for d in dues}),
+            m.Movement.type.in_(kinds),
+            m.Movement.instrument_id.is_(None),
+            or_(*near),
+            limit=LOAN_LINK_SCAN_MAX + 1 - len(rows),
+        )
+        if len(rows) > LOAN_LINK_SCAN_MAX:
+            return None
+    return rows
+
+
+def _opening_fees(session: Session) -> dict[DueKey, list[tuple[int, Decimal]]]:
+    """The opening fees written as charged apart that have no movement, by the initial
+    disbursement they may have been taken out of."""
+    out: dict[DueKey, list[tuple[int, Decimal]]] = {}
+    for cost_id, loan_id, amount in session.execute(
+        select(m.LoanCost.id, m.LoanCost.loan_id, m.LoanCost.amount)
+        .where(
+            m.LoanCost.kind == m.LoanCostKind.OPENING_FEE,
+            m.LoanCost.paid == m.LoanCostPaid.CHARGED,
+            m.LoanCost.id.not_in(select(m.LoanCostMovement.cost_id)),
+        )
+        .order_by(m.LoanCost.id)
+    ):
+        out.setdefault((loan_id, "disbursement", 0), []).append((cost_id, amount))
+    return out
+
+
+def _without(due: LoanDue, amount: Decimal) -> LoanDue:
+    """A disbursement of which `amount` more was kept by the bank."""
+    return replace(due, fee=due.fee + amount, expected=due.expected - amount)
 
 
 def _concept(description: str | None, counterparty: str | None) -> str | None:
@@ -1023,7 +1112,7 @@ def default_window(today: date) -> tuple[date, date]:
     return add_months(today, -12), today
 
 
-def _movements(session: Session, ids: Sequence[int]) -> dict[int, m.Movement]:
+def movements_by_id(session: Session, ids: Sequence[int]) -> dict[int, m.Movement]:
     return {x.id: x for x in session.scalars(select(m.Movement).where(m.Movement.id.in_(set(ids))))}
 
 
@@ -1035,7 +1124,7 @@ def _as_row(x: m.Movement) -> MovementRow:
     )  # fmt: skip
 
 
-def _movement_view(x: m.Movement) -> dict[str, Any]:
+def movement_view(x: m.Movement) -> dict[str, Any]:
     return {
         "id": x.id,
         "date": x.trade_date,

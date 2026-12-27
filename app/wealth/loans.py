@@ -2,13 +2,14 @@
 
 The schedule is computed on the fly. Every write recomputes it and the split of the applied
 payment links in the same transaction; a change that would leave a link without a due date it
-covers is refused with `E_LOAN_LINK_CONFLICT` and nothing is written.
+covers is refused with `E_LOAN_LINK_CONFLICT` and nothing is written. The fees and expenses of a
+loan are in `app.wealth.loan_costs`; here, only the opening fee of a new one.
 """
 
 from __future__ import annotations
 
 import builtins
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Final, Literal
@@ -54,7 +55,7 @@ from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.clock import local_today_factory
 from app.forecast.present import money
-from app.reports.export import ReportTable, export_table
+from app.reports.export import ReportTable, calc_cell, export_table
 from app.wealth.common import (
     check_cents,
     check_holders,
@@ -67,13 +68,31 @@ from app.wealth.common import (
 )
 from app.wealth.distinct import forget_distinct
 from app.wealth.errors import LinkConflictError, WealthError
+from app.wealth.splits import withheld_amounts
 
 W_LOAN_REVIEW_SOON: Final = "W_LOAN_REVIEW_SOON"
 W_LOAN_PLANNED_DUPLICATE: Final = "W_LOAN_PLANNED_DUPLICATE"
+W_LOAN_COSTS_CHARGED: Final = "W_LOAN_COSTS_CHARGED"
 DUPLICATE_TOL: Final = Decimal("0.01")  # 1 % of the installment (SPEC 5.8.5)
 MIN_DAY: Final = date(1900, 1, 1)
 NEW_EVENT: Final = -1  # the id of an event that is not stored yet: 0 is the initial disbursement
 _FAR: Final = date(2200, 1, 1)
+
+# (Spanish, English) names for the export
+_COST_KINDS: Final = {
+    m.LoanCostKind.OPENING_FEE: ("Comisión de apertura", "Opening fee"),
+    m.LoanCostKind.APPRAISAL: ("Tasación", "Appraisal"),
+    m.LoanCostKind.NOTARY: ("Notaría", "Notary"),
+    m.LoanCostKind.REGISTRY: ("Registro", "Land registry"),
+    m.LoanCostKind.AGENCY: ("Gestoría", "Administrative agency"),
+    m.LoanCostKind.TAXES: ("Impuestos", "Taxes"),
+    m.LoanCostKind.BROKER: ("Intermediario", "Broker"),
+    m.LoanCostKind.OTHER: ("Otro", "Other"),
+}
+_COST_PAID: Final = {
+    m.LoanCostPaid.CHARGED: ("Con un cargo aparte", "With a separate charge"),
+    m.LoanCostPaid.WITHHELD: ("Descontado de una disposición", "Taken out of a disbursement"),
+}
 
 _Pct = Field(default=None, max_digits=9, decimal_places=4)
 _Id = Field(default=None, ge=1, le=2**62)
@@ -113,6 +132,7 @@ class LoanInput(_In):
     arm_periodic_cap_pct: Decimal | None = _Pct
     arm_lifetime_cap_pct: Decimal | None = _Pct
     charge_account_id: int | None = _Id
+    # Only when creating: it becomes the first of its expenses (SPEC 16.3.13), edited there.
     opening_fee: Decimal | None = Field(
         default=None, ge=0, lt=Decimal("1e15"), max_digits=19, decimal_places=4
     )
@@ -201,10 +221,14 @@ def planned_duplicates(
     ]
 
 
-def schedule_dues(schedule: Schedule, account_id: int | None) -> dict[tuple[str, int], LoanDue]:
-    """Everything of a loan that can be linked, by (kind, seq)."""
+def schedule_dues(
+    schedule: Schedule, account_id: int | None, withheld: Mapping[int, Decimal] | None = None
+) -> dict[tuple[str, int], LoanDue]:
+    """Everything of a loan that can be linked, by (kind, seq). `withheld`: what the bank kept of
+    each disbursement (`withheld_amounts`)."""
     found = loan_dues(schedule, account_id, MIN_DAY, _FAR)
-    return {(d.kind, d.seq): d for d in [*found, *loan_disbursements(schedule, account_id)]}
+    entries = loan_disbursements(schedule, account_id, withheld)
+    return {(d.kind, d.seq): d for d in [*found, *entries]}
 
 
 def payment_differs(due: LoanDue, amount_abs: Decimal) -> bool:
@@ -239,7 +263,8 @@ def plan_relink(
     )
     if not links:
         return [], []
-    dues = schedule_dues(schedule, charge_account_id)
+    withheld = withheld_amounts(session, [loan_id]).get(loan_id)
+    dues = schedule_dues(schedule, charge_account_id, withheld)
     movements = {
         r.id: r for r in movement_rows(session, m.Movement.id.in_([x.movement_id for x in links]))
     }
@@ -276,6 +301,37 @@ def _conflicts(
 ) -> list[int]:
     _updates, broken = plan_relink(session, loan_id, charge_account_id, schedule)
     return [int(x["link_id"]) for x in broken[:500]]
+
+
+def _left_without_initial(session: Session, loan_id: int, schedule: Schedule) -> list[m.LoanCost]:
+    """The expenses taken out of an initial disbursement that `schedule` no longer has, because
+    the entered ones already are the whole loan."""
+    if any(d.seq == 0 for d in loan_disbursements(schedule, None)):
+        return []
+    return list(
+        session.scalars(
+            select(m.LoanCost).where(
+                m.LoanCost.loan_id == loan_id,
+                m.LoanCost.paid == m.LoanCostPaid.WITHHELD,
+                m.LoanCost.disbursement_id.is_(None),
+            )
+        )
+    )
+
+
+def _opening_fee(session: Session, loan_id: int) -> Decimal | None:
+    found = session.scalars(
+        select(m.LoanCost.amount).where(
+            m.LoanCost.loan_id == loan_id, m.LoanCost.kind == m.LoanCostKind.OPENING_FEE
+        )
+    ).all()
+    return sum(found, Decimal(0)) if found else None
+
+
+def _check_no_costs(session: Session, event_id: int) -> None:
+    """A disbursement stays while it has expenses taken out of it."""
+    if session.scalar(select(m.LoanCost.id).where(m.LoanCost.disbursement_id == event_id).limit(1)):
+        raise WealthError("E_LOAN_EVENT_HAS_COSTS")
 
 
 def _initial_events(data: LoanInput) -> list[LoanEventRow]:
@@ -336,7 +392,7 @@ def _outlook(schedule: Schedule, after_seq: int) -> dict[str, Any]:
     }
 
 
-def _total_interest(schedule: Schedule, until: date = _FAR) -> Decimal:
+def total_interest(schedule: Schedule, until: date = _FAR) -> Decimal:
     """Of the installments and of the prepayments that charge theirs at once (SPEC 16.3.12)."""
     return sum((x.interest for x in schedule.installments if x.due <= until), Decimal(0)) + sum(
         (e.interest for e in schedule.events if e.on <= until), Decimal(0)
@@ -479,7 +535,7 @@ class LoansService:
             "arm_lifetime_cap_pct": pct_text(row.arm_lifetime_cap_pct),
             "charge_account_id": row.charge_account_id,
             "charge_account_name": None if account is None else account.name,
-            "opening_fee": money(row.opening_fee),
+            "opening_fee": money(_opening_fee(session, row.id)),
             "review_notice_days": row.review_notice_days,
             "include_in_forecast": row.include_in_forecast,
             "archived": row.archived_at is not None,
@@ -516,7 +572,7 @@ class LoansService:
                 .order_by(m.LoanEvent.on_date, m.LoanEvent.id)
             )
             links = self._links(session, row, schedule)
-            paid, total = _total_interest(schedule, today), _total_interest(schedule)
+            paid, total = total_interest(schedule, today), total_interest(schedule)
             cancelled = {e.event_id for e in schedule.events if is_cancellation(e)}
             return {
                 **self._view(session, row, schedule, today),
@@ -566,7 +622,8 @@ class LoansService:
             )
             .order_by(m.LoanPaymentLink.id)
         ).all()
-        dues = schedule_dues(schedule, row.charge_account_id) if found else {}
+        withheld = withheld_amounts(session, [row.id]).get(row.id) if found else None
+        dues = schedule_dues(schedule, row.charge_account_id, withheld) if found else {}
         paid: dict[tuple[str, int], Decimal] = {}
         for link, movement in found:
             key = (link.kind.value, link.seq)
@@ -639,7 +696,7 @@ class LoansService:
             "years": _years(schedule),
             "totals": {
                 "payments": money(sum((x.payment for x in installments), Decimal(0))),
-                "interest": money(_total_interest(schedule)),
+                "interest": money(total_interest(schedule)),
                 "principal": money(sum((x.principal for x in installments), Decimal(0))),
                 "prepaid": money(
                     sum(
@@ -669,6 +726,11 @@ class LoansService:
             row = self._loan(session, loan_id)
             schedule = loan_schedule(session, row, today)
             name = row.name
+            costs = session.scalars(
+                select(m.LoanCost)
+                .where(m.LoanCost.loan_id == loan_id)
+                .order_by(m.LoanCost.on_date, m.LoanCost.id)
+            ).all()
         en = locale == "en"
         header = (
             ["Loan", "No.", "Date", "Rate %", "Payment", "Interest", "Principal", "Balance",
@@ -697,6 +759,20 @@ class LoansService:
              y.prepayment_fees, None, None]
             for y in schedule.years
         )  # fmt: skip
+        if costs:
+            rows.append([None] * len(header))
+            rows.append(
+                ["Fees and expenses", "No.", "Date", "Concept", "Detail", "Amount",
+                 "How it was paid", None, None]
+                if en
+                else ["Comisiones y gastos", "Núm.", "Fecha", "Concepto", "Detalle", "Importe",
+                      "Cómo se pagó", None, None]
+            )  # fmt: skip
+            rows.extend(
+                [name, Decimal(n), c.on_date, _COST_KINDS[c.kind][en], c.detail,
+                 calc_cell(c.amount), _COST_PAID[c.paid][en], None, None]
+                for n, c in enumerate(costs, 1)
+            )  # fmt: skip
         content, media = export_table(
             "loan_schedule", ReportTable(header, rows), fmt, locale=locale
         )
@@ -738,6 +814,8 @@ class LoansService:
             self._assign(draft, loan)
             draft.archived_at = archived_at
             warnings = [*schedule.warnings]
+            if loan_id is not None and _left_without_initial(session, loan_id, schedule):
+                warnings.append(W_LOAN_COSTS_CHARGED)
             review = next_review(schedule, today)
             if (
                 review is not None
@@ -766,7 +844,7 @@ class LoansService:
             },
             "installments": len(schedule.installments),
             "last_due": end_date(schedule),
-            "total_interest": money(_total_interest(schedule)),
+            "total_interest": money(total_interest(schedule)),
             "total_payments": money(sum((x.payment for x in schedule.installments), Decimal(0))),
             "warnings": warnings,
             "link_conflicts": conflicts,
@@ -808,8 +886,8 @@ class LoansService:
             "caps_applied": list(caps),
             "payment_before": money(old["payment"]),
             "payment_after": money(new["payment"]),
-            "total_interest_before": money(_total_interest(before)),
-            "total_interest_after": money(_total_interest(after)),
+            "total_interest_before": money(total_interest(before)),
+            "total_interest_after": money(total_interest(after)),
             "warnings": [*after.warnings],
             "link_conflicts": conflicts,
         }
@@ -833,6 +911,7 @@ class LoansService:
             before = build_schedule(terms, rates, events, today)
             after = build_schedule(terms, rates, [*events, entry], today)
             conflicts = _conflicts(session, loan_id, loan.charge_account_id, after)
+            moved = _left_without_initial(session, loan_id, after)
         after_seq: int | None
         after_seq = None if data.kind == "disbursement" else boundary_of(terms, data.on_date)
         if after_seq is None and data.kind in ("prepayment", "disbursement"):
@@ -863,7 +942,7 @@ class LoansService:
             "before": old,
             "after": new,
             "diff": diff,
-            "warnings": [*after.warnings],
+            "warnings": [*after.warnings, *([W_LOAN_COSTS_CHARGED] if moved else [])],
             "link_conflicts": conflicts,
         }
 
@@ -928,7 +1007,9 @@ class LoansService:
 
     @staticmethod
     def _assign(row: m.Loan, data: LoanInput) -> None:
-        for key, value in data.model_dump(exclude={"holders", "initial_grace"}).items():
+        for key, value in data.model_dump(
+            exclude={"holders", "initial_grace", "opening_fee"}
+        ).items():
             setattr(row, key, value)
 
     @staticmethod
@@ -973,15 +1054,27 @@ class LoansService:
                         periods=data.initial_grace,
                     )
                 )
+            if data.opening_fee:
+                session.add(
+                    m.LoanCost(
+                        loan_id=row.id,
+                        kind=m.LoanCostKind.OPENING_FEE,
+                        on_date=data.signed_on,
+                        amount=data.opening_fee,
+                    )
+                )
             return row.id
 
-    def update(self, loan_id: int, data: LoanInput, actor: Actor) -> None:
+    def update(self, loan_id: int, data: LoanInput, actor: Actor) -> builtins.list[str]:
+        """Returns the warnings of the change, as `set_event`."""
         require_admin(actor)
         today = self._today()
         with acting_as(actor), self._factory.begin() as session:
             row = self._loan(session, loan_id)
             if data.initial_grace is not None:  # only when adding: later it is an event
                 raise WealthError("E_RANGE", field="initial_grace")
+            if data.opening_fee is not None:  # the same: later it is one of the expenses
+                raise WealthError("E_RANGE", field="opening_fee")
             self._validate(session, data, loan_id)
             schedule = build_schedule(
                 self._terms(data, loan_id),
@@ -990,8 +1083,9 @@ class LoansService:
                 today,
             )
             self._assign(row, data)
-            relink(session, row, schedule)
+            warnings = self._settle(session, row, schedule)
             self._set_holders(session, loan_id, data)
+            return warnings
 
     def set_assets(
         self, loan_id: int, shares: Sequence[tuple[int, Decimal | None]], actor: Actor
@@ -1021,9 +1115,19 @@ class LoansService:
             for row in current.values():
                 session.delete(row)
 
-    def _recompute(self, session: Session, row: m.Loan) -> None:
+    def _recompute(self, session: Session, row: m.Loan) -> builtins.list[str]:
         session.flush()
-        relink(session, row, loan_schedule(session, row, self._today()))
+        return self._settle(session, row, loan_schedule(session, row, self._today()))
+
+    @staticmethod
+    def _settle(session: Session, row: m.Loan, schedule: Schedule) -> builtins.list[str]:
+        """The links with the new schedule, and the expenses of an initial disbursement that is no
+        longer there: they become charged apart (SPEC 16.3.13), and that is told."""
+        relink(session, row, schedule)
+        moved = _left_without_initial(session, row.id, schedule)
+        for cost in moved:
+            cost.paid = m.LoanCostPaid.CHARGED
+        return [W_LOAN_COSTS_CHARGED] if moved else []
 
     def _check_rate_entry(
         self, session: Session, loan_id: int, data: RateInput, rate_id: int | None
@@ -1061,6 +1165,8 @@ class LoansService:
             self._check_entries(session, m.LoanEvent, loan_id)
         else:
             self._entry(session, m.LoanEvent, loan_id, event_id)
+            if data.kind != "disbursement":
+                _check_no_costs(session, event_id)
 
     @staticmethod
     def _rows(
@@ -1119,7 +1225,8 @@ class LoansService:
 
     def set_event(
         self, loan_id: int, data: EventInput, actor: Actor, *, event_id: int | None = None
-    ) -> int:
+    ) -> tuple[int, builtins.list[str]]:
+        """(id of the event, warnings of the change)."""
         require_admin(actor)
         _check_event_shape(data)
         with acting_as(actor), self._factory.begin() as session:
@@ -1135,16 +1242,18 @@ class LoansService:
             row.mode = None if data.mode is None else m.PrepaymentMode(data.mode)
             charge = _interest_charge(data)
             row.interest_charge = None if charge is None else m.InterestCharge(charge)
-            self._recompute(session, loan)
+            warnings = self._recompute(session, loan)
             if event_id is not None:  # another kind of event was dismissed with other movements
                 _forget_dismissed(session, loan_id, event_id, keep=data.kind)
-            return row.id
+            return row.id, warnings
 
     def delete_event(self, loan_id: int, event_id: int, actor: Actor) -> None:
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
             loan = self._loan(session, loan_id)
-            session.delete(self._entry(session, m.LoanEvent, loan_id, event_id))
+            row = self._entry(session, m.LoanEvent, loan_id, event_id)
+            _check_no_costs(session, event_id)
+            session.delete(row)
             self._recompute(session, loan)
             _forget_dismissed(session, loan_id, event_id)
 

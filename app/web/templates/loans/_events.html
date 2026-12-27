@@ -8,12 +8,15 @@
   {% if e.kind == "prepayment" and mv.split %}<br><span class="muted">{{ _("principal") }} {{ ui.money(mv.split.principal) }}, {{ _("interest") }} {{ ui.money(mv.split.interest) }}, {{ _("fees") }} {{ ui.money(mv.split.fee) }}</span>{% endif %}</li>
 {% endfor %}
 </ul>
-{% if e.missing %}<p class="match-note">{{ _("%(amount)s are missing to reach the disbursement.") % {"amount": ui.money(e.missing, cur) | striptags} }}</p>{% endif %}
+{% if e.kind == "disbursement" and e.get("opening_fee") %}<p class="match-note">{{ ui.badge(_("Without the opening fee"), "info") }} {{ _("The money arrived without the opening fee. If you accept, that fee will be written down as taken out of the disbursement.") }}</p>{% endif %}
+{% if e.missing %}<p class="match-note">{{ _("%(amount)s left to explain.") % {"amount": ui.money(e.missing, cur) | striptags} }}{% if is_admin and e.state == "linked" %} <a class="btn btn-secondary btn-sm" href="{{ base_path }}/loans/{{ data.id }}/costs/new?withheld_from={{ e.seq }}">{{ _("Add it as an expense taken out") }}</a>{% endif %}</p>{% endif %}
+{% if e.get("counted") is not none %}<p class="match-note">{{ ui.badge(_("Less was taken out"), "warn") }} {{ _("The money arrived with less taken out than what is written: only %(amount)s count as an expense.") % {"amount": ui.money(e.counted, cur) | striptags} }}</p>{% endif %}
 {% if e.difference %}<p class="match-note">{{ ui.badge(_("Differs from what was expected"), "warn") }} {{ ui.money(e.difference, cur, signed=true) }}. {{ _("Check when the bank charges the interest.") }}</p>{% endif %}
 {% endmacro %}
 {{ wp.warnings(E.warnings) }}
 {% if is_admin and E.to_link %}
-<p>{{ ui.action_button("/loans/" ~ data.id ~ "/disbursements/link", ngettext("Link the %(n)s proposed disbursement", "Link the %(n)s proposed disbursements", E.to_link) % {"n": E.to_link}, "primary", ngettext("Link %(n)s disbursement to its movement?", "Link %(n)s disbursements to their movements?", E.to_link) % {"n": E.to_link}) }}</p>
+{% set fee_note = " " ~ _("In one of them the money arrived without the opening fee: it will be written down as taken out.") if E.events | selectattr("opening_fee", "defined") | list else "" %}
+<p>{{ ui.action_button("/loans/" ~ data.id ~ "/disbursements/link", ngettext("Link the %(n)s proposed disbursement", "Link the %(n)s proposed disbursements", E.to_link) % {"n": E.to_link}, "primary", ngettext("Link %(n)s disbursement to its movement?", "Link %(n)s disbursements to their movements?", E.to_link) % {"n": E.to_link} ~ fee_note) }}</p>
 {% endif %}
 {% set headers = [(_("Date"), false), (_("Kind"), false), (_("Amount"), true), (_("Effect"), false), (_("Movement"), false)] %}
 {% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
@@ -24,7 +27,7 @@
 <tr id="event-{{ e.kind }}-{{ e.seq }}">
   <td class="cell-title">{{ ui.fdate(e.on_date) }}</td>
   <td data-label="{{ _('Kind') }}">{{ wp.event_name(e) }}{% if entry and e.seq == 0 %}<br><span class="muted">{{ _("Worked out from the amount of the loan, its signing date and the other disbursements: it changes with them.") }}</span>{% endif %}</td>
-  <td class="num{% if e.amount is none %} is-empty{% endif %}" data-label="{{ _('Amount') }}">{{ ui.money(e.amount, cur) }}{% if e.fee and e.fee != "0.00" %}<br><span class="muted">{{ _("fees") }} {{ ui.money(e.fee) }}</span>{% endif %}{% if e.principal and e.principal != e.amount %}<br><span class="muted">{{ _("principal") }} {{ ui.money(e.principal) }}</span>{% endif %}{% if e.expected and e.expected != e.amount %}<br><span class="muted">{{ _("expected charge") }} {{ ui.money(e.expected) }}</span>{% endif %}</td>
+  <td class="num{% if e.amount is none %} is-empty{% endif %}" data-label="{{ _('Amount') }}">{{ ui.money(e.amount, cur) }}{% if e.get("withheld") %}<br><span class="muted">{{ _("of which %(amount)s were taken out") % {"amount": ui.money(e.withheld, cur) | striptags} }}</span>{% endif %}{% if e.fee and e.fee != "0.00" %}<br><span class="muted">{{ _("fees") }} {{ ui.money(e.fee) }}</span>{% endif %}{% if e.principal and e.principal != e.amount %}<br><span class="muted">{{ _("principal") }} {{ ui.money(e.principal) }}</span>{% endif %}{% if e.expected and e.expected != e.amount %}<br><span class="muted">{{ _("expected charge") }} {{ ui.money(e.expected) }}</span>{% endif %}</td>
   <td class="{% if entry or e.cancels %}is-empty{% endif %}" data-label="{{ _('Effect') }}">{% if e.periods %}{{ ngettext("%(n)s payment", "%(n)s payments", e.periods) % {"n": e.periods} }}{% elif e.mode and not e.cancels %}{{ wp.name_of(wp.MODE_NAMES, e.mode) }}{% else %}-{% endif %}</td>
   <td{% if not e.state %} class="is-empty" data-label="{{ _('Movement') }}"{% endif %}>
   {%- if not e.state %}-
@@ -35,8 +38,9 @@
     </div>{% endif %}
   {%- elif e.state == "proposed" %}{{ ui.badge(_("Proposed"), "info") }}{{ movements(e) }}
     {% if is_admin %}{% set ids = {} %}{% for mv in e.movements %}{% set _i = ids.update({"movement_ids." ~ loop.index0: mv.id}) %}{% endfor %}
+    {% set accepted = dict(ids, opening_fee=e.opening_fee) if e.get("opening_fee") else ids %}
     <div class="match-actions">
-      {{ ui.action_button(base ~ "/link", _("Accept"), "primary", body=ids) }}
+      {{ ui.action_button(base ~ "/link", _("Accept"), "primary", body=accepted) }}
       {{ ui.action_button(base ~ "/dismiss", _("Dismiss"), body=ids) }}
     </div>{% endif %}
   {%- elif e.state == "ambiguous" %}{{ ui.badge(_("Several possible"), "warn") }}

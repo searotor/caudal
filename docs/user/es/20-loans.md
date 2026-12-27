@@ -99,6 +99,45 @@ Nada se vincula sin que lo aceptes. Una vez vinculado:
 **Elegir otros** sustituye los movimientos vinculados y **Deshacer** quita el vínculo de todos los de ese evento. Una disposición
 o una amortización vinculada no se puede eliminar sin deshacer antes el vínculo.
 
+## Gastos
+
+En la pestaña **Gastos** reúnes las comisiones y los gastos del préstamo: apertura, tasación, notaría, registro,
+gestoría, impuestos, intermediario u otros. La fecha puede ser anterior a la firma, y caben hasta 100. Si al dar de
+alta el préstamo escribes la **comisión de apertura**, se crea aquí como el primer gasto; después se cambia en esta lista.
+Las comisiones de amortización se quedan en su evento.
+
+En **Cómo se pagó** eliges una de estas dos opciones.
+
+### Con un cargo aparte
+
+Caudal propone el cargo si hay uno solo del mismo importe en la cuenta de cargo, a 7 días o menos. Con **Elegir los
+cargos** buscas tú hasta 60 días antes y después, en cualquier cuenta con la divisa del préstamo, y marcas de uno a
+diez. También puedes marcar una devolución: se resta de lo pagado.
+
+**Vincularlo no cambia ninguna cifra.** El cargo sigue contando en su categoría, y si no tiene ninguna sigue pendiente
+de ponérsela. Si lo pagado no coincide con lo que escribiste, se dice la diferencia y puedes pulsar **Usar lo pagado**.
+El movimiento no se bloquea: si lo cambias o lo eliminas, se ve en el gasto.
+
+### Descontado de una disposición
+
+A veces el banco entrega menos dinero porque se queda un gasto. Por ejemplo, de un préstamo de 100.000 llegan 99.000 y
+1.000 son la comisión de apertura. Elige entonces **Descontado de la disposición inicial**, o de la que sea: debes los
+100.000, y los 1.000 son un gasto.
+
+- Cuenta en **Comisiones bancarias**, en la fecha del abono, cuando vinculas la disposición en **Eventos**. Hasta entonces
+  el gasto dice **Aún no cuenta**.
+- Caudal busca el abono ya con el descuento. Si el dinero llegó sin la comisión de apertura y la tenías como cargo
+  aparte, también lo propone y te lo dice: al aceptar, pasa a descontada.
+- Si falta más dinero del que has escrito, **Eventos** dice cuánto queda **por explicar**. No se cuenta como gasto hasta que
+  lo añades. Si falta menos, solo cuenta lo que falta.
+- Una disposición con gastos descontados no se puede eliminar: cambia o elimina antes esos gastos.
+
+### Cuánto cuesta el préstamo
+
+La tarjeta **Coste del préstamo**, en la ficha, suma los intereses, las comisiones de amortización y estos gastos, y separa
+lo de **hasta hoy** de lo **previsto**. De un gasto vinculado con sus cargos se suma lo pagado. Es el coste calculado por Caudal;
+**no es la TAE**.
+
 ## Enlazar las cuotas
 
 En **Patrimonio > Enlaces de cuotas** Caudal propone qué cargo de la cuenta corresponde a cada cuota (por fecha e
@@ -112,8 +151,9 @@ Cuando ya hay cuotas enlazadas, Caudal prefiere los cargos con el mismo concepto
 tarjeta o una transferencia de importe parecido ya no deja la cuota en duda. Un cargo del mismo préstamo con otro
 concepto, como una comisión, no se prefiere. Por eso conviene enlazar a mano la primera cuota dudosa.
 
-Mientras un movimiento esté enlazado no puedes cambiar su importe, divisa, cuenta ni tipo; deshaz antes el enlace.
-En **Movimientos** aparece una etiqueta que dice si es una cuota, una disposición, una amortización o una cancelación.
+Mientras un movimiento esté enlazado con una cuota o con un evento no puedes cambiar su importe, divisa, cuenta ni tipo; deshaz antes el enlace.
+En **Movimientos** aparece una etiqueta que dice si es una cuota, una disposición, una amortización, una cancelación
+o un gasto de préstamo. En una disposición se ve también la parte descontada.
 
 ## Previsión y sensores
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -52,6 +53,20 @@ def applied_condition() -> ColumnElement[bool]:
     return and_(m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED)
 
 
+def withheld_amounts(session: Session, loan_ids: Collection[int]) -> dict[int, dict[int, Decimal]]:
+    """What the bank kept of each disbursement (SPEC 16.3.13): loan -> id of the event (0: the
+    initial one) -> the sum of its expenses."""
+    out: dict[int, dict[int, Decimal]] = {}
+    for loan_id, event_id, amount in session.execute(
+        select(m.LoanCost.loan_id, m.LoanCost.disbursement_id, m.LoanCost.amount).where(
+            m.LoanCost.paid == m.LoanCostPaid.WITHHELD, m.LoanCost.loan_id.in_(loan_ids)
+        )
+    ):
+        of_loan = out.setdefault(loan_id, {})
+        of_loan[event_id or 0] = of_loan.get(event_id or 0, Decimal(0)) + amount
+    return out
+
+
 def load_splits(session: Session) -> Splits:
     """The links whose stored split still adds up to the amount of their movement."""
     keys = dict(
@@ -81,10 +96,12 @@ def load_splits(session: Session) -> Splits:
     for movement_id, loan_id, kind, principal, interest, fee, amount in rows:
         if principal is None or interest is None or fee is None:
             continue
-        if principal + interest + fee != abs(amount):
+        # the entry of a disbursement is what was owed less what the bank kept of it (16.3.13);
+        # any other link is of a charge
+        entry = kind is m.LoanDueKind.DISBURSEMENT
+        if (principal - fee if entry else principal + interest + fee) != abs(amount):
             continue
-        # the entry of a disbursement is all principal; any other link is of a charge
-        if amount == 0 or (amount > 0) != (kind is m.LoanDueKind.DISBURSEMENT):
+        if amount == 0 or (amount > 0) != entry:
             continue
         by_movement[movement_id] = LoanSplit(principal, interest, fee)
         amounts[movement_id] = abs(amount)
