@@ -19,8 +19,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.headline import last_month_savings
 from app.cashflow.service import CashflowService
+from app.core.calc import Calculator
 from app.core.calc.flags import Flag
-from app.core.calc.fx_gaps import tolerant_calculator
+from app.core.calc.fx_gaps import FxGaps, tolerant_calculator
+from app.core.calc.model import Ledger
 from app.core.types import Money, Scope, ScopeKind
 from app.db import models as m
 from app.db.clock import local_today_factory
@@ -66,12 +68,22 @@ class AggregateSnapshot:
 
 
 def build_snapshot(
-    factory: sessionmaker[Session], *, today: Callable[[], date] | None = None
+    factory: sessionmaker[Session],
+    *,
+    today: Callable[[], date] | None = None,
+    household: Callable[[date], tuple[Ledger, Calculator] | None] | None = None,
 ) -> AggregateSnapshot:
-    """Compute the aggregates for today (the configured time zone)."""
+    """Compute the aggregates for today (the configured time zone).
+
+    ``household``: the ledger and calculator of the Summary for that day, so that a change is
+    not computed twice; None from it (a rate is missing) and they are read here."""
     day = (today or local_today_factory(factory))()
     repo = SqlLedgerRepository(factory)
-    ledger, engine, gaps = tolerant_calculator(repo.load(day))
+    shared = None if household is None else household(day)
+    if shared is None:
+        ledger, engine, gaps = tolerant_calculator(repo.load(day))
+    else:
+        (ledger, engine), gaps = shared, FxGaps()
     with factory() as session:
         horizon = liquidity_horizon_months(session)
         all_holders = list(
@@ -106,7 +118,9 @@ def build_snapshot(
     wealth = net_worth_service.summary(day, net_worth)
     pending = net_worth_service.advances_by_holder(day, [i for i, _slug in holders])  # 16.3.10
     by_holder = {slug: by_holder[slug] - pending.get(i, ZERO) for i, slug in holders}
-    headline = last_month_savings(CashflowService(factory, today=lambda: day), day)
+    headline = last_month_savings(
+        CashflowService(factory, today=lambda: day), day, ledger=None if gaps else ledger
+    )
     rate = None if headline.rate_12m is None else headline.rate_12m * 100
     return AggregateSnapshot(
         as_of=day,

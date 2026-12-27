@@ -5,25 +5,33 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import delete, event
+from sqlalchemy import delete, event, func, select, update
 
 from app.auth.modes import Mode
-from app.core.types import SYSTEM_ACTOR
+from app.core.calc import Calculator
+from app.core.types import SYSTEM_ACTOR, Scope, ScopeKind
 from app.db import engine as db_engine
 from app.db import models as m
+from app.db import value_cache
 from app.db.engine import (
+    DERIVED_ROWS,
+    DERIVED_TABLES,
     NON_DATA_TABLES,
     is_bookkeeping_setting,
     write_generation,
 )
+from app.db.repository import SqlLedgerRepository
+from app.db.value_cache import DailyValueCache
 from app.wealth.bank_check import BankCheck
 from tests.api.conftest import Harness, build_harness
 from tests.api.test_checks_and_attention import book
 from tests.api.test_loan_previews import post
+from tests.imports.cashflow_support import add_movements
 
 
 @pytest.fixture
@@ -138,3 +146,111 @@ def test_what_the_cached_results_read_counts_as_data(h: Harness) -> None:
     assert {"movement", "account", "setting", "price"} <= data
     assert not data & NON_DATA_TABLES, data & NON_DATA_TABLES
     assert not [key for key in settings if is_bookkeeping_setting(key)]
+
+
+def _stored_days(h: Harness) -> int:
+    with h.services.factory() as session:
+        return session.scalar(select(func.count()).select_from(m.DailyAccountValue)) or 0
+
+
+def test_filling_the_daily_values_keeps_what_was_computed(h: Harness) -> None:
+    """The first visit after a change is the only slow one."""
+    book(h)
+    services = h.services
+    SqlLedgerRepository(services.factory).clear_cache()
+    before = write_generation()
+    engine = services.summary.engine(SYSTEM_ACTOR)
+    first = services.summary.summary(SYSTEM_ACTOR)
+    assert _stored_days(h) > 0  # it was filled, in that very computation
+    assert write_generation() == before
+    assert services.summary.engine(SYSTEM_ACTOR) is engine
+    assert services.summary.summary(SYSTEM_ACTOR) is first
+
+
+def test_a_refill_that_stops_half_way_is_continued_by_the_next_visit(
+    h: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = book(h)
+    services = h.services
+    old = services.today() - timedelta(days=30)
+    for account in (ids["cash"], ids["broker"]):
+        row = {"account": account, "day": old.isoformat(), "amount": "10"}
+        add_movements(services, [{**row, "type": m.MovementType.CONTRIBUTION}])  # type: ignore[arg-type]
+    SqlLedgerRepository(services.factory).clear_cache()
+    monkeypatch.setattr(value_cache, "MAX_ROWS_PER_REQUEST", 1)  # one account in each visit
+    days = []
+    for _visit in range(4):
+        services.summary.engine(SYSTEM_ACTOR)
+        days.append(_stored_days(h))
+    assert 0 < days[0] < days[1] == days[3]
+    kept = services.summary.engine(SYSTEM_ACTOR)
+    assert services.summary.engine(SYSTEM_ACTOR) is kept
+
+
+def test_emptying_the_daily_values_still_counts(h: Harness) -> None:
+    ids = book(h)
+    services = h.services
+    engine = services.summary.engine(SYSTEM_ACTOR)
+    repo = SqlLedgerRepository(services.factory)
+    for empty in (
+        lambda: repo.invalidate_cache([ids["cash"]], services.today()),
+        repo.clear_cache,
+    ):
+        before = write_generation()
+        empty()
+        assert write_generation() > before
+        again = services.summary.engine(SYSTEM_ACTOR)
+        assert again is not engine
+        engine = again
+
+
+def test_only_a_marked_write_of_the_derived_tables_is_left_out(h: Harness) -> None:
+    book(h)
+    factory = h.services.factory
+    assert set(DERIVED_TABLES) == {"daily_account_value", "daily_flow"}
+    mark = {DERIVED_ROWS: True}
+    with factory.begin() as session:
+        before = write_generation()
+        session.execute(delete(m.DailyFlow), execution_options=mark)
+        assert write_generation() == before
+        session.execute(delete(m.DailyFlow))  # the mark is not inherited by the next one
+        assert write_generation() > before
+        before = write_generation()
+        session.execute(  # nor does it cover any other table
+            update(m.Account).values(name=m.Account.name), execution_options=mark
+        )
+        assert write_generation() > before
+
+
+def test_a_movement_written_during_the_computation_is_not_missed(
+    h: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refill no longer discards the result, so the write by itself has to."""
+    ids = book(h)
+    services = h.services
+    today = services.today()
+    fill = DailyValueCache._fill
+    writes = []
+
+    def fill_and_write(self: DailyValueCache, *args: Any) -> tuple[int, bool]:
+        done = fill(self, *args)
+        if not writes:
+            writes.append(1)
+            day = {"account": ids["cash"], "day": today.isoformat(), "amount": "123.45"}
+            add_movements(services, [{**day, "type": m.MovementType.CONTRIBUTION}])  # type: ignore[arg-type]
+            # and somebody else stores the values of the new ledger before these are read again
+            SqlLedgerRepository(services.factory).invalidate_cache([ids["cash"]], today)
+            DailyValueCache(services.factory).refresh(today)
+        return done
+
+    SqlLedgerRepository(services.factory).clear_cache()
+    monkeypatch.setattr(DailyValueCache, "_fill", fill_and_write)
+    stale = services.summary.engine(SYSTEM_ACTOR)
+    assert writes
+    fresh = services.summary.engine(SYSTEM_ACTOR)
+    assert fresh is not stale
+    assert len(fresh.ledger.movements) == len(stale.ledger.movements) + 1
+    household = Scope(ScopeKind.HOUSEHOLD)
+    for engine in (stale, fresh):  # its own ledger, not the values of the other one
+        plain = Calculator(engine.ledger).daily(household, today, today)
+        assert list(engine.calc.daily(household, today, today)) == list(plain)
