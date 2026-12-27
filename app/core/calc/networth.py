@@ -5,6 +5,8 @@ Assets and loans are **not** pockets of the engine: PN(d) = V_household(d) + Σ_
 and the outstanding principal of 5.13.4. Amounts in another currency are converted with the rate
 on or before `on` (4.2) and quantized to cents; sums are exact.
 
+The money of the advances to justify (16.3.10) is taken off, or added when it is owed to the user.
+
 Import `app.core.calc.networth`.
 """
 
@@ -49,7 +51,8 @@ class NetWorthPoint:
     financial: Money  # V_household (5.3)
     assets_by_class: Mapping[AssetClassW, Money]
     debts: Money  # ≥ 0
-    net: Money  # financial + Σ assets − debts
+    net: Money  # financial + Σ assets − debts − advances
+    advances: Money = ZERO  # pending of the advances: > 0 money of others, < 0 owed to the user
 
 
 def q2(value: Decimal) -> Money:
@@ -117,6 +120,7 @@ def net_worth(
     loan_debts: Mapping[int, tuple[str, Money]],  # loan_id → (currency, D)
     base_currency: str,
     fx: FxSeries,
+    advances: Money = ZERO,
 ) -> NetWorthPoint:
     """PN(d) of the household (SPEC 5.13.6). Raises `FxMissing`."""
     by_class: dict[AssetClassW, Money] = {c: ZERO for c in ASSET_CLASSES}
@@ -125,8 +129,8 @@ def net_worth(
     debts = ZERO
     for currency, debt in loan_debts.values():
         debts += to_base(debt, currency, base_currency, fx, on)
-    net = financial + sum(by_class.values(), ZERO) - debts
-    return NetWorthPoint(on, financial, by_class, debts, net)
+    net = financial + sum(by_class.values(), ZERO) - debts - advances
+    return NetWorthPoint(on, financial, by_class, debts, net, advances)
 
 
 @in_calc_context
@@ -139,10 +143,12 @@ def holder_net_worth(
     loan_holders: Mapping[int, Mapping[int, Pct]],  # loan_id → holder_id → share_pct
     base_currency: str,
     fx: FxSeries,
+    advances_h: Money = ZERO,
 ) -> Money:
-    """V_h(d) + Σ_a share(a, h)/100 × V_a(d) − Σ_l share(l, h)/100 × D_l(d) (SPEC 5.13.6). An
-    asset or loan without holders counts only in the household. Not quantized."""
-    total = financial_h
+    """V_h(d) + Σ_a share(a, h)/100 × V_a(d) − Σ_l share(l, h)/100 × D_l(d) (SPEC 5.13.6), minus
+    what is pending of the advances in their accounts (`advances_h`). An asset or loan without
+    holders counts only in the household. Not quantized."""
+    total = financial_h - advances_h
     for info, value in asset_values.values():
         share = info.shares.get(holder_id)
         if share:

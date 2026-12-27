@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.advances.splits import load_advances
 from app.cashflow.counted import with_settled
 from app.core.calc import Calculator
 from app.core.calc.cashflow import add_months, month_end
@@ -87,6 +88,7 @@ class Liquidity:
     cash: Money  # L_caja: L without the term deposits that mature within the projected months
     loans: LoanSource
     deposits: DepositSource
+    foreign: Money = ZERO  # the money of others that was taken off (16.3.10)
 
 
 def liquidity_with_loans(
@@ -101,6 +103,11 @@ def liquidity_with_loans(
     planned = with_settled(session, list(planned), today)
     figures = liquidity_figures(ledger, calc, planned, today, horizon_months)
     end = figures.horizon_end
+    liquid = {a.id for a in ledger.accounts.values() if a.counts_as_liquidity}
+    # what is owed to the user is not added: it is not there until it arrives
+    foreign, no_rate = load_advances(session).foreign_cash(
+        today, ledger.base_currency, ledger.fx, liquid
+    )
     # The scenarios end with month t + H - 1, earlier than the liquidity window [t, t + H
     # months]: only deposits maturing inside the projected months leave the starting cash and
     # come back as occurrences. A later one stays in it, so that C_{H-1} = L - sum(expenses).
@@ -109,6 +116,7 @@ def liquidity_with_loans(
     archived = set(session.scalars(select(m.Account.id).where(m.Account.archived_at.is_not(None))))
     deposits: list[tuple[int, date, Money]] = []
     with calc_context():
+        figures = replace(figures, liquidity=figures.liquidity - foreign)
         for account in ledger.accounts.values():
             # the same deposits that `liquidity_total` adds to the cash
             if (
@@ -133,6 +141,6 @@ def liquidity_with_loans(
         figures = replace(
             figures,
             planned_total=figures.planned_total + installments,
-            fx_missing=figures.fx_missing or source.fx_missing > 0,
+            fx_missing=figures.fx_missing or source.fx_missing > 0 or no_rate,
         )
-    return Liquidity(figures, cash, source, DepositSource(deposits))
+    return Liquidity(figures, cash, source, DepositSource(deposits), foreign)

@@ -23,16 +23,18 @@ import re
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Final
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.advances.splits import AdvancesState, advance_shares, load_advances
 from app.cashflow.counted import applied_links, load_counted
 from app.cashflow.errors import CashflowDomainError
 from app.core.calc import Calculator
+from app.core.calc.advances import own_part
 from app.core.calc.cashflow import (
     CashflowCalculator,
     CashflowError,
@@ -207,6 +209,14 @@ def _int_param(value: int | str, code: str) -> int:
 _BUILT_MAX: Final = 4
 
 
+def _pending(advances: AdvancesState, ledger: Ledger, on: date) -> Money:
+    """What is pending of the advances to justify on `on`, which is not part of the net worth."""
+    value, missing = advances.pending(on, ledger.base_currency, ledger.fx)
+    if missing:
+        raise FxMissing(f"{E_FX_MISSING} on={on.isoformat()}")
+    return value
+
+
 class CashflowService:
     def __init__(
         self, factory: sessionmaker[Session], *, today: Callable[[], date] | None = None
@@ -290,6 +300,7 @@ class CashflowService:
                     splits.interest_category,
                     splits.fees_category,
                 )
+            rows = own_part(rows, advance_shares(session))
             planned, skipped = planned_in_base_lenient(
                 self._repo.load_planned_items(session=session),
                 ledger.base_currency,
@@ -449,13 +460,24 @@ class CashflowService:
     def _bridges(self, end: date, months: int) -> list[WealthBridge]:
         with self._factory() as session:
             ledger, calc, _warn = self._calculator(session, month_end(end))
+            advances = load_advances(session)
         out: list[WealthBridge] = []
         try:
             engine = Calculator(ledger)
             for k in range(months - 1, -1, -1):
                 first = add_months(end, -k)
                 perf = engine.summary(HOUSEHOLD, first, month_end(first))
-                out.append(wealth_bridge(calc.month(first), perf))
+                bridge = wealth_bridge(calc.month(first), perf)
+                before = _pending(advances, ledger, first - timedelta(days=1))
+                with exact_context():  # the money of an advance does not move the net worth
+                    moved = _pending(advances, ledger, month_end(first)) - before
+                    if moved:
+                        bridge = replace(
+                            bridge,
+                            delta_value=bridge.delta_value - moved,
+                            other=bridge.other - moved,
+                        )
+                out.append(bridge)
         except (CashflowError, FxMissing) as error:
             raise _calc_error(error) from None
         return out
@@ -592,8 +614,12 @@ class CashflowService:
         last = add_months(month_start(self._today()), -1)  # last complete month
         with self._factory() as session:
             ledger, _calc, _warn = self._calculator(session, month_end(last))
+            advances = load_advances(session)
         try:
             p0 = Calculator(ledger).value(HOUSEHOLD, month_end(last))
+            if advances.items:
+                with calc_context():
+                    p0 -= _pending(advances, ledger, month_end(last))
             savings = self._estimated_savings(window)
             points: list[ProjectionPoint] = (
                 [] if savings is None else project(p0, savings, ret / Decimal(100), horizon, last)

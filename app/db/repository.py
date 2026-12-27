@@ -844,15 +844,26 @@ def deposit_withholding_pct(session: Session) -> Decimal | None:
     return value if 0 < value < 100 else None
 
 
+def foreign_movements() -> Select[int]:
+    """The movements of an advance to justify without own part (SPEC 16.3.10): all their money is
+    someone else's, so they are not income or expenses and have nothing to categorize."""
+    zero = Decimal(0)
+    return select(m.AdvanceItem.movement_id).where(
+        m.AdvanceItem.own_amount == zero, m.AdvanceItem.closing_amount == zero
+    )
+
+
 def categorizable_condition() -> ColumnElement[bool]:
     """SQL form of ``is_categorizable`` (SPEC 5.10): a type of ``CATEGORIZABLE_TYPES``, no
     instrument, and an account with ``track_cashflow``. The only definition for filters. The
-    withdrawal that opens a deposit is not a flow, so it is left out (0.1.0.dev13)."""
+    withdrawal that opens a deposit is not a flow, so it is left out (0.1.0.dev13), like the
+    money of others."""
     return (
         m.Movement.type.in_(sorted(CATEGORIZABLE_TYPES, key=lambda t: t.value))
         & m.Movement.instrument_id.is_(None)
         & exists().where(m.Account.id == m.Movement.account_id, m.Account.track_cashflow.is_(True))
         & m.Movement.id.not_in(select(m.Deposit.open_movement_id))
+        & m.Movement.id.not_in(foreign_movements())
     )
 
 

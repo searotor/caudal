@@ -11,8 +11,10 @@ from datetime import date
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.advances.splits import advance_shares
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
+from app.core.calc.advances import own_part
 from app.core.calc.cashflow import amount_in_base, apply_loan_splits_counted
 from app.core.calc.model import (
     CategoryInfo,
@@ -219,4 +221,5 @@ def load_counted(
         rows = apply_loan_splits_counted(
             rows, splits.by_movement, splits.interest_category, splits.fees_category
         )
+    rows = own_part(rows, advance_shares(session))  # of an advance, only what is the user's
     return Counted(rows, texts, categories, first, base, fx)
