@@ -1497,8 +1497,7 @@ Constantes fijas en código (`app/core/calc/forecast.py`; no son ajustes):
 
 | Constante | Valor | Uso |
 | --- | --- | --- |
-| `UNPLANNED_WINDOW` | 12 | Meses completos de la media de lo no previsto (5.8.2) |
-| `UNPLANNED_MIN_MONTHS` | 3 | Mínimo de meses con datos para el escenario estimado |
+| `UNPLANNED_WINDOW` | 12 | Meses completos anteriores en los que una partida puede cubrir su categoría (5.8.3) |
 | `RECUR_TOLERANCE` | 0,10 | Tolerancia relativa de la detección de recurrentes (5.8.3) |
 | `RECUR_MAX_PER_MONTH` | 2 | Máximo de movimientos de un grupo en un mes para que el mes cuente (5.8.3) |
 | `RECUR_SCAN_MAX` | 20 000 | Máximo de movimientos que lee la detección (5.8.3) |
@@ -1563,53 +1562,48 @@ proyección de la 0.1.0.dev2). Para cada k:
 
 - I_k = Σ `expected` de las ocurrencias de ingreso de la ventana; E_k, igual con las de gasto;
   I_k^low, I_k^high, E_k^low y E_k^high, igual con `low` y `high`.
-- f_0 = (días desde t hasta el último día del mes, ambos incluidos) / (días del mes); f_k = 1 si
-  k ≥ 1. Es la parte del mes que queda por vivir.
-- ū_inc y ū_exp: medias mensuales de lo **no previsto** (abajo).
+- N_k: lo que el presupuesto espera que entre menos lo que espera que salga en el mes k (abajo).
 
 | Escenario | Saldo al final del mes k | Para qué |
 | --- | --- | --- |
 | Conservador | C_k = L − Σ_{j≤k} E_j | Saber si se llega aunque no entre nada (el de la 0.1.0.dev2) |
 | Previsto | P_k = L + Σ_{j≤k} (I_j − E_j) | Lo comprometido por los dos lados |
-| Estimado | S_k = P_k + Σ_{j≤k} f_j × (ū_inc − ū_exp) | La estimación más realista |
+| Estimado | S_k = L + Σ_{j≤k} N_j | La estimación más realista |
 
-Banda del escenario estimado: S_k^low = L + Σ_{j≤k} (I_j^low − E_j^high) + Σ_{j≤k} f_j × (ū_inc −
-ū_exp) y S_k^high = L + Σ_{j≤k} (I_j^high − E_j^low) + el mismo término. Solo se muestra si alguna
-ocurrencia del horizonte tiene `low ≠ high`. Todo con `Decimal` de 34 dígitos (5.1); se cuantiza a
-2 decimales solo al presentar.
+Banda del escenario estimado: S_k^low = S_k + Σ_{j≤k} (I_j^low − E_j^high) − Σ_{j≤k} (I_j − E_j) y
+S_k^high = S_k + Σ_{j≤k} (I_j^high − E_j^low) − Σ_{j≤k} (I_j − E_j): es la de las partidas. Solo se
+muestra si alguna ocurrencia del horizonte tiene `low ≠ high`. Todo con `Decimal` de 34 dígitos
+(5.1); se cuantiza a 2 decimales solo al presentar.
 
-**Media de lo no previsto y regla de no contar dos veces.**
+**Lo que espera el presupuesto (desde la 1.1; 16.3.2 y 16.3.8).** Previsión y Presupuesto leen la
+misma estimación, que ya no cuenta dos veces lo que es partida, préstamo o cargo repetido:
 
-- Filas: los movimientos **contados** de 5.10 (categorizables y sin categoría `internal`; los
-  traspasos aceptados y las líneas absorbidas de 6.6 ya no lo son) del hogar, en divisa base, con
-  la aportación de 5.11 («Aportación de un movimiento»): lado `income` o `expense` y valor.
-- Ventana: los n meses completos que terminan en el mes anterior a t, con n = min(12, número de
-  meses desde el primer mes con datos —el del movimiento **contado** más antiguo; un movimiento
-  `internal` o un traspaso aceptado no lo adelantan— hasta el mes anterior a t, ambos incluidos).
-  Si n < `UNPLANNED_MIN_MONTHS`, no hay escenario estimado (S_k = null y aviso
-  `W_FORECAST_SHORT_HISTORY`). El mismo «primer mes con datos» (sobre el conjunto contado) usan
-  5.8.3, 5.11 y 5.12.
-- Un movimiento está **cubierto** si (a) tiene un enlace `applied` de `planned_link` con una
-  partida **activa** y el enlace es **efectivo** (5.8.4: el movimiento sigue siendo contado), o
-  (b) su categoría es c o una hija de c, siendo c la categoría de alguna partida **activa que cubre
-  su categoría**: una partida recurrente que no haya terminado antes de la ventana (`until` vacío
-  o ≥ inicio de la ventana), o cualquier partida con alguna ocurrencia (5.8.1) en la ventana de la
-  media o en el horizonte H = `liquidity_horizon_months` ([t, `add_months(t, H)`]). Así una
-  partida puntual dentro de la ventana o del horizonte cubre, pero una puntual anterior a la
-  ventana o una recurrente terminada antes de ella no borra el historial de su categoría. La
-  categoría ya fija el sentido, porque su `kind` = `direction`.
-- ū_inc = Σ valores de lado `income` de los movimientos no cubiertos de la ventana / n; ū_exp,
-  igual con el lado `expense`. Una devolución no cubierta en una categoría de gasto reduce ū_exp
-  (5.10).
+- En un mes que no ha empezado, N_k = ingresos estimados − gastos estimados (con Imprevistos) −
+  capital de los préstamos.
+- En el mes en curso, y en uno futuro con algo ya cobrado o pagado, N_k es solo lo que falta: cierre
+  menos lo ya ingresado o gastado (16.3.4), también en el capital.
+- Los importes que el usuario ha aceptado sustituyen a los propuestos.
+- Con menos de 3 meses en la ventana de 16.3.2 no hay escenario estimado (S_k = null y aviso
+  `W_FORECAST_SHORT_HISTORY`).
 
-**Ahorro mensual estimado** (lo usa la proyección de ahorro de 5.10): s_est = (Σ_{k=1..12} (I_k −
-E_k)) / 12 + ū_inc − ū_exp, con I_k y E_k de los 12 meses naturales siguientes al actual (meses
-completos, sin el mes en curso) y ū calculado con la ventana `projection_savings_window` (3 o 12)
-en lugar de `UNPLANNED_WINDOW`. Sin partidas activas, s_est es el ahorro medio de la ventana (la
-cifra de la 0.1.0.dev2). Si ū no es calculable, no hay proyección (como hoy).
+**Categoría cubierta por una partida** (la usa 5.8.3; en la estimación manda 16.3.2). Una partida activa
+cubre su categoría y sus hijas si es recurrente y no ha terminado antes de los 12 meses completos
+anteriores (`UNPLANNED_WINDOW`), o si tiene alguna ocurrencia en ellos o en el horizonte H. Una puntual
+anterior, o una recurrente terminada antes, no borra el historial de su categoría.
 
-**Ejemplo (a mano; divisa base EUR; textos inventados).** t = 2025-04-01 (f_0 = 1), L = 10 000,00,
-H = 3 (el test fija el horizonte). Partidas activas:
+**Primer mes con datos**: el del movimiento **contado** (5.10) más antiguo; un movimiento `internal` o
+un traspaso aceptado no lo adelantan. Lo usan también 5.8.3, 5.11 y 5.12.
+
+**Lo no previsto** que enseña la pantalla: media de los 12 primeros meses de la estimación, sin las
+partidas ni los préstamos. Es informativo; no entra en ninguna otra cifra.
+
+**Ahorro mensual estimado** (lo usa la proyección de ahorro de 5.10): s_est = (Σ_{k=1..12} N_k) / 12,
+con los 12 meses naturales siguientes al actual y la ventana `projection_savings_window` (3 o 12) en
+lugar de 12. Si no hay datos en todos los meses de esa ventana, no hay proyección. Un mes apartado por
+no estar cargado (16.3.2) cuenta como mes con datos.
+
+**Ejemplo (a mano; divisa base EUR; textos inventados).** t = 2025-04-01, L = 10 000,00, H = 3 (el test
+fija el horizonte). Partidas activas:
 
 | Partida | Sentido | Importe | Recurrencia | Categoría |
 | --- | --- | --- | --- | --- |
@@ -1618,13 +1612,8 @@ H = 3 (el test fija el horizonte). Partidas activas:
 | Luz | gasto | 100,00 variable, mín. 80,00, máx. 130,00 | mensual desde 2025-04-15 | `expense.housing.utilities` |
 | Seguro | gasto | 300,00 fijo | anual desde 2025-05-20 | `expense.insurance` |
 
-Movimientos contados de 2024-04 a 2025-03 (12 meses, primer mes con datos anterior): nómina
-2 000,00 × 12 (`income.salary`); otros ingresos sin categoría 600,00 en total; alquiler 800,00 ×
-12; luz 1 200,00 en total (`utilities`); un seguro de 290,00 (`expense.insurance`); otros gastos
-no cubiertos 7 200,00 en total. Cubiertos por categoría: nómina, alquiler, luz y seguro. Por tanto
-ū_inc = 600,00 / 12 = **50,00** y ū_exp = 7 200,00 / 12 = **600,00**. Sin la regla de cobertura
-saldría ū_inc = 24 600,00 / 12 = 2 050,00 y ū_exp = 18 290,00 / 12 = 1 524,17: la nómina, el
-alquiler, la luz y el seguro se contarían dos veces.
+Además, lo habitual son 50,00 de otros ingresos y 600,00 de otros gastos al mes, sin extraordinarios,
+y las cuentas están cargadas hasta el 31 de marzo: queda todo abril. Por tanto N_0 = 2 000 − 900 + 50 − 600 = 550,00; N_1 = 250,00 (con el seguro), y N_2 = 550,00.
 
 | k | Mes | I_k | E_k (low–high) | Conservador | Previsto | Estimado | Banda |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1632,18 +1621,12 @@ alquiler, la luz y el seguro se contarían dos veces.
 | 1 | 2025-05 | 2 000,00 | 1 200,00 (1 180,00–1 230,00) | 7 900,00 | 11 900,00 | 10 800,00 | 10 740,00–10 840,00 |
 | 2 | 2025-06 | 2 000,00 | 900,00 (880,00–930,00) | 7 000,00 | 13 000,00 | 11 350,00 | 11 260,00–11 410,00 |
 
-Cálculo: en abril, el alquiler del día 1 (= t, incluido), la luz del 15 y la nómina del 28; en
-mayo, además, el seguro. Estimado: cada mes suma f × (50,00 − 600,00) = −550,00. Banda baja: cada
-mes la luz a 130,00 (−30,00 acumulados por mes); alta: a 80,00 (+20,00 por mes).
+Banda baja: cada mes la luz a 130,00 (−30,00 acumulados por mes); alta: a 80,00 (+20,00 por mes).
+Ahorro mensual estimado (meses 2025-05 a 2026-04): (11 × 550,00 + 250,00) / 12 = **525,00**.
 
 Caso mínimo (criterio del diseño): con solo un ingreso mensual de 2 000,00 y un gasto mensual de
 800,00, P_k − P_{k−1} = +1 200,00 y C_k − C_{k−1} = −800,00, así que la distancia entre el
-previsto y el conservador crece 2 000,00 cada mes (P_k − C_k = 2 000,00 × (k + 1)). Con
-t = 2025-04-16, f_0 = (30 − 16 + 1) / 30 = 0,5 y el estimado de abril suma 0,5 × (ū_inc − ū_exp).
-
-Ahorro mensual estimado del ejemplo (t = 2025-04-01, meses 2025-05 a 2026-04, ventana 12):
-Σ I = 24 000,00; Σ E = 12 × 900,00 + 300,00 = 11 100,00; s_est = 12 900,00 / 12 + 50,00 − 600,00
-= 1 075,00 − 550,00 = **525,00**.
+previsto y el conservador crece 2 000,00 cada mes (P_k − C_k = 2 000,00 × (k + 1)).
 
 #### 5.8.3 Detección de partidas recurrentes
 
@@ -1842,7 +1825,7 @@ suficiente».
 - **Gastos previstos del horizonte** (resumen, cobertura y sensor `planned_expenses`) = Σ de las
   ocurrencias de gasto de las fuentes `planned` **y `loan`**. Sin préstamos, la cifra no cambia.
 - **No contar dos veces**: un movimiento con enlace `applied` de `loan_payment_link` está
-  **cubierto** en la media de lo no previsto (5.8.2) y no entra en las filas de la detección de
+  **cubierto** en la estimación (5.8.2), que cuenta la cuota del cuadro, y no entra en las filas de la detección de
   recurrentes (5.8.3). Si existe una partida activa de gasto con recurrencia mensual (o del paso del
   préstamo), sin cuenta o con la cuenta de cargo, y |`amount` − cuota| ≤ 1 % de la cuota, la
   previsión avisa con `W_LOAN_PLANNED_DUPLICATE` y dice qué partida y qué préstamo (`loan_duplicates`;
@@ -1973,9 +1956,8 @@ La pantalla muestra las tres partes por mes (gráfico de barras apiladas) y la s
 últimos 12 meses; no muestra porcentajes «del crecimiento» cuando `ΔV_m ≤ 0`.
 
 **Proyección (simulación).** Con `P_0` = patrimonio del hogar al cierre del último mes completo,
-`s` = ahorro mensual estimado `s_est` de 5.8.2 (desde la fase 8a; con la ventana
-`projection_savings_window` para la media de lo no previsto y, sin partidas activas, igual al
-ahorro medio de esa ventana, que era la definición anterior; editable en pantalla sin guardar), `r` =
+`s` = ahorro mensual estimado `s_est` de 5.8.2 (desde la 1.1, el del presupuesto, con la ventana
+`projection_savings_window` y la cuota completa de los préstamos; editable en pantalla sin guardar), `r` =
 `projection_return_pct` / 100 (editable) y `i = (1 + r)^(1/12) − 1` (potencia decimal con
 `localcontext`, 34 dígitos):
 
@@ -2660,8 +2642,8 @@ cuotas, 7 días alrededor de cada evento y sin ventana máxima, con los mismos l
   las partes suman su importe. Un abono es todo capital.
 
 **Efecto**: el movimiento no cambia (ni su categoría). Mientras el enlace esté aplicado, su
-aportación a ingresos y gastos es la de 5.10 («Cuotas de préstamo enlazadas»), cubre en la media de
-lo no previsto (5.8.2), queda fuera de la detección de recurrentes (5.8.3) y es fijo en 5.12.
+aportación a ingresos y gastos es la de 5.10 («Cuotas de préstamo enlazadas»), no se suma otra vez en
+la estimación (5.8.2), queda fuera de la detección de recurrentes (5.8.3) y es fijo en 5.12.
 Deshacer deja el par descartado (como 5.8.4); borrar o revertir el movimiento borra el enlace
 (CASCADE).
 
@@ -6515,33 +6497,6 @@ class CountedRow:  # movimiento contado (5.10) con su aportación (5.11)
 
 
 @dataclass(frozen=True)
-class UnplannedAverage:
-    months: int
-    income: Money
-    expense: Money  # medias mensuales, sin cuantizar
-
-
-def covered_movements(
-    rows: Sequence[CountedRow],
-    items: Sequence[PlannedItemInfo],
-    linked: Mapping[int, int],  # movement_id → item_id (enlaces applied)
-    categories: Mapping[int, CategoryInfo],
-    today: date,
-    *,
-    horizon_months: int,
-    window: int = UNPLANNED_WINDOW,
-) -> frozenset[int]: ...  # 5.8.2
-def unplanned_average(
-    rows: Sequence[CountedRow],
-    covered: AbstractSet[int],
-    today: date,
-    first_month: date | None,
-    *,
-    window: int = UNPLANNED_WINDOW,
-) -> UnplannedAverage | None: ...  # None: < 3 meses
-
-
-@dataclass(frozen=True)
 class ScenarioPoint:
     month: date
     income: Money
@@ -6560,13 +6515,12 @@ class ScenarioPoint:
 def project_scenarios(
     liquidity: Money,
     sources: Sequence[ForecastSource],
-    avg: UnplannedAverage | None,
+    expected: Sequence[Money] | None,  # N_k de cada mes (monthly_net, 16.3.9); None: sin estimado
     today: date,
     horizon_months: int,
+    *,
+    liquidity_cash: Money | None = None,  # L sin los depósitos a plazo (5.8.5)
 ) -> list[ScenarioPoint]: ...  # 5.8.2
-def estimated_monthly_savings(
-    sources: Sequence[ForecastSource], avg: UnplannedAverage | None, today: date
-) -> Money | None: ...  # s_est
 
 
 # app/core/calc/recurring.py
@@ -8135,7 +8089,7 @@ cargo real difiere del previsto, Caudal avisa y propone registrar la revisión.
 (gasto por la cuota completa, porque sale de la caja) y los vencimientos de depósitos como fuente
 `deposit` (ingreso por el valor estimado al vencimiento), sin filas en `planned_item` (5.8.1); los
 depósitos dejan de sumarse a la liquidez L para no contarse dos veces. Los movimientos enlazados a
-cuotas quedan cubiertos en la media de lo no previsto (5.8.2). En los informes (5.11) solo cuentan
+cuotas no se suman otra vez en la estimación (5.8.2). En los informes (5.11) solo cuentan
 los intereses de una cuota enlazada. «Patrimonio por tipo» (5.12) añade los grupos de bienes y la
 serie negativa de deudas. Sensores MQTT opcionales y desactivados por defecto: deuda pendiente
 total y días hasta la próxima revisión (agregados, como MQT-I1).
@@ -8388,9 +8342,10 @@ y para el hogar se suma una línea de **Imprevistos**.
 | Pieza | Regla |
 | --- | --- |
 | **Ventana** | Los 12 meses completos anteriores, o los que haya desde el primer mes con datos. Por fecha valor |
+| **Último mes sin cargar** | Si a una cuenta le falta el final del último mes completo (su *t(a)* de 16.3.4 es anterior al último día), ese mes no entra en lo habitual, en Imprevistos, en los meses especiales de categoría ni en la curva: la ventana empieza a contar desde el anterior. Como mucho, dos meses atrás, y sin dejar menos de 3. No cuenta para esto una cuenta con menos de un movimiento de gasto al mes de media en los 12 últimos |
 | **Recibos** | Último importe de cada cargo repetido (16.3.3) y partidas previstas activas, en el mes en que tocan. Una partida activa sustituye a la serie detectada de la misma contraparte: nunca se suman las dos |
 | **Extraordinarios** | Los marcados `yes` y los que propone `suggest_extraordinary`, salvo los marcados `no`. Salen de su categoría |
-| **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste |
+| **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, y más de 150 € (`EXTRA_MIN`), dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste. Con 150 € o menos no se pregunta ni se aparta: queda en lo habitual |
 | **Habitual** | (Total de la ventana − recibos ya pagados en ella − extraordinarios − exceso de los meses especiales, también de los posibles) / número de meses |
 | **Imprevistos** | Total de gastos extraordinarios de la ventana / número de meses |
 | **Ingresos excepcionales** | Los marcados `yes`. Aparte, sin repetirlos |
@@ -8477,7 +8432,12 @@ Los escenarios conservador y previsto no cambian. El **estimado** y el **ahorro 
 #### 16.3.9 Contratos
 
 ```python
-# app/core/calc/budget.py  
+# app/core/calc/recurring.py  (se amplía)
+@dataclass(frozen=True)
+class RecurringSeries: ...      # .last_amount, .per_year, .price_change, .alive(on), .dues(desde, hasta), .next_due()
+def detect_series(rows, month, *, groups, data_until, yearly_categories, months) -> ...
+
+# app/core/calc/budget.py
 @dataclass(frozen=True)
 class EstimateLine:
     category_id: int | None
@@ -8486,23 +8446,96 @@ class EstimateLine:
     receipts: Money
     usual: Money
     special: Money
+    usual_proposed: Money       # `usual` antes de lo aceptado
+    accepted: bool              # .total = receipts + usual + special
 @dataclass(frozen=True)
-class Estimate:
+class PossibleSpecial:
+    category_id: int | None
+    group_key: str | None       # de un pagador o cargo; None, de la categoría
+    direction: Direction
+    month_of_year: int
+    amount: Money
+    state: Literal["possible", "proposed", "accepted"]
+    day: int | None = None
+@dataclass(frozen=True)
+class Receipt:
+    source: Literal["series", "planned", "loan"]
+    ref: str
+    direction: Direction
+    category_id: int | None
+    due: date
+    amount: Money               # de un préstamo, el interés o la comisión
+    principal: Money = ZERO
+    account_id: int | None = None
+    keys: frozenset[str] = frozenset()
+    part: Literal["whole", "fee"] = "whole"
+@dataclass(frozen=True)
+class Estimate:                 # .total(mes, sentido), .principal(mes)
     months: tuple[date, ...]
     lines: tuple[EstimateLine, ...]
-    contingency: Money          # al mes
-    possible: tuple[PossibleSpecial, ...]
+    contingency: Money          # al mes, propuesta
+    possible: tuple[PossibleSpecial, ...]   # preguntas: no se suman
     receipts: tuple[Receipt, ...]
-    history_months: int
+    history_months: int         # los de la ventana
+    provisional: bool
+    specials: tuple[PossibleSpecial, ...]   # los que se suman
+    contingency_by_month: tuple[Money, ...] # con lo aceptado
+    contingency_accepted: bool
+    unloaded_months: int = 0    # últimos meses apartados por no estar cargados
+@dataclass(frozen=True)
+class PaceInput:
+    plan: EstimateInput
+    month: date
+    today: date
+@dataclass(frozen=True)
+class PaceLine:
+    category_id: int | None
+    direction: Direction
+    spent: Money
+    budget: Money
+    normal: Money
+    closing: Money
+    normal_by_day: tuple[Money, ...]
+@dataclass(frozen=True)
+class PaceTotal: ...            # spent, budget, normal, closing
+@dataclass(frozen=True)
+class PaceMovement:
+    movement_id: int
+    on: date
+    category_id: int | None
+    direction: Direction
+    value: Money
+    extraordinary: bool
+    receipt: bool
+@dataclass(frozen=True)
+class MonthPace:
+    month: date
+    lines: tuple[PaceLine, ...]
+    contingency: PaceLine
+    income: PaceTotal
+    expense: PaceTotal          # con Imprevistos
+    principal: PaceTotal        # capital de los préstamos, aparte
+    movements: tuple[PaceMovement, ...]
+    pending: tuple[Receipt, ...]
+    missing: tuple[Receipt, ...]  # no han llegado y ya no se esperan
     provisional: bool
 def estimate(data: EstimateInput) -> Estimate: ...
-def month_pace(data: PaceInput) -> MonthPace: ...   # gastado, normal, cierre, por categoría y total
+def month_pace(data: PaceInput) -> MonthPace: ...
+def recurring_series(data: EstimateInput) -> tuple[RecurringSeries, ...]: ...
+def monthly_net(found: Estimate, left: Mapping[date, MonthPace]) -> list[Money]: ...  # N_k de 5.8.2
+def unplanned_month(found: Estimate) -> tuple[Money, Money]: ...  # lo no previsto que enseña Previsión
 
 # app/budget/estimates.py  : carga los datos y guarda en memoria por generación
-class BudgetEstimates:
+@dataclass(frozen=True)
+class Outlook:
+    estimate: Estimate
+    left: dict[date, MonthPace]
+class BudgetEstimates:          # una sola, en Services.estimates
     def estimate(self, actor: Actor) -> Estimate: ...
     def pace(self, actor: Actor, month: date) -> MonthPace: ...
     def series(self, actor: Actor) -> tuple[RecurringSeries, ...]: ...
+    def outlook(self, actor: Actor, *, months: int, window: int = 12) -> Outlook: ...
+def group_text(group_id: int, created_at: str) -> str: ...  # lo que se firma como clave de un grupo
 
 # app/budget/service.py  : aceptar, límites, meses guardados
 # app/budget/recurring.py, app/budget/observations.py  
