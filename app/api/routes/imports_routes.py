@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -169,6 +171,16 @@ class UploadFields(Model):
     trial: bool = False
 
 
+def _notes_of(session: Session, batch_ids: Sequence[int]) -> dict[int, int]:
+    """Batch -> how many of its movements have a note, which reverting the batch deletes."""
+    rows = session.execute(
+        select(m.Movement.import_batch_id, func.count())
+        .where(m.Movement.import_batch_id.in_(batch_ids), m.Movement.note.is_not(None))
+        .group_by(m.Movement.import_batch_id)
+    )
+    return {batch: n for batch, n in rows if batch is not None}
+
+
 @route("GET", "/import", A)
 async def import_page(request: Request) -> Response:
     services, actor = sv(request), actor_of(request)
@@ -176,6 +188,10 @@ async def import_page(request: Request) -> Response:
     def load() -> dict[str, Any]:
         require_admin(actor)
         with services.factory() as session:
+            found = session.scalars(
+                select(m.ImportBatch).order_by(m.ImportBatch.id.desc()).limit(100)
+            ).all()
+            notes = _notes_of(session, [b.id for b in found])
             batches = [
                 {
                     "id": b.id,
@@ -185,10 +201,9 @@ async def import_page(request: Request) -> Response:
                     "created_at": b.created_at,
                     "file_size": b.file_size,
                     "edit_counts": edit_counts_of(b.edit_counts),
+                    "notes": notes.get(b.id, 0),  # written by the user, lost if it is reverted
                 }
-                for b in session.scalars(
-                    select(m.ImportBatch).order_by(m.ImportBatch.id.desc()).limit(100)
-                )
+                for b in found
             ]
             profiles = [
                 {"id": p.id, "name": p.name, "kind": p.kind.value}
@@ -323,6 +338,8 @@ async def import_batch(request: Request) -> Response:
         }
         if batch.status is m.BatchStatus.COMMITTED:  # SPEC 5.13.7: installments to link
             data["loan_links"] = services.loan_links.pending_for_batch(actor, batch_id)
+            with services.factory() as session:
+                data["notes"] = _notes_of(session, [batch_id]).get(batch_id, 0)
             data["matches_window"] = services.matches.batch_window(batch_id, actor)
             if batch.source is not m.BatchSource.PROFILE:
                 data["written"] = _written(services, batch_id)
