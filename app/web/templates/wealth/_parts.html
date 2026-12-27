@@ -30,6 +30,13 @@
 {%- set MODE_NAMES = {"reduce_term": _("Reduce the term"), "reduce_payment": _("Reduce the payment")} -%}
 {%- set RATE_KINDS = {"index": _("Index value"), "rate": _("Rate applied")} -%}
 
+{#- An event of a loan: the first disbursement is worked out, and a repayment may be of it all. -#}
+{%- macro event_name(e) -%}
+{%- if e.kind == "disbursement" and e.seq == 0 -%}{{ _("Initial disbursement") }}
+{%- elif e.cancels -%}{{ _("Full early repayment") }}
+{%- else -%}{{ name_of(EVENT_NAMES, e.kind) }}{%- endif -%}
+{%- endmacro -%}
+
 {%- macro name_of(table, key) -%}{{ table.get(key, key) if key is not none else "-" }}{%- endmacro -%}
 
 {#- percentages (percent units, decimal text) -#}

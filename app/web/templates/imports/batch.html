@@ -68,6 +68,9 @@
 {% set ll = data.loan_links %}
 <p class="alert alert-info" role="status">{{ ngettext("%(n)s loan payment to link.", "%(n)s loan payments to link.", ll.count) % {"n": ll.count} }} <a href="{{ base_path }}/loans/links?{{ {"from": ll["from"], "to": ll["to"]} | urlencode }}">{{ _("Open the payment links") }}</a></p>
 {% endif %}
+{% if data.status == "committed" %}{% for x in data.get("loan_events", []) %}
+<p class="alert alert-info" role="status">{% if x.disbursements %}{{ ngettext("%(n)s disbursement of «%(loan)s» to link.", "%(n)s disbursements of «%(loan)s» to link.", x.disbursements) % {"n": x.disbursements, "loan": x.loan_name} }} {% endif %}{% if x.prepayments %}{{ ngettext("%(n)s early repayment of «%(loan)s» to link.", "%(n)s early repayments of «%(loan)s» to link.", x.prepayments) % {"n": x.prepayments, "loan": x.loan_name} }} {% endif %}<a href="{{ base_path }}/loans/{{ x.loan_id }}#tab-events">{{ _("Open its events") }}</a></p>
+{% endfor %}{% endif %}
 {% if data.status == "committed" and data.get("matches_window") %}
 {% set mw = data.matches_window %}
 <div id="import-pending-matches" hx-get="{{ base_path }}/transfers/candidates/pending?{{ {"from": mw[0] | string, "to": mw[1] | string} | urlencode }}" hx-trigger="load" hx-swap="innerHTML"><p class="muted">{{ _("Looking for possible transfers left undecided around these dates...") }}</p></div>

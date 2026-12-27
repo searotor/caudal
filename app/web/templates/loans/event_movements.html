@@ -1,0 +1,73 @@
+{#- Choose by hand the movements of an event of a loan (SPEC 16.3.11 and 16.3.12). -#}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "wealth/_parts.html" as wp with context %}
+{% set nav_current = "/loans" %}
+{% set entry = data.event.kind == "disbursement" %}
+{% set title = _("Choose the entry") if entry else _("Choose the charges") %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">
+<link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/wealth.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+{% set e = data.event %}
+{% set cur = data.currency %}
+{% set base = "/loans/" ~ data.loan_id ~ "/events/" ~ e.seq %}
+{% set back = "/loans/" ~ data.loan_id ~ "#tab-events" %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+<div data-page="loan-event-movements">
+{% call ui.page_header(title, data.loan_name) %}
+<a class="btn btn-secondary" href="{{ base_path }}{{ back }}">{{ _("Back to the events") }}</a>
+{% endcall %}
+{% call ui.card(wp.event_name(e), id="event-facts") %}
+<dl class="facts">
+  <dt>{{ _("Date") }}</dt><dd>{{ ui.fdate(e.on_date) }}</dd>
+  <dt>{{ _("Amount") }}</dt><dd>{{ ui.money(e.amount, cur) }}</dd>
+  {% if not entry %}<dt>{{ _("Expected charge") }}</dt><dd>{{ ui.money(data.expected, cur) }}</dd>{% endif %}
+</dl>
+{% endcall %}
+{% if data.options %}
+{% call ui.card(_("Possible movements"), id="event-options") %}
+<ul class="match-list">
+  {% for o in data.options %}
+  {% set ids = {} %}{% for i in o.movement_ids %}{% set _i = ids.update({"movement_ids." ~ loop.index0: i}) %}{% endfor %}
+  <li class="match-item">
+    {% for mv in o.movements %}
+    <div class="match-side"><span>{{ ui.fdate(mv.date) }} &middot; {{ amap.get(mv.account_id, mv.account_id) }} &middot; {{ ui.money(mv.amount, cur, signed=true) }}</span>
+      <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
+    {% endfor %}
+    <div class="match-actions">
+      {{ ui.action_button(base ~ "/link", _("Choose"), "primary", none, back, ids) }}
+      {{ ui.action_button(base ~ "/dismiss", _("Dismiss"), "secondary", none, "reload", ids) }}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Choose by hand"), id="event-by-hand") %}
+<p class="help">{% if entry %}{{ _("Money in of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they cannot be more than the disbursement.") % {"max": data.max} }}{% else %}{{ _("Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up to %(max)s: together they must cover at least %(amount)s, the principal and the fee.") % {"max": data.max, "amount": ui.money(data.target, cur) | striptags} }}{% endif %}</p>
+{% if data.truncated %}{{ ui.alert("info", _("There are too many movements: only the nearest ones are shown.")) }}{% endif %}
+{% if not data.movements %}{{ ui.empty(_("There are no movements to choose around that date.")) }}{% else %}
+<form method="post" action="{{ base_path }}{{ base }}/link" id="event-link-form" data-json-form data-redirect="{{ back }}" data-event-sum="{{ data.expected }}" data-currency="{{ cur }}">
+  {{ ui.csrf() }}
+  <div class="card review-bar">
+    <p class="selection-count" role="status" aria-live="polite">{{ _("Marked:") }} <strong data-sum-marked>-</strong> &middot; <span data-sum-missing>{{ _("Missing:") }}</span><span data-sum-over hidden>{{ _("Over:") }}</span> <strong data-sum-rest>-</strong></p>
+    <button type="submit" class="btn btn-primary">{{ _("Link the marked movements") }}</button>
+    {{ ui.error_box() }}
+  </div>
+  {% call ui.table(_("Movements"), [(_("Date"), false), (_("Account"), false), (_("Description"), false), (_("Amount"), true)], cls="row-cards") %}
+  {% for mv in data.movements %}
+  <tr>
+    <td class="cell-title"><label><input type="checkbox" name="movement_ids[]" value="{{ mv.id }}" autocomplete="off" data-amount="{{ mv.amount }}"{% if mv.chosen %} checked{% endif %}> {{ ui.fdate(mv.date) }}<span class="sr-only"> {{ ui.money(mv.amount, cur) }}</span></label></td>
+    <td data-label="{{ _('Account') }}">{{ amap.get(mv.account_id, mv.account_id) }}</td>
+    <td>{{ (mv.description or "") | free_text }}{% if mv.counterparty %}<br><span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</td>
+    <td class="num" data-label="{{ _('Amount') }}">{{ ui.money(mv.amount, cur, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+  {% endcall %}
+</form>
+{% endif %}
+{% endcall %}
+</div>
+{% endblock %}

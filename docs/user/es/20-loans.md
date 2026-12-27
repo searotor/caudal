@@ -18,7 +18,7 @@ de alta un préstamo firmado hace años: el cuadro empieza en la firma.
 
 Algunos bancos calculan los intereses de las cuotas solo de intereses por días reales (Real/360) y los de las
 cuotas completas con 30/360. Para ese caso, elige **Base de cálculo de las cuotas solo de intereses**. Por defecto
-es la misma del préstamo, y puedes cambiarla en un préstamo ya creado sin rehacer entregas ni revisiones.
+es la misma del préstamo, y puedes cambiarla en un préstamo ya creado sin rehacer disposiciones ni revisiones.
 
 Después, en la ficha, asocia los bienes que paga el préstamo: todos con su porcentaje de la deuda, o ninguno
 para repartirla en proporción a su valor.
@@ -31,7 +31,8 @@ Al completar el formulario, o con su botón, Caudal calcula sin guardar nada:
 - al registrar una revisión, **el tipo resultante** (con los mínimos, máximos o topes que se hayan aplicado) y la
   cuota antes y después;
 - al añadir una amortización anticipada, una carencia o un cambio de plazo, **la diferencia de intereses y de
-  plazo** frente al cuadro actual.
+  plazo** frente al cuadro actual. En una amortización ves además el capital que se reduce, los intereses hasta esa
+  fecha, el cargo que debería llegarte y la cuota siguiente.
 
 Si el cambio dejara cuotas ya enlazadas sin encajar, el cálculo lo avisa: deshaz antes esos enlaces.
 
@@ -44,42 +45,75 @@ antelación.
 
 ## Eventos
 
-En **Eventos** registras amortizaciones anticipadas (reduciendo cuota o plazo, con comisión opcional), periodos de
-carencia (solo intereses) y cambios de plazo. Su fecha debe ser la de una cuota.
+En **Eventos** registras amortizaciones anticipadas, periodos de carencia (solo intereses), cambios de plazo y
+disposiciones. Una carencia o un cambio de plazo empieza en la fecha de una cuota; una amortización o una disposición
+puede ser cualquier día posterior a la firma.
 
 Al dar de alta el préstamo puedes indicar **cuotas solo de intereses al inicio**: es una carencia desde la firma,
 que luego aparece en **Eventos** y puedes cambiar allí.
 
-### Préstamos con entregas por fases (autoconstrucción)
+### Amortizaciones anticipadas
 
-Si el banco entrega el dinero por fases, pon como capital **el préstamo entero** y registra cada entrega
-posterior en **Eventos** con el tipo **Entrega**, su fecha (cualquier día) y su importe. Lo que se entrega en la
-firma es el capital menos la suma de las entregas posteriores.
+Escribe la fecha, el importe, la comisión si la hay y si quieres reducir la cuota o el plazo. Si la fecha cae entre dos
+cuotas, elige también cuándo cobra tu banco los **intereses hasta esa fecha**:
 
-- Solo se debe lo entregado: la deuda sube en la fecha de cada entrega.
-- Los intereses de cada entrega se cuentan por días desde su fecha hasta la siguiente cuota.
-- Durante una carencia solo se pagan intereses. Fuera de ella, una entrega recalcula la cuota a partir de la
+- **En la cuota siguiente**: todo el importe reduce la deuda y la cuota siguiente lleva los intereses de los dos tramos.
+- **Al momento, descontados de lo aportado**: el importe paga antes los intereses y el resto reduce la deuda.
+- **Al momento, en un cargo aparte**: todo el importe reduce la deuda y los intereses llegan en otro cargo.
+
+Para **cancelar** el préstamo pulsa **Todo lo pendiente a esa fecha**. Los intereses se cobran siempre al momento y ya no
+hay más cuotas. Durante una carencia puedes cancelar o reducir la cuota, pero no el plazo.
+
+### Préstamos con disposiciones por fases (autoconstrucción)
+
+Una disposición es cada parte del dinero que te entrega el banco. Si llega por fases, pon como capital **el préstamo
+entero** y registra cada parte posterior en **Eventos** con el tipo **Disposición**, su fecha (cualquier día) y su
+importe. La **disposición inicial**, la de la firma, no se escribe: es el capital menos las disposiciones posteriores.
+
+- Solo se debe lo dispuesto: la deuda sube en la fecha de cada disposición.
+- Los intereses de cada disposición se cuentan por días desde su fecha hasta la siguiente cuota.
+- Durante una carencia solo se pagan intereses. Fuera de ella, una disposición recalcula la cuota a partir de la
   siguiente y mantiene la fecha de la última cuota (salvo que en esa cuota registres una amortización que
   reduzca el plazo: entonces se reduce el plazo).
-- Compara el cuadro con los cargos reales: si no cuadra, corrige la entrega o la fecha, o registra el tipo
+- Compara el cuadro con los cargos reales: si no cuadra, corrige la disposición o la fecha, o registra el tipo
   aplicado en **Revisiones**.
 
-El abono de una entrega en tu cuenta no es un ingreso: es dinero del préstamo. Para que no cuente como ingreso,
-ponle la categoría **Entre cuentas propias** (o una regla que la asigne).
+### Vincular los movimientos de los eventos
+
+La columna **Movimiento** de **Eventos** dice con qué abonos o cargos de tus cuentas se corresponde cada disposición y
+cada amortización:
+
+- **Propuesta**: hay un movimiento que encaja. Pulsa **Aceptar** o **Descartar**. Si hay varias disposiciones propuestas,
+  un botón las vincula todas a la vez.
+- **Varios posibles**: pulsa **Elegir** y decide tú.
+- **Sin vincular**: no se ha encontrado ninguno. No es un error: el dinero pudo ir directo al vendedor. Con **Elegir el
+  abono** o **Elegir los cargos** buscas tú entre los movimientos de 60 días antes y después, en cualquier cuenta con la
+  divisa del préstamo, y marcas de uno a diez. Mientras marcas ves cuánto llevas y cuánto falta.
+
+Nada se vincula sin que lo aceptes. Una vez vinculado:
+
+- el abono de una **disposición** deja de contar como ingreso, porque es dinero del préstamo. No hace falta que le pongas
+  ninguna categoría;
+- de los cargos de una **amortización** o de una **cancelación**, solo los intereses y la comisión cuentan como gasto.
+
+**Elegir otros** sustituye los movimientos vinculados y **Deshacer** quita el vínculo de todos los de ese evento. Una disposición
+o una amortización vinculada no se puede eliminar sin deshacer antes el vínculo.
 
 ## Enlazar las cuotas
 
 En **Patrimonio > Enlaces de cuotas** Caudal propone qué cargo de la cuenta corresponde a cada cuota (por fecha e
 importe). Nada se enlaza sin que lo aceptes. Al enlazar, **solo los intereses y las comisiones cuentan como
 gasto**; el capital no es gasto. Si el cargo difiere de lo previsto, Caudal lo marca y puedes registrar la revisión.
-Tras confirmar un extracto de la cuenta de cargo, el resultado indica cuántas cuotas hay para enlazar.
+Tras confirmar un extracto de la cuenta de cargo, el resultado indica cuántas cuotas hay para
+enlazar, y cuántas disposiciones y amortizaciones hay para vincular en **Eventos**: en **Enlaces de cuotas** solo están
+las cuotas.
 
 Cuando ya hay cuotas enlazadas, Caudal prefiere los cargos con el mismo concepto que esas cuotas: un pago con
 tarjeta o una transferencia de importe parecido ya no deja la cuota en duda. Un cargo del mismo préstamo con otro
 concepto, como una comisión, no se prefiere. Por eso conviene enlazar a mano la primera cuota dudosa.
 
 Mientras un movimiento esté enlazado no puedes cambiar su importe, divisa, cuenta ni tipo; deshaz antes el enlace.
-En **Movimientos** aparece la etiqueta «cuota de préstamo».
+En **Movimientos** aparece una etiqueta que dice si es una cuota, una disposición, una amortización o una cancelación.
 
 ## Previsión y sensores
 

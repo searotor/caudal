@@ -80,6 +80,42 @@ PAIR = {
 }  # fmt: skip
 
 
+ENTRY = {**MOVEMENT, "id": 78, "amount": "30000.00", "split": None}
+CHARGE = {
+    **MOVEMENT, "id": 79, "amount": "-1000.00",
+    "split": {"principal": "1000.00", "interest": "0.00", "fee": "0.00"},
+}  # fmt: skip
+
+
+def event(seq: int, kind: str, state: str | None, **changes: Any) -> dict[str, Any]:
+    return {
+        "seq": seq, "kind": kind, "on_date": "2025-02-01", "cancels": False, "amount": "30000.00",
+        "fee": None, "mode": None, "periods": None, "interest": None, "principal": None,
+        "expected": None, "state": state, "movements": [], "missing": None, "difference": None,
+        **changes,
+    }  # fmt: skip
+
+
+LOAN_DETAIL["event_links"] = {
+    "loan_id": 9, "currency": "EUR", "to_link": 1, "warnings": ["W_LOAN_LINK_TRUNCATED"],
+    "events": [
+        event(0, "disbursement", "linked", movements=[ENTRY], missing="5.00", link_id=4),
+        event(5, "disbursement", "proposed", movements=[ENTRY]),
+        event(6, "disbursement", "ambiguous"),
+        event(7, "grace", None, amount=None, periods=3),
+        event(8, "prepayment", "free", mode="reduce_term", fee="10.00", expected="30010.00"),
+        event(9, "prepayment", "linked", movements=[CHARGE, CHARGE], cancels=True, link_id=5,
+              difference="-2.00"),
+    ],
+}  # fmt: skip
+CHOICES: dict[str, Any] = {
+    "loan_id": 9, "loan_name": EVIL, "currency": "EUR", "event": event(8, "prepayment", None),
+    "target": "1010.00", "expected": "1015.00", "max": 10, "truncated": True, "lookups": LOOKUPS,
+    "options": [{"movement_ids": [79, 80], "movements": [CHARGE, CHARGE]}],
+    "movements": [{**CHARGE, "chosen": True}],
+}  # fmt: skip
+
+
 def links_data(section: str) -> dict[str, Any]:
     row = (
         {**PAIR, "candidates": [{"movement_id": 77, "movement": MOVEMENT, "split": PAIR["split"]}]}
@@ -99,6 +135,11 @@ SERIES = {
     "active": True, "last_point": {"date": "2025-01-01", "value": "176.000000"}, "review_count": 1,
     "last_ok_on": None, "last_error": None, "cagr_5": None, "cagr_10": None,
 }  # fmt: skip
+ADMIN_PAGES: list[tuple[str, dict[str, Any]]] = [
+    ("loans/event_movements.html", CHOICES),
+    ("loans/event_movements.html", {**CHOICES, "event": event(0, "disbursement", None),
+                                    "movements": [], "options": []}),
+]  # fmt: skip
 PAGES: list[tuple[str, dict[str, Any]]] = [
     ("assets/list.html", {"currency": "EUR", "items": [ASSET], "lookups": LOOKUPS}),
     ("assets/detail.html", ASSET_DETAIL),
@@ -123,7 +164,9 @@ PAGES: list[tuple[str, dict[str, Any]]] = [
 
 
 @pytest.mark.parametrize("locale", ["es", "en"])
-@pytest.mark.parametrize(("name", "data"), PAGES, ids=lambda v: v if isinstance(v, str) else "")
+@pytest.mark.parametrize(
+    ("name", "data"), [*PAGES, *ADMIN_PAGES], ids=lambda v: v if isinstance(v, str) else ""
+)
 def test_wealth_pages_follow_the_rules(name: str, data: dict[str, Any], locale: str) -> None:
     html = render(name, locale=locale, data=data)
     check(html)

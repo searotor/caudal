@@ -136,7 +136,7 @@ def _linked_matches(session: Session, ids: list[int]) -> dict[int, int]:
 
 def _category_condition(session: Session, ids: list[int]) -> ColumnElement[bool]:
     """Movements that count in one of `ids`: a linked loan payment counts as interest (and as
-    a bank fee), not in its own category (SPEC 5.10)."""
+    a bank fee) and a linked disbursement as nothing, not in its own category (SPEC 5.10)."""
     linked = select(m.LoanPaymentLink.movement_id).where(
         m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
     )
@@ -537,6 +537,9 @@ async def movements_list(request: Request) -> Response:
             page_ids = [r.id for r in page_rows]
             marks = movement_marks(session, page_ids)
             choices = open_advances(session)
+            loan_kinds = services.loan_links.kinds_of(
+                session, [i for i in page_ids if i in splits.loan_of]
+            )
             for did, open_id, close_id in session.execute(
                 select(m.Deposit.id, m.Deposit.open_movement_id, m.Deposit.close_movement_id).where(
                     or_(
@@ -560,6 +563,7 @@ async def movements_list(request: Request) -> Response:
                 no_deposit = set()
             for item, r in zip(items, page_rows, strict=True):
                 split = splits.by_movement.get(r.id)
+                kind = loan_kinds.get(r.id)
                 item["deposit"] = deposits.get(r.id)
                 item["not_deposit"] = r.id in no_deposit
                 item["loan_link"] = (
@@ -570,8 +574,12 @@ async def movements_list(request: Request) -> Response:
                         "principal": money(split.principal),
                         "interest": money(split.interest),
                         "fee": money(split.fee),
+                        # a payment, unless it says otherwise
+                        **({} if kind == "installment" else {"kind": kind}),
                     }
                 )
+                if kind == "disbursement":  # all of it is debt: there is no category to ask for
+                    item["categorizable"] = False
                 part = part_of(r.id)
                 item["counted_amount"] = r.amount if part is None else part
                 if r.id in marks:

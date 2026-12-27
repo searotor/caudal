@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 from sqlalchemy import select
@@ -22,6 +22,7 @@ from app.api.errors import ApiError
 from app.api.render import is_htmx, json_response, respond, wants_json
 from app.api.routes.common import actor_of, created, me, ok, path_id, run, run_export, sv
 from app.api.routing import route
+from app.core.calc.loan_links import LOAN_EVENT_LINK_MAX
 from app.core.roles import require_admin, require_viewer
 from app.core.textcheck import PlainText
 from app.db import models as m
@@ -375,7 +376,7 @@ class LinksQuery(Model):
 
 class LinkKeyBody(Model):
     loan_id: int = _Id
-    kind: Literal["installment", "prepayment"]
+    kind: Literal["installment"]
     seq: int = Field(ge=0, le=600)
     movement_id: int = _Id
 
@@ -484,6 +485,8 @@ async def loan_detail(request: Request) -> Response:
     def load() -> dict[str, Any]:
         data = services.loans.detail(actor, loan_id)
         data["schedule"] = services.loans.schedule(actor, loan_id)
+        if not wants_json(request):  # /loans/{id}/events.json has them
+            data["event_links"] = services.loan_links.events(actor, loan_id)
         return {**data, "lookups": _lookups(request)["lookups"]}
 
     return respond(request, await run(load), page="loans/detail.html")
@@ -611,6 +614,75 @@ async def rate_delete(request: Request) -> Response:
         actor_of(request),
     )
     return ok()
+
+
+class DayQuery(Model):
+    date: date
+
+
+class EventMovementsBody(Model):
+    movement_ids: list[Annotated[int, _Id]] = Field(min_length=1, max_length=LOAN_EVENT_LINK_MAX)
+
+
+@route("GET", "/loans/{id:int}/events.json", V)
+async def loan_events(request: Request) -> Response:
+    data = await run(sv(request).loan_links.events, actor_of(request), path_id(request))
+    return respond(request, data)
+
+
+@route("GET", "/loans/{id:int}/events/day.json", V)
+async def loan_event_day(request: Request) -> Response:
+    query = parse_query(DayQuery, request)
+    services = sv(request)
+    data = await run(services.loans.event_day, path_id(request), query.date, actor_of(request))
+    return respond(request, data)
+
+
+# {eid} is the id of the event, or 0 for the initial disbursement, that is not stored
+@route("GET", "/loans/{id:int}/events/{eid:int}/movements", A)
+async def loan_event_choices(request: Request) -> Response:
+    services, actor = sv(request), actor_of(request)
+    loan_id, seq = path_id(request), path_id(request, "eid")
+
+    def load() -> dict[str, Any]:
+        data = services.loan_links.choices(actor, loan_id, seq)
+        return {**data, "lookups": _lookups(request)["lookups"]}
+
+    return respond(request, await run(load), page="loans/event_movements.html")
+
+
+@route("POST", "/loans/{id:int}/events/{eid:int}/link", A)
+async def loan_event_link(request: Request) -> Response:
+    body = parse(EventMovementsBody, await read_body(request))
+    await run(
+        sv(request).loan_links.link_event,
+        actor_of(request),
+        path_id(request),
+        path_id(request, "eid"),
+        body.movement_ids,
+    )
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/events/{eid:int}/dismiss", A)
+async def loan_event_dismiss(request: Request) -> Response:
+    body = parse(EventMovementsBody, await read_body(request))
+    await run(
+        sv(request).loan_links.dismiss_event,
+        actor_of(request),
+        path_id(request),
+        path_id(request, "eid"),
+        body.movement_ids,
+    )
+    return ok()
+
+
+@route("POST", "/loans/{id:int}/disbursements/link", A)
+async def loan_disbursements_link(request: Request) -> Response:
+    parse(EmptyBody, await read_body(request))
+    services = sv(request)
+    count = await run(services.loan_links.link_disbursements, actor_of(request), path_id(request))
+    return ok(applied=count)
 
 
 @route("POST", "/loans/{id:int}/events", A)
