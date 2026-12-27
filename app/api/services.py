@@ -69,6 +69,7 @@ from app.imports.tmpfiles import TmpFiles
 from app.logging import log_event
 from app.mqtt.paho_transport import PahoTransport
 from app.mqtt.service import MqttService
+from app.mqtt.snapshot import build_snapshot
 from app.mqtt.supervisor import SupervisorClient
 from app.prices.http import GuardedHttpClient
 from app.prices.keys import FileProviderKeyStore
@@ -322,6 +323,9 @@ def build_services(
             mode="addon",
             credentials=SupervisorClient().mqtt_credentials,  # reads its token now
             transport_factory=PahoTransport,
+            snapshot=lambda f: build_snapshot(
+                f, today=services.today, household=services.summary.household
+            ),
         )
         services.change_hooks.append(services.mqtt.notify_change)
     scrub_environ()  # every secret of the environment has been read by now
