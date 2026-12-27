@@ -303,6 +303,20 @@ def test_under_an_archived_parent_they_are_born_archived(engine: Engine) -> None
         assert by_key(engine, key)[2] == (NOW if key.startswith("expense.insurance") else None)
 
 
+def test_the_id_of_a_deleted_category_is_not_used_again(engine: Engine) -> None:
+    last = categories(engine)[-1][0]
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO audit_log (at, actor_kind, action, object_type, object_id, outcome)"
+                " VALUES (:n, 'system', 'category.delete', 'category', :i, 'ok')"
+            ),
+            {"n": NOW, "i": last + 3},
+        )
+    up(engine)
+    assert min(r[0] for r in categories(engine) if r[0] > last) == last + 4
+
+
 def test_downgrade_keeps_what_is_used_or_renamed(engine: Engine) -> None:
     before = categories(engine)
     up(engine)

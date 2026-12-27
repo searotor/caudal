@@ -89,7 +89,7 @@ def test_the_factory_name_of_a_renamed_category_asks_first(ingress: Harness) -> 
     assert post(h, "admin", f"/categories/{taxes}", {"name": "Tributos"}).status_code == 200
     new = {"name": "impuestos y tasas", "kind": "expense"}
     assert _code(post(h, "admin", "/categories", new)) == (409, "E_CATEGORY_FACTORY_NAME")
-    another = _created(h, "/categories", {**new, "allow_factory_name": True})
+    another = _created(h, "/categories", {**new, "allow_factory_name": True, "allow_similar": True})
     # and the original cannot take its name back while the other one has it
     r = post(h, "admin", f"/categories/{taxes}", {"name": "Impuestos y tasas"})
     assert _code(r) == (409, "E_CATEGORY_NAME_EXISTS")

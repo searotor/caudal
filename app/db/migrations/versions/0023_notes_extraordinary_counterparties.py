@@ -140,6 +140,14 @@ def _keep_the_old_name_of_taxes() -> None:
 def _add_children() -> None:
     bind = op.get_bind()
     order = bind.execute(sa.text("SELECT COALESCE(MAX(sort_order), -1) FROM category")).scalar_one()
+    # SQLite would give again the id of a deleted category, which an import preview may still name
+    last = bind.execute(
+        sa.text(
+            "SELECT MAX((SELECT COALESCE(MAX(id), 0) FROM category), (SELECT"
+            " COALESCE(MAX(object_id), 0) FROM audit_log WHERE object_type = 'category'"
+            " AND action = 'category.delete'))"
+        )
+    ).scalar_one()
     for key, spanish, english in _CHILDREN:
         order += 1
         parent = bind.execute(
@@ -169,12 +177,13 @@ def _add_children() -> None:
                 {"k": key, "i": adopted},
             )
             continue
+        last += 1
         bind.execute(
             sa.text(
-                "INSERT INTO category (parent_id, kind, system_key, sort_order, archived_at)"
-                " VALUES (:p, 'expense', :k, :o, :a)"
+                "INSERT INTO category (id, parent_id, kind, system_key, sort_order, archived_at)"
+                " VALUES (:i, :p, 'expense', :k, :o, :a)"
             ),
-            {"p": parent.id, "k": key, "o": order, "a": parent.archived_at},
+            {"i": last, "p": parent.id, "k": key, "o": order, "a": parent.archived_at},
         )
 
 
