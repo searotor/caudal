@@ -23,13 +23,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.notice_names import notice_names
 from app.cashflow.errors import CashflowDomainError
-from app.cashflow.headline import last_month_savings
-from app.cashflow.service import CashflowService
+from app.cashflow.headline import headline_of, last_month_savings
+from app.cashflow.service import CashflowService, MonthReport
 from app.core.calc import Calculator
 from app.core.calc.cashflow import add_months, month_end, month_start
 from app.core.calc.flags import Flag
 from app.core.calc.fx_gaps import FxGaps, find_gaps, tolerant_calculator
-from app.core.calc.model import FxMissing, Ledger, PerformanceSummary
+from app.core.calc.model import FxMissing, Ledger, MonthStats, PerformanceSummary
 from app.core.calc.numeric import calc_context
 from app.core.calc.totals import investment_totals
 from app.core.roles import require_viewer
@@ -173,6 +173,12 @@ class SummaryService:
             self._generation += 1
             self._cached = None
             self._engine_cached = None
+
+    def household(self, until: date) -> tuple[Ledger, Calculator] | None:
+        """The ledger and calculator of today, for who needs them up to an earlier ``until``.
+        None if something was left out of them or they do not reach that day."""
+        engine = self._engine()
+        return None if engine.gaps or until > engine.today else (engine.ledger, engine.calc)
 
     def engine(self, actor: Actor) -> Engine:
         """The ledger and the calculator for today, shared until the next write."""
@@ -361,26 +367,35 @@ class SummaryService:
     def _savings(self, today: date, ledger: Ledger | None) -> dict[str, Any]:
         """Last complete month, month to date, 12-month rate and the trend of the last months
         (5.10); None or empty when not computable."""
-        figures = last_month_savings(self._cashflow, today, ledger=ledger)
-        current, history = self._savings_trend(today, ledger)
+        current = month_start(today)
+        report: MonthReport | None
+        try:
+            if ledger is None:
+                figures = last_month_savings(self._cashflow, today)
+                report, series = self._cashflow.trend(SYSTEM_ACTOR, current, months=TREND_MONTHS)
+            else:
+                last, report, series = self._cashflow.recent(
+                    SYSTEM_ACTOR, current, months=TREND_MONTHS, ledger=ledger
+                )
+                figures = headline_of(add_months(current, -1), last)
+        except CashflowDomainError:  # one of them may still be computable by itself
+            figures = last_month_savings(self._cashflow, today, ledger=ledger)
+            report, series = None, []
+        to_date, history = self._history(current, report, series)
         return {
             "month": figures.month,
             "last_month": figures.savings,
             "rate_12m": figures.rate_12m,
-            "current_month": current,
+            "current_month": to_date,
             "history": history,
         }
 
-    def _savings_trend(
-        self, today: date, ledger: Ledger | None
+    @staticmethod
+    def _history(
+        current: date, report: MonthReport | None, series: list[MonthStats]
     ) -> tuple[Money | None, list[dict[str, Any]]]:
         """The month to date and the months of the chart, from the first one with movements."""
-        current = month_start(today)
-        try:
-            report, series = self._cashflow.trend(
-                SYSTEM_ACTOR, current, months=TREND_MONTHS, ledger=ledger
-            )
-        except CashflowDomainError:
+        if report is None:
             return None, []
         first = report.first_month
         if first is None or first > month_end(current):

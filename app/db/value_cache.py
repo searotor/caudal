@@ -245,10 +245,13 @@ class DailyValueCache:
                 )
                 if not complete:
                     return ledger, calc
-                ledger2, calc2, rows, _fp = self._read(today, with_rows=True)
-                if not plan_refresh(calc2, ledger2, rows, today).empty:
-                    return ledger2, calc2
-                ledger, calc = ledger2, calc2
+                # nothing changed since the ledger was read: only the rows are read again
+                with self._factory() as session:
+                    if not self._unchanged(session, fingerprint):
+                        return ledger, calc
+                    rows = self._rows(session)
+                if not plan_refresh(calc, ledger, rows, today).empty:
+                    return ledger, calc
             calc.use_daily_values(rows, today)
         except (
             SQLAlchemyError,

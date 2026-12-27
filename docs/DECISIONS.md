@@ -1550,3 +1550,21 @@ antes de la fase 1.
   pasa de 0,06 a 0,3 segundos.
 - **Observaciones y marcas al deshacer.** Un emparejamiento o un saldo inicial movido que se deshace devuelve la
   observación y la marca que tenía la línea.
+
+## 2026-12-27 - 1.1: primera visita al Resumen, parte 1
+
+- **Una sola lectura de los movimientos.** Corrige la decisión anterior sobre el «Resumen en frío»: buena parte de la espera
+  no pedía guardar resultados entre escrituras, porque dentro de una misma visita se leían los mismos movimientos varias
+  veces. Las conciliaciones y el ahorro usan ahora el cálculo de hoy del propio Resumen, sin ninguna caché nueva.
+- **Las conciliaciones van por fecha del movimiento** y el Resumen por fecha valor. El libro por fecha del movimiento se
+  obtiene del otro leyendo solo los movimientos con las dos fechas distintas (`by_movement_date`). Si al hogar le falta un
+  tipo de cambio, o la fecha pedida es posterior a hoy, se calcula cuenta a cuenta, como antes.
+- **Dos excepciones, que se leen como antes.** Una pareja de cuentas que anota de distinta forma la división de un mismo
+  valor, y un traspaso en grupo con movimientos antes y después del día comprobado. En ellas, lo de otras cuentas o lo
+  posterior sí cambia las participaciones de ese día. Las encontró la revisión, no la primera prueba al azar, que no tenía
+  divisiones ni grupos; ahora sí los tiene.
+- **Se pide el cálculo sin tener abierta una conexión.** Quien espera con una puede dejar sin ninguna a quien calcula.
+- **Se comprueba contra el camino antiguo**, que sigue en el código: `tests/imports/test_household_books.py` genera hogares al
+  azar y exige el mismo resultado por los dos.
+- **Descartado:** sumar en SQL (los importes son texto y SQLite los pasaría a coma flotante) y añadir índices (sin mejora
+  medible).
