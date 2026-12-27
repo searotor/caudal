@@ -238,7 +238,7 @@ def fill_features(data: Path) -> None:
                         movement_id=movements[4].id, status="dismissed", created_by="test",
                     ),
                     m.LoanCost(
-                        id=1, loan_id=loan.id, kind="notary", on_date=DAY, amount=Decimal(600)
+                        id=1, loan_id=loan.id, kind="opening_fee", on_date=DAY, amount=Decimal(600)
                     ),
                     m.LoanCostMovement(movement_id=movements[4].id, cost_id=1),
                     m.Advance(id=1, name="Encargo inventado", currency="EUR"),
