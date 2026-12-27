@@ -19,6 +19,7 @@
   <a href="#tab-schedule">{{ _("Schedule") }}</a>
   <a href="#tab-rates">{{ _("Rate reviews") }}</a>
   <a href="#tab-events">{{ _("Events") }}</a>
+  <a href="#tab-costs">{{ _("Expenses") }}</a>
   <a href="#tab-links">{{ _("Linked payments") }}</a>
 </nav>
 
@@ -40,11 +41,25 @@
   {% if data.get("next_review") %}<dt>{{ _("Next review") }}</dt><dd>{{ ui.fdate(data.next_review.date) }} ({{ ngettext("%(n)s day", "%(n)s days", data.next_review.days) % {"n": data.next_review.days} }})</dd>{% endif %}
   <dt>{{ _("Interest paid") }}</dt><dd>{{ ui.money(data.get("interest_paid"), cur) }}</dd>
   <dt>{{ _("Interest to come") }}</dt><dd>{{ ui.money(data.get("interest_pending"), cur) }}</dd>
-  <dt>{{ _("Opening fee") }}</dt><dd>{{ ui.money(data.get("opening_fee"), cur) }}</dd>
+  {% if data.get("opening_fee") %}<dt>{{ _("Opening fee") }}</dt><dd>{{ ui.money(data.opening_fee, cur) }}</dd>{% endif %}
   <dt>{{ _("Holders") }}</dt><dd>{% for h in data.get("holders", []) %}{{ h.get("name") or h.holder_id }} ({{ ui.num(h.share_pct, 0, 4) }}&nbsp;%){% if not loop.last %}, {% endif %}{% else %}{{ _("Household") }}{% endfor %}</dd>
   <dt>{{ _("Assets") }}</dt><dd>{% for a in data.get("assets", []) %}<a href="{{ base_path }}/assets/{{ a.asset_id }}">{{ a.name }}</a>{% if a.get("share_pct") is not none %} ({{ wp.pc(a.share_pct) }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}{{ _("None") }}{% endfor %}</dd>
 </dl>
 <p class="help">{{ _("Receiving a loan moves money but is not income: link that movement to its disbursement and it stops counting as such.") }} <a href="#tab-events">{{ _("Open the events") }}</a></p>
+{% endcall %}
+{% call ui.card(_("Cost of the loan"), id="loan-cost") %}
+{% set T = data.costs.total %}
+{% call ui.table(_("Cost of the loan"), [("", false), (_("Until today"), true), (_("Expected"), true), (_("Total"), true)], cls="row-cards") %}
+{% for name, part in [(_("Interest"), T.interest), (_("Fees of early repayments"), T.prepayment_fees), (_("Fees and expenses"), T.expenses), (_("Total"), T.total)] %}
+<tr>
+  <th scope="row" class="cell-title">{{ name }}</th>
+  <td class="num" data-label="{{ _('Until today') }}">{{ ui.money(part.until_today, cur) }}</td>
+  <td class="num" data-label="{{ _('Expected') }}">{{ ui.money(part.expected, cur) }}</td>
+  <td class="num" data-label="{{ _('Total') }}">{% if loop.last %}<strong>{{ ui.money(part.total, cur) }}</strong>{% else %}{{ ui.money(part.total, cur) }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+<p class="help">{{ _("It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not the APR.") }} <a href="#tab-costs">{{ _("Open the expenses") }}</a></p>
 {% endcall %}
 {% if is_admin %}
 {% call ui.card(_("Assets this loan pays for"), id="loan-assets") %}
@@ -158,6 +173,14 @@
   {{ wp.preview_box("event", _("Show the difference in interest and term"), cur, data.id) }}
 {% endcall %}
 {% endif %}
+{% endcall %}
+</div>
+
+<div id="tab-costs" data-tab>
+{% call ui.card(_("Expenses"), id="loan-costs") %}
+<p class="muted">{{ _("The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... Interest and the fees of early repayments have their own place and are added to the cost of the loan.") }}</p>
+<p class="help">{{ _("Linking an expense to its charge changes no figure: the charge goes on counting in its category. An expense taken out of a disbursement counts as a bank fee once the disbursement is linked.") }}</p>
+{% include "loans/_costs.html" %}
 {% endcall %}
 </div>
 

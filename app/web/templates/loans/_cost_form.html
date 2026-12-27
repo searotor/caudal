@@ -1,0 +1,20 @@
+{#- An expense of a loan (CostInput, SPEC 16.3.13): its names and its form. -#}
+{%- import "_macros.html" as ui with context -%}
+{%- set COST_NAMES = {
+  "opening_fee": _("Opening fee"), "appraisal": _("Appraisal"), "notary": _("Notary"),
+  "registry": _("Land registry"), "agency": _("Administrative agency"), "taxes": _("Taxes"),
+  "broker": _("Broker"), "other": _("Other")} -%}
+{%- macro cost_name(c) -%}{{ COST_NAMES.get(c.kind, c.kind) }}{% if c.detail %}: {{ c.detail | free_text }}{% endif %}{%- endmacro -%}
+{#- `v`: the stored values, or those proposed for a new one. -#}
+{%- macro cost_form(fid, action, v, disbursements, currency, redirect="reload") -%}
+{% call ui.form(action, id=fid, redirect=redirect, submit=_("Save")) %}
+  <div class="form-grid">
+    {{ ui.select("kind", _("Concept"), COST_NAMES.items() | list, selected=v.get("kind"), required=true, blank=_("Choose one"), id=fid ~ "-kind") }}
+    {{ ui.field("detail", _("Detail"), value=v.get("detail") or "", id=fid ~ "-detail", attrs={"maxlength": "120"}, help=_("Optional, except in «Other».")) }}
+    {{ ui.field("on_date", _("Date"), type="date", value=v.get("on_date") or "", required=true, id=fid ~ "-date", help=_("It can be before the signing.")) }}
+    {{ ui.field("amount", _("Amount") ~ " (" ~ currency ~ ")", value=v.get("amount") or "", required=true, id=fid ~ "-amount", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {% set places = [] %}{% for d in disbursements %}{% set _p = places.append((d.seq, (_("Taken out of the initial disbursement") if d.seq == 0 else _("Taken out of the disbursement of %(date)s") % {"date": ui.fdate(d.on_date) | striptags}) ~ " (" ~ (ui.money(d.amount, currency) | striptags) ~ ")")) %}{% endfor %}
+    {{ ui.select("withheld_from", _("How it was paid"), places, selected=v.get("withheld_from"), blank=_("With a separate charge"), id=fid ~ "-withheld_from", help=_("Taken out: the bank paid you less because it kept this expense.")) }}
+  </div>
+{% endcall %}
+{%- endmacro -%}

@@ -340,10 +340,13 @@
   const chooser = document.querySelector("form[data-event-sum]");
   if (chooser) {
     const cents = function (text) { return Math.round(Math.abs(Number(text)) * 100); };
+    // of an expense, what was given back is taken off
+    const paid = chooser.hasAttribute("data-net") ?
+      function (text) { return -Math.round(Number(text) * 100); } : cents;
     const addUp = function () {
       let sum = 0;
       const marked = chooser.querySelectorAll("input[data-amount]:checked");
-      marked.forEach(function (box) { sum += cents(box.getAttribute("data-amount")); });
+      marked.forEach(function (box) { sum += paid(box.getAttribute("data-amount")); });
       const rest = cents(chooser.getAttribute("data-event-sum")) - sum;
       const currency = chooser.getAttribute("data-currency");
       chooser.querySelector("[data-sum-marked]").textContent = amount((sum / 100).toFixed(2), currency);
@@ -355,6 +358,29 @@
     chooser.addEventListener("change", addUp);
     addUp();
   }
+
+  // What a change of the loan did besides being saved is told before the page is loaded again.
+  document.addEventListener("caudal:done", function (event) {
+    const form = event.detail.form;
+    const codes = event.detail.data && event.detail.data.warnings;
+    if (!codes || !codes.length || !form.matches(".wealth-event-form, .wealth-loan-form")) {
+      return;
+    }
+    event.preventDefault();
+    const told = node("div", "", "alert alert-warning");
+    told.setAttribute("role", "alert");
+    told.tabIndex = -1;
+    codes.forEach(function (code) { told.appendChild(node("p", window.caudal.error(code))); });
+    const button = node("button", t("open_expenses"), "btn btn-secondary");
+    button.type = "button";
+    button.addEventListener("click", function () {
+      window.location.hash = "#tab-costs";
+      window.location.reload();
+    });
+    told.appendChild(button);
+    form.replaceChildren(told);
+    told.focus();
+  });
 
   /* ---------------------------------------------------------------- tabs */
   const tabs = document.querySelector("[data-tabs]");
