@@ -2184,6 +2184,9 @@ msgstr ""
 msgid "Choose others"
 msgstr ""
 
+msgid "Choose something that repeats, of the same type and as often as the item: monthly or not."
+msgstr ""
+
 msgid "Choose the account for this file."
 msgstr ""
 
@@ -4681,6 +4684,9 @@ msgstr ""
 msgid "Less was taken out"
 msgstr ""
 
+msgid "Let Caudal work it out"
+msgstr ""
+
 msgid "Let the rules decide again"
 msgstr ""
 
@@ -5442,6 +5448,9 @@ msgid "Not known"
 msgstr ""
 
 msgid "Not linked"
+msgstr ""
+
+msgid "Not monthly"
 msgstr ""
 
 msgid "Not needed"
@@ -7220,6 +7229,11 @@ msgstr ""
 msgid "Some values are not valid. Check what you entered."
 msgstr ""
 
+msgid ""
+"Something that already repeats and changes from the first date, such as a new rent. Until then, "
+"Caudal keeps counting the one of now."
+msgstr ""
+
 msgid "Soon"
 msgstr ""
 
@@ -8284,6 +8298,9 @@ msgid ""
 "The older opening balance of the account was kept: this file ends before that opening, so moving "
 "it would lose the movements between the end of the file and the opening. Import a statement that "
 "reaches that date to move it."
+msgstr ""
+
+msgid "The one it already had"
 msgstr ""
 
 msgid "The ones you use most"
@@ -9845,6 +9862,9 @@ msgstr ""
 
 #, python-format
 msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
+msgstr ""
+
+msgid "What it replaces (optional)"
 msgstr ""
 
 msgid "What should happen to what it has?"

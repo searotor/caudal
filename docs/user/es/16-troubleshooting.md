@@ -371,6 +371,7 @@ repórtalo.
 | `E_PROPOSAL_NOT_FOUND` | Esa propuesta ya no está en la lista. |
 | `E_PLANNED_DATE` | Las fechas de la partida no son válidas. |
 | `E_PLANNED_ACCOUNT` | Elige una cuenta que registre ingresos y gastos. |
+| `E_PLANNED_REPLACES` | Elige algo que se repita, del mismo tipo y con la misma frecuencia que la partida: mensual o no. |
 | `E_PLANNED_CATEGORY_KIND` | La categoría no corresponde a un ingreso o un gasto, o está archivada. |
 | `E_PLANNED_MONTHS` | Elige los meses, incluido el de la primera fecha. |
 | `E_PLANNED_RANGE` | El importe esperado debe estar entre el mínimo y el máximo, y solo los importes variables los tienen. |

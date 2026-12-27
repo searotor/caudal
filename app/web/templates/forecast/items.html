@@ -42,7 +42,7 @@
 {% call ui.reveal_panel("item-panel") %}
 {% call ui.card(_("Add or edit a planned item"), id="item-form-card") %}
 <p class="muted" id="item-form-mode" data-new="{{ _('Creating a new planned item.') }}" data-edit="{{ _('Editing a planned item.') }}">{{ _("Creating a new planned item.") }}</p>
-{{ fp.item_form("item-form", "/forecast/items", {}, data.lookups, data.currency) }}
+{{ fp.item_form("item-form", "/forecast/items", {}, data.lookups, data.currency, repeated=data.repeated) }}
 {% endcall %}
 {% endcall %}
 {% endif %}

@@ -1640,8 +1640,12 @@ antes de la fase 1.
   falso el día 10; con él, 1 de cada 10 (hogares inventados).
 - **Lo que una partida prevista tapa.** Ante la duda, se prefiere sumar de más a quitar un sueldo o un alquiler entero: por
   eso una partida solo sustituye a lo de su clase, desde su primera fecha, y sin contraparte solo con un 10 % de diferencia.
-- **Límites que se aceptan en el presupuesto.** Dos ingresos de la misma categoría con menos de un 10 % de diferencia, sin
-  contraparte ni enlace, se toman por el mismo. Una partida mensual pagada con un importe fuera de su margen (60 previstos, 75
+  Un sueldo o un alquiler que cambia más se elige en el formulario, en «A qué sustituye»: es mejor preguntarlo que adivinarlo.
+- **Límites que se aceptan en el presupuesto.** Dos ingresos o dos gastos de la misma categoría con menos de un 10 % de
+  diferencia (y, si son anuales, a menos de 45 días), sin contraparte ni enlace, se toman por el mismo. Una partida anual
+  pagada el mes anterior al suyo vuelve a salir en su mes hasta enlazarla. En un préstamo fuera de la previsión y sin enlazar,
+  un cargo casi igual y más cercano a la fecha se toma por la cuota. Una partida mensual pagada con un importe fuera de su margen (60 previstos, 75
   cobrados) sigue pendiente hasta enlazarla. De una amortización anticipada con capital y comisión ya cargados, los
   intereses que falten no se esperan. Con un presupuesto aceptado, una partida mensual nueva se suma entera a su categoría
-  hasta que se acepta la propuesta de cambio, que lo corrige.
+  hasta que se acepta la propuesta de cambio, que llega el primer mes de la partida y lo corrige. Si la partida ya existía al
+  aceptar, no pasa.

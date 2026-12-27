@@ -33,6 +33,17 @@
       // server can ask for a subcategory instead of the item losing its category
       option.disabled = wrong || (option.hasAttribute("data-group") && !option.selected);
     });
+    const replaces = control(form, "replaces");
+    if (replaces) {
+      Array.prototype.forEach.call(replaces.options, function (option) {
+        const wrong = Boolean(option.dataset.kind) && option.dataset.kind !== direction;
+        option.hidden = wrong || (option.value === "keep" && !option.selected);
+        option.disabled = wrong;
+        if (wrong && option.selected) {
+          replaces.value = "";
+        }
+      });
+    }
     if (window.CaudalPicker) {
       window.CaudalPicker.refresh(category);
     }
@@ -74,7 +85,7 @@
       const item = JSON.parse(button.getAttribute("data-item-edit"));
       form.reset();
       ["direction", "name", "amount_kind", "amount", "amount_min", "amount_max", "currency", "category_id",
-        "account_id", "holder_id", "first_due", "recurrence", "until"].forEach(function (name) {
+        "account_id", "holder_id", "first_due", "recurrence", "until", "replaces"].forEach(function (name) {
         set(name, item[name]);
       });
       form.querySelectorAll('[name="months[]"]').forEach(function (box) {

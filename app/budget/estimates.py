@@ -230,11 +230,12 @@ class BudgetEstimates:
             )  # fmt: skip
             apart = _left_out(session)
             linked = set(
-                session.execute(
+                (loan, kind.value, seq)
+                for loan, kind, seq in session.execute(
                     select(m.LoanPaymentLink.loan_id, m.LoanPaymentLink.kind, m.LoanPaymentLink.seq)
                     .where(m.LoanPaymentLink.loan_id.in_(apart))
                     .where(m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED)
-                ).tuples()
+                )
             )
             loans_apart = _loan_charges(
                 apart, list(loan_schedules(session, today, list(apart.values())).values()),

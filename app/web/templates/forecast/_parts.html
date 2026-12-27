@@ -59,7 +59,7 @@
 
 {#- The add and edit form of a planned item. `v` holds the values (all optional);
     `hidden` are the constant fields of an accepted proposal. -#}
-{%- macro item_form(fid, action, v, lookups, currency, hidden=none, submit=none, redirect="reload") -%}
+{%- macro item_form(fid, action, v, lookups, currency, hidden=none, submit=none, redirect="reload", repeated=none) -%}
 {% call ui.form(action, id=fid, submit=submit, redirect=redirect, cancel=true, cls="form-wide item-form") %}
   {%- for k, value in (hidden or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ value }}">{% endfor %}
   <div class="form-grid">
@@ -93,6 +93,15 @@
     {{ ui.select("recurrence", _("Repeats"), [("none", _("Once")), ("monthly", _("Monthly")), ("quarterly", _("Quarterly")), ("semiannual", _("Every six months")), ("yearly", _("Yearly")), ("months", _("Chosen months"))], selected=v.get("recurrence", "monthly"), id=fid ~ "-recurrence") }}
     {{ ui.field("until", _("Until (optional)"), type="date", value=v.get("until") or "", id=fid ~ "-until") }}
   </div>
+  {% if repeated is not none %}
+  <div class="field"><label for="{{ fid }}-replaces">{{ _("What it replaces (optional)") }}</label>
+    <select id="{{ fid }}-replaces" name="replaces" aria-describedby="{{ fid }}-replaces-help">
+      <option value="">{{ _("Let Caudal work it out") }}</option>
+      <option value="keep" hidden>{{ _("The one it already had") }}</option>
+      {% for x in repeated %}<option value="{{ x.id }}" data-kind="{{ x.direction }}">{{ x.name }} · {{ ui.money(x.amount, x.currency) }} · {{ _("Monthly") if x.monthly else _("Not monthly") }}</option>{% endfor %}
+    </select>
+    <p class="help" id="{{ fid }}-replaces-help">{{ _("Something that already repeats and changes from the first date, such as a new rent. Until then, Caudal keeps counting the one of now.") }}</p></div>
+  {% endif %}
   <fieldset class="field" data-months>
     <legend>{{ _("Months (include the month of the first date)") }}</legend>
     <div class="month-choices">

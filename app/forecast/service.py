@@ -29,9 +29,9 @@ from app.cashflow.counted import (
     load_counted,
     with_settled,
 )
-from app.cashflow.keys import text_words
+from app.cashflow.keys import cp_key, text_key, text_words
 from app.cashflow.suggestions import Suggestions, Trained
-from app.core.calc.budget import MIN_MONTHS, monthly_net, unplanned_month
+from app.core.calc.budget import MIN_MONTHS, MONTHLY_OVER, monthly_net, unplanned_month
 from app.core.calc.cashflow import (
     add_months,
     month_end,
@@ -54,7 +54,7 @@ from app.core.calc.planned_links import occurrence_status
 from app.core.calc.recurring import RecurringProposal, covered_groups, detect_recurring
 from app.core.roles import require_admin, require_viewer
 from app.core.textcheck import PlainText
-from app.core.types import Actor, Scope, ScopeKind
+from app.core.types import Actor, Role, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.generation_cache import GenerationCache
@@ -83,7 +83,7 @@ Group = tuple[Direction, GroupKey]
 
 class PlannedItemInput(BaseModel):
     """The editable columns of `planned_item` (`tracked_from`, `origin` and `counterparty_key`
-    are set by the service)."""
+    are set by the service, the last one from `replaces`)."""
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True, str_strip_whitespace=True)
 
@@ -106,6 +106,8 @@ class PlannedItemInput(BaseModel):
     months: list[int] | None = Field(default=None, max_length=12)
     until: date | None = None
     active: bool = True
+    # the last movement of what repeats and the item replaces; none, or what it already had
+    replaces: int | Literal["keep"] | None = "keep"
 
     @field_validator("months", mode="before")
     @classmethod
@@ -163,6 +165,7 @@ class ForecastService(PlannedAgainstReal):
         require_viewer(actor)
         today = self._today()
         categories = self._category_names(actor, locale)
+        repeated = self._replaceable(actor) if actor.role is Role.ADMIN else []
         with self._factory() as session:
             accounts = {i: n for i, n in session.execute(select(m.Account.id, m.Account.name))}
             holders = {i: n for i, n in session.execute(select(m.Holder.id, m.Holder.display_name))}
@@ -203,11 +206,27 @@ class ForecastService(PlannedAgainstReal):
                     "origin": row.origin.value,
                     "tracked_from": row.tracked_from,
                     "active": row.active,
+                    "replaces": next(
+                        (
+                            x["id"]
+                            for x in repeated
+                            if x["direction"] == row.direction.value
+                            and row.counterparty_key in x["keys"]
+                        ),
+                        None if row.counterparty_key is None else "keep",
+                    ),
                     # loans whose payment the user said is another expense
                     "distinct_loans": distinct.get(row.id, []),
                 }
             )
-        return {"currency": currency, "items": out, "loan_duplicates": _duplicates(loans)}
+        return {
+            "currency": currency,
+            "items": out,
+            "loan_duplicates": _duplicates(loans),
+            "repeated": [
+                {k: v for k, v in x.items() if k not in ("key", "keys")} for x in repeated
+            ],
+        }
 
     # ------------------------------------------------------------------ scenarios
 
@@ -622,7 +641,7 @@ class ForecastService(PlannedAgainstReal):
                 raise ForecastError("E_PLANNED_ACCOUNT")
         if data.holder_id is not None and session.get(m.Holder, data.holder_id) is None:
             raise ForecastError("E_HOLDER_NOT_FOUND")
-        values = data.model_dump()
+        values = data.model_dump(exclude={"replaces"})
         values["direction"] = m.PlannedDirection(data.direction)
         values["amount_kind"] = m.AmountKind(data.amount_kind)
         values["recurrence"] = m.Recurrence(data.recurrence)
@@ -650,15 +669,66 @@ class ForecastService(PlannedAgainstReal):
         session.flush()
         return row.id
 
+    def _replaceable(self, actor: Actor) -> list[dict[str, Any]]:
+        """What repeats, by its last movement, for the form of an item. With no session open."""
+        last = {s.charges[-1].movement_id: s for s in self._estimates.series(actor)}
+        with self._factory() as session:
+            rows = {
+                x.id: x
+                for x in session.scalars(select(m.Movement).where(m.Movement.id.in_(sorted(last))))
+            }
+        out = []
+        for ident, s in last.items():
+            row = rows.get(ident)
+            if row is None:
+                continue
+            key = text_key(self._secret, row.counterparty, row.description)
+            if key is None and row.counterparty:
+                key = cp_key(self._secret, row.counterparty)
+            if key is not None:
+                keys = {key, s.key[1]}
+                if row.counterparty:
+                    keys.add(cp_key(self._secret, row.counterparty))
+                out.append(
+                    {
+                        "id": ident,
+                        "direction": s.direction,
+                        "name": row.counterparty or row.description or "",
+                        "amount": money(s.last_amount),
+                        "currency": s.currency,
+                        "monthly": s.periodicity == "monthly",
+                        "key": key,
+                        "keys": keys,
+                    }
+                )
+        return sorted(out, key=lambda x: (x["direction"], x["name"].casefold(), x["id"]))
+
+    def _replaced_key(self, actor: Actor, data: PlannedItemInput) -> str | None:
+        if not isinstance(data.replaces, int):
+            return None
+        per_year = len(data.months or ()) or {"monthly": 12, "none": 0}.get(data.recurrence, 1)
+        for x in self._replaceable(actor):
+            if x["id"] == data.replaces and x["direction"] == data.direction:
+                if x["monthly"] == (per_year > MONTHLY_OVER):
+                    return str(x["key"])
+                break
+        raise ForecastError("E_PLANNED_REPLACES")
+
     def create_item(self, data: PlannedItemInput, actor: Actor) -> int:
         require_admin(actor)
+        key = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
-            return self._new_item(session, data, m.PlannedOrigin.MANUAL, None)
+            return self._new_item(session, data, m.PlannedOrigin.MANUAL, key)
 
     def update_item(self, item_id: int, data: PlannedItemInput, actor: Actor) -> None:
         require_admin(actor)
+        key = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
             row = self._item(session, item_id)
+            if data.replaces != "keep":
+                row.counterparty_key = key
+            elif row.direction.value != data.direction:
+                row.counterparty_key = None
             if row.direction.value != data.direction and session.scalar(
                 select(m.PlannedLink.id)
                 .where(

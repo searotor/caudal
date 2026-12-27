@@ -12,9 +12,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import Any, Final, cast
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates
@@ -435,8 +436,8 @@ class BudgetService:
                     if amount == proposed[(category_id, direction, kind)]
                     else m.BudgetOrigin.EDITED
                 )
-                self._put(
-                    session, category_id, direction, m.BudgetLineKind(kind), amount, origin, month
+                self._put_from(
+                    session, found, category_id, direction, m.BudgetLineKind(kind), amount, origin
                 )
         log_event(_log, logging.INFO, "budget.accept", n=len(amounts))
         return len(amounts)
@@ -462,7 +463,9 @@ class BudgetService:
                     was = proposed.get((line.category_id, line.direction), ZERO)
                 amount = _cents(line.amount)
                 origin = m.BudgetOrigin.PROPOSED if amount == was else m.BudgetOrigin.EDITED
-                self._put(session, line.category_id, line.direction, kind, amount, origin, month)
+                self._put_from(
+                    session, found, line.category_id, line.direction, kind, amount, origin
+                )
         log_event(_log, logging.INFO, "budget.lines", n=len(lines))
         return len(lines)
 
@@ -776,6 +779,45 @@ class BudgetService:
             or (category.parent_id is None) is not first
         ):
             raise BudgetError("E_BUDGET_CATEGORY")
+
+    def _put_from(
+        self,
+        session: Session,
+        found: Estimate,
+        category_id: int | None,
+        direction: Direction,
+        kind: m.BudgetLineKind,
+        amount: Decimal,
+        origin: m.BudgetOrigin,
+    ) -> None:
+        """An amount from the current month on. A planned item that begins or ends later changes
+        the usual spending from then on, by the same as in the proposal: without this, what the
+        item already counts would be in both."""
+        month = found.months[0]
+        session.execute(
+            delete(m.BudgetLine).where(
+                m.BudgetLine.category_id.is_(None)
+                if category_id is None
+                else m.BudgetLine.category_id == category_id,
+                m.BudgetLine.direction == m.PlannedDirection(direction),
+                m.BudgetLine.kind == kind,
+                m.BudgetLine.valid_from > month,
+            )
+        )
+        self._put(session, category_id, direction, kind, amount, origin, month)
+        if kind is not m.BudgetLineKind.USUAL:
+            return
+        steps = [
+            (x.month, _cents(x.usual_proposed))
+            for x in found.lines
+            if (x.category_id, x.direction) == (category_id, direction)
+        ]
+        first = steps[0][1] if steps else ZERO
+        for (_, was), (since, now) in pairwise(steps):
+            if now != was:
+                with calc_context():
+                    then = max(ZERO, amount + now - first)
+                self._put(session, category_id, direction, kind, then, origin, since)
 
     @staticmethod
     def _put(

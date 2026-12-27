@@ -17,6 +17,7 @@ from app.core.calc.budget import (
     estimate,
     month_pace,
 )
+from app.core.calc.cashflow import add_months
 from app.core.calc.model import CountedRow
 from tests.calc.test_budget import (
     FEES,
@@ -393,3 +394,74 @@ def test_the_payments_of_a_loan_kept_apart_repeat_with_their_interest() -> None:
     apart = [replace(x, due=date(2025, 6, 10)) for x in loans(1)]
     found = estimate(book("2025-06-15", rows, loans_apart=apart))
     assert by_month(found, "expense") == [100] * 12
+
+
+@pytest.mark.parametrize(("old", "new"), [("800", "850"), ("800", "1000")])
+def test_a_rent_that_ends_and_the_next_one(old: str, new: str) -> None:
+    """The repairs of the same category, 40 a month, stay whatever the new rent is."""
+    rows = [
+        *every_month("2024-06-01", 13, 1, f"-{old}", LEISURE, "landlord"),
+        *(row(f"{add_months(date(2024, 6, 1), k):%Y-%m}-{5 + k:02}", "-40", LEISURE, f"repair{k}")
+          for k in range(12)),
+    ]  # fmt: skip
+    items = [
+        item(1, old, "2025-01-01", category_id=LEISURE, until=date(2025, 8, 31)),
+        item(2, new, "2025-09-01", category_id=LEISURE),
+    ]
+    found = estimate(book("2025-06-15", rows, items=items))
+    assert by_month(found, "expense") == [int(old) + 40] * 3 + [int(new) + 40] * 9
+
+
+def test_what_an_item_takes_from_the_usual_spending_ends_with_it() -> None:
+    """60 of the 200 of leisure until August, 70 from September: 200, then 210; and after an item
+    that nothing follows, 200 again."""
+    rows = every_month("2024-06-01", 12, 20, "-200", LEISURE)
+    first = item(1, "60", "2025-06-10", category_id=LEISURE, until=date(2025, 8, 31))
+    second = item(2, "70", "2025-09-10", category_id=LEISURE)
+    found = estimate(book("2025-06-02", rows, items=[first]))
+    assert by_month(found, "expense") == [200] * 12
+    found = estimate(book("2025-06-02", rows, items=[first, second]))
+    assert by_month(found, "expense") == [200] * 3 + [210] * 9
+
+
+def test_a_payer_without_pattern_is_usual_until_its_item_begins() -> None:
+    """25 a month in a shop, on any day; 40 planned there from September."""
+    amounts = (24, 26, 25, 12, 38, 15, 35, 25, 28, 22, 18, 32)
+    rows = [
+        row(f"{add_months(date(2024, 6, 1), k):%Y-%m}-{1 + 7 * k % 27:02}", f"-{x}", LEISURE, "sh")
+        for k, x in enumerate(amounts)
+    ]  # fmt: skip
+    planned = item(1, "40", "2025-09-10", counterparty_key="sh", category_id=LEISURE)
+    found = estimate(book("2025-06-02", rows, items=[planned]))
+    assert by_month(found, "expense") == [25] * 3 + [40] * 9
+
+
+def test_a_yearly_item_paid_at_a_higher_price_and_a_usual_purchase() -> None:
+    """300 planned: 390 of its payer pay it; 300 of a shop of every month, without a payer, do
+    not."""
+    planned = item(
+        1, "300", "2025-06-10", "yearly", category_id=INSURANCE, counterparty_key="cover"
+    )
+    now = pace("2025-06-15", [*household(), row("2025-06-10", "-390", INSURANCE, "cover")],
+               items=[planned])  # fmt: skip
+    assert pace_line(now, INSURANCE).closing == 390
+    rows = every_month("2024-06-01", 13, 10, "-300", LEISURE, "market")
+    planned = item(1, "300", "2025-06-20", "yearly", category_id=LEISURE)
+    now = pace("2025-06-15", rows, items=[planned])
+    assert [x.amount for x in now.pending if x.source == "planned"] == [300]
+
+
+def test_an_item_of_one_of_two_charges_a_month_does_not_replace_both() -> None:
+    rows = [
+        replace(r, text_key="cover", cp_key="cp cover")
+        for day, amount in ((5, "-70"), (18, "-30"))
+        for r in every_month("2024-06-01", 12, day, amount, INSURANCE, "cover")
+    ]
+    both = estimate(
+        book("2025-06-02", rows, items=[item(1, "105", "2025-06-05", category_id=INSURANCE)])
+    )
+    assert by_month(both, "expense") == [105] * 12
+    one = estimate(
+        book("2025-06-02", rows, items=[item(1, "30", "2025-06-18", category_id=INSURANCE)])
+    )
+    assert by_month(one, "expense") == [130] * 12

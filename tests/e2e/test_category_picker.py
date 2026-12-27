@@ -4,6 +4,7 @@ accessibility of the picker, totals of every page, and a selection that stays on
 from __future__ import annotations
 
 import json
+import os
 from decimal import Decimal
 from typing import Any
 from urllib.parse import parse_qs
@@ -479,3 +480,19 @@ def test_a_reader_sees_the_notes_and_nothing_to_edit_with(server: Server) -> Non
         assert 'name="note"' not in html, path
     listing = harness.call("viewer", "GET", "/movements", headers={"Accept": "text/html"}).text
     assert note["note"] in listing
+
+
+def test_what_an_item_replaces_follows_its_type(admin: Any) -> None:
+    """Only the expenses that repeat for an expense, and none is kept when the type changes."""
+    page = admin
+    page.goto("/forecast/items")
+    page.click("[data-reveal-toggle][aria-controls=item-panel]")
+    field = page.locator("#item-form-replaces")
+    kinds = "els => els.filter(o => !o.disabled && o.dataset.kind).map(o => o.dataset.kind)"
+    assert set(field.locator("option").evaluate_all(kinds)) == {"expense"}
+    field.select_option(field.locator("option[data-kind=expense]").first.get_attribute("value"))
+    if folder := os.environ.get("CAUDAL_SHOTS"):
+        page.locator("#item-form").screenshot(path=f"{folder}/partida-sustituye.png")
+    page.select_option("#item-form-direction", "income")
+    assert field.input_value() == ""
+    assert set(field.locator("option").evaluate_all(kinds)) == {"income"}

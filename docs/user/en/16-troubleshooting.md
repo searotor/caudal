@@ -369,6 +369,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_PROPOSAL_NOT_FOUND` | That proposal is not in the list any more. |
 | `E_PLANNED_DATE` | The dates of the planned item are not valid. |
 | `E_PLANNED_ACCOUNT` | Choose an account that records income and expenses. |
+| `E_PLANNED_REPLACES` | Choose something that repeats, of the same type and as often as the item: monthly or not. |
 | `E_PLANNED_CATEGORY_KIND` | The category does not fit an income or an expense, or it is archived. |
 | `E_PLANNED_MONTHS` | Choose the months, including the month of the first date. |
 | `E_PLANNED_RANGE` | The minimum and maximum must surround the expected amount, and only variable amounts have them. |

@@ -29,7 +29,8 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - Budget of the month: Caudal proposes it from the movements and the user accepts or changes it. It says what is spent, what is
   usual by now, how the month would end and what is still to come, and it only proposes changes, never makes them. It takes the
   place of «Planned against actual», whose addresses lead to it. A planned item without a payer stands for the payment of its
-  category that is most like it, not for the whole category.
+  category that is most like it, not for the whole category. The form of an item has «What it replaces», for a salary or a rent
+  that changes from a date on.
 - Advances to account for: money of someone else that goes through the accounts of the user. It is left out of income,
   expenses, savings and budget, what is pending is taken from the net worth, and the received, spent and pending amounts are
   always in view. It works the other way round too, when the user pays first.

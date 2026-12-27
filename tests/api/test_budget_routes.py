@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from app.auth.modes import Mode
 from app.core.calc.cashflow import add_months
+from app.core.types import SYSTEM_ACTOR
 from app.db import models as m
 from tests.api.conftest import Harness, build_harness, ha_headers
 
@@ -425,3 +426,58 @@ def test_pages_render_without_inline_styles(h: Harness) -> None:
     post(h, "/budget/accept", {"token": get(h, "/budget")["token"]})
     for path in ("/budget", "/", "/movements", "/forecast"):
         assert h.call("admin", "GET", path).status_code == 200, path
+
+
+# ------------------------------------------------------------- planned items that begin later
+
+
+def planned(**values: Any) -> dict[str, Any]:
+    return {
+        "direction": "expense", "name": "Invented", "amount": "150", "currency": "EUR",
+        "first_due": "2025-09-01", "recurrence": "monthly", **values,
+    }  # fmt: skip
+
+
+def expense(h: Harness) -> list[D]:
+    found = h.services.estimates.estimate(SYSTEM_ACTOR)
+    return [round(found.total(m, "expense"), 2) for m in found.months]
+
+
+def test_accepting_knows_that_an_item_begins_later(h: Harness) -> None:
+    """150 planned for groceries from September, where 150 are spent: 1100 before and after, also
+    with everything accepted in June; and with 50 more written by the user, 1150."""
+    post(
+        h, "/forecast/items", planned(category_id=category(h, "expense.food.groceries")), status=201
+    )
+    assert expense(h) == [D(1100)] * 12
+    post(h, "/budget/accept", {"token": get(h, "/budget")["token"], "lines": []})
+    assert expense(h) == [D(1100)] * 12
+    change = {"category_id": category(h, "expense.food"), "direction": "expense", "amount": "350"}
+    post(h, "/budget/lines", {"lines": [change]})
+    assert expense(h) == [D(1150)] * 12
+
+
+def test_an_item_says_what_it_replaces(h: Harness) -> None:
+    """A rent of 1000 instead of 800 from September, a fourth more: chosen in the form."""
+    data = get(h, "/forecast/items")
+    rent = next(x for x in data["repeated"] if x["name"] == "Demo Landlord")
+    salary = next(x for x in data["repeated"] if x["direction"] == "income")
+    assert (rent["amount"], rent["monthly"], "key" in rent) == ("800.00", True, False)
+    assert get(h, "/forecast/items", who="viewer")["repeated"] == []
+    home = category(h, "expense.housing.rent_mortgage")
+    body = planned(category_id=home, amount="1000")
+    for wrong in (
+        {**body, "replaces": salary["id"]},
+        {**body, "replaces": 999999},
+        {**body, "replaces": rent["id"], "recurrence": "yearly"},
+    ):
+        found = post(h, "/forecast/items", wrong, status=400)
+        assert found["error"] == "E_PLANNED_REPLACES"
+    ident = post(h, "/forecast/items", {**body, "replaces": rent["id"]}, status=201)["id"]
+    assert expense(h) == [D(1100)] * 3 + [D(1300)] * 9
+    for value, shown, september in (("keep", rent["id"], 1300), (None, None, 2100)):
+        post(h, f"/forecast/items/{ident}", {**body, "replaces": value})
+        assert get(h, "/forecast/items")["items"][0]["replaces"] == shown
+        assert expense(h)[3] == september
+    page = h.call("admin", "GET", "/forecast/items", headers={"accept": "text/html"}).text
+    assert 'name="replaces"' in page and "Demo Landlord" in page

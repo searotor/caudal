@@ -62,6 +62,9 @@ LOAN_AMOUNT_TOL: Final = Decimal("0.01")
 LOAN_PART_MARGIN: Final = Decimal("0.05")
 ITEM_CATEGORY_TOL: Final = Decimal("0.1")  # between a planned item and what it stands for
 ITEM_PAID_TOL: Final = Decimal("0.25")  # what a payer charges for an item that is not monthly
+ITEM_RISE_TOL: Final = Decimal("0.5")  # the same, when it charges more than the year before
+MONTHLY_OVER: Final = 6  # dates a year of an item that counts as monthly
+OFTEN: Final = 4  # charges of a payer in the last year: more than a yearly one has
 ITEM_FAR_DAYS: Final = 45  # of what was paid another year for a yearly item
 WARNING_OVER: Final = Decimal("0.05")  # the screens warn when the closing is over by more
 UNLOADED_MONTHS: Final = 2  # as many as may be left out for not being loaded
@@ -325,12 +328,12 @@ def _per_year(p: PlannedItemInfo) -> int:
 def _is_monthly(p: PlannedItemInfo) -> bool:
     """It comes most of the months: only then it can stand for something that is monthly. An extra
     pay is never the salary, whoever pays it and whatever its amount."""
-    return _per_year(p) > 6
+    return _per_year(p) > MONTHLY_OVER
 
 
 def _far_days(p: PlannedItemInfo) -> int:
     per_year = _per_year(p)
-    return 0 if per_year == 0 or per_year > 6 else 20 if per_year > 2 else ITEM_FAR_DAYS
+    return 0 if per_year == 0 or _is_monthly(p) else 20 if per_year > 2 else ITEM_FAR_DAYS
 
 
 def _dues_backwards(p: PlannedItemInfo, start: date, end: date) -> list[date]:
@@ -411,7 +414,10 @@ class _SeriesIndex:
         amounts: dict[tuple[Direction, bool], list[tuple[Decimal, int]]] = defaultdict(list)
         for n, s in enumerate(a.series):
             last = a.by_id[s.charges[-1].movement_id]
-            self.last.append(replace(last, amount=last.amount_base))
+            # with two charges a month, both
+            value = sum((c.amount_base for c in s.charges[-s.per_period :]), ZERO)
+            value = value if last.amount_base > 0 else -value
+            self.last.append(replace(last, amount=value))
             if n in a.replaced:
                 continue
             for key in {last.cp_key, last.text_key, s.key[1]} - {None}:
@@ -420,9 +426,9 @@ class _SeriesIndex:
                 self.by_movement[c.movement_id] = n
             for category in a._chain(s.category_id):
                 self.by_category[(s.direction, category, s.periodicity == "monthly")].append(
-                    (abs(last.amount_base), n)
+                    (abs(value), n)
                 )
-            amounts[(s.direction, s.periodicity == "monthly")].append((abs(last.amount_base), n))
+            amounts[(s.direction, s.periodicity == "monthly")].append((abs(value), n))
         for same in self.by_category.values():
             same.sort()
         self.amounts = {k: sorted(v) for k, v in amounts.items()}
@@ -839,8 +845,19 @@ class Analysis:
         end = month_end(add_months(self.month, data.months - 1))
         index = _SeriesIndex(self)
         by_key: set[tuple[Direction, str]] = set()  # what covers a movement
-        self.from_usual: list[tuple[PlannedItemInfo, Money]] = []  # what each item takes from it
-        self.cuts: dict[Line, list[tuple[date, Money]]] = defaultdict(list)  # since each month
+        # what each item takes from it: the charges it already explains and the item it follows
+        self.from_usual: list[tuple[PlannedItemInfo, Money, int | None]] = []
+        # the payers whose item has not begun: until then, usual spending
+        self.later: list[tuple[date, Direction, frozenset[str]]] = []
+        self.cuts: dict[Line, list[tuple[date, date, Money]]] = defaultdict(list)
+        explained: dict[tuple[Direction, int | None], list[PlannedItemInfo]] = defaultdict(list)
+        self.often = {
+            key
+            for key, n in Counter(
+                r.text_key for r in self.rows if r.on >= add_months(self.month, -WINDOW_MONTHS)
+            ).items()
+            if key and n >= OFTEN
+        }
         history = _RowIndex(
             r
             for r in self.rows
@@ -865,7 +882,7 @@ class Analysis:
                         break
             return n
 
-        for p in active.values():
+        for p in sorted(active.values(), key=lambda p: (p.first_due, p.id)):
             keys = self.item_keys[p.id]
             if p.counterparty_key is not None:
                 keys.add(p.counterparty_key)
@@ -903,11 +920,23 @@ class Analysis:
                 if comes_back or ended:
                     self.replaced[n] = since if comes_back else date.min
                     stands = True
-            unknown = by_category and not keys and monthly
-            before = 0 if stands or (unknown and since > self.month) else paid_before(p)
-            if unknown and comes_back:
-                self.from_usual.append((p, before * p.amount))
-            if monthly:
+            waits = monthly and since > self.month
+            before = 0 if stands or waits else paid_before(p)
+            before_it = explained[(p.direction, p.category_id)]
+            follows = next((q for q in before_it if (q.until or date.max) < p.first_due), None)
+            if by_category and not keys and monthly and comes_back:
+                # the rent of now ends and another one begins: its amount is not in the usual
+                if follows is not None:
+                    before_it.remove(follows)
+                self.from_usual.append(
+                    (p, before * p.amount, None if follows is None else follows.id)
+                )
+                stands = True
+            if monthly and (stands or before):
+                before_it.append(p)
+            if waits and keys:
+                self.later.append((since, p.direction, frozenset(keys)))
+            elif monthly:
                 by_key |= {(p.direction, key) for key in keys}
         for r in self.rows:
             if any((r.side, key) in by_key for key in (r.cp_key, r.text_key, self.text_group(r))):
@@ -917,7 +946,8 @@ class Analysis:
 
     def _like_item(self, p: PlannedItemInfo, due: date, rows: _RowIndex) -> Iterator[CountedRow]:
         """For an item that is not monthly, a charge of its payer or, without one, of its category
-        and much the same amount, some weeks away: it is seldom paid on the same day each year."""
+        and much the same amount, some weeks away: it is seldom paid on the same day each year.
+        Without a payer, not one of those who charge often: that is any purchase."""
         days, keys = _far_days(p), self.item_keys[p.id]
         if not days or (p.category_id is None and not keys):
             return
@@ -926,7 +956,7 @@ class Analysis:
             if (
                 keys & {r.cp_key, r.text_key, self.text_group(r)}
                 if keys
-                else p.category_id in self._chain(r.category_id)
+                else r.text_key not in self.often and p.category_id in self._chain(r.category_id)
             ):
                 yield r
 
@@ -959,6 +989,8 @@ class Analysis:
         if s.per_period > 1:
             both = Counter(c.month for c in earlier)
             last = max((m for m, n in both.items() if n == s.per_period), default=None)
+            if last is not None and last < add_months(self.month, -2):
+                last = max(both)  # one of them has not come for two months
             if last is not None:
                 return self._month_totals(s)[last] / Decimal(s.per_period)
         return (earlier if month <= self.month else s.charges)[-1].amount_base
@@ -1124,25 +1156,47 @@ class Analysis:
     def _take_items_out(self) -> None:
         """A monthly item that no charge explains was already in the usual spending of its
         category, up to what there is of it: 300 planned for food and 300 usual are 300. From its
-        first month on; until then nothing changes."""
+        first month to its last one; before and after, nothing changes. One that follows another
+        takes the same as that one did. An item with a payer takes what is spent there."""
+        gone: set[int] = set()
+        for since, side, keys in self.later:
+            theirs = [
+                r
+                for r in self.usual_rows
+                if r.side == side
+                and r.movement_id not in gone
+                and keys & {r.cp_key, r.text_key, self.text_group(r)}
+            ]
+            gone |= {r.movement_id for r in theirs}
+            of_payer = _sum_by(((self.top(r.category_id), r.side), r.value) for r in theirs)
+            for line, value in of_payer.items():
+                self.cuts[line].append((since, date.max, value / Decimal(self.window)))
         of_category = _sum_by(
             ((category, r.side), r.value)
             for r in self.usual_rows
+            if r.movement_id not in gone
             for category in self._chain(r.category_id)
         )
-        for p, before in self.from_usual:
+        taken: dict[int, Decimal] = {}
+        for p, before, follows in self.from_usual:
             line = (self.top(p.category_id), p.direction)
             there = [(x, p.direction) for x in self._chain(p.category_id)]
             left = min((of_category.get(x, ZERO) for x in there), default=ZERO)
-            total = min(p.amount * self.window - before, left)
+            if follows is None:
+                total = min(p.amount * self.window - before, left)
+                for x in there:
+                    of_category[x] -= max(ZERO, total)
+            else:
+                total = taken.get(follows, ZERO)
             if total <= 0 or line not in self.usual:
                 continue
-            for x in there:
-                of_category[x] -= total
-            self.cuts[line].append((month_start(p.first_due), total / Decimal(self.window)))
+            taken[p.id] = total
+            self.cuts[line].append(
+                (month_start(p.first_due), p.until or date.max, total / Decimal(self.window))
+            )
 
     def usual_in(self, line: Line, month: date) -> Money:
-        cut = sum((x for since, x in self.cuts.get(line, ()) if since <= month), ZERO)
+        cut = sum((x for a, b, x in self.cuts.get(line, ()) if a <= month <= b), ZERO)
         return max(ZERO, self.usual.get(line, ZERO) - cut)
 
     @property
@@ -1598,8 +1652,9 @@ def _match(
                 near = gap <= LATE_DAYS if chosen is None else chosen == month_start(x.due)
                 if near or (same_month and month_of_row[movement] == month_start(x.due)):
                     differs = abs(r.value - x.amount - x.principal)
-                    # a yearly charge of a shop is not any purchase in it
-                    if exact and differs > ITEM_PAID_TOL * x.amount:
+                    # a yearly charge of a shop is not any purchase in it; it may cost more
+                    margin = ITEM_PAID_TOL if r.value < x.amount else ITEM_RISE_TOL
+                    if exact and differs > margin * x.amount:
                         continue
                     pairs.append((gap, differs, x.due, n, movement))
         for _, _, _, n, movement in sorted(pairs):

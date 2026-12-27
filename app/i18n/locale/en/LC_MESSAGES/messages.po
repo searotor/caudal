@@ -2322,6 +2322,9 @@ msgstr "Choose one to continue. If none is right, create a profile from this fil
 msgid "Choose others"
 msgstr "Choose others"
 
+msgid "Choose something that repeats, of the same type and as often as the item: monthly or not."
+msgstr "Choose something that repeats, of the same type and as often as the item: monthly or not."
+
 msgid "Choose the account for this file."
 msgstr "Choose the account for this file."
 
@@ -4944,6 +4947,9 @@ msgstr "Legs chosen: %(n)s."
 msgid "Less was taken out"
 msgstr "Less was taken out"
 
+msgid "Let Caudal work it out"
+msgstr "Let Caudal work it out"
+
 msgid "Let the rules decide again"
 msgstr "Let the rules decide again"
 
@@ -5721,6 +5727,9 @@ msgstr "Not known"
 
 msgid "Not linked"
 msgstr "Not linked"
+
+msgid "Not monthly"
+msgstr "Not monthly"
 
 msgid "Not needed"
 msgstr "Not needed"
@@ -7562,6 +7571,13 @@ msgstr "Some providers failed:"
 msgid "Some values are not valid. Check what you entered."
 msgstr "Some values are not valid. Check what you entered."
 
+msgid ""
+"Something that already repeats and changes from the first date, such as a new rent. Until then, "
+"Caudal keeps counting the one of now."
+msgstr ""
+"Something that already repeats and changes from the first date, such as a new rent. Until then, "
+"Caudal keeps counting the one of now."
+
 msgid "Soon"
 msgstr "Soon"
 
@@ -8718,6 +8734,9 @@ msgstr ""
 "The older opening balance of the account was kept: this file ends before that opening, so moving "
 "it would lose the movements between the end of the file and the opening. Import a statement that "
 "reaches that date to move it."
+
+msgid "The one it already had"
+msgstr "The one it already had"
 
 msgid "The ones you use most"
 msgstr "The ones you use most"
@@ -10407,6 +10426,9 @@ msgstr ""
 #, python-format
 msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
 msgstr "What is usual on %(what)s has gone from %(from)s to %(to)s."
+
+msgid "What it replaces (optional)"
+msgstr "What it replaces (optional)"
 
 msgid "What should happen to what it has?"
 msgstr "What should happen to what it has?"

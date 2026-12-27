@@ -2341,6 +2341,9 @@ msgstr "Elige uno para continuar. Si ninguno encaja, crea un perfil a partir de 
 msgid "Choose others"
 msgstr "Elegir otros"
 
+msgid "Choose something that repeats, of the same type and as often as the item: monthly or not."
+msgstr "Elige algo que se repita, del mismo tipo y con la misma frecuencia que la partida: mensual o no."
+
 msgid "Choose the account for this file."
 msgstr "Elige la cuenta de este fichero."
 
@@ -4972,6 +4975,9 @@ msgstr "Patas elegidas: %(n)s."
 msgid "Less was taken out"
 msgstr "Se descontó menos"
 
+msgid "Let Caudal work it out"
+msgstr "Que lo decida Caudal"
+
 msgid "Let the rules decide again"
 msgstr "Dejar que decidan de nuevo las reglas"
 
@@ -5753,6 +5759,9 @@ msgstr "No se sabe"
 
 msgid "Not linked"
 msgstr "Sin vincular"
+
+msgid "Not monthly"
+msgstr "No mensual"
 
 msgid "Not needed"
 msgstr "No hace falta"
@@ -7605,6 +7614,13 @@ msgstr "Algunos proveedores han fallado:"
 msgid "Some values are not valid. Check what you entered."
 msgstr "Hay valores que no son válidos. Revisa lo que has escrito."
 
+msgid ""
+"Something that already repeats and changes from the first date, such as a new rent. Until then, "
+"Caudal keeps counting the one of now."
+msgstr ""
+"Algo que ya se repite y cambia desde la primera fecha, como un alquiler nuevo. Hasta entonces, "
+"Caudal sigue contando el de ahora."
+
 msgid "Soon"
 msgstr "Pronto"
 
@@ -8777,6 +8793,9 @@ msgstr ""
 "Se mantiene el saldo inicial anterior de la cuenta: este fichero acaba antes de esa apertura, así"
 " que moverla perdería los movimientos entre el final del fichero y la apertura. Importa un "
 "extracto que llegue hasta esa fecha para moverla."
+
+msgid "The one it already had"
+msgstr "Al que ya tenía"
 
 msgid "The ones you use most"
 msgstr "Las que más usas"
@@ -10481,6 +10500,9 @@ msgstr ""
 #, python-format
 msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
 msgstr "Lo habitual en %(what)s ha pasado de %(from)s a %(to)s."
+
+msgid "What it replaces (optional)"
+msgstr "A qué sustituye (opcional)"
 
 msgid "What should happen to what it has?"
 msgstr "¿Qué hacemos con lo que tiene?"
