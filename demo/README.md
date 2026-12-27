@@ -484,3 +484,27 @@ sin usar `app/`: por mes y lado, total, valor por categoría (las de primer nive
 y contrapartes (texto normalizado, número de movimientos y valor). / Oracle of the income and
 expense reports, computed by `demo/reports.py` without `app/`: per month and side, total, value by
 category and counterparties.
+
+## `demo/households.py`: hogares inventados / invented households (etapa 3, E3-B)
+
+Generador determinista (biblioteca estándar) de hogares totalmente inventados para probar el presupuesto
+(SPEC 16.3.2 a 16.3.4). `household(seed, months, **options)` devuelve un `Household` con movimientos,
+categorías, recibos verdaderos (`recurring`, con sus cargos), extraordinarios verdaderos
+(`extraordinary`) y meses especiales verdaderos (`special_months`, `specials`). `sample(n, seed)` reparte
+`n` hogares entre las 25 combinaciones de meses (2, 4, 8, 14, 30) e ingresos (`salary12`,
+`salary14_separate`, `salary14_summed`, `self_employed`, `pension`). Los importes son `Decimal` con dos
+decimales y ningún movimiento es posterior a `as_of` (por defecto 2025-12-31). Opciones: `as_of`,
+`income`, `accounts` (1 o 2), `specials` y `stale` (la segunda cuenta no tiene datos en los últimos 10 días).
+Los nombres de contrapartes son ficticios y llevan marca «Demo», «Ficticio» o similar.
+Pruebas: `caudal-test pytest -q tests/demo/test_households.py`.
+
+Deterministic generator (standard library) of fully invented households for testing the budget
+(SPEC 16.3.2 to 16.3.4). `household(seed, months, **options)` returns a `Household` with its movements,
+categories, true recurring charges (`recurring`, with each charge), true extraordinary expenses
+(`extraordinary`) and true special months (`special_months`, `specials`). `sample(n, seed)` spreads `n`
+households over the 25 combinations of months (2, 4, 8, 14, 30) and income (`salary12`,
+`salary14_separate`, `salary14_summed`, `self_employed`, `pension`). Amounts are `Decimal` with two decimals
+and no movement is later than `as_of` (default 2025-12-31). Options: `as_of`, `income`, `accounts` (1 or 2),
+`specials` and `stale` (the second account has no data in the last 10 days). Counterparty names are
+fictitious and carry a marker such as «Demo» or «Ficticio». Tests:
+`caudal-test pytest -q tests/demo/test_households.py`.
