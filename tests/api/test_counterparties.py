@@ -106,20 +106,97 @@ def test_merge_and_undo_leave_everything_as_it_was(harness: Harness, ids: dict[s
     assert state(harness)[2] == []
 
 
+def members(h: Harness) -> dict[str, set[str]]:
+    """The groups of the page, by name, after checking that no group is left over inside."""
+    with h.services.factory() as s:
+        inside = [
+            g.id
+            for g in s.scalars(select(m.CounterpartyGroup))
+            if g.parent_id is not None and s.get(m.CounterpartyGroup, g.parent_id) is None
+        ]
+    assert inside == []
+    groups = get_json(h, "/counterparties")["groups"]
+    return {g["name"]: {t["key"] for t in g["texts"]} for g in groups}
+
+
+def test_undoing_a_join_of_groups_gives_the_groups_back(
+    harness: Harness, ids: dict[str, int]
+) -> None:
+    a, b = key(harness, "SUPERMARKET TULIP"), key(harness, "Supermarket Tulip online")
+    c, d = key(harness, "Fake Sofa"), key(harness, "Roof Repairs Imaginary")
+    e = key(harness, "=HYPERLINK Fake Fridge")
+
+    def join(name: str, *keys: str) -> int:
+        r = post(harness, "/counterparties/merge", {"keys": list(keys), "name": name})
+        assert r.status_code == 201, r.text
+        return int(r.json()["id"])
+
+    def undo(group: int) -> None:
+        assert post(harness, f"/counterparties/{group}/delete").status_code == 200
+
+    join("One", a, b)
+    join("Two", c, d)
+    before, two_groups = report(harness), members(harness)
+    both = join("Both", b, d)
+    every = join("Every", a, e)  # a group and a loose text
+    assert members(harness) == {"Every": {a, b, c, d, e}}
+    page = get_json(harness, "/counterparties")
+    assert [g["nested"] for g in page["groups"]] == [True]
+    assert rows(report(harness))["Every"][0] == 27
+    undo(every)
+    assert members(harness) == {"Both": {a, b, c, d}}
+    undo(both)
+    assert members(harness) == two_groups
+    assert report(harness) == before
+    # one text taken from the inside: the group it leaves with a single text goes away
+    both = join("Both", a, c)
+    r = post(harness, f"/counterparties/{both}/split", {"keys": [d]})
+    assert r.status_code == 200
+    assert members(harness) == {"Both": {a, b, c}}
+    undo(both)
+    assert members(harness) == {"One": {a, b}}
+    with harness.services.factory() as s:
+        assert len(list(s.scalars(select(m.CounterpartyGroup.id)))) == 1
+
+
+def test_texts_are_joined_by_hand(harness: Harness, ids: dict[str, int]) -> None:
+    page = get_json(harness, "/counterparties")
+    assert page["units"][0]["count"] == 12 and page["more_units"] == 0
+    found = get_json(harness, "/counterparties?search=s%C3%B3fa,%20ROOF")["units"]
+    assert {u["label"] for u in found} == {"Fake Sofa", "Roof Repairs Imaginary"}
+    body = {"keys": [u["key"] for u in found], "name": "House"}
+    assert post(harness, "/counterparties/merge", body).status_code == 201
+    [group] = get_json(harness, "/counterparties?search=house")["units"]
+    assert (group["name"], group["texts"], group["count"]) == ("House", 2, 2)
+    assert get_json(harness, "/counterparties?search=nothing")["units"] == []
+    r = harness.call("admin", "GET", "/counterparties?search=" + "x" * 101)
+    assert r.status_code == 400
+    shown = harness.call("admin", "GET", "/counterparties?search=house", headers=HTML)
+    check_page(shown)
+    assert 'id="by-hand"' in shown.text
+    assert 'id="by-hand"' not in harness.call("viewer", "GET", "/counterparties", headers=HTML).text
+
+
 def test_split_merge_of_groups_and_dismiss(harness: Harness, ids: dict[str, int]) -> None:
     a, b = key(harness, "SUPERMARKET TULIP"), key(harness, "Supermarket Tulip online")
     c, d = key(harness, "Fake Sofa"), key(harness, "Roof Repairs Imaginary")
     first = post(harness, "/counterparties/merge", {"keys": [a, b], "name": "One"}).json()["id"]
     post(harness, "/counterparties/merge", {"keys": [c, d], "name": "Two"})
-    # one text of each group brings both groups together, in the oldest
-    r = post(harness, "/counterparties/merge", {"keys": [a, c], "name": "All"})
-    assert r.json()["id"] == first
-    groups, keys, _ = state(harness)
-    assert groups == [first] and sorted(keys) == sorted([a, b, c, d])
-    assert post(harness, f"/counterparties/{first}/split", {"keys": [c, d]}).status_code == 200
-    assert sorted(state(harness)[1]) == sorted([a, b])
+    # one text of each group brings both groups together
+    everything = post(harness, "/counterparties/merge", {"keys": [a, c], "name": "All"}).json()[
+        "id"
+    ]
+    assert members(harness) == {"All": {a, b, c, d}}
+    # what is inside another group is not a group for anybody
+    assert post(harness, f"/counterparties/{first}/delete").status_code == 404
+    assert post(harness, f"/counterparties/{first}/rename", {"name": "x"}).status_code == 404
+    # a group taken out whole is a group again, with its name
+    r = post(harness, f"/counterparties/{everything}/split", {"keys": [c, d]})
+    assert r.status_code == 200
+    assert members(harness) == {"One": {a, b}, "Two": {c, d}}
+    assert len(state(harness)[2]) == 4  # each of one with each of the other, and no more
     assert post(harness, f"/counterparties/{first}/split", {"keys": [a]}).status_code == 200
-    assert state(harness)[:2] == ([], [])
+    assert members(harness) == {"Two": {c, d}}
 
     e, f = key(harness, "Invented Employer"), key(harness, "Invented Bonus")
     assert post(harness, "/counterparties/proposals/dismiss", {"keys": [e, f]}).status_code == 200

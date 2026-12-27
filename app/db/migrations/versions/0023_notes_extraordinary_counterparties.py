@@ -74,11 +74,23 @@ def _create_tables() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("created_at", sa.Text(), nullable=False),
+        sa.Column("parent_id", sa.Integer(), nullable=True),
         sa.CheckConstraint(
             "length(name) BETWEEN 1 AND 120", name=op.f("ck_counterparty_group_name_len")
         ),
+        sa.CheckConstraint(
+            "parent_id IS NULL OR parent_id <> id",
+            name=op.f("ck_counterparty_group_parent_not_self"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["parent_id"],
+            ["counterparty_group.id"],
+            name=op.f("fk_counterparty_group_parent_id_counterparty_group"),
+            ondelete="SET NULL",
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_counterparty_group")),
     )
+    op.create_index("ix_counterparty_group_parent", "counterparty_group", ["parent_id"])
     op.create_table(
         "counterparty_group_key",
         sa.Column("text_key", sa.Text(), nullable=False),
@@ -228,5 +240,5 @@ def downgrade() -> None:
             )
     for table in ("counterparty_dismissal", "counterparty_group_key", "counterparty_group"):
         op.drop_table(table)
-    for column in ("extraordinary", "note"):
-        op.execute(sa.text(f"ALTER TABLE movement DROP COLUMN {column}"))
+    op.execute(sa.text("ALTER TABLE movement DROP COLUMN extraordinary"))
+    op.execute(sa.text("ALTER TABLE movement DROP COLUMN note"))

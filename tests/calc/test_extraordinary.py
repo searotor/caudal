@@ -1,5 +1,5 @@
-"""SPEC 16.2.6, cases worked out by hand. Invented figures; today is 2025-04-10, so the window is
-the twelve complete months 2024-04 to 2025-03."""
+"""SPEC 16.2.6, cases worked out by hand. Invented figures. Each expense is compared with the twelve
+complete months before its own."""
 
 from __future__ import annotations
 
@@ -45,40 +45,37 @@ def every_month(value: str, first: date = date(2024, 4, 5), count: int = 12) -> 
 
 
 def test_the_median_of_the_month_leaves_the_movement_out() -> None:
-    # Eleven months of 200 and, in March, 200 in other expenses and one of 900. Without the 900
-    # every month is 200, so the usual month is 200.
+    # A year of 200 a month and, in the last one, another of 900: its own month does not count.
     rows = [*every_month("200"), row(1, date(2025, 3, 20), "900", REPAIRS)]
-    assert suggest_extraordinary(rows, CATEGORIES, TODAY) == {1: D(200)}
+    assert suggest_extraordinary(rows, CATEGORIES) == {1: D(200)}
 
 
 def test_it_has_to_exceed_150_and_the_usual_month() -> None:
     base = every_month("100")
     at = [*base, row(1, date(2025, 3, 20), "150")]
     over = [*base, row(1, date(2025, 3, 20), "150.01")]
-    assert suggest_extraordinary(at, CATEGORIES, TODAY) == {}
-    assert suggest_extraordinary(over, CATEGORIES, TODAY) == {1: D(100)}
+    assert suggest_extraordinary(at, CATEGORIES) == {}
+    assert suggest_extraordinary(over, CATEGORIES) == {1: D(100)}
     # 400 a month is usual: a 300 movement is not out of the ordinary
-    assert (
-        suggest_extraordinary([*every_month("400"), row(1, TODAY, "300")], CATEGORIES, TODAY) == {}
-    )
+    assert suggest_extraordinary([*every_month("400"), row(1, TODAY, "300")], CATEGORIES) == {}
 
 
 def test_less_than_three_months_of_data_suggest_nothing() -> None:
     two = [row(2, date(2025, 2, 1), "10"), row(1, date(2025, 3, 20), "900")]
-    assert suggest_extraordinary(two, CATEGORIES, TODAY) == {}
-    # January, February and March: totals without it are 10, 10 and 0, median 10
-    three = [row(3, date(2025, 1, 1), "10"), *two]
-    assert suggest_extraordinary(three, CATEGORIES, TODAY) == {1: D(10)}
-    assert suggest_extraordinary([], CATEGORIES, TODAY) == {}
+    assert suggest_extraordinary(two, CATEGORIES) == {}
+    # December, January and February: 10, 0 and 10, median 10
+    three = [row(3, date(2024, 12, 1), "10"), *two]
+    assert suggest_extraordinary(three, CATEGORIES) == {1: D(10)}
+    assert suggest_extraordinary([], CATEGORIES) == {}
 
 
 def test_months_without_spending_count_as_zero() -> None:
-    # One 600 charge in a year of history: the other eleven months are 0
+    # One 600 charge after five months of history without spending
     rows = [
         row(9, date(2024, 4, 1), "1000", SALARY, side="income"),
         row(1, date(2024, 9, 1), "600"),
     ]
-    assert suggest_extraordinary(rows, CATEGORIES, TODAY) == {1: D(0)}
+    assert suggest_extraordinary(rows, CATEGORIES) == {1: D(0)}
 
 
 def test_the_window_is_twelve_months_and_an_even_median_is_the_mean() -> None:
@@ -91,9 +88,17 @@ def test_the_window_is_twelve_months_and_an_even_median_is_the_mean() -> None:
         row(1, date(2025, 4, 2), "201"),  # this month is not in the window: nothing is taken out
         row(2, date(2025, 4, 3), "200"),
     ]
-    found = suggest_extraordinary(rows, CATEGORIES, TODAY)
+    found = suggest_extraordinary(rows, CATEGORIES)
     assert found[1] == D(200)
     assert 2 not in found
+
+
+def test_an_old_expense_is_compared_with_the_life_of_that_time() -> None:
+    # 650 of rent for 18 months, then 50 a month: the rents were the usual thing back then
+    rent = [row(k, m, "650") for k, m in enumerate(months(date(2023, 1, 5), 18))]
+    later = every_month("50", date(2024, 7, 5), 17)
+    one = row(90, date(2025, 11, 20), "650")
+    assert suggest_extraordinary([*rent, *later, one], CATEGORIES) == {90: D(50)}
 
 
 def test_what_is_never_proposed() -> None:
@@ -104,4 +109,4 @@ def test_what_is_never_proposed() -> None:
         row(3, date(2025, 3, 4), "900", SALARY, side="income"),
         row(4, date(2025, 3, 5), "-900"),  # a refund
     ]
-    assert suggest_extraordinary(rows, CATEGORIES, TODAY) == {}
+    assert suggest_extraordinary(rows, CATEGORIES) == {}

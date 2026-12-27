@@ -3951,6 +3951,9 @@ msgstr ""
 msgid "January"
 msgstr ""
 
+msgid "Join by hand"
+msgstr ""
+
 msgid "Join equal texts"
 msgstr ""
 
@@ -6637,7 +6640,9 @@ msgstr ""
 msgid "Text in the file"
 msgstr ""
 
-msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+msgid ""
+"Text of the concept, the counterparty or the note, without minding capitals or accents, or an "
+"amount."
 msgstr ""
 
 msgid "Text of the file and the type it becomes"
@@ -7302,6 +7307,10 @@ msgid "The money you can use now and how it may evolve with what you expect to r
 msgstr ""
 
 msgid "The month is not valid."
+msgstr ""
+
+#, python-format
+msgid "The month that weighs most in the average of the last 12 months is %(month)s, which had no income."
 msgstr ""
 
 #, python-format
@@ -8199,6 +8208,9 @@ msgstr ""
 msgid "Tick the values to publish. Each one becomes a sensor in Home Assistant."
 msgstr ""
 
+msgid "Tick two or more and give the group a name."
+msgstr ""
+
 msgid "Ticker"
 msgstr ""
 
@@ -8237,6 +8249,9 @@ msgid "To resolve before confirming"
 msgstr ""
 
 msgid "To review"
+msgstr ""
+
+msgid "To see several at once, separate them with commas."
 msgstr ""
 
 msgid "Today"
@@ -8434,6 +8449,9 @@ msgid "Undo the decision"
 msgstr ""
 
 msgid "Undo the group"
+msgstr ""
+
+msgid "Undo the last join of this group? The groups it was made of come back."
 msgstr ""
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."

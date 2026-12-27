@@ -57,6 +57,31 @@
 {% if data.more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": data.more} }}</p>{% endif %}
 {% endcall %}
 
+{% if is_admin %}
+{% call ui.card(_("Join by hand"), id="by-hand") %}
+<form method="get" action="{{ base_path }}/counterparties#by-hand" class="filters" data-clean-get role="search">
+  {{ ui.field("search", _("Search"), type="search", value=request.query_params.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("To see several at once, separate them with commas.")) }}
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Search") }}</button></div>
+</form>
+{% if not data.units %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<form method="post" action="{{ base_path }}/counterparties/merge" class="form" data-json-form data-redirect="reload">
+  {{ ui.csrf() }}
+  <p class="help">{{ _("Tick two or more and give the group a name.") }}</p>
+  <div class="check-list">
+    {% for u in data.units %}
+    <div class="field field-check"><input type="checkbox" id="u-{{ loop.index }}" name="keys[]" value="{{ u.key }}" autocomplete="off">
+      <label for="u-{{ loop.index }}">{% if u.name %}<strong>{{ u.name | free_text }}</strong>{% else %}{{ u.label | free_text }}{% endif %} <span class="muted">({{ ngettext("%(n)s movement", "%(n)s movements", u.count) % {"n": u.count} }})</span></label></div>
+    {% endfor %}
+  </div>
+  {% if data.more_units %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": data.more_units} }}</p>{% endif %}
+  <div class="field"><label for="by-hand-name">{{ _("Name of the group") }}</label><input type="text" id="by-hand-name" name="name" maxlength="120" required autocomplete="off"></div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Join them") }}</button></div>
+  {{ ui.error_box() }}
+</form>
+{% endif %}
+{% endcall %}
+{% endif %}
+
 {% call ui.card(_("Your groups"), id="groups") %}
 {% if not data.groups %}{{ ui.empty(_("There are no groups yet.")) }}{% endif %}
 {% for g in data.groups %}
@@ -80,7 +105,7 @@
     <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Take the ticked texts out") }}</button></div>
     {{ ui.error_box() }}
   </form>
-  <form method="post" action="{{ base_path }}/counterparties/{{ g.id }}/delete" class="inline-form" data-json-form data-redirect="reload" data-confirm="{{ _('Take this group apart? Its texts will not be proposed again.') }}">
+  <form method="post" action="{{ base_path }}/counterparties/{{ g.id }}/delete" class="inline-form" data-json-form data-redirect="reload" data-confirm="{{ _('Undo the last join of this group? The groups it was made of come back.') if g.nested else _('Take this group apart? Its texts will not be proposed again.') }}">
     {{ ui.csrf() }}
     <button type="submit" class="btn btn-danger">{{ _("Undo the group") }}</button>
     {{ ui.error_box() }}

@@ -286,7 +286,7 @@
   };
 
   // The category of a rule being edited, also one that is no longer offered (archived, or with
-  // subcategories now): it stays selected, so the rule can be saved or turned off as it is.
+  // subcategories now): it stays selected, so the rule can be turned off as it is.
   async function chooseCategory(id) {
     const select = $("rule-category");
     const value = id === null ? "" : String(id);

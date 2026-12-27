@@ -71,7 +71,8 @@ taken off. If there are transfers between your own accounts it says how many and
 
 You can write a note of up to 500 characters on each movement. The search finds it and it is in the export of movements.
 It never changes a category, a rule or a figure. If you undo an import, the notes on its movements are lost, and Caudal
-tells you first how many there are.
+tells you first how many there are. If you match a charge with its operation, the line of the charge and its note are no
+longer shown; they come back if you undo the match.
 
 ## Extraordinary movements
 
@@ -81,7 +82,7 @@ An expense that does not repeat, such as building work or a trip, distorts the m
 - **Without extraordinary movements**, in **Income and expenses** and in the breakdown, category, comparison, savings rate
   and fixed and variable reports, sets them aside. The screen always says how much has been set aside.
 - **Possible extraordinary expenses**: Caudal proposes the expenses that are, on their own, over 150 and over what their
-  category usually spends in a month. With less than 3 months of data it proposes nothing. None is set aside until you
+  category usually spends in a month, going by the 12 months before that expense. With less than 3 months of data it proposes nothing. None is set aside until you
   say so; with **It is not** it stops proposing it.
 - The mark does not change balances or net worth.
 
@@ -122,8 +123,8 @@ with.
 - **Heat map**: categories by months; the darker the cell, the larger the amount.
 - **Counterparties**: who you pay most and who pays you most. Texts that only differ in numbers or references are added
   together; **See the exact texts** separates them. In **Manage counterparties**, Caudal proposes joining those that look
-  alike ("Acme Gas" and "Acme Gas bill"): join them, say they are not the same, or change the name. You can undo a group at
-  any time. The comparison runs on your machine and changes no category or rule.
+  alike ("Acme Supermarket" and "Acme Supermarkets"): join them, say they are not the same, or change the name. In **Join by
+  hand** you search for and tick the ones you want. Undoing a join gives back the texts and groups there were. The comparison runs on your machine and changes no category or rule.
 - **Net worth by type**, **savings rate** and **fixed and variable expenses**. The savings rate chart goes from −100 % to
   100 %: a bar that goes beyond is cut and carries its value. Only complete months are shown.
 

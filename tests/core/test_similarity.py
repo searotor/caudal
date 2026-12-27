@@ -29,7 +29,7 @@ DIFFERENT = (
     ("Farmacia del Parque", "Farmacia del Molino"),
     ("Piscina Olimpo", "Academia Olimpo"),
     ("Recibo Aguas Ficticias", "Recibo Luz Imaginaria"),
-    ("Bar Manolo", "Bar Marisol"),
+    ("Bar Quimera", "Bar Marisol"),
     ("Parking Centro", "Taller Centro"),
     ("Transferencia Ana Prueba", "Transferencia Luis Ejemplo"),
     ("Panaderia Girasol", "Floristeria Girasol"),
@@ -55,7 +55,7 @@ def test_the_invented_pairs() -> None:
 
 def test_identical_words_score_one_and_the_order_does_not_matter() -> None:
     a, b = Text("1", ("acme", "gas"), "expense"), Text("2", ("acme", "gas"), "expense")
-    others = [text("Bar Manolo"), text("Parking Centro")]
+    others = [text("Bar Quimera"), text("Parking Centro")]
     [pair] = similar_pairs([b, *others, a])
     assert (pair.first, pair.second) == ("1", "2")
     assert pair.score == pytest.approx(1)

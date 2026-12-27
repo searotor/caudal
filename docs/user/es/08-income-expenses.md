@@ -70,7 +70,8 @@ restadas. Si hay traspasos entre tus cuentas, dice cuántos son y cuánto suman,
 
 En cada movimiento puedes escribir una observación de hasta 500 caracteres. El buscador la encuentra y sale en la
 exportación de movimientos. Nunca cambia una categoría, una regla ni una cifra. Si deshaces una importación, se pierden las
-observaciones de sus movimientos, y Caudal te dice antes cuántas son.
+observaciones de sus movimientos, y Caudal te dice antes cuántas son. Si emparejas un cargo con su operación, la línea del cargo y su
+observación dejan de verse; vuelven si deshaces el emparejamiento.
 
 ## Movimientos extraordinarios
 
@@ -80,7 +81,7 @@ Un gasto que no se repite, como una reforma o un viaje, deforma el mes y la medi
 - **Sin extraordinarios**, en **Ingresos y gastos** y en los informes de reparto, categoría, comparativa, tasa de ahorro
   y gastos fijos y variables, los aparta. La pantalla dice siempre cuánto se ha apartado.
 - **Posibles gastos extraordinarios**: Caudal propone los gastos que superan ellos solos 150 y lo que su categoría suele
-  gastar en un mes. Con menos de 3 meses de datos no propone nada. No aparta ninguno hasta que lo digas; con **No lo
+  gastar en un mes, según los 12 meses anteriores a ese gasto. Con menos de 3 meses de datos no propone nada. No aparta ninguno hasta que lo digas; con **No lo
   es** deja de proponerlo.
 - La marca no cambia los saldos ni el patrimonio.
 
@@ -120,8 +121,8 @@ comparar.
 - **Mapa de calor**: categorías por meses; cuanto más oscura la celda, mayor el importe.
 - **Contrapartes**: a quién pagas más y quién te paga más. Los textos que solo cambian en números o referencias se suman
   juntos; **Ver los textos exactos** los separa. En **Gestionar contrapartes**, Caudal propone juntar los que se parecen
-  («Acme Gas» y «Recibo Acme Gas»): los juntas, dices que no son lo mismo o cambias el nombre. Puedes deshacer un grupo
-  cuando quieras. La comparación se hace en tu equipo y no cambia categorías ni reglas.
+  («Supermercado Acme» y «Supermercados Acme»): los juntas, dices que no son lo mismo o cambias el nombre. En **Juntar a
+  mano** buscas y marcas tú los que quieras. Al deshacer una unión vuelven los textos y los grupos que había. La comparación se hace en tu equipo y no cambia categorías ni reglas.
 - **Patrimonio por tipo**, **tasa de ahorro** y **gastos fijos y variables**. La gráfica de la tasa de ahorro va de −100 %
   a 100 %: una barra que se sale se corta y lleva escrito su valor. Solo salen meses completos.
 

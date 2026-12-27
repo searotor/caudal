@@ -20,7 +20,7 @@
 {% set cat_opts = [] %}{% for c in L.categories %}{% set _c = cat_opts.append((c.id, c.full_name)) %}{% endfor %}
 <form method="get" action="{{ base_path }}/movements" class="filters card" data-clean-get aria-label="{{ _('Filters') }}"
       hx-get="{{ base_path }}/movements" hx-target="#movements-results" hx-swap="outerHTML" hx-push-url="true">
-  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept or the counterparty, without minding capitals or accents, or an amount.")) }}
+  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}, help=_("Text of the concept, the counterparty or the note, without minding capitals or accents, or an amount.")) }}
   {{ ui.select("account_id", _("Account"), acc_opts, selected=q.get("account_id"), blank=_("All")) }}
   {{ ui.select("instrument_id", _("Instrument"), ins_opts, selected=q.get("instrument_id"), blank=_("All")) }}
   {{ ui.select("type", _("Type"), ui.MOVEMENT_TYPES, selected=q.get("type"), blank=_("All")) }}

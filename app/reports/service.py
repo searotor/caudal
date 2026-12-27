@@ -49,6 +49,7 @@ from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
 from app.db.clock import local_today_factory
+from app.db.generation_cache import GenerationCache
 from app.db.repository import SqlLedgerRepository
 from app.forecast.present import money, month_text, percent
 from app.reports.export import ReportTable, export_table
@@ -225,6 +226,7 @@ class ReportsService:
         self._repo = SqlLedgerRepository(factory)
         self._categories = Categories(factory)
         self._engine = engine  # the summary's cached ledger and calculator
+        self._notes: GenerationCache[tuple[date, str, str], dict[str, Any]] = GenerationCache(8)
 
     # ------------------------------------------------------------------ loading
 
@@ -831,22 +833,31 @@ class ReportsService:
 
     def savings_notes(self, actor: Actor, q: SeriesQuery, *, locale: str = "es") -> dict[str, Any]:
         """What the page of the savings rate says besides its figures (16.2.6): the month that
-        weighs most in the average and the movements that look extraordinary. Not in the JSON."""
+        weighs most in the average and the movements that look extraordinary. Not in the JSON.
+        They read two more years of the book, so they are kept until the next write; the result is
+        shared between requests: only to be read."""
+        require_viewer(actor)
+        return self._notes.get(
+            (self._today(), q.model_dump_json(), locale),
+            lambda: self._build_savings_notes(actor, q, locale),
+        )
+
+    def _build_savings_notes(self, actor: Actor, q: SeriesQuery, locale: str) -> dict[str, Any]:
         loaded, calc, end = self._series(actor, q, locale, margin=11, complete=True)
         start = loaded.filter.start
-        today = self._today()
         with calc_context():
             heaviest = heaviest_month(calc.savings_rate(loaded.filter, end, q.months))
         with self._factory() as session:
-            # A year more than the window, so that it is known whether the data is older.
-            since = min(start, add_months(month_start(today), -24))
-            counted = load_counted(session, self._secret, since=since, until=today)
+            # The year each expense is compared with, and one more to know if the data is older.
+            counted = load_counted(
+                session, self._secret, since=add_months(start, -24), until=month_end(end)
+            )
             weights, _ = self._weights(session, AccountQuery())
             decided = set(
                 session.scalars(select(m.Movement.id).where(m.Movement.extraordinary.is_not(None)))
             )
         rows = [r for r in counted.rows if r.account_id in weights]
-        usual = suggest_extraordinary(rows, counted.categories, today)
+        usual = suggest_extraordinary(rows, counted.categories)
         found: dict[int, dict[str, Any]] = {}
         for r in rows:
             if (

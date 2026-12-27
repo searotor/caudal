@@ -334,18 +334,28 @@ def _totals(
     counted: Callable[[int], Decimal | None] | None,
 ) -> tuple[int, list[dict[str, Any]]]:
     """(movements, their totals by currency) of the whole filter, not only of the page: money in,
-    money out (< 0) and net, by the sign of each amount. The transfers between own accounts are in
-    them and also apart. ``counted``: what a movement counts for when it is not its amount; with
-    it, each total also has the «Amount that counts»."""
+    money out (< 0) and net, by the sign of each amount. The transfers between own accounts (by
+    their type or by an internal category) are in them and also apart. ``counted``: what a
+    movement counts for when it is not its amount; with it, each total also has the «Amount that
+    counts»."""
     rows = session.execute(
-        select(m.Movement.id, m.Movement.type, m.Movement.amount, m.Movement.currency)
+        select(
+            m.Movement.id,
+            m.Movement.type,
+            m.Movement.amount,
+            m.Movement.currency,
+            m.Movement.category_id,
+        )
         .where(*conditions)
         .execution_options(yield_per=5000)
+    )
+    internal = set(
+        session.scalars(select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INTERNAL))
     )
     n = 0
     by_currency: dict[str, list[Decimal]] = {}
     transfers: dict[str, int] = {}
-    for movement_id, kind, amount, currency in rows:
+    for movement_id, kind, amount, currency, category in rows:
         n += 1
         sums = by_currency.get(currency)
         if sums is None:
@@ -353,7 +363,8 @@ def _totals(
             transfers[currency] = 0
         side = 0 if amount > 0 else 1
         sums[side] += amount
-        if amount and kind in _TRANSFERS:  # one of securities moves no money
+        # a transfer of securities moves no money
+        if amount and (kind in _TRANSFERS or category in internal):
             transfers[currency] += 1
             sums[2 + side] += amount
         if counted is not None:

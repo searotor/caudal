@@ -4206,6 +4206,9 @@ msgstr "Su cabecera ocupa más de una fila."
 msgid "January"
 msgstr "Enero"
 
+msgid "Join by hand"
+msgstr "Juntar a mano"
+
 msgid "Join equal texts"
 msgstr "Juntar textos iguales"
 
@@ -6992,8 +6995,12 @@ msgstr "Texto"
 msgid "Text in the file"
 msgstr "Texto del fichero"
 
-msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
-msgstr "Texto del concepto o de la contrapartida, sin importar mayúsculas ni tildes, o un importe."
+msgid ""
+"Text of the concept, the counterparty or the note, without minding capitals or accents, or an "
+"amount."
+msgstr ""
+"Texto del concepto, de la contrapartida o de la observación, sin importar mayúsculas ni tildes, o"
+" un importe."
 
 msgid "Text of the file and the type it becomes"
 msgstr "Texto del fichero y tipo en que se convierte"
@@ -7726,6 +7733,10 @@ msgstr "El dinero del que dispones ahora y cómo puede evolucionar con lo que es
 
 msgid "The month is not valid."
 msgstr "El mes no es válido."
+
+#, python-format
+msgid "The month that weighs most in the average of the last 12 months is %(month)s, which had no income."
+msgstr "El mes que más pesa en la media de los últimos 12 meses es %(month)s, que no tuvo ingresos."
 
 #, python-format
 msgid ""
@@ -8722,6 +8733,9 @@ msgstr "Separador de millares"
 msgid "Tick the values to publish. Each one becomes a sensor in Home Assistant."
 msgstr "Marca los valores que quieres publicar. Cada uno se convierte en un sensor de Home Assistant."
 
+msgid "Tick two or more and give the group a name."
+msgstr "Marca dos o más y pon nombre al grupo."
+
 msgid "Ticker"
 msgstr "Ticker"
 
@@ -8765,6 +8779,9 @@ msgstr "Por resolver antes de confirmar"
 
 msgid "To review"
 msgstr "Por revisar"
+
+msgid "To see several at once, separate them with commas."
+msgstr "Para ver varios a la vez, sepáralos con comas."
 
 msgid "Today"
 msgstr "Hoy"
@@ -8974,6 +8991,9 @@ msgstr "Deshacer la decisión"
 
 msgid "Undo the group"
 msgstr "Deshacer el grupo"
+
+msgid "Undo the last join of this group? The groups it was made of come back."
+msgstr "¿Deshacer la última unión de este grupo? Vuelven los grupos que lo formaban."
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
 msgstr ""
@@ -10399,6 +10419,9 @@ msgstr ""
 #~ "El TWR es la rentabilidad ponderada por el "
 #~ "tiempo; la TIR (XIRR) es la rentabilidad anualizada"
 #~ " del dinero que has invertido."
+
+#~ msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+#~ msgstr "Texto del concepto o de la contrapartida, sin importar mayúsculas ni tildes, o un importe."
 
 #~ msgid ""
 #~ "The ID is safer: a username can be renamed."

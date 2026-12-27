@@ -4175,6 +4175,9 @@ msgstr "Its header takes more than one row."
 msgid "January"
 msgstr "January"
 
+msgid "Join by hand"
+msgstr "Join by hand"
+
 msgid "Join equal texts"
 msgstr "Join equal texts"
 
@@ -6944,8 +6947,12 @@ msgstr "Text"
 msgid "Text in the file"
 msgstr "Text in the file"
 
-msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
-msgstr "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+msgid ""
+"Text of the concept, the counterparty or the note, without minding capitals or accents, or an "
+"amount."
+msgstr ""
+"Text of the concept, the counterparty or the note, without minding capitals or accents, or an "
+"amount."
 
 msgid "Text of the file and the type it becomes"
 msgstr "Text of the file and the type it becomes"
@@ -7661,6 +7668,10 @@ msgstr "The money you can use now and how it may evolve with what you expect to 
 
 msgid "The month is not valid."
 msgstr "The month is not valid."
+
+#, python-format
+msgid "The month that weighs most in the average of the last 12 months is %(month)s, which had no income."
+msgstr "The month that weighs most in the average of the last 12 months is %(month)s, which had no income."
 
 #, python-format
 msgid ""
@@ -8645,6 +8656,9 @@ msgstr "Thousands separator"
 msgid "Tick the values to publish. Each one becomes a sensor in Home Assistant."
 msgstr "Tick the values to publish. Each one becomes a sensor in Home Assistant."
 
+msgid "Tick two or more and give the group a name."
+msgstr "Tick two or more and give the group a name."
+
 msgid "Ticker"
 msgstr "Ticker"
 
@@ -8688,6 +8702,9 @@ msgstr "To resolve before confirming"
 
 msgid "To review"
 msgstr "To review"
+
+msgid "To see several at once, separate them with commas."
+msgstr "To see several at once, separate them with commas."
 
 msgid "Today"
 msgstr "Today"
@@ -8897,6 +8914,9 @@ msgstr "Undo the decision"
 
 msgid "Undo the group"
 msgstr "Undo the group"
+
+msgid "Undo the last join of this group? The groups it was made of come back."
+msgstr "Undo the last join of this group? The groups it was made of come back."
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
 msgstr "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
@@ -10309,6 +10329,9 @@ msgstr ""
 
 #~ msgid "TWR is the time-weighted return; XIRR is the annualised return of the money you invested."
 #~ msgstr "TWR is the time-weighted return; XIRR is the annualised return of the money you invested."
+
+#~ msgid "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
+#~ msgstr "Text of the concept or the counterparty, without minding capitals or accents, or an amount."
 
 #~ msgid ""
 #~ "The ID is safer: a username can be renamed."

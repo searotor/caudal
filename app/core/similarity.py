@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Final
 
 # Chosen with the invented pairs of tests/core/test_similarity.py: every pair that is the same
-# scores at least 0.78 there, and every pair that is not, at most 0.66.
+# scores at least 0.78 there, and every pair that is not, at most 0.67.
 THRESHOLD: Final = 0.75
 MAX_TEXTS: Final = 5_000
 MAX_COMPARISONS: Final = 500_000

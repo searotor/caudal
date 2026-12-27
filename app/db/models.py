@@ -1725,11 +1725,17 @@ class CounterpartyGroup(Base):
     """Texts of movements that are the same counterparty for the user (SPEC 16.2)."""
 
     __tablename__ = "counterparty_group"
-    __table_args__ = (_ck("name_len", _len("name", 1, 120)),)
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 120)),
+        _ck("parent_not_self", "parent_id IS NULL OR parent_id <> id"),
+        Index("ix_counterparty_group_parent", "parent_id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+    # the group it was joined into, which counts instead of this one until it is undone
+    parent_id: Mapped[int | None] = mapped_column(_fk("counterparty_group.id", "SET NULL"))
 
 
 class CounterpartyGroupKey(Base):

@@ -608,7 +608,8 @@ Revertir el lote borra las suyas. Entra en la exportación completa y en el borr
 | extraordinary | TEXT | NULL (sin decidir), `yes` (apartado) o `no` (el usuario dijo que no lo es) |
 
 `counterparty_group` (textos que son la misma contraparte): `id` PK; `name` TEXT NOT NULL, de 1 a
-120 caracteres; `created_at` TEXT NOT NULL (UTC).
+120 caracteres; `created_at` TEXT NOT NULL (UTC); `parent_id` INTEGER NULL, FK → counterparty_group ON DELETE
+SET NULL, distinto de `id`, con índice: el grupo en el que se juntó. Solo cuenta el grupo sin `parent_id`.
 
 `counterparty_group_key`: `text_key` TEXT PK, 64 hex (la clave del texto recortado, nunca el texto);
 `group_id` INTEGER NOT NULL, FK → counterparty_group ON DELETE CASCADE. Índice por `group_id`.
@@ -8180,7 +8181,7 @@ Se busca y corrige, por este orden: código sin uso, bloques repetidos y fichero
 | --- | --- |
 | `movement.note` | Texto, vacío o de 1 a 500 caracteres |
 | `movement.extraordinary` | Texto: vacío (sin decidir), `yes` (apartado) o `no` (el usuario dijo que no lo es) |
-| `counterparty_group` | `id`, `name` (1 a 120), `created_at` |
+| `counterparty_group` | `id`, `name` (1 a 120), `created_at`, `parent_id` (grupo que lo contiene, o vacío) |
 | `counterparty_group_key` | `text_key` (64 hexadecimales, única), `group_id` (se borra con el grupo) |
 | `counterparty_dismissal` | `key_a`, `key_b` (pareja única, `key_a < key_b`), `created_at` |
 | Categorías de fábrica | Ver abajo |
@@ -8209,7 +8210,7 @@ Una categoría principal con alguna subcategoría **activa** no se puede asignar
 
 | Lugar | Comportamiento |
 | --- | --- |
-| Asignar uno, varios, aceptar sugerencia, cambiar en la vista previa de importación, alta de regla o partida | Se rechaza con `E_CATEGORY_NEEDS_CHILD`: «Elige una subcategoría de …» |
+| Asignar uno, varios, aceptar sugerencia, cambiar en la vista previa de importación, alta de regla o partida | Se rechaza con `E_CATEGORY_NEEDS_CHILD`: «Elige una subcategoría de esta categoría» |
 | Regla que ya apunta a una principal así | No se borra ni desactiva. Se marca «Falta la subcategoría». Lo que encaje **queda pendiente** y no pasa a la regla siguiente |
 | Aplicar reglas en bloque | Un movimiento cuya regla ganadora está marcada se deja como está |
 | Sugerencias | Nunca proponen una principal así; el modelo no aprende de ella |
@@ -8256,7 +8257,7 @@ Los servicios entregan para cada categoría: `id`, `name`, `full_name`, `parent_
 #### 16.2.6 Movimientos extraordinarios
 
 - Se marcan a mano, uno o varios: `POST /movements/extraordinary` con `ids` y `value` (`yes`, `no`, vacío).
-- **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores, sin contar ese movimiento; con menos de 3 meses no se sugiere nada. Caudal lo propone y no marca nada solo.
+- **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores al mes de ese movimiento; con menos de 3 meses no se sugiere nada. Caudal lo propone y no marca nada solo.
 - Interruptor «Sin extraordinarios» (`xo=1`) en Ingresos y gastos y en los informes de reparto, categoría, comparación, tasa de ahorro y fijos y variables. Con él puesto se ve siempre cuánto se ha apartado, con enlace.
 - Los saldos, el patrimonio y las listas no cambian nunca. Un ingreso también se puede marcar a mano.
 
@@ -8268,7 +8269,8 @@ Los servicios entregan para cada categoría: `id`, `name`, `full_name`, `parent_
 - **Segundo paso, propuesto:** un modelo local compara los textos y propone uniones. El usuario acepta, descarta o cambia el nombre. Sin servicios externos ni modelos de lenguaje.
 - Método: parecido entre 0 y 1 por trozos de 3 letras ponderados por rareza, más palabras significativas en común. Solo se comparan textos que comparten un trozo raro. Se propone desde 0,75; el umbral se fija con ejemplos inventados y se deja escrito. Nunca propone juntar ingresos con gastos.
 - Límites: 5.000 textos distintos y un tope de comparaciones. Si se pasan, se avisa y no se propone.
-- Se recuerda lo aceptado y lo descartado. Deshacer un grupo lo separa y no lo vuelve a proponer.
+- Se recuerda lo aceptado y lo descartado. Deshacer una unión devuelve los textos y grupos que había y no la vuelve a proponer.
+- «Juntar a mano»: buscar textos y grupos (varias palabras separadas por comas) y unir los marcados.
 - Se guardan claves, no textos. El nombre del grupo lo escribe o acepta el usuario.
 - La agrupación sirve al informe de contrapartes, a su filtro en Movimientos y a la detección de repetidos de la etapa 3. No cambia reglas ni categorías.
 
@@ -8283,8 +8285,8 @@ def require_assignable(session: Session, category_id: int) -> m.Category: ...  #
 
 # app/core/calc/extraordinary.py
 EXTRA_MIN: Final = Decimal("150")
-def suggest_extraordinary(rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo],
-                          today: date) -> dict[int, Decimal]: ...  # id -> lo habitual del mes
+def suggest_extraordinary(rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo]
+                          ) -> dict[int, Decimal]: ...  # id -> lo habitual del mes
 
 # app/cashflow/counterparties.py
 def effective_groups(session: Session) -> dict[str, int]: ...  # text_key -> group_id

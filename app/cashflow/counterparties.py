@@ -4,19 +4,23 @@ A text is what `text_key` names: the counterparty, or else the description, with
 references. The user joins texts into a group, by accepting what `app.core.similarity` proposes,
 and may take them apart again; what they take apart or dismiss is not proposed again.
 
+A group made of other groups keeps them inside (`parent_id`), so that undoing it gives back the
+groups there were. Only the outermost one counts: the rest of the application never sees the others.
+
 Roles (SPEC 9.1): ``viewer`` and ``admin`` read, only ``admin`` writes.
 """
 
 from __future__ import annotations
 
+import threading
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from itertools import combinations, product
 from typing import Any, Final
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow import keys as text_keys
@@ -27,14 +31,17 @@ from app.core.roles import require_admin, require_viewer
 from app.core.similarity import Text, TooManyTexts, similar_pairs
 from app.core.suggest import significant_words
 from app.core.textcheck import is_invisible
+from app.core.textnorm import search_fold
 from app.core.types import Actor
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
+from app.db.generation_cache import GenerationCache
 from app.db.repository import balance_date
 
 MAX_GROUP_KEYS: Final = 200
 MAX_NAME: Final = 120
 PROPOSALS_SHOWN: Final = 30
+UNITS_SHOWN: Final = 50  # texts and groups offered to join by hand
 _CHUNK: Final = 900  # parameters of one query
 
 E_UNKNOWN: Final = "E_COUNTERPARTY_UNKNOWN"
@@ -47,9 +54,49 @@ class CounterpartyError(CashflowDomainError):
 
 
 def effective_groups(session: Session) -> dict[str, int]:
-    """`text_key` -> group id, for the keys that are in a group."""
-    rows = session.execute(select(m.CounterpartyGroupKey.text_key, m.CounterpartyGroupKey.group_id))
-    return {key: group for key, group in rows}
+    """`text_key` -> id of its outermost group, for the keys that are in a group."""
+    tree = _Tree(session)
+    return {key: tree.root(group) for group, keys in tree.own.items() for key in keys}
+
+
+class _Tree:
+    """The groups and what is directly inside each one."""
+
+    def __init__(self, session: Session) -> None:
+        self.parent: dict[int, int | None] = {}
+        self.children: dict[int, list[int]] = {}
+        self.own: dict[int, set[str]] = {}
+        groups = session.execute(
+            select(m.CounterpartyGroup.id, m.CounterpartyGroup.parent_id).order_by(
+                m.CounterpartyGroup.id
+            )
+        )
+        for ident, parent in groups:
+            self.parent[ident] = parent
+            self.own[ident] = set()
+            self.children.setdefault(ident, [])
+            if parent is not None:
+                self.children.setdefault(parent, []).append(ident)
+        keys = session.execute(
+            select(m.CounterpartyGroupKey.text_key, m.CounterpartyGroupKey.group_id)
+        )
+        for key, group in keys:
+            self.own[group].add(key)
+
+    def root(self, ident: int) -> int:
+        while (parent := self.parent[ident]) is not None:
+            ident = parent
+        return ident
+
+    def inside(self, ident: int) -> list[int]:
+        """The group and those inside it, the outer ones first."""
+        found = [ident]
+        for group in found:
+            found.extend(self.children[group])
+        return found
+
+    def keys(self, ident: int) -> set[str]:
+        return {key for group in self.inside(ident) for key in self.own[group]}
 
 
 def movement_ids_for(
@@ -164,6 +211,12 @@ def _dismiss(session: Session, pairs: Iterable[tuple[str, str]]) -> int:
     return len(new)
 
 
+def _across(units: Sequence[Collection[str]]) -> Iterator[tuple[str, str]]:
+    """Every pair of texts that are in two different units."""
+    for one, two in combinations(units, 2):
+        yield from product(one, two)
+
+
 def _audit(
     session: Session, action: AuditAction, actor: Actor, group_id: int | None, **detail: int
 ) -> None:
@@ -182,17 +235,40 @@ class CounterpartiesService:
     def __init__(self, factory: sessionmaker[Session], *, secret: bytes) -> None:
         self._factory = factory
         self._secret = secret
+        self._page: GenerationCache[
+            None, tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]
+        ] = GenerationCache(1)
+        self._one = threading.Lock()  # comparing the texts is slow: one request does it
 
     # ------------------------------------------------------------------ read
 
-    def page(self, actor: Actor) -> dict[str, Any]:
-        """The groups of the user and what is proposed to join. Proposals are computed here."""
+    def page(self, actor: Actor, search: str = "") -> dict[str, Any]:
+        """The groups of the user, what is proposed to join, and the texts that can be joined by
+        hand: those that contain any of the words of ``search`` separated by commas."""
         require_viewer(actor)
+        with self._one:
+            data, units = self._page.get(None, self._build_page)
+        wanted = [w for part in search.split(",") if (w := search_fold(part.strip()))]
+        found = [u for text, u in units if not wanted or any(w in text for w in wanted)]
+        return {
+            **data,
+            "units": found[:UNITS_SHOWN],
+            "more_units": max(0, len(found) - UNITS_SHOWN),
+        }
+
+    def _build_page(self) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]:
+        """What the page shows, and every unit with the text it is searched by. It is kept until
+        the next write and shared between requests: only to be read."""
         with self._factory() as session:
             texts = _texts(session, self._secret)
             members = effective_groups(session)
-            rows = session.execute(select(m.CounterpartyGroup.id, m.CounterpartyGroup.name))
+            rows = session.execute(
+                select(m.CounterpartyGroup.id, m.CounterpartyGroup.name).where(
+                    m.CounterpartyGroup.parent_id.is_(None)
+                )
+            )
             names = {ident: name for ident, name in rows}
+            nested = set(session.scalars(select(m.CounterpartyGroup.parent_id)))
             dismissed = _dismissed(session)
         groups: dict[int, list[str]] = {ident: [] for ident in names}
         for key, group in members.items():
@@ -259,53 +335,64 @@ class CounterpartiesService:
                     "name": name,
                     "texts": found,
                     "count": sum(t["count"] for t in found),
+                    "nested": ident in nested,  # undoing it gives back the groups inside
                 }
             )
-        return {
+        singles = [unit(k) for k in texts if k not in members]
+        found_units = [
+            (
+                search_fold(" ".join([u["name"] or "", *(t["label"] or "" for t in u["texts"])])),
+                {"key": u["key"], "name": u["name"], "count": u["count"],
+                 "label": u["texts"][0]["label"], "texts": len(u["texts"])},
+            )
+            for u in [*singles, *(unit(keys[0]) for keys in groups.values() if keys)]
+        ]  # fmt: skip
+        found_units.sort(key=lambda x: (-x[1]["count"], x[0], x[1]["key"]))
+        data = {
             "groups": listed,
             "proposals": proposals,
             "more": total - len(proposals),
             "limited": limited,
         }
+        return data, found_units
 
     # ------------------------------------------------------------------ write
 
     def merge(self, actor: Actor, keys: Collection[str], name: str) -> int:
         """Join the texts of ``keys``, with the whole groups they are already in; the id of the
-        group (the oldest of them, else a new one)."""
+        group. Groups that are joined stay inside a new one."""
         require_admin(actor)
+        wanted = set(keys)
+        if len(wanted) < 2:
+            raise CounterpartyError(E_UNKNOWN)
+        known = self._known(wanted)
         with acting_as(actor), self._factory.begin() as session:
             members = effective_groups(session)
-            wanted = set(keys)
-            if len(wanted) < 2:
-                raise CounterpartyError(E_UNKNOWN)
-            unknown = wanted - set(members)
-            if unknown and not unknown <= set(_texts(session, self._secret)):
+            if not wanted <= known | set(members):
                 raise CounterpartyError(E_UNKNOWN)
             joined = sorted({members[k] for k in wanted if k in members})
+            loose = wanted - set(members)
             wanted.update(k for k, g in members.items() if g in joined)
             if len(wanted) > MAX_GROUP_KEYS:
                 raise CounterpartyError(E_TOO_MANY)
-            if joined:
+            if len(joined) == 1 and not loose:  # already together: only the name
                 group = session.get_one(m.CounterpartyGroup, joined[0])
                 group.name = name
             else:
                 group = m.CounterpartyGroup(name=name)
                 session.add(group)
                 session.flush()
-            for key in sorted(wanted):
-                row = session.get(m.CounterpartyGroupKey, key)
-                if row is None:
-                    session.add(m.CounterpartyGroupKey(text_key=key, group_id=group.id))
-                else:
-                    row.group_id = group.id
-            session.flush()  # the keys leave a group before it is deleted with its keys
-            for ident in joined[1:]:
-                session.delete(session.get_one(m.CounterpartyGroup, ident))
-            for pair in combinations(sorted(wanted), 2):  # the user now says they are the same
-                found = session.get(m.CounterpartyDismissal, pair)
-                if found is not None:
-                    session.delete(found)
+                for ident in joined:
+                    session.get_one(m.CounterpartyGroup, ident).parent_id = group.id
+                session.add_all(
+                    m.CounterpartyGroupKey(text_key=key, group_id=group.id) for key in sorted(loose)
+                )
+            session.execute(  # the user now says they are the same
+                delete(m.CounterpartyDismissal).where(
+                    m.CounterpartyDismissal.key_a.in_(wanted),
+                    m.CounterpartyDismissal.key_b.in_(wanted),
+                )
+            )
             _audit(session, AuditAction.COUNTERPARTY_MERGE, actor, group.id, keys=len(wanted))
             return group.id
 
@@ -315,40 +402,91 @@ class CounterpartiesService:
             self._group(session, group_id).name = name
 
     def split(self, actor: Actor, group_id: int, keys: Collection[str]) -> None:
-        """Take ``keys`` out of the group; a group left with one text is deleted."""
+        """Take ``keys`` out of the group. A group inside it that is taken out whole is a group
+        again; what is left with one text is no longer a group."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
-            group = self._group(session, group_id)
-            members = {k for k, g in effective_groups(session).items() if g == group_id}
-            out = set(keys)
+            self._group(session, group_id)
+            tree = _Tree(session)
+            members, out = tree.keys(group_id), set(keys)
             if not out <= members:
                 raise CounterpartyError(E_UNKNOWN)
-            _dismiss(session, ((a, b) for a in out for b in members if a != b))
-            if len(members - out) < 2:
-                session.delete(group)
+            if out == members:
+                self._take_apart(session, tree, group_id)
             else:
-                for key in sorted(out):
-                    session.delete(session.get_one(m.CounterpartyGroupKey, key))
+                units: list[set[str]] = []
+                pending = list(tree.children[group_id])
+                for ident in pending:
+                    inside = tree.keys(ident)
+                    if inside <= out:
+                        units.append(inside)
+                        self._move(session, tree, ident, None)
+                    else:
+                        pending.extend(tree.children[ident])
+                alone = out - set().union(*units)
+                units.extend({key} for key in alone)
+                _dismiss(session, _across([*units, members - out]))
+                for ident in tree.inside(group_id):
+                    for key in sorted(tree.own[ident] & alone):
+                        session.delete(session.get_one(m.CounterpartyGroupKey, key))
+                    tree.own[ident] -= alone
+                session.flush()
+                self._tidy(session, tree, group_id)
             _audit(session, AuditAction.COUNTERPARTY_SPLIT, actor, group_id, keys=len(out))
 
     def delete(self, actor: Actor, group_id: int) -> None:
-        """Take the whole group apart."""
+        """Undo the group: the groups inside it are groups again and its other texts go alone."""
         require_admin(actor)
         with acting_as(actor), self._factory.begin() as session:
-            group = self._group(session, group_id)
-            members = sorted(k for k, g in effective_groups(session).items() if g == group_id)
-            _dismiss(session, combinations(members, 2))
-            session.delete(group)
-            _audit(session, AuditAction.COUNTERPARTY_SPLIT, actor, group_id, keys=len(members))
+            self._group(session, group_id)
+            tree = _Tree(session)
+            size = len(tree.keys(group_id))
+            self._take_apart(session, tree, group_id)
+            _audit(session, AuditAction.COUNTERPARTY_SPLIT, actor, group_id, keys=size)
+
+    @staticmethod
+    def _move(session: Session, tree: _Tree, ident: int, parent: int | None) -> None:
+        session.get_one(m.CounterpartyGroup, ident).parent_id = parent
+        before = tree.parent[ident]
+        if before is not None:
+            tree.children[before].remove(ident)
+        if parent is not None:
+            tree.children[parent].append(ident)
+        tree.parent[ident] = parent
+
+    def _take_apart(self, session: Session, tree: _Tree, group_id: int) -> None:
+        inner = list(tree.children[group_id])
+        units = [*(tree.keys(ident) for ident in inner), *({key} for key in tree.own[group_id])]
+        _dismiss(session, _across(units))
+        for ident in inner:
+            self._move(session, tree, ident, None)
+        session.flush()  # they leave the group before it is deleted
+        session.delete(session.get_one(m.CounterpartyGroup, group_id))  # with its own texts
+
+    def _tidy(self, session: Session, tree: _Tree, group_id: int) -> None:
+        """No group is left with a single text or only another group inside."""
+        for ident in reversed(tree.inside(group_id)):  # the inner ones first
+            parent, inner, own = tree.parent[ident], tree.children[ident], tree.own[ident]
+            if len(inner) + len(own) > 1:
+                continue
+            if parent is not None:
+                for key in own:
+                    session.get_one(m.CounterpartyGroupKey, key).group_id = parent
+                tree.own[parent] |= own
+                tree.children[parent].remove(ident)
+            for child in list(inner):
+                self._move(session, tree, child, parent)
+            session.flush()
+            session.delete(session.get_one(m.CounterpartyGroup, ident))
+            session.flush()
 
     def dismiss(self, actor: Actor, first: str, second: str) -> None:
         """«These are not the same»: neither they nor the texts grouped with them."""
         require_admin(actor)
+        known = self._known({first, second})
         with acting_as(actor), self._factory.begin() as session:
             members = effective_groups(session)
-            if first == second or not {first, second} - set(members) <= set(
-                _texts(session, self._secret)
-            ):
+            if first == second or not {first, second} <= known | set(members):
                 raise CounterpartyError(E_UNKNOWN)
 
             def unit(key: str) -> list[str]:
@@ -363,9 +501,18 @@ class CounterpartiesService:
             added = _dismiss(session, product(a, b))
             _audit(session, AuditAction.COUNTERPARTY_DISMISS, actor, None, pairs=added)
 
+    def _known(self, keys: set[str]) -> set[str]:
+        """Those of ``keys`` that are in a group or in a movement. The book is read here, before
+        the transaction that writes, so that no other write waits for it."""
+        with self._factory() as session:
+            grouped = set(effective_groups(session))
+            if keys <= grouped:
+                return keys
+            return keys & (grouped | set(_texts(session, self._secret)))
+
     @staticmethod
     def _group(session: Session, group_id: int) -> m.CounterpartyGroup:
         group = session.get(m.CounterpartyGroup, group_id)
-        if group is None:
+        if group is None or group.parent_id is not None:
             raise CounterpartyError(E_GROUP_NOT_FOUND)
         return group

@@ -35,6 +35,7 @@ from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.engine import is_bookkeeping_setting
 from app.imports.catalog import ExportNeedsConfirmation, export_profile
 from app.imports.profile import ImportProfile
+from app.reports.export import protect
 from app.wealth.errors import WealthError
 
 EXPORT_MIN_INTERVAL = 60.0
@@ -270,7 +271,6 @@ EXPORT_EXCLUDED: frozenset[str] = frozenset(
         "Setting",
     }
 )
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n")
 
 
 class _Plain(Decimal):
@@ -281,14 +281,14 @@ class _Plain(Decimal):
 
 
 def csv_safe(value: Any) -> Any:
-    """Cell values for CSV: text that starts like a formula (also after leading whitespace)
-    gets a leading ``'``; numbers stay numbers (THREAT_MODEL LCE-I3, LCE-T2, CLAUDE.md)."""
+    """Cell values for CSV: text that starts like a formula gets a leading ``'``, as in every
+    other export (``protect``); numbers stay numbers (THREAT_MODEL LCE-I3, LCE-T2, CLAUDE.md)."""
     if value is None or isinstance(value, bool | int):
         return value
     if isinstance(value, Decimal):
         return _Plain(value)
     if isinstance(value, str):
-        return f"'{value}" if value.lstrip().startswith(_FORMULA_START) else value
+        return protect(value)
     if hasattr(value, "value") and isinstance(getattr(value, "value", None), str):
         return csv_safe(value.value)
     return csv_safe(str(value))

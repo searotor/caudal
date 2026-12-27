@@ -247,6 +247,7 @@ def test_an_rc1_database_is_migrated_forward_after_the_restore(
     migrated = frozenset(
         {"alembic_version", "deposit", "withholding_rule", "interest_link", "setting"}
         | {"declared_position"}  # 0021 adds a column
+        | {"movement", "category"}  # 0023 adds two columns and seven categories
     )
     serve_and_check(restored, tmp_path / "restored.log", source, migrated)
     new = world.digest(restored / "caudal.db")
@@ -262,6 +263,7 @@ def test_an_rc1_database_is_migrated_forward_after_the_restore(
         "daily_account_value": new["daily_account_value"][0],
         "daily_flow": new["daily_flow"][0],
         "setting": old["setting"][0] + 1,
+        "category": old["category"][0] + 7,
     }
 
 
@@ -285,16 +287,19 @@ def test_updating_rc1_in_place_keeps_everything_and_a_copy_of_the_old_database(
     migrated = frozenset(
         {"alembic_version", "deposit", "withholding_rule", "interest_link", "setting"}
         | {"declared_position"}  # 0021 adds a column
+        | {"movement", "category"}  # 0023 adds two columns and seven categories
     )
     serve_and_check(source.data, tmp_path / "updated.log", source, migrated)
     copy = source.data / "pre-migration" / "caudal-0019.db"
     assert world.digest(copy) == old
     new = world.digest(source.data / "caudal.db")
-    changed = {"alembic_version", "declared_position", "deposit", "setting"}
+    changed = {"alembic_version", "declared_position", "deposit", "setting", "movement", "category"}
     untouched = set(old) - TOUCHED_BY_USE - changed
     assert new["setting"][0] == old["setting"][0] + 1
     assert {t: new[t] for t in untouched} == {t: old[t] for t in untouched}
     assert new["deposit"][0] == old["deposit"][0]
+    assert new["movement"][0] == old["movement"][0]
+    assert new["category"][0] == old["category"][0] + 7
     assert new["declared_position"][0] == old["declared_position"][0]
     assert "I_PREMIGRATION_COPY" in (tmp_path / "updated.log").read_text("utf-8")
 

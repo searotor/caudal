@@ -1,6 +1,7 @@
 """Counterparties (SPEC 16.2.7): `GET /counterparties` for `viewer`, the changes for `admin`.
 
-Keys travel in request bodies only; no name or text ever goes in a URL."""
+Keys travel in request bodies only; no name or text goes in a URL, except what the user types in
+the search, as in Movements."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.access import A, V
-from app.api.body import Model, parse, read_body
+from app.api.body import Model, parse, parse_query, read_body
 from app.api.render import respond
 from app.api.routes.common import actor_of, created, ok, path_id, run, sv
 from app.api.routing import route
@@ -24,6 +25,10 @@ Key = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 class MergeBody(Model):
     keys: list[Key] = Field(min_length=2, max_length=MAX_GROUP_KEYS)
     name: PlainText = Field(min_length=1, max_length=MAX_NAME)
+
+
+class CounterpartiesQuery(Model):
+    search: str | None = Field(default=None, max_length=100)
 
 
 class RenameBody(Model):
@@ -44,7 +49,8 @@ class DismissBody(Model):
 
 @route("GET", "/counterparties", V)
 async def counterparties_page(request: Request) -> Response:
-    data = await run(sv(request).counterparties.page, actor_of(request))
+    query = parse_query(CounterpartiesQuery, request)
+    data = await run(sv(request).counterparties.page, actor_of(request), query.search or "")
     return respond(request, data, page="counterparties/index.html")
 
 

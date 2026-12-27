@@ -60,7 +60,6 @@
 {#- The add and edit form of a planned item. `v` holds the values (all optional);
     `hidden` are the constant fields of an accepted proposal. -#}
 {%- macro item_form(fid, action, v, lookups, currency, hidden=none, submit=none, redirect="reload") -%}
-{{ picker.assets() }}
 {% call ui.form(action, id=fid, submit=submit, redirect=redirect, cancel=true, cls="form-wide item-form") %}
   {%- for k, value in (hidden or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ value }}">{% endfor %}
   <div class="form-grid">

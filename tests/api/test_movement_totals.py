@@ -80,6 +80,15 @@ def test_the_transfers_are_in_the_total_and_apart(harness: Harness) -> None:
     moved = total["transfers"]
     assert (moved["count"], D(moved["income"]), D(moved["outflow"])) == (1, D(0), D(-100))
 
+    # what the user files under «between your accounts» is a transfer too
+    tree = _get(h, "/categories")["categories"]
+    inner = next(c["id"] for c in tree if c["system_key"] == "internal.own_assets")
+    third = _move(h, one, "-7.00")
+    r = post(h, "admin", "/movements/category", {"ids": [third], "category_id": inner})
+    assert r.status_code == 200, r.text
+    [total] = _get(h, f"/movements?category_id={inner}")["totals"]
+    assert (total["transfers"]["count"], D(total["transfers"]["outflow"])) == (1, D(-7))
+
 
 # --------------------------------------------------------------------------- criterion 2.d
 

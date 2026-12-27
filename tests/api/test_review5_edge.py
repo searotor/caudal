@@ -149,6 +149,8 @@ def test_csv_guard_looks_past_leading_whitespace_and_numbers_stay_numbers() -> N
     assert csv_safe("  =1+1") == "'  =1+1"
     assert csv_safe(" \t@x") == "' \t@x"
     assert csv_safe("\u00a0-5") == "'\u00a0-5"
+    for hidden in ("\uff1d1+1", "\u3164=1+1", "\u2800=1+1"):  # full-width, invisible fillers
+        assert csv_safe(hidden) == "'" + hidden
     assert csv_safe("plain") == "plain"
     assert str(csv_safe(Decimal("1E+3"))) == "1000"
 

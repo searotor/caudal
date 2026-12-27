@@ -187,7 +187,7 @@ def test_checks_of_the_columns(
 def test_checks_of_the_tables(engine: Engine) -> None:
     up(engine)
     a, b = "a" * 64, "b" * 64
-    group = "INSERT INTO counterparty_group VALUES (:i, :n, '2026-01-01')"
+    group = "INSERT INTO counterparty_group (id, name, created_at) VALUES (:i, :n, '2026-01-01')"
     key = "INSERT INTO counterparty_group_key VALUES (:k, :g)"
     pair = "INSERT INTO counterparty_dismissal VALUES (:a, :b, '2026-01-01')"
     with engine.begin() as c:

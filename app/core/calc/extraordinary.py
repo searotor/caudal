@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
+from functools import cache
 from statistics import median
 from typing import Final
 
@@ -20,27 +21,20 @@ MIN_MONTHS: Final = 3
 
 @in_calc_context
 def suggest_extraordinary(
-    rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo], today: date
+    rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo]
 ) -> dict[int, Decimal]:
-    """Movement id -> what its first-level category usually spends in a month.
+    """Movement id -> what its first-level category usually spent in a month, back then.
 
     An expense is proposed when it alone exceeds `EXTRA_MIN` and the median of the monthly totals
-    of its first-level category over the twelve complete months before `today`, taken without it.
-    A month without spending counts as zero, from the month of the oldest row on; with fewer than
-    three months nothing is proposed. `rows` must therefore reach back before the window when the
-    data does. Those already set apart are not proposed; a row cannot tell that the user said
-    "no", so the caller leaves those out.
+    of its first-level category over the twelve complete months before its own: an old expense is
+    compared with the life of that time, not of today. A month without spending counts as zero,
+    from the month of the oldest row on; with fewer than three months nothing is proposed. `rows`
+    must therefore reach back a year more than what is asked about. Those already set apart are
+    not proposed; a row cannot tell that the user said "no", so the caller leaves those out.
     """
-    end = month_start(today)
     if not rows:
         return {}
-    month = max(month_start(min(r.on for r in rows)), add_months(end, -WINDOW_MONTHS))
-    window: list[date] = []
-    while month < end:
-        window.append(month)
-        month = add_months(month, 1)
-    if len(window) < MIN_MONTHS:
-        return {}
+    oldest = month_start(min(r.on for r in rows))
 
     def top(category_id: int) -> int:
         parent = categories[category_id].parent_id
@@ -50,14 +44,20 @@ def suggest_extraordinary(
     for r in rows:
         if r.side == "expense" and r.category_id is not None:
             totals[(top(r.category_id), month_start(r.on))] += r.value
+
+    @cache
+    def usual(parent: int, month: date) -> Decimal | None:
+        window = [add_months(month, -k) for k in range(1, WINDOW_MONTHS + 1)]
+        window = [w for w in window if w >= oldest]
+        if len(window) < MIN_MONTHS:
+            return None
+        return median(totals.get((parent, w), ZERO) for w in window)
+
     found: dict[int, Decimal] = {}
     for r in rows:
         if r.side != "expense" or r.category_id is None or r.extraordinary or r.value <= EXTRA_MIN:
             continue
-        parent, own = top(r.category_id), month_start(r.on)
-        usual = median(
-            totals.get((parent, m), ZERO) - (r.value if m == own else ZERO) for m in window
-        )
-        if r.value > usual:
-            found[r.movement_id] = usual
+        month = usual(top(r.category_id), month_start(r.on))
+        if month is not None and r.value > month:
+            found[r.movement_id] = month
     return found
