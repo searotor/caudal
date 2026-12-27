@@ -61,6 +61,7 @@
           const opt = document.createElement("option");
           opt.value = String(item.id);
           opt.textContent = kind === "accounts" ? item.name : item.label;
+          opt.disabled = kind === "categories" && !item.assignable;
           select.appendChild(opt);
         });
         if (select.dataset.preselect) {
@@ -130,6 +131,34 @@
     return found ? found.textContent.trim() : "";
   }
 
+  // The first subcategory of a category that has something asks what to do with it (SPEC 16.2.2):
+  // "new", "other", "later", or null when the user gives up.
+  function askFirst(parentId, childName) {
+    const dialog = $("first-child");
+    const what = JSON.parse(dialog.dataset.firstChild)[String(parentId)];
+    if (!what) {
+      return Promise.resolve("later");
+    }
+    $("first-child-what").textContent = what;
+    const first = dialog.querySelector('button[value="new"]');
+    first.textContent = fmt(first.dataset.label, { name: childName.trim() });
+    return new Promise(function (resolve) {
+      dialog.returnValue = "";
+      dialog.addEventListener("close", function () {
+        resolve(dialog.returnValue || null);
+      }, { once: true });
+      dialog.showModal();
+    });
+  }
+  if ($("first-child")) {
+    $("first-child").addEventListener("click", function (event) {
+      const button = event.target.closest("button");
+      if (button) {
+        $("first-child").close(button.value);
+      }
+    });
+  }
+
   C.submits["category-create"] = function (form) {
     C.guarded(form.querySelector("button[type=submit]"), async function () {
       const parent = $("nc-parent").value;
@@ -138,6 +167,12 @@
         body.parent_id = Number(parent);
       } else {
         body.kind = $("nc-kind").value;
+      }
+      if (parent) {
+        body.existing = await askFirst(body.parent_id, body.name);
+        if (body.existing === null) {
+          return;
+        }
       }
       await sendCategory(form, "/categories", body, $("nc-name"));
     });
@@ -152,6 +187,12 @@
       const parent = form.querySelector('[data-role="parent"]');
       if (parent && !parent.options[parent.selectedIndex].defaultSelected) {
         body.parent_id = parent.value ? Number(parent.value) : null;
+        if (body.parent_id) {
+          body.existing = await askFirst(body.parent_id, body.name);
+          if (body.existing === null) {
+            return;
+          }
+        }
       }
       await sendCategory(form, "/categories/" + form.dataset.id, body, form.querySelector('[data-role="name"]'));
     });
@@ -159,9 +200,14 @@
 
   C.actions["archive-category"] = function (button) {
     C.guarded(button, async function () {
-      await C.api("/categories/" + button.dataset.id + "/archive", {
-        json: { archived: button.dataset.archived === "true" },
-      });
+      const body = { archived: button.dataset.archived === "true" };
+      if (!body.archived && button.dataset.parent) {
+        body.existing = await askFirst(button.dataset.parent, button.dataset.name);
+        if (body.existing === null) {
+          return;
+        }
+      }
+      await C.api("/categories/" + button.dataset.id + "/archive", { json: body });
       window.location.reload();
     });
   };
@@ -239,6 +285,29 @@
     });
   };
 
+  // The category of a rule being edited, also one that is no longer offered (archived, or with
+  // subcategories now): it stays selected, so the rule can be saved or turned off as it is.
+  async function chooseCategory(id) {
+    const select = $("rule-category");
+    const value = id === null ? "" : String(id);
+    select.value = value;
+    if (select.value !== value) {
+      const found = (await C.api("/categories?archived=true")).categories.filter(function (c) {
+        return c.id === id;
+      })[0];
+      if (found) {
+        select.appendChild(C.el("option", { value: value, text: found.full_name }));
+        select.value = value;
+      }
+    }
+    if (select.selectedIndex >= 0) {
+      select.options[select.selectedIndex].disabled = false;
+    }
+    if (window.CaudalPicker) {
+      window.CaudalPicker.refresh(select);
+    }
+  }
+
   function fillForm(rule) {
     $("rule-form").dataset.id = rule ? String(rule.id) : "";
     $("rule-field").value = rule ? rule.field : "description";
@@ -246,7 +315,7 @@
     $("rule-value").value = rule ? rule.value : "";
     $("rule-sign").value = rule ? rule.sign : "any";
     $("rule-account").value = rule && rule.account_id ? String(rule.account_id) : "";
-    $("rule-category").value = rule ? String(rule.category_id) : "";
+    chooseCategory(rule ? rule.category_id : null).catch(C.fail);
     $("rule-active").checked = rule ? rule.active : true;
     $("rule-test-result").textContent = "";
   }

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_category_picker.html" as picker with context %}
+{% import "movements/_note.html" as notes with context %}
+{% set nav_current = "/categories" %}
+{% block title %}{{ _("To be reassigned") }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block content %}
+{% set L = data.lookups %}
+{% set q = request.query_params %}
+{% set amap = {} %}{% for a in L.accounts %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
+{% set cmap = {} %}{% for c in L.categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
+{% set chosen = cmap[data.category_id] if data.category_id in cmap else none %}
+{% set group = none %}{% for g in data.groups if g.category_id == data.category_id %}{% set group = g %}{% endfor %}
+{% call ui.page_header(_("To be reassigned"), _("What is still directly in a category that now has subcategories. Nothing changes until you choose a subcategory.")) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/categories">{{ _("Categories") }}</a>
+{% endcall %}
+{% if not data.groups %}
+{{ ui.empty(_("Nothing is left to reassign.")) }}
+{% else %}
+<nav class="tabs" aria-label="{{ _('Categories to reassign') }}">
+  {% for g in data.groups if g.category_id in cmap %}
+  <a href="{{ base_path }}/categories/reassign?category_id={{ g.category_id }}"{% if g.category_id == data.category_id %} aria-current="page"{% endif %}>{{ cmap[g.category_id].full_name }} ({{ g.movements + g.rules + g.planned_items }})</a>
+  {% endfor %}
+</nav>
+{% if not group or not chosen %}
+{{ ui.empty(_("This category has nothing left to reassign.")) }}
+{% else %}
+{% set filtered = q.get("account_id") or q.get("date_from") or q.get("date_to") or q.get("search") %}
+{% if group.movements %}
+{% call ui.card(_("Movements"), id="reassign-movements") %}
+<form method="get" action="{{ base_path }}/categories/reassign" class="filters" data-clean-get aria-label="{{ _('Filters') }}">
+  <input type="hidden" name="category_id" value="{{ data.category_id }}">
+  {% set acc_opts = [] %}{% for a in L.accounts %}{% set _a = acc_opts.append((a.id, a.name)) %}{% endfor %}
+  {{ ui.field("search", _("Search"), type="search", value=q.get("search") or "", attrs={"maxlength": "100", "autocomplete": "off"}) }}
+  {{ ui.select("account_id", _("Account"), acc_opts, selected=q.get("account_id"), blank=_("All")) }}
+  {{ ui.field("date_from", _("From"), type="date", value=q.get("date_from") or "") }}
+  {{ ui.field("date_to", _("To"), type="date", value=q.get("date_to") or "") }}
+  <div class="field"><button type="submit" class="btn btn-secondary">{{ _("Filter") }}</button></div>
+</form>
+<p class="muted">{{ ngettext("%(n)s movement", "%(n)s movements", data.total) % {"n": data.total} }}</p>
+{% if is_admin and data["items"] %}
+<div class="review-bar card">
+  <form id="reassign-bulk" method="post" action="{{ base_path }}/movements/category" class="review-bar-form" data-json-form data-redirect="reload" data-selection aria-label="{{ _('Assign a category to the selected movements') }}">
+    {{ ui.csrf() }}
+    <p class="selection-count" aria-live="polite" data-selection-count data-none="{{ _('Select movements to assign them a category at once.') }}" data-one="{{ ngettext('%(n)s movement selected', '%(n)s movements selected', 1) % {'n': 1} }}" data-many="{{ ngettext('%(n)s movement selected', '%(n)s movements selected', 2) % {'n': '%(n)s'} }}">{{ _("Select movements to assign them a category at once.") }}</p>
+    <label class="sr-only" for="reassign-category">{{ _("Category for the selected movements") }}</label>
+    <select id="reassign-category" name="category_id" required data-category-picker data-sense="{{ chosen.kind }}" data-picker-start="{{ chosen.id }}" data-unchosen>
+      <option value="">{{ _("Choose a category") }}</option>
+      {% for c in L.categories %}{% if not c.archived %}{{ picker.option(c) }}{% endif %}{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary" data-needs-selection data-needs-category>{{ _("Apply to the selected") }}</button>
+    {{ ui.error_box() }}
+  </form>
+</div>
+{% endif %}
+{% set select_header %}<label class="select-page"><input type="checkbox" data-select-page="reassign-bulk" autocomplete="off" hidden><span class="sr-only">{{ _("Select the whole page") }}</span></label>{% endset %}
+{% set headers = [(_("Date"), false), (_("Account"), false), (_("Description"), false), (_("Amount"), true)] %}
+{% if is_admin %}{% set headers = [(select_header, false)] + headers %}{% endif %}
+{% call ui.table(_("Movements to reassign"), headers, rows=data["items"] | length, cls="reassign") %}
+  {% for r in data["items"] %}
+  {% set acc = amap.get(r.account_id) %}
+  <tr>
+    {% if is_admin %}<td><input type="checkbox" name="ids[]" value="{{ r.id }}" form="reassign-bulk" autocomplete="off" data-sense="{{ 'expense' if (r.amount | string).startswith('-') else 'income' }}" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}"></td>{% endif %}
+    <td>{{ ui.fdate(r.trade_date) }}</td>
+    <td>{% if acc %}{{ acc.name }}{% endif %}</td>
+    <td class="movement-text">{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}{{ notes.note(r.id, r.note) }}</td>
+    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% set params = [("category_id", data.category_id)] %}
+{% for k in ["search", "account_id", "date_from", "date_to"] %}{% if q.get(k) %}{% set _p = params.append((k, q.get(k))) %}{% endif %}{% endfor %}
+{{ ui.pagination(data.page, data.page_size, data.total, "/categories/reassign", params) }}
+{% endcall %}
+{% endif %}
+{% if data.rules %}
+{% call ui.card(_("Rules of this category"), id="reassign-rules") %}
+<p class="muted">{{ _("A rule of a category with subcategories assigns nothing: what it fits stays without category. Edit it and choose a subcategory.") }}</p>
+<ul>
+  {% for r in data.rules %}
+  <li>{{ _("Description") if r.field == "description" else _("Counterparty") }} {% if r.op == "equals" %}{{ _("is exactly") }}{% elif r.op == "starts_with" %}{{ _("starts with") }}{% else %}{{ _("contains") }}{% endif %} <code>{{ r.value }}</code></li>
+  {% endfor %}
+</ul>
+<a class="btn btn-secondary" href="{{ base_path }}/categories/rules">{{ _("Go to the rules") }}</a>
+{% endcall %}
+{% endif %}
+{% if data.planned_items %}
+{% call ui.card(_("Planned items of this category"), id="reassign-planned") %}
+<p class="muted">{{ _("They keep working. When you edit one, choose a subcategory.") }}</p>
+<ul>
+  {% for p in data.planned_items %}
+  <li><a href="{{ base_path }}/forecast/items#planned-{{ p.id }}">{{ p.name }}</a></li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if is_admin %}{{ picker.assets() }}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

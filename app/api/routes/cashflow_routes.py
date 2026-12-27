@@ -358,7 +358,7 @@ async def categories_reassign(request: Request) -> Response:
             "lookups": reference_names(services, actor, locale, with_categories=True),
         }
 
-    return respond(request, await run(load))
+    return respond(request, await run(load), page="categories/reassign.html")
 
 
 # ----------------------------------------------------------------------------- rules

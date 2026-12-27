@@ -38,6 +38,7 @@
         const opt = document.createElement("option");
         opt.value = String(c.id);
         opt.textContent = c.label;
+        opt.disabled = !c.assignable;
         select.appendChild(opt);
       });
     });

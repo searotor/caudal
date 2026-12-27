@@ -1,5 +1,6 @@
 {#- «Always do this»: the proposed rule, editable, with how many pending movements it fills. -#}
 {% import "_macros.html" as ui with context %}
+{% import "_category_picker.html" as picker with context %}
 {% set r = data.rule %}
 {% set p = "rr" ~ data.id %}
 <form method="post" action="{{ base_path }}/movements/review/rule" class="form review-rule" data-json-form data-redirect="reload" aria-label="{{ _('Always do this') }}">
@@ -13,8 +14,12 @@
   {{ ui.select("sign", _("Applies to"), [("any", _("Any amount")), ("positive", _("Income (positive)")), ("negative", _("Expenses (negative)"))], selected=r.sign, id=p ~ "-sign") }}
   {% set accounts = [] %}{% for a in data.lookups.accounts %}{% if not a.archived %}{% set _a = accounts.append((a.id, a.name)) %}{% endif %}{% endfor %}
   {{ ui.select("account_id", _("Account"), accounts, selected=r.account_id, blank=_("Any account"), id=p ~ "-account") }}
-  {% set categories = [] %}{% for c in data.lookups.categories %}{% if not c.archived %}{% set _c = categories.append((c.id, c.full_name)) %}{% endif %}{% endfor %}
-  {{ ui.select("category_id", _("Category"), categories, selected=r.category_id, id=p ~ "-category") }}
+  <div class="field">
+    <label for="{{ p }}-category">{{ _("Category") }}</label>
+    <select id="{{ p }}-category" name="category_id" data-category-picker data-sense-from="field:{{ p }}-sign">
+      {% for c in data.lookups.categories %}{% if not c.archived %}{{ picker.option(c, c.id == r.category_id) }}{% endif %}{% endfor %}
+    </select>
+  </div>
   <p role="status">{{ ngettext("It would categorise %(n)s movement still without category.", "It would categorise %(n)s movements still without category.", data.matches) % {"n": data.matches} }}
     <span class="muted">{{ _("Earlier rules keep priority.") }}</span></p>
   {{ ui.error_box() }}

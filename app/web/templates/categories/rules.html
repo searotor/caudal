@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% import "_macros.html" as ui with context %}
+{% import "_category_picker.html" as picker with context %}
 {% set nav_current = "/categories" %}
 {% block title %}{{ _("Rules") }}{% endblock %}
 {% block content %}
@@ -21,7 +22,7 @@
   <td><code>{{ r.value }}</code></td>
   <td>{% if r.sign == "positive" %}{{ _("Income") }}{% elif r.sign == "negative" %}{{ _("Expense") }}{% else %}{{ _("Any") }}{% endif %}</td>
   <td>{% if r.account_id %}<span data-account-id="{{ r.account_id }}">#{{ r.account_id }}</span>{% else %}{{ _("Any") }}{% endif %}</td>
-  <td><span data-category-id="{{ r.category_id }}">#{{ r.category_id }}</span></td>
+  <td><span data-category-id="{{ r.category_id }}">#{{ r.category_id }}</span>{% if r.needs_child %}<br>{{ ui.badge(_("Subcategory missing"), "warn") }} <span class="muted">{{ _("It assigns nothing until you choose one.") }}</span>{% endif %}</td>
   <td>{{ ui.badge(_("Yes"), "ok") if r.active else ui.badge(_("No"), "neutral") }}</td>
   <td>
     {% if is_admin %}
@@ -65,7 +66,7 @@
   </div>
   <div class="field">
     <label for="rule-category">{{ _("Category") }} <span class="req" aria-hidden="true">*</span></label>
-    <select id="rule-category" data-lazy="categories" required><option value="">{{ _("Choose a category") }}</option></select>
+    <select id="rule-category" data-lazy="categories" required data-category-picker data-sense-from="field:rule-sign"><option value="">{{ _("Choose a category") }}</option></select>
   </div>
   <div class="field field-check"><input type="checkbox" id="rule-active" checked><label for="rule-active">{{ _("Active") }}</label></div>
   <div class="form-actions">
@@ -113,6 +114,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{% if is_admin %}{{ picker.assets() }}{% endif %}
 {% include "_page_i18n.html" %}
 <script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>
 <script src="{{ base_path }}/static/js/categories.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>

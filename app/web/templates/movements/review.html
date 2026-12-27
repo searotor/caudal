@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
 {% set nav_current = "/movements" %}
-{% block title %}{{ _("Pending movements") }}{% endblock %}
+{% block title %}{{ _("Uncategorised movements") }}{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block content %}
-{% call ui.page_header(_("Pending movements"), _("Only the movements without category. Choose one in each row, or mark several and assign them together.")) %}
+{% call ui.page_header(_("Uncategorised movements"), _("Only the movements without category. Choose one in each row, or mark several and assign them together.")) %}
   <a class="btn btn-secondary" href="{{ base_path }}/movements">{{ _("All movements") }}</a>
 {% endcall %}
 {% include "movements/_review_results.html" %}
 {% endblock %}
+{% block scripts %}{% if is_admin %}{% import "_category_picker.html" as picker with context %}{{ picker.assets() }}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

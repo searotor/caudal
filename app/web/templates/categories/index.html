@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/review.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% import "_macros.html" as ui with context %}
 {% set nav_current = "/categories" %}
 {% block title %}{{ _("Categories and rules") }}{% endblock %}
@@ -14,6 +14,8 @@
 {% if c.in_use_by_caudal %}{{ ui.badge(_("Used by Caudal"), "neutral") }}{% endif %}
 {% if c.archived %}{{ ui.badge(_("Archived"), "neutral") }}{% endif %}
 {% if is_admin %}
+{# a category with subcategories and none called «Other» #}
+{% if c.parent_id is none and not c.archived and not c.assignable and not c.has_other %}{{ ui.action_button("/categories/" ~ c.id ~ "/other", _("Create «Other»")) }}{% endif %}
 <details class="inline-edit">
   <summary>{{ _("Edit") }}</summary>
   <form class="form form-inline" data-submit="category-save" data-id="{{ c.id }}">
@@ -34,7 +36,7 @@
     <div class="field"><label for="co-{{ c.id }}">{{ _("Order") }}</label><input type="number" id="co-{{ c.id }}" data-role="sort_order" min="0" max="100000" value="{{ c.sort_order }}"></div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary btn-sm">{{ _("Save") }}</button>
-      {% if c.archived or not c.in_use_by_caudal %}<button type="button" class="btn btn-secondary btn-sm" data-action="archive-category" data-id="{{ c.id }}" data-archived="{{ 'false' if c.archived else 'true' }}">{{ _("Restore") if c.archived else _("Archive") }}</button>{% endif %}
+      {% if c.archived or not c.in_use_by_caudal %}<button type="button" class="btn btn-secondary btn-sm" data-action="archive-category" data-id="{{ c.id }}" data-parent="{{ c.parent_id if c.parent_id is not none else '' }}" data-name="{{ c.name }}" data-archived="{{ 'false' if c.archived else 'true' }}">{{ _("Restore") if c.archived else _("Archive") }}</button>{% endif %}
     </div>
   </form>
   {% if not c.system_key %}
@@ -62,6 +64,17 @@
 <a class="btn btn-secondary" href="{{ base_path }}/categories{% if not show_archived %}?archived=true{% endif %}">{{ _("Hide archived") if show_archived else _("Show archived") }}</a>
 {% endcall %}
 {{ tabs("tree") }}
+{% if data.reassign %}
+{% set totals = namespace(movements=0, rules=0, planned=0) %}
+{% for g in data.reassign %}{% set totals.movements = totals.movements + g.movements %}{% set totals.rules = totals.rules + g.rules %}{% set totals.planned = totals.planned + g.planned_items %}{% endfor %}
+{% set left = [] %}
+{% if totals.movements %}{% set _p = left.append(ngettext("%(n)s movement", "%(n)s movements", totals.movements) % {"n": totals.movements}) %}{% endif %}
+{% if totals.rules %}{% set _p = left.append(ngettext("%(n)s rule", "%(n)s rules", totals.rules) % {"n": totals.rules}) %}{% endif %}
+{% if totals.planned %}{% set _p = left.append(ngettext("%(n)s planned item", "%(n)s planned items", totals.planned) % {"n": totals.planned}) %}{% endif %}
+<div class="alert alert-warning" role="status" id="reassign-notice">
+  <p>{{ _("Still directly in categories that now have subcategories: %(what)s.") % {"what": left | join(", ")} }} <a href="{{ base_path }}/categories/reassign">{{ _("Reassign them") }}</a></p>
+</div>
+{% endif %}
 {% for c in data.archived_in_use %}
 <div class="alert alert-warning" role="status">
   <p>{{ _("Caudal uses the category «%(name)s» itself (interest, withholdings, loans or money between your accounts), and it is archived: you cannot choose it for new movements.") % {"name": c.full_name} }}</p>
@@ -107,6 +120,28 @@
 </form>
 {% endcall %}
 {% endcall %}
+{#- what each category without subcategories has: the first one asks what to do with it -#}
+{% set first = {} %}
+{% for c in cats if c.parent_id is none and c.assignable %}
+{% set u = data.uses.get(c.id | string) if data.uses is defined else none %}
+{% if u and (u.movements or u.rules or u.planned_items) %}
+{% set has = [] %}
+{% if u.movements %}{% set _p = has.append(ngettext("%(n)s movement", "%(n)s movements", u.movements) % {"n": u.movements}) %}{% endif %}
+{% if u.rules %}{% set _p = has.append(ngettext("%(n)s rule", "%(n)s rules", u.rules) % {"n": u.rules}) %}{% endif %}
+{% if u.planned_items %}{% set _p = has.append(ngettext("%(n)s planned item", "%(n)s planned items", u.planned_items) % {"n": u.planned_items}) %}{% endif %}
+{% set _f = first.update({c.id | string: _("«%(name)s» has %(uses)s. With a subcategory it only shows their total.") % {"name": c.name, "uses": has | join(", ")}}) %}
+{% endif %}
+{% endfor %}
+<dialog id="first-child" class="first-child" aria-labelledby="first-child-title" aria-describedby="first-child-what" data-first-child='{{ first | tojson }}'>
+  <h2 id="first-child-title">{{ _("What should happen to what it has?") }}</h2>
+  <p id="first-child-what"></p>
+  <div class="first-child-choices">
+    <button type="button" class="btn btn-secondary" value="new" data-label="{{ _('Move it to «%(name)s»') }}"></button>
+    <button type="button" class="btn btn-secondary" value="other">{{ _("Move it to «Other» (created if missing)") }}</button>
+    <button type="button" class="btn btn-primary" value="later" autofocus>{{ _("Decide later") }}</button>
+    <button type="button" class="btn btn-link" value="">{{ _("Cancel") }}</button>
+  </div>
+</dialog>
 <template id="tpl-category-msgs">
   <span data-k="similar">{{ _("You already have «%(current)s», with almost the same name. Use that one, or press the button again if you want another category called «%(name)s».") }}</span>
   <span data-k="factory_name">{{ _("«%(name)s» is the original name of the category you renamed «%(current)s». Use that one, or press the button again if you want another category called «%(name)s».") }}</span>
