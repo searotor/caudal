@@ -28,3 +28,26 @@
 .first-child::backdrop { background: rgb(0 0 0 / .45); }
 .first-child-choices { display: grid; gap: .5rem; }
 .first-child-choices .btn { white-space: normal; }
+/* One card per movement when the table does not fit (the breakpoint of `row-cards`): the header
+   keeps only the box of the whole page, and each card has its own box beside the date. */
+@media (max-width: 72rem) {
+  table.data.row-cards.selectable thead, table.data.row-cards.selectable thead tr { display: block; }
+  table.data.row-cards.selectable thead th { display: none; }
+  table.data.row-cards.selectable thead th:first-child { display: block; }
+  table.data.row-cards.selectable .select-page { align-items: center; gap: .5rem; }
+  table.data.row-cards.selectable .select-page > .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+  table.data.row-cards.selectable tbody tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  table.data.row-cards.selectable tbody td { grid-column: 2 / -1; }
+  table.data.row-cards.selectable tbody td.cell-pick { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
+  table.data.row-cards.selectable tbody td.cell-title { grid-column: 2; }
+  table.data.row-cards.selectable tbody td.cell-side { grid-column: 3; grid-row: 1; }
+  table.data.row-cards td .row-actions { width: auto; max-width: none; }
+  table.data.row-cards .review-category { min-width: 0; }
+  table.data.row-cards .review-assign .picker-trigger { width: 100%; min-width: 0; max-width: 24rem; }
+}
+/* A laptop with the side menu: the actions of a row stack, so that none is left out of sight. */
+@media (min-width: 72.01rem) and (max-width: 85rem) {
+  table.data.movements td .row-actions { max-width: 7.75rem; }
+  table.data.movements td .row-actions .btn { white-space: normal; }
+}
+table.data.row-cards .cell-title .muted { font-weight: 400; }

@@ -15,7 +15,7 @@
 {% if c.archived %}{{ ui.badge(_("Archived"), "neutral") }}{% endif %}
 {% if is_admin %}
 {# a category with subcategories and none called «Other» #}
-{% if c.parent_id is none and not c.archived and not c.assignable and not c.has_other %}{{ ui.action_button("/categories/" ~ c.id ~ "/other", _("Create «Other»")) }}{% endif %}
+{% if c.parent_id is none and not c.archived and not c.assignable and not c.has_other %}{{ ui.action_button("/categories/" ~ c.id ~ "/other", _("Create «Other»"), "secondary btn-sm") }}{% endif %}
 <details class="inline-edit">
   <summary>{{ _("Edit") }}</summary>
   <form class="form form-inline" data-submit="category-save" data-id="{{ c.id }}">

@@ -37,15 +37,15 @@
 {% set headers = [(_("Date"), false), (_("Description"), false), (_("Amount"), true), (_("Category"), false)] %}
 {% set select_header %}<label class="select-page"><input type="checkbox" data-select-page="review-bulk" autocomplete="off" hidden><span class="sr-only">{{ _("Select the whole page") }}</span></label>{% endset %}
 {% if is_admin %}{% set headers = [(select_header, false)] + headers %}{% endif %}
-{% call ui.table(_("Uncategorised movements"), headers, rows=data["items"] | length, cls="review") %}
+{% call ui.table(_("Uncategorised movements"), headers, rows=data["items"] | length, cls="review row-cards selectable" if is_admin else "review row-cards") %}
   {% for r in data["items"] %}
   {% set sg = r.suggestion %}
   {% set acc = amap.get(r.account_id) %}
   <tr>
-    {% if is_admin %}<td><input type="checkbox" id="sel-{{ r.id }}" name="ids[]" value="{{ r.id }}" form="review-bulk" autocomplete="off" data-sense="{{ 'expense' if r.amount.startswith('-') else 'income' }}"><label class="sr-only" for="sel-{{ r.id }}">{{ _("Select") }} {{ _("movement %(id)s") % {"id": r.id} }}</label></td>{% endif %}
-    <td>{{ ui.fdate(r.trade_date) }}{% if acc %}<br><span class="muted">{{ acc.name }}{% if acc.institution %}, {{ acc.institution }}{% endif %}</span>{% endif %}</td>
+    {% if is_admin %}<td class="cell-pick"><input type="checkbox" id="sel-{{ r.id }}" name="ids[]" value="{{ r.id }}" form="review-bulk" autocomplete="off" data-sense="{{ 'expense' if r.amount.startswith('-') else 'income' }}"><label class="sr-only" for="sel-{{ r.id }}">{{ _("Select") }} {{ _("movement %(id)s") % {"id": r.id} }}</label></td>{% endif %}
+    <td class="cell-title">{{ ui.fdate(r.trade_date) }}{% if acc %}<br><span class="muted">{{ acc.name }}{% if acc.institution %}, {{ acc.institution }}{% endif %}</span>{% endif %}</td>
     <td>{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}{{ notes.note(r.id, r.get("note")) }}</td>
-    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
+    <td class="num cell-side">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
     <td class="review-category">
       {% set proposed = sg.category_id if sg and sg.category_id in cmap else none %}
       {% set needs_child = r.get("rule_needs_child") %}

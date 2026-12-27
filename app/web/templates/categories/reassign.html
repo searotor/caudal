@@ -11,7 +11,7 @@
 {% set amap = {} %}{% for a in L.accounts %}{% set _a = amap.update({a.id: a}) %}{% endfor %}
 {% set cmap = {} %}{% for c in L.categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
 {% set chosen = cmap[data.category_id] if data.category_id in cmap else none %}
-{% set group = none %}{% for g in data.groups if g.category_id == data.category_id %}{% set group = g %}{% endfor %}
+{% set group = data.groups | selectattr("category_id", "equalto", data.category_id) | first | default(none) %}
 {% call ui.page_header(_("To be reassigned"), _("What is still directly in a category that now has subcategories. Nothing changes until you choose a subcategory.")) %}
   <a class="btn btn-secondary" href="{{ base_path }}/categories">{{ _("Categories") }}</a>
 {% endcall %}
@@ -57,15 +57,15 @@
 {% set select_header %}<label class="select-page"><input type="checkbox" data-select-page="reassign-bulk" autocomplete="off" hidden><span class="sr-only">{{ _("Select the whole page") }}</span></label>{% endset %}
 {% set headers = [(_("Date"), false), (_("Account"), false), (_("Description"), false), (_("Amount"), true)] %}
 {% if is_admin %}{% set headers = [(select_header, false)] + headers %}{% endif %}
-{% call ui.table(_("Movements to reassign"), headers, rows=data["items"] | length, cls="reassign") %}
+{% call ui.table(_("Movements to reassign"), headers, rows=data["items"] | length, cls="row-cards selectable" if is_admin else "row-cards") %}
   {% for r in data["items"] %}
   {% set acc = amap.get(r.account_id) %}
   <tr>
-    {% if is_admin %}<td><input type="checkbox" name="ids[]" value="{{ r.id }}" form="reassign-bulk" autocomplete="off" data-sense="{{ 'expense' if (r.amount | string).startswith('-') else 'income' }}" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}"></td>{% endif %}
-    <td>{{ ui.fdate(r.trade_date) }}</td>
-    <td>{% if acc %}{{ acc.name }}{% endif %}</td>
+    {% if is_admin %}<td class="cell-pick"><input type="checkbox" name="ids[]" value="{{ r.id }}" form="reassign-bulk" autocomplete="off" data-sense="{{ 'expense' if (r.amount | string).startswith('-') else 'income' }}" aria-label="{{ _('Select movement %(id)s') % {'id': r.id} }}"></td>{% endif %}
+    <td class="cell-title">{{ ui.fdate(r.trade_date) }}</td>
+    <td data-label="{{ _('Account') }}">{% if acc %}{{ acc.name }}{% endif %}</td>
     <td class="movement-text">{{ (r.description or "") | free_text }}{% if r.counterparty %}<br><span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}{{ notes.note(r.id, r.note) }}</td>
-    <td class="num">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
+    <td class="num cell-side">{{ ui.money(r.amount, r.currency, signed=true) }}</td>
   </tr>
   {% endfor %}
 {% endcall %}

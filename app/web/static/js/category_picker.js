@@ -81,7 +81,7 @@
     trigger.firstChild.textContent = text;
     trigger.classList.toggle("none", !option || option.value === "" || option.value === "none");
     trigger.disabled = select.disabled;
-    trigger.setAttribute("aria-label", trigger.dataset.label + ": " + (option ? text : texts.none));
+    trigger.setAttribute("aria-label", trigger.dataset.label + ": " + text);
     if (select.getAttribute("aria-invalid") === "true") {
       trigger.setAttribute("aria-invalid", "true");
     } else {
@@ -133,6 +133,9 @@
 
   function enhanceAll() {
     document.querySelectorAll("select[data-category-picker]:not([data-picker-on])").forEach(enhance);
+    if (document.querySelector("select[data-picker-on]")) {
+      load(); // ahead of the first opening
+    }
   }
 
   // ------------------------------------------------------------------ the panel
@@ -176,6 +179,10 @@
       shut(true);
     });
     panel.addEventListener("keydown", keys);
+    // a click on an option leaves the focus where it was, so typing still searches
+    list.addEventListener("mousedown", function (event) {
+      event.preventDefault();
+    });
     ui = { shade: shade, panel: panel, input: input, list: list, empty: empty, live: live, close: close };
   }
 
@@ -251,8 +258,9 @@
         trigger.setAttribute("aria-expanded", "true");
         ui.panel.hidden = false;
         ui.shade.hidden = window.innerWidth > 600;
-        draw();
+        // placed before it is drawn: drawing scrolls the list, never the page
         place();
+        draw();
         // on touch the keyboard waits until the search box is touched
         const fine = window.matchMedia("(pointer: fine)").matches;
         (fine ? ui.input : ui.panel).focus({ preventScroll: true });
@@ -515,7 +523,13 @@
     }
     ui.input.setAttribute("aria-activedescendant", item.element.id);
     if (scroll) {
-      item.element.scrollIntoView({ block: "nearest" });
+      const row = item.element.getBoundingClientRect();
+      const view = ui.list.getBoundingClientRect();
+      if (row.top < view.top) {
+        ui.list.scrollTop -= view.top - row.top;
+      } else if (row.bottom > view.bottom) {
+        ui.list.scrollTop += row.bottom - view.bottom;
+      }
     }
   }
 

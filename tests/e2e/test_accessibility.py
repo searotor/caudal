@@ -37,6 +37,8 @@ SCREENS = (
     "/cashflow",
     "/cashflow/projection",
     "/categories",
+    "/categories/reassign",
+    "/movements/review",
     "/categories/rules",
     "/import",
     "/import/pp",
