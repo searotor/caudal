@@ -30,7 +30,7 @@ from typing import Final
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.cashflow.counted import live_links_condition, load_counted
+from app.cashflow.counted import applied_links, load_counted
 from app.cashflow.errors import CashflowDomainError
 from app.core.calc import Calculator
 from app.core.calc.cashflow import (
@@ -305,6 +305,15 @@ class CashflowService:
         return month_start(month)
 
     @staticmethod
+    def _check_months(months: int) -> None:
+        if (
+            not isinstance(months, int)
+            or isinstance(months, bool)
+            or not 1 <= months <= MAX_SERIES_MONTHS
+        ):
+            raise CashflowParamError(E_SERIES_RANGE)
+
+    @staticmethod
     def _check_account(session: Session, account_id: int | None) -> None:
         if account_id is not None and session.get(m.Account, account_id) is None:
             raise CashflowServiceError(E_ACCOUNT_NOT_FOUND)
@@ -328,6 +337,12 @@ class CashflowService:
         with self._factory() as session:
             self._check_account(session, account_id)
             _ledger, calc, warnings = self._calculator(session, month_end(start), ledger)
+        return self._report(calc, start, account_id, warnings)
+
+    @staticmethod
+    def _report(
+        calc: CashflowCalculator, start: date, account_id: int | None, warnings: tuple[str, ...]
+    ) -> MonthReport:
         try:
             return MonthReport(
                 stats=calc.month(start, account_id),
@@ -351,12 +366,7 @@ class CashflowService:
         """The statistics of the ``months`` months that end in ``end_month`` (default: the
         current month), oldest first: the data of the 12-month summary and of ``series.json``."""
         require_viewer(actor)
-        if (
-            not isinstance(months, int)
-            or isinstance(months, bool)
-            or not 1 <= months <= MAX_SERIES_MONTHS
-        ):
-            raise CashflowParamError(E_SERIES_RANGE)
+        self._check_months(months)
         end = self._check_month(end_month or self._today())
         with self._factory() as session:
             self._check_account(session, account_id)
@@ -372,17 +382,7 @@ class CashflowService:
         start = self._check_month(month)
         with self._factory() as session:
             _ledger, calc, warnings = self._calculator(session, month_end(start), ledger)
-        try:
-            report = MonthReport(
-                stats=calc.month(start),
-                rolling3=calc.rolling(start, 3),
-                rolling12=calc.rolling(start, 12),
-                compare=calc.compare(start),
-                first_month=calc.first_month(),
-                warnings=warnings,
-            )
-        except (CashflowError, FxMissing) as error:
-            raise _calc_error(error) from None
+        report = self._report(calc, start, None, warnings)
         return report, [calc.month(add_months(start, -k)) for k in range(months - 1, -1, -1)]
 
     # ------------------------------------------------------------------ wealth bridge
@@ -411,12 +411,7 @@ class CashflowService:
     ) -> BridgeSeries:
         """The bridge of the last ``months`` months (12 by default) and their sum."""
         require_viewer(actor)
-        if (
-            not isinstance(months, int)
-            or isinstance(months, bool)
-            or not 1 <= months <= MAX_SERIES_MONTHS
-        ):
-            raise CashflowParamError(E_SERIES_RANGE)
+        self._check_months(months)
         end = self._check_month(end_month or self._today())
         parts = self._bridges(end, months)
         with exact_context():  # the sums keep S + R + X = ΔV digit by digit, however many digits
@@ -486,14 +481,7 @@ class CashflowService:
                 since=add_months(month_start(today), -window),
                 until=month_end(today),
             )
-            linked = {
-                movement: item
-                for movement, item in session.execute(
-                    select(m.PlannedLink.movement_id, m.PlannedLink.item_id).where(
-                        live_links_condition()
-                    )
-                )
-            }
+            linked = applied_links(session)
         covered = covered_movements(
             counted.rows,
             items,

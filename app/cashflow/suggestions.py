@@ -31,6 +31,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.categories import CategoryError, pending_condition
+from app.cashflow.keys import text_words
 from app.core.calc.recurring import recurring_movements
 from app.core.categorize import CategorizableRow, RuleMatcher
 from app.core.roles import require_admin, require_viewer
@@ -41,7 +42,6 @@ from app.core.suggest import (
     Context,
     Example,
     Suggestion,
-    significant_words,
 )
 from app.core.types import Actor
 from app.db import models as m
@@ -92,7 +92,7 @@ def _recurrence(session: Session) -> dict[int, str]:
         for movement_id, on, amount, description, counterparty in rows:
             key = words.get((counterparty, description))
             if key is None:
-                found = significant_words(counterparty) or significant_words(description)
+                found = text_words(counterparty, description)
                 key = words[(counterparty, description)] = hash(found) if found else 0
             if key and amount:
                 yield movement_id, (amount > 0, key), on, amount

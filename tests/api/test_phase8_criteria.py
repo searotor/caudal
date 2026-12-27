@@ -106,7 +106,7 @@ def test_too_many_movements_propose_no_links(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _old_item(harness)
-    monkeypatch.setattr("app.forecast.service.LINK_SCAN_MAX", 3)
+    monkeypatch.setattr("app.forecast.actual.LINK_SCAN_MAX", 3)
     links = get(harness, f"/forecast/actual?{_window()}").json()["links"]
     assert links["warnings"] == ["W_LINK_TRUNCATED"]
     assert links["rows"] == []
