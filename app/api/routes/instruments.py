@@ -30,6 +30,7 @@ from app.api.routes.common import (
     sv,
 )
 from app.api.routes.lookups import reference_names, search_providers
+from app.api.routes.prices_routes import price_view, sources_of
 from app.api.routing import route
 from app.api.summary import Engine
 from app.core.calc import MappingPriceSeries
@@ -352,33 +353,9 @@ async def instrument_detail(request: Request) -> Response:
         with services.factory() as session:
             row = row_or_404(session, m.Instrument, rid)
             data = _instrument_view(row)
-            data["sources"] = [
-                {
-                    "provider": s.provider,
-                    "provider_symbol": s.provider_symbol,
-                    "priority": s.priority,
-                    "confirmed": s.confirmed_at is not None,
-                    "enabled": s.enabled,
-                    "last_ok_on": s.last_ok_on,
-                    "last_error": s.last_error,
-                    "consecutive_failures": s.consecutive_failures,
-                }
-                for s in session.scalars(
-                    select(m.InstrumentPriceSource)
-                    .where(m.InstrumentPriceSource.instrument_id == rid)
-                    .order_by(m.InstrumentPriceSource.priority)
-                )
-            ]
+            data["sources"] = sources_of(session, rid)
             data["prices"] = [
-                {
-                    "id": p.id,
-                    "on_date": p.on_date,
-                    "price": p.price,
-                    "currency": p.currency,
-                    "source": p.source.value,
-                    "provider": p.provider,
-                    "needs_review": p.needs_review,
-                }
+                price_view(p)
                 for p in session.scalars(
                     select(m.Price)
                     .where(m.Price.instrument_id == rid)

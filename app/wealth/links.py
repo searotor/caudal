@@ -7,7 +7,7 @@ bounded whatever the books hold.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Final
@@ -302,6 +302,18 @@ class LoanLinksService:
             query = query.where(m.LoanPaymentLink.loan_id == loan_id)
         return list(session.scalars(query.order_by(m.LoanPaymentLink.due_on, m.LoanPaymentLink.id)))
 
+    def _dues(
+        self, session: Session, loans: Iterable[m.Loan]
+    ) -> dict[int, dict[tuple[str, int], LoanDue]]:
+        """The installments of each loan that is charged to an account."""
+        charged = [x for x in loans if x.charge_account_id is not None]
+        schedules = loan_schedules(session, self._today(), charged)
+        return {
+            x.id: schedule_dues(schedules[x.id], x.charge_account_id)
+            for x in charged
+            if x.charge_account_id is not None
+        }
+
     def _stored_rows(
         self, session: Session, links: Sequence[m.LoanPaymentLink]
     ) -> list[dict[str, Any]]:
@@ -311,13 +323,7 @@ class LoanLinksService:
                 select(m.Loan).where(m.Loan.id.in_({k.loan_id for k in links}))
             )
         }
-        charged = [x for x in loans.values() if x.charge_account_id is not None]
-        schedules = loan_schedules(session, self._today(), charged)
-        dues = {
-            x.id: schedule_dues(schedules[x.id], x.charge_account_id)
-            for x in charged
-            if x.charge_account_id is not None
-        }
+        dues = self._dues(session, loans.values())
         movements = _movements(session, [k.movement_id for k in links])
         rows = []
         for link in links:
@@ -438,13 +444,7 @@ class LoanLinksService:
             x.id: x
             for x in session.scalars(select(m.Loan).where(m.Loan.id.in_({k[0] for k in keys})))
         }
-        charged = [x for x in loans.values() if x.charge_account_id is not None]
-        schedules = loan_schedules(session, self._today(), charged)
-        dues = {
-            x.id: schedule_dues(schedules[x.id], x.charge_account_id)
-            for x in charged
-            if x.charge_account_id is not None
-        }
+        dues = self._dues(session, loans.values())
         movement_ids = [k[3] for k in keys]
         chosen: Select[*tuple[Any, ...]] = select(*_COLUMNS).where(m.Movement.id.in_(movement_ids))
         movements = {r.id: r for r in (MovementRow(*row) for row in session.execute(chosen))}

@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import Field
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -27,6 +28,39 @@ from app.prices.price_csv import MAX_BYTES as PRICE_CSV_BYTES
 from app.prices.price_csv import MAX_ROWS as PRICE_CSV_ROWS
 
 UPLOAD_LIMIT = Limits().max_bytes
+
+
+def price_view(p: m.Price) -> dict[str, Any]:
+    return {
+        "id": p.id,
+        "on_date": p.on_date,
+        "price": p.price,
+        "currency": p.currency,
+        "source": p.source.value,
+        "provider": p.provider,
+        "needs_review": p.needs_review,
+    }
+
+
+def sources_of(session: Session, instrument_id: int) -> list[dict[str, Any]]:
+    """The price sources of an instrument, in the order they are asked."""
+    return [
+        {
+            "provider": s.provider,
+            "provider_symbol": s.provider_symbol,
+            "priority": s.priority,
+            "confirmed": s.confirmed_at is not None,
+            "enabled": s.enabled,
+            "last_ok_on": s.last_ok_on,
+            "last_error": s.last_error,
+            "consecutive_failures": s.consecutive_failures,
+        }
+        for s in session.scalars(
+            select(m.InstrumentPriceSource)
+            .where(m.InstrumentPriceSource.instrument_id == instrument_id)
+            .order_by(m.InstrumentPriceSource.priority)
+        )
+    ]
 
 
 class PriceSeriesQuery(Model):
@@ -49,35 +83,8 @@ async def price_series(request: Request) -> Response:
             if query.date_from:
                 stmt = stmt.where(m.Price.on_date >= query.date_from)
             rows = session.scalars(stmt.order_by(m.Price.on_date.desc()).limit(query.limit))
-            prices = [
-                {
-                    "id": p.id,
-                    "on_date": p.on_date,
-                    "price": p.price,
-                    "currency": p.currency,
-                    "source": p.source.value,
-                    "provider": p.provider,
-                    "needs_review": p.needs_review,
-                }
-                for p in rows
-            ]
-            sources = [
-                {
-                    "provider": s.provider,
-                    "provider_symbol": s.provider_symbol,
-                    "priority": s.priority,
-                    "confirmed": s.confirmed_at is not None,
-                    "enabled": s.enabled,
-                    "last_ok_on": s.last_ok_on,
-                    "last_error": s.last_error,
-                    "consecutive_failures": s.consecutive_failures,
-                }
-                for s in session.scalars(
-                    select(m.InstrumentPriceSource)
-                    .where(m.InstrumentPriceSource.instrument_id == iid)
-                    .order_by(m.InstrumentPriceSource.priority)
-                )
-            ]
+            prices = [price_view(p) for p in rows]
+            sources = sources_of(session, iid)
         return {
             "instrument_id": iid,
             "prices": prices,

@@ -18,6 +18,7 @@ from app.api.routes.common import actor_of, created, me, ok, parse_month, path_i
 from app.api.routing import route
 from app.cashflow.categories import UNSET, BulkOptions, CategoryError, RuleInput
 from app.cashflow.service import simulation_text
+from app.core.calc.model import MonthStats
 from app.core.textcheck import PlainText
 from app.core.types import CategoryKind, Role
 from app.prices.settings import base_currency
@@ -31,34 +32,27 @@ class CashflowQuery(Model):
     end_month: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}$")
 
 
-@route("GET", "/cashflow", V)
-async def cashflow_summary(request: Request) -> Response:
+async def _months(request: Request) -> list[MonthStats]:
     query = parse_query(CashflowQuery, request)
     end = parse_month(query.end_month) if query.end_month else None
     svc = sv(request).cashflow
-    series = await run(
+    return await run(
         svc.series,
         actor_of(request),
         end_month=end,
         months=query.months,
         account_id=query.account_id,
     )
-    return respond(request, {"months": series}, page="cashflow/index.html")
+
+
+@route("GET", "/cashflow", V)
+async def cashflow_summary(request: Request) -> Response:
+    return respond(request, {"months": await _months(request)}, page="cashflow/index.html")
 
 
 @route("GET", "/cashflow/series.json", V)
 async def cashflow_series(request: Request) -> Response:
-    query = parse_query(CashflowQuery, request)
-    end = parse_month(query.end_month) if query.end_month else None
-    svc = sv(request).cashflow
-    series = await run(
-        svc.series,
-        actor_of(request),
-        end_month=end,
-        months=query.months,
-        account_id=query.account_id,
-    )
-    return json_response({"months": series})
+    return json_response({"months": await _months(request)})
 
 
 @route("GET", "/cashflow/bridge.json", V)
