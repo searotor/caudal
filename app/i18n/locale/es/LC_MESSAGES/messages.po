@@ -36,6 +36,16 @@ msgid "%(amount)s owed to you, added"
 msgstr "%(amount)s que te deben, sumados"
 
 #, python-format
+msgid "%(category)s would end at %(total)s, %(over)s over the budget."
+msgstr "%(category)s acabaría en %(total)s, %(over)s sobre lo presupuestado."
+
+#, python-format
+msgid ""
+"%(category)s: %(after)s a month in the last 3 months; before, %(before)s. That is %(year)s more a"
+" year."
+msgstr "%(category)s: %(after)s al mes en los últimos 3 meses; antes, %(before)s. Son %(year)s más al año."
+
+#, python-format
 msgid "%(changes)s of %(scanned)s movements would change."
 msgstr "%(changes)s de %(scanned)s movimientos cambiarían."
 
@@ -354,6 +364,12 @@ msgstr[1] ""
 "cargos del banco aún no están decididos:"
 
 #, python-format
+msgid "%(n)s purchase under %(limit)s adds up to %(total)s."
+msgid_plural "%(n)s purchases under %(limit)s add up to %(total)s."
+msgstr[0] "%(n)s compra de menos de %(limit)s suma %(total)s."
+msgstr[1] "%(n)s compras de menos de %(limit)s suman %(total)s."
+
+#, python-format
 msgid "%(n)s reconciliation has differences pending."
 msgid_plural "%(n)s reconciliations have differences pending."
 msgstr[0] "Hay %(n)s conciliación con diferencias pendientes."
@@ -412,6 +428,12 @@ msgstr[0] "%(n)s subcategoría"
 msgstr[1] "%(n)s subcategorías"
 
 #, python-format
+msgid "%(n)s time a year"
+msgid_plural "%(n)s times a year"
+msgstr[0] "%(n)s vez al año"
+msgstr[1] "%(n)s veces al año"
+
+#, python-format
 msgid ""
 "%(n)s transfers have several possible counterparts and are not paired automatically. Pair them in"
 " Movements after importing."
@@ -444,6 +466,10 @@ msgstr[1] "%(n)s con confianza alta."
 #, python-format
 msgid "%(n)s without category: applying the rules in block would fill them."
 msgstr "%(n)s sin categoría: al aplicar las reglas en bloque se rellenarían."
+
+#, python-format
+msgid "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
+msgstr "%(name)s: de %(before)s a %(after)s desde el %(date)s, %(year)s más al año."
 
 #, python-format
 msgid "%(target)s has been made an administrator by %(by)s."
@@ -855,6 +881,9 @@ msgstr "Un valor de la proyección no es válido."
 
 msgid "A value was ignored because that field does not apply to this kind of row."
 msgstr "Se ignoró un valor porque ese campo no se aplica a este tipo de fila."
+
+msgid "A year"
+msgstr "Al año"
 
 msgid ""
 "A zip file with one CSV per table and a complete JSON file. Cells that could be read as formulas "
@@ -1387,6 +1416,12 @@ msgstr "Hay otra versión añadida"
 msgid "Answer in the interest screen"
 msgstr "Responder en la pantalla de intereses"
 
+msgid "Answered on"
+msgstr "Fecha de la respuesta"
+
+msgid "Answers about what is not on the list"
+msgstr "Respuestas sobre lo que no está en la lista"
+
 msgid "Anticipated reconciliation"
 msgstr "Conciliación anticipada"
 
@@ -1729,6 +1764,10 @@ msgstr "Divisa base"
 
 msgid "Before saving (nothing is saved yet)"
 msgstr "Antes de guardar (aún no se ha guardado nada)"
+
+#, python-format
+msgid "Before: %(amount)s"
+msgstr "Antes: %(amount)s"
 
 msgid "Between -20 and 20."
 msgstr "Entre -20 y 20."
@@ -2114,6 +2153,12 @@ msgstr "Cargo encontrado automáticamente"
 
 msgid "Charge of the same account"
 msgstr "Cargo de la misma cuenta"
+
+msgid "Charged again"
+msgstr "Se ha vuelto a cobrar"
+
+msgid "Charges a year"
+msgstr "Cobros al año"
 
 #, python-format
 msgid ""
@@ -2948,6 +2993,9 @@ msgstr "No crearlo"
 msgid "Do not import (it only has prices)"
 msgstr "No importar (solo tiene precios)"
 
+msgid "Do not show again"
+msgstr "No volver a mostrar"
+
 msgid "Document it covers"
 msgstr "Documento que cubre"
 
@@ -3292,6 +3340,12 @@ msgstr "Todas las cuotas el último día del mes"
 
 msgid "Every six months"
 msgstr "Cada seis meses"
+
+msgid "Every three months"
+msgstr "Cada tres meses"
+
+msgid "Everything that is charged again and again, with or without a category, the dearest a year first."
+msgstr "Todo lo que se cobra de forma repetida, esté o no clasificado, de más a menos coste anual."
 
 msgid "Evolution"
 msgstr "Evolución"
@@ -3822,6 +3876,9 @@ msgstr ""
 msgid "How negative numbers are written"
 msgstr "Cómo se escriben los números negativos"
 
+msgid "How often"
+msgstr "Periodicidad"
+
 msgid "How the amount is given"
 msgstr "Cómo se indica el importe"
 
@@ -3830,6 +3887,9 @@ msgstr "Cómo se busca la retención"
 
 msgid "How to show the portfolios"
 msgstr "Cómo mostrar las carteras"
+
+msgid "I am going to cancel it"
+msgstr "Voy a cancelarla"
 
 msgid "I have checked it: accept this doubtful proposal"
 msgstr "Lo he comprobado: aceptar esta propuesta dudosa"
@@ -3848,6 +3908,9 @@ msgstr "He revisado los perfiles y no contienen datos personales"
 
 msgid "I have seen it and I want to continue"
 msgstr "Lo he visto y quiero continuar"
+
+msgid "I keep it"
+msgstr "La mantengo"
 
 msgid "I keep them, as income of mine"
 msgstr "Me los quedo, como ingreso mío"
@@ -4411,6 +4474,9 @@ msgstr "No es un depósito"
 msgid "It is not an entry or a charge of money."
 msgstr "No es una entrada ni un cargo de dinero."
 
+msgid "It is not recurring"
+msgstr "No es recurrente"
+
 msgid "It is not the maturity"
 msgstr "No es el vencimiento"
 
@@ -4579,6 +4645,12 @@ msgstr "Último acceso"
 
 msgid "Last activity"
 msgstr "Última actividad"
+
+msgid "Last amount"
+msgstr "Último importe"
+
+msgid "Last charge"
+msgstr "Último cobro"
 
 msgid "Last check:"
 msgstr "Última comprobación:"
@@ -4985,6 +5057,9 @@ msgstr ""
 msgid "Monthly savings used"
 msgstr "Ahorro mensual usado"
 
+msgid "Monthly, variable amount"
+msgstr "Mensual, importe variable"
+
 msgid "Months"
 msgstr "Meses"
 
@@ -5192,6 +5267,9 @@ msgstr "Traspaso emparejado nuevo"
 msgid "New password"
 msgstr "Contraseña nueva"
 
+msgid "New price since you kept it"
+msgstr "Precio nuevo desde que la mantuviste"
+
 msgid "New rows (will be imported)"
 msgstr "Filas nuevas (se importarán)"
 
@@ -5216,6 +5294,9 @@ msgstr "Más reciente primero"
 
 msgid "Next"
 msgstr "Siguiente"
+
+msgid "Next charge"
+msgstr "Próximo cobro"
 
 msgid "Next date"
 msgstr "Próxima fecha"
@@ -5455,6 +5536,13 @@ msgstr "No se retiene nada"
 msgid "Nothing pending"
 msgstr "Nada pendiente"
 
+msgid ""
+"Nothing repeats yet. A monthly charge is recognised after three months, a yearly one after two "
+"years."
+msgstr ""
+"Todavía no se repite nada. Un cargo mensual se reconoce a los tres meses y uno anual, a los dos "
+"años."
+
 msgid "Nothing ticked means everything."
 msgstr "Si no marcas nada, se incluye todo."
 
@@ -5499,6 +5587,9 @@ msgstr "Número de unidades o acciones movidas o en cartera."
 
 msgid "Object"
 msgstr "Objeto"
+
+msgid "Observations"
+msgstr "Observaciones"
 
 msgid "October"
 msgstr "Octubre"
@@ -6011,6 +6102,9 @@ msgstr "Posibles traspasos"
 msgid "Possible transfers, internal charges from %(from)s to %(to)s"
 msgstr "Posibles traspasos, cargos internos del %(from)s al %(to)s"
 
+msgid "Possible yearly"
+msgstr "Posible anual"
+
 msgid "Pre-fills the country of new institutions. You can still change it in each one."
 msgstr "Rellena de antemano el país de las entidades nuevas. Puedes cambiarlo en cada una."
 
@@ -6055,6 +6149,9 @@ msgstr "CSV de precios"
 
 msgid "Price alert"
 msgstr "Alerta de precio"
+
+msgid "Price before"
+msgstr "Precio anterior"
 
 msgid "Price change"
 msgstr "Variación de precio"
@@ -6341,6 +6438,9 @@ msgid ""
 msgstr ""
 "Registra las dos patas a la vez: el coste y la fecha de adquisición de las unidades viajan con el"
 " traspaso."
+
+msgid "Recurring expenses"
+msgstr "Gastos recurrentes"
 
 msgid "Redo"
 msgstr "Rehacer"
@@ -6866,6 +6966,9 @@ msgstr "Ver los intereses"
 
 msgid "See the month"
 msgstr "Ver el mes"
+
+msgid "See the movements"
+msgstr "Ver los movimientos"
 
 msgid "See the net worth with assets and debts"
 msgstr "Ver el patrimonio neto con bienes y deudas"
@@ -7489,6 +7592,9 @@ msgstr ""
 msgid "That movement is not an interest whose withholding can be chosen. Reload the page."
 msgstr "Ese movimiento no es un interés cuya retención se pueda elegir. Recarga la página."
 
+msgid "That observation is no longer there. Reload the page."
+msgstr "Esa observación ya no está. Recarga la página."
+
 msgid "That password is too common."
 msgstr "Esa contraseña es demasiado común."
 
@@ -7500,6 +7606,9 @@ msgstr "Ese perfil no está en el catálogo."
 
 msgid "That proposal is not in the list any more."
 msgstr "Esa propuesta ya no está en la lista."
+
+msgid "That recurring expense is no longer on the list. Reload the page."
+msgstr "Ese gasto recurrente ya no está en la lista. Recarga la página."
 
 msgid "That rule no longer exists. Reload the page."
 msgstr "Esa regla ya no existe. Recarga la página."
@@ -9396,6 +9505,19 @@ msgstr ""
 "Activa o desactiva la descarga diaria de precios de todos los proveedores. Cada proveedor sigue "
 "de activarse por separado en la página de proveedores de precios."
 
+msgid "Twice a month"
+msgstr "Dos veces al mes"
+
+#, python-format
+msgid "Two equal charges of %(amount)s from %(name)s on the same day."
+msgstr "Dos cargos iguales de %(amount)s de %(name)s el mismo día."
+
+#, python-format
+msgid "Two equal charges of %(amount)s from %(name)s, %(n)s day apart."
+msgid_plural "Two equal charges of %(amount)s from %(name)s, %(n)s days apart."
+msgstr[0] "Dos cargos iguales de %(amount)s de %(name)s con %(n)s día de diferencia."
+msgstr[1] "Dos cargos iguales de %(amount)s de %(name)s con %(n)s días de diferencia."
+
 msgid "Two letters, for example ES."
 msgstr "Dos letras, por ejemplo ES."
 
@@ -9445,6 +9567,9 @@ msgid ""
 msgstr ""
 "UTF-8, separado por punto y coma, hasta %(max)s MiB y %(rows)s filas. Los instrumentos deben "
 "existir ya: este fichero no crea ninguno."
+
+msgid "Uncategorised"
+msgstr "Sin categoría"
 
 msgid "Uncategorised movements"
 msgstr "Pendientes de categoría"
@@ -10110,6 +10235,10 @@ msgstr "No puedes cambiar tu propio nivel."
 msgid "You do not have permission to do this."
 msgstr "No tienes permiso para hacer esto."
 
+#, python-format
+msgid "You have paid %(total)s in bank fees this year."
+msgstr "Llevas %(total)s en comisiones este año."
+
 msgid ""
 "You have too many movements with the same dates and amounts as the rows of this file, so Caudal "
 "does not look for possible duplicates here. Check yourself whether the file overlaps another "
@@ -10122,8 +10251,15 @@ msgstr ""
 msgid "You must change your password first."
 msgstr "Primero debes cambiar tu contraseña."
 
+#, python-format
+msgid "You were going to cancel %(name)s, and it has been charged again: %(amount)s on %(date)s."
+msgstr "Ibas a cancelar %(name)s y se ha vuelto a cobrar: %(amount)s el %(date)s."
+
 msgid "Your API key"
 msgstr "Tu clave de API"
+
+msgid "Your answer"
+msgstr "Tu respuesta"
 
 msgid "Your data belongs to you: download it whenever you want."
 msgstr "Tus datos son tuyos: descárgalos cuando quieras."

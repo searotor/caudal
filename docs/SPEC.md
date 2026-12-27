@@ -8416,7 +8416,7 @@ Rutas: `GET /budget`, `GET /budget/{month}`, `GET /budget/{month}/category/{id}`
 
 Todo lo que se repite, clasificado o no, por coste anual, con último importe, periodicidad, cambio de precio y próxima fecha. «Revisar» ofrece tres respuestas: **La mantengo** (callada hasta que cambie el precio), **Voy a cancelarla** (avisa si se cobra otra vez) y **No es recurrente** (desaparece y deja de contar como recibo). Todas se pueden deshacer.
 
-Rutas: `GET /budget/recurring` (V); `POST /budget/recurring/answer`, `/budget/recurring/answer/undo` (A). Exportable como los demás informes.
+Rutas: `GET /budget/recurring`, `GET /budget/recurring/export` (V); `POST /budget/recurring/answer`, `/budget/recurring/answer/undo` (A). Solo gastos.
 
 #### 16.3.7 Observaciones sobre el gasto
 
@@ -8430,6 +8430,14 @@ Como mucho cinco, ordenadas por euros, con su cifra, su enlace y «No volver a m
 | Posible cobro doble | Mismo importe y contraparte en 3 días, en un cargo que suele ser único |
 | Muchas compras pequeñas | Las de menos de 10 € pasan del 5 % del gasto del mes |
 | Comisiones del banco | Al menos una en el mes; dice el total del año |
+
+- **Mes que se va a pasar** va por categoría principal, y el exceso de los meses anteriores se mide contra el presupuesto de este mes. No hay en meses pasados.
+- **Un cargo suele ser único** si en los 12 meses anteriores hubo al menos 2 meses con cargos de esa contraparte y en el 80 % de ellos hubo uno solo.
+- **Categoría que crece** exige 12 meses completos y no cuenta los extraordinarios.
+- Las comisiones del banco no cuentan como compras pequeñas.
+- **Cifra** para ordenar y para saber si empeora: el sobrecoste al año, el exceso previsto, el importe doble, la suma de las compras pequeñas o el total anual de comisiones.
+
+Ruta: `POST /budget/observations/dismiss` (A).
 
 Una descartada vuelve solo si su cifra empeora más de un 10 %. Describen; no aconsejan productos ni comparan con otros hogares.
 
