@@ -197,6 +197,7 @@
     var resetForm = function () {
       setLocked("");
       form.reset();
+      $("movement-budget").hidden = true;
       $("mv-transfer-value").removeAttribute("data-send-null");
       form.setAttribute("action", createAction);
       $("mv-external-id").disabled = true;
@@ -236,6 +237,10 @@
       mode.textContent = mode.getAttribute("data-edit").replace("%(id)s", d.id);
       resetButton.hidden = false;
       setLocked(d.linked === "1" ? "match" : (d.loanLinked === "1" ? "loan" : ""));
+      // the month of the budget is saved apart: it does not change the movement itself
+      $("movement-budget").hidden = false;
+      $("mv-budget-month").value = d.budgetMonth || "";
+      $("movement-budget-form").setAttribute("action", base + "/movements/" + encodeURIComponent(d.id) + "/budget-month");
       window.caudal.reveal($("movement-form-card"));
       $("movement-form-card").scrollIntoView();
       $("mv-type").focus();
