@@ -571,6 +571,11 @@ repórtalo.
 | `E_LOAN_LINK_RANGE` | El periodo de los enlaces no es válido (como mucho 731 días). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | Este movimiento está enlazado con una cuota de préstamo. Deshaz el enlace para cambiar su importe, divisa, cuenta o tipo. |
 | `E_MOVEMENT_HAS_DEPOSIT` | Este movimiento abre o cierra un depósito. Deshaz el depósito para cambiar su importe, fecha, divisa, cuenta o tipo. |
+| `E_ADVANCE_NOT_FOUND` | El anticipo no existe. |
+| `E_ADVANCE_MOVEMENT` | Este movimiento no puede estar en un anticipo a justificar: es un traspaso, una operación de valores, parte de un préstamo o de un depósito, está enlazado a una partida, es de otra divisa o ya está en otro anticipo. |
+| `E_ADVANCE_CLOSED` | El anticipo está cerrado. Reábrelo para cambiarlo. |
+| `E_ADVANCE_STALE` | Lo pendiente ha cambiado. Recarga la página y vuelve a cerrarlo. |
+| `E_ADVANCE_OWN` | La parte propia no puede ser mayor que el importe del movimiento. |
 | `E_DEPOSIT_TAKEN` | Ese movimiento ya pertenece a otro depósito o a una cuota de préstamo. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | Ese movimiento no puede formar parte de este depósito: el depósito se abre con una retirada de una cuenta corriente o de ahorro y se cierra con un ingreso posterior de la misma cuenta, de al menos el principal. |
 | `E_DEPOSIT_DATES` | El vencimiento debe ser posterior a la apertura. Indica los meses o la fecha de vencimiento. |

@@ -569,6 +569,11 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_LOAN_LINK_RANGE` | The period of the links is not valid (at most 731 days). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | This movement is linked to a loan payment. Undo the link to change its amount, currency, account or type. |
 | `E_MOVEMENT_HAS_DEPOSIT` | This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, account or type. |
+| `E_ADVANCE_NOT_FOUND` | The advance does not exist. |
+| `E_ADVANCE_MOVEMENT` | This movement cannot be in an advance to justify: it is a transfer, a securities operation, part of a loan or of a deposit, it is linked to a planned item, it is in another currency or it is already in another advance. |
+| `E_ADVANCE_CLOSED` | The advance is closed. Reopen it to change it. |
+| `E_ADVANCE_STALE` | What is pending has changed. Reload the page and close it again. |
+| `E_ADVANCE_OWN` | The own part cannot be more than the amount of the movement. |
 | `E_DEPOSIT_TAKEN` | That movement already belongs to another deposit or to a loan payment. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or savings account and closes with a later income of the same account, of at least the principal. |
 | `E_DEPOSIT_DATES` | The maturity must be after the opening. Give the months or the maturity date. |
