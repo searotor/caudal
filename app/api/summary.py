@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.advances.service import reopened
 from app.api.notice_names import notice_names
+from app.budget.service import BudgetService
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.headline import headline_of, last_month_savings
 from app.cashflow.service import CashflowService, MonthReport
@@ -154,12 +155,14 @@ class SummaryService:
         pending_reconciliations: Callable[[], int] | None = None,
         use_daily_cache: bool = True,
         attention: AttentionService | None = None,
+        budget: BudgetService | None = None,
     ) -> None:
         self._factory = factory
         self._daily = DailyValueCache(factory, stale_price_days=cfg.stale_price_days)
         self._use_daily_cache = use_daily_cache
         self._pending_reconciliations = pending_reconciliations
         self._attention = attention
+        self._budget = budget
         self._repo = SqlLedgerRepository(factory)
         self._cashflow = cashflow
         self._today = today or local_today_factory(factory)
@@ -345,6 +348,7 @@ class SummaryService:
                 [p["month"] for p in savings["history"]],
                 accounts.with_positions,
             )
+        budget = self._budget_of_the_month()
         return {
             "as_of": today,
             "attention": attention,
@@ -368,6 +372,8 @@ class SummaryService:
             "coverage": liquidity - planned_total,
             "horizon_months": horizon,
             "savings": savings,
+            # absent until a budget is accepted
+            **({"budget": budget} if budget else {}),
             "about": about,  # 1.0.1: which items each notice is about
             "warnings": {
                 "stale_prices": bool(flags & Flag.STALE_PRICE),
@@ -384,6 +390,14 @@ class SummaryService:
                 "invalid_transfer_groups": _invalid_groups(ledger, calc),
             },
         }
+
+    def _budget_of_the_month(self) -> dict[str, Any] | None:
+        if self._budget is None:
+            return None
+        try:  # never in the way of the Summary
+            return self._budget.home(SYSTEM_ACTOR)
+        except (CashflowDomainError, FxMissing):
+            return None
 
     def _savings(self, today: date, ledger: Ledger | None) -> dict[str, Any]:
         """Last complete month, month to date, 12-month rate and the trend of the last months
