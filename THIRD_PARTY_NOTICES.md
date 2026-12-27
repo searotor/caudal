@@ -34,10 +34,9 @@ This product includes software developed by David Giffin <david@giffin.org>.
 | [cryptography](https://pypi.org/project/cryptography/) | 51.0.1 | Apache-2.0 OR BSD-3-Clause (used under BSD-3-Clause) |
 | [defusedxml](https://pypi.org/project/defusedxml/) | 0.7.1 | PSF-2.0 |
 | [fastapi](https://pypi.org/project/fastapi/) | 0.168.3 | MIT |
-| [greenlet](https://pypi.org/project/greenlet/) | 3.5.6 | MIT AND PSF-2.0 |
 | [h11](https://pypi.org/project/h11/) | 0.16.0 | MIT |
 | [httpcore](https://pypi.org/project/httpcore/) | 1.0.9 | BSD-3-Clause |
-| [httpx](https://pypi.org/project/httpx/) | 0.28.1 | BSD-3-Clause |
+| [httpx](https://pypi.org/project/httpx/) | 0.29.0 | BSD-3-Clause |
 | [idna](https://pypi.org/project/idna/) | 3.22 | BSD-3-Clause |
 | [jinja2](https://pypi.org/project/jinja2/) | 3.1.6 | BSD-3-Clause |
 | [mako](https://pypi.org/project/mako/) | 1.4.3 | MIT |
@@ -49,7 +48,7 @@ This product includes software developed by David Giffin <david@giffin.org>.
 | [pydantic-core](https://pypi.org/project/pydantic-core/) | 2.50.5 | MIT |
 | [python-multipart](https://pypi.org/project/python-multipart/) | 0.0.37 | Apache-2.0 |
 | [pyyaml](https://pypi.org/project/pyyaml/) | 6.0.5 | MIT |
-| [sqlalchemy](https://pypi.org/project/sqlalchemy/) | 2.0.59 | MIT |
+| [sqlalchemy](https://pypi.org/project/sqlalchemy/) | 2.1.10 | MIT |
 | [starlette](https://pypi.org/project/starlette/) | 1.11.2 | BSD-3-Clause |
 | [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | PSF-2.0 |
 | [typing-inspection](https://pypi.org/project/typing-inspection/) | 0.4.5 | MIT |
