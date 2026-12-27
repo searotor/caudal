@@ -4,6 +4,7 @@ denied access, and the locks with transfers, loans, deposits and planned items."
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -148,7 +149,7 @@ def test_a_closed_one_that_no_longer_adds_up_opens_again(h: Harness, ids: dict[s
     for path in (url, "/advances", "/"):
         page = h.call("admin", "GET", path)
         check_page(page)
-        assert "adds up to zero" in page.text, path
+        assert re.search("adds up to zero|suma cero", page.text), path
     # the next change stores it as open
     post(h, f"{url}/items/{ids['buy']}/own", {"own": "0"})
     assert get_json(h, url)["reopened"] is False

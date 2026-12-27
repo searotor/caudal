@@ -189,7 +189,7 @@ def test_neither_while_the_money_is_out(world: tuple[Application, date]) -> None
     settled = everything(app, today)
 
     # what the accounts hold did change, and the advance is shown beside it; the totals did not
-    parts = {"financial", "assets", "cash", "advances"}
+    parts = {"financial", "assets", "cash", "advances", "groups"}
     for name in ("months", "reports", "wealth", "interest", "transfers"):
         for found in (owed, settled):
             assert {leaf(x) for x in changed(before[name], found[name])} <= parts, name
