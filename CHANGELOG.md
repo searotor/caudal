@@ -36,6 +36,8 @@ Todas las versiones notables se documentan aquí. Formato basado en
   movement again. No figure changes.
 - The second visit after a change no longer waits too: storing the daily values made Caudal throw away the summary that it
   had just computed.
+- The Home Assistant sensors use the calculation of the summary, instead of repeating it at the same time that a page is
+  opening. What they publish does not change.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 

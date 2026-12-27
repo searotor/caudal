@@ -1579,3 +1579,12 @@ antes de la fase 1.
 - **Un relleno a medias sí cuenta.** Si hay tantos días que una visita no los completa, la siguiente sigue, como hasta ahora.
 - **Recolector de basura de Python.** `app/__main__.py` sube sus umbrales: con los de fábrica gastaba cerca de 0,8 s de cada
   cálculo grande buscando ciclos entre objetos que siguen en uso. La memoria máxima medida no sube.
+
+## 2026-12-27 - 1.1: primera visita al Resumen, parte 3
+
+- **Los sensores usan el cálculo del Resumen.** Un minuto después de cada cambio, MQTT volvía a leer y calcular todo por su
+  cuenta. Ahora pide el mismo cálculo; si falta un tipo de cambio lo hace aparte, como antes.
+- **Si dos lo piden a la vez, calcula uno y el otro espera** (`SummaryService._building`). Lo que se escriba mientras tanto
+  sigue descartando ese cálculo.
+- **Rentabilidad del año.** El Resumen la obtiene de los valores diarios guardados, con cuatro decimales, y el sensor ahora
+  también: cambia en la octava cifra y se publica con dos. Los demás datos son exactamente los mismos.
