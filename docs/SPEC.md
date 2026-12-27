@@ -6538,9 +6538,11 @@ def detect_recurring(
     *,
     excluded: AbstractSet[tuple[Direction, GroupKey]],
 ) -> list[RecurringProposal]: ...  # orden de 5.8.3; independiente del orden de entrada
-def monthly_recurrent_groups(
-    rows: Sequence[CountedRow], month: date
-) -> frozenset[tuple[Direction, GroupKey]]: ...  # regla mensual (5.12)
+class MonthlyGroups:  # regla mensual (5.12), agrupando las filas una sola vez
+    def __init__(self, rows: Sequence[CountedRow]) -> None: ...
+    def at(
+        self, month: date, among: AbstractSet[tuple[Direction, GroupKey]] | None = None
+    ) -> frozenset[tuple[Direction, GroupKey]]: ...
 
 
 # app/core/calc/planned_links.py
@@ -8090,3 +8092,56 @@ deudas. Rutas `/assets` (el diseño las llamaba `/properties`; los bienes ya no 
 3. Formato de importación del cuadro del banco (perfil `kind` nuevo o `prices` reutilizado) para
    comparar con el calculado.
 4. Si el aviso de revisión es un sensor por préstamo o un único agregado.
+
+## 16. Versión 1.1.0
+
+Cada etapa añade aquí su especificación antes de programarse.
+
+### 16.1 Etapa 1: puesta a punto
+
+**Objetivo:** dejar el código más limpio y rápido sin que cambie una sola cifra ni una sola pantalla.
+
+#### 16.1.1 Foto de las cifras
+
+Antes de tocar nada se guarda lo que calcula la 1.0.2 con datos inventados.
+
+- Datos: el hogar de demostración actual y uno nuevo de 10 años (`demo/large.py`, semilla fija), con unos 40.000 movimientos, 12 cuentas en dos divisas, 30 instrumentos, 2 titulares, traspasos 1 a N, depósitos, un préstamo y dos bienes.
+- Fecha de hoy fija y precios inventados fijos.
+- Cifras: resumen; saldo, valor, coste y plusvalía de cada cuenta e instrumento; TWR y XIRR por periodo; lotes; ingresos, gastos y ahorro de cada mes; los nueve informes; previsión y propuestas; préstamos; patrimonio neto; intereses y retenciones; conciliación.
+- Formato: JSON ordenado, con los números como texto y todos sus decimales, en `tests/golden/`. El del hogar grande guarda la huella de cada apartado y sus totales, para no subir un fichero enorme.
+- Prueba: `tests/golden/test_figures.py`. El hogar pequeño va en la batería normal; el grande se marca `slow`. Un guion aparte vuelve a crear la foto, y solo se usa cuando una etapa declara un cambio de cifra.
+
+#### 16.1.2 Mediciones
+
+Con el hogar de 10 años se mide cada pantalla y cada JSON del menú: tiempo en frío, tiempo en caliente, número de consultas y tamaño. Las mide `scripts/measure_screens.py`; la tabla no se versiona.
+
+**Se considera lenta** la pantalla que en caliente tarda más de 1 s, o en frío más de 3 s, en la máquina de trabajo, o que hace un número de consultas que crece con las filas. Solo se acelera lo que cae en esa definición. Los tiempos se comparan antes y después en la misma máquina.
+
+#### 16.1.3 Bibliotecas
+
+- SQLAlchemy de 2.0.59 a 2.1.10 y httpx de 0.28 a 0.29, en commits separados. Es la actualización que propone Dependabot.
+- Leer antes las notas oficiales de los dos cambios de versión.
+- Hay 39 avisos de tipos en 12 ficheros ya vistos en un intento anterior. Se corrigen los tipos; no se callan con `ignore` salvo que el error sea de la biblioteca, y entonces con el motivo escrito.
+- Comprobar lo que depende de detalles internos: contadores de escritura y sesiones de `app/db/engine.py`, los tipos de `app/db/types.py`, y los límites, dominios permitidos y tiempos de espera de `app/prices/http.py`.
+- Python sigue en 3.12.
+
+#### 16.1.4 Limpieza
+
+Se busca y corrige, por este orden: código sin uso, bloques repetidos y ficheros que mezclan varias tareas.
+
+- Punto de partida medido: tres importaciones sin uso de `CursorResult` (`app/auth/sessions.py`, `app/imports/pp/importer.py`, `app/imports/service.py`) y dos bloques repetidos de ocho líneas o más. La lista de 807 posibles de menor confianza es casi toda falsa: rutas, campos y plantillas que se usan por nombre.
+- Antes de borrar algo: buscar su nombre en `app`, `tests`, `demo`, `scripts`, `docker` y plantillas.
+- Un fichero grande se divide solo si contiene partes con tareas distintas que se puedan nombrar. El tamaño por sí solo no basta. El módulo antiguo sigue ofreciendo los nombres que usan otros.
+- No se cambia el motor (`app/core/calc/engine.py`) ni la lógica de importación, salvo que una medición lo pida y con la foto idéntica.
+- Un movimiento de código va en un commit sin ningún otro cambio.
+
+#### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 1.a | La foto de los dos hogares es idéntica carácter a carácter antes y después |
+| 1.b | Todas las pruebas que existían siguen, sin aflojar ninguna, y pasan |
+| 1.c | `mypy`, `ruff` y `bandit` limpios con las bibliotecas nuevas |
+| 1.d | Ninguna pantalla empeora más de un 10 %, y las que eran lentas dejan de serlo o se explica por qué no |
+| 1.e | La huella de duplicados de la importación no cambia: una prueba compara huellas guardadas |
+| 1.f | Las direcciones y respuestas JSON son las mismas |

@@ -9,6 +9,7 @@ the universe by ``SCAN_MAX``, the search by the node budgets. Nothing here logs.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -23,6 +24,7 @@ from app.db import models as m
 from app.imports.group_store import (
     GroupLegView,
     StoredGroupLeg,
+    StoredGroupLegs,
     Valuer,
     dismissed_group_keys,
     record_group,
@@ -133,22 +135,40 @@ def _row(group: GroupProposal, by_id: Mapping[int, StoredGroupLeg]) -> GroupRow:
     )
 
 
+_MARGIN: Final = timedelta(days=GROUP_MAX_DAYS)
+
+
+class GroupUniverse:
+    """The securities legs of ``[start, end]`` for a scan in pieces, the newest piece first: what
+    a piece needs is read once for all of them."""
+
+    def __init__(self, session: Session, start: date, end: date) -> None:
+        self._legs = StoredGroupLegs(session, start - _MARGIN, end + _MARGIN)
+        self._dismissed = dismissed_group_keys(session)
+
+    def scan(self, start: date, end: date, *, room: int) -> GroupScan:
+        """The proposals and ambiguous legs of one piece; the candidates are looked for 31 days
+        around it. ``room``: what is left of ``SCAN_MAX``."""
+        stored = self._legs.window(start - _MARGIN, end + _MARGIN, room)
+        if stored is None:
+            return GroupScan(too_many=True)
+        return _scan_legs(stored, self._dismissed, self._legs.base, start, end)
+
+    def close(self) -> None:
+        self._legs.close()
+
+
 def scan_groups(session: Session, start: date, end: date, *, room: int) -> GroupScan:
-    """The proposals and ambiguous legs of the stored securities legs of ``[start, end]``; the
-    candidates are read 31 days around it. ``room``: what is left of ``SCAN_MAX``."""
-    margin = timedelta(days=GROUP_MAX_DAYS)
-    valuer = Valuer(session)
-    stored, full = stored_group_legs(
-        session, valuer=valuer, days=(start - margin, end + margin), limit=room + 1
-    )
-    if full or len(stored) > room:
-        return GroupScan(too_many=True)
+    """One piece alone."""
+    with closing(GroupUniverse(session, start, end)) as universe:
+        return universe.scan(start, end, room=room)
+
+
+def _scan_legs(
+    stored: Sequence[StoredGroupLeg], dismissed: set[str], base: str, start: date, end: date
+) -> GroupScan:
     by_id = {x.leg.ref: x for x in stored if isinstance(x.leg.ref, int)}
-    result = find_transfer_groups(
-        [x.leg for x in stored],
-        dismissed=dismissed_group_keys(session, list(by_id)),
-        base_currency=valuer.base,
-    )
+    result = find_transfer_groups([x.leg for x in stored], dismissed=dismissed, base_currency=base)
     if result.truncated:
         return GroupScan(truncated=True)
 

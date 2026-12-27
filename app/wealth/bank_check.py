@@ -30,11 +30,10 @@ from app.core.roles import require_admin, require_viewer
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
-from app.db.repository import DateBasis, SqlLedgerRepository
+from app.db.repository import DateBasis
 from app.imports.matches import MatchService
 from app.imports.reconciliation import Reconciler, ReconciliationError, SnapshotStatus
 from app.logging import log_event
-from app.prices.settings import stale_price_days
 
 _log = logging.getLogger("caudal.reconciliation")
 
@@ -115,7 +114,6 @@ class BankCheck:
         self._reconciler = reconciler
         self._matches = matches
         self._today = today
-        self._repo = SqlLedgerRepository(factory)
 
     # ------------------------------------------------------------------ last check
 
@@ -183,14 +181,7 @@ class BankCheck:
     ) -> tuple[Ledger, Calculator]:
         """The ledger of the account and its calculator, shared by the review and the form, kept
         until the next write. ``dates="value"`` gives the balance that the account shows."""
-
-        def build() -> tuple[Ledger, Calculator]:
-            ledger = self._repo.load(as_of, frozenset({account_id}), dates=dates)
-            with self._factory() as session:
-                stale = stale_price_days(session)
-            return ledger, Calculator(ledger, stale_price_days=stale)
-
-        return self._reconciler.calculators.get((account_id, as_of, dates), build)
+        return self._reconciler.kept(account_id, as_of, dates)
 
     def review(self, account_id: int, actor: Actor) -> list[Finding] | None:
         """The checks that need nothing from the bank. None: an exchange rate is missing."""

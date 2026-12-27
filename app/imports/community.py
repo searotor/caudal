@@ -45,7 +45,6 @@ MIN_ROWS: Final = 5
 MAX_ROWS: Final = 10
 MAX_RULE_ROWS: Final = 8
 MAX_HEADER_ROW: Final = 30
-FOLDER_FILES: Final = ("profile.yaml", "meta.yaml", "expected.json")
 
 _FIRST_DAY: Final = date(2025, 1, 7)
 _OPENING: Final = Decimal("5000.00")
@@ -56,7 +55,6 @@ _UNITS: Final = (Decimal(10), Decimal(4), Decimal(25), Decimal(8))
 _PRICES: Final = (Decimal("12.50"), Decimal("20.00"), Decimal("31.25"), Decimal("16.40"))
 _NEUTRAL: Final = ("DEMO OPERATION", "INVENTED ENTRY", "EXAMPLE LINE", "SAMPLE ITEM")
 _IDENTIFIERS: Final = ("isin", "ticker", "other_code", "name")
-_UNIT_TYPES: Final = frozenset({"buy", "sell", "transfer_in", "transfer_out"})
 _OUT_TYPES: Final = frozenset({"withdrawal", "buy", "fee", "tax", "transfer_out"})
 _UNITS_DOWN: Final = frozenset({"sell", "transfer_out", "fee", "tax"})
 # When two fields read the same column, the first one in this order writes it.

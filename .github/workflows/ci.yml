@@ -48,17 +48,36 @@ jobs:
         env:
           # Coverage tracing and shared runners are slower than the reference machine.
           CAUDAL_PERF_SLACK: "2"
-        # The import, integration and demo tests run in the parallel job below (the job had
-        # reached 25 of its 30 minutes at the end of phase 4b).
+        # The API, import, integration and demo tests run in the parallel jobs below (this job had
+        # reached 78 of its 90 minutes in the first stage of 1.1).
         run: >-
           uv run pytest -q -m "not slow" --cov=app --cov-branch --cov-report=term
-          --ignore=tests/imports --ignore=tests/integration --ignore=tests/demo --ignore=tests/web
+          --ignore=tests/api --ignore=tests/imports --ignore=tests/integration --ignore=tests/demo --ignore=tests/web
       - name: Branch coverage of app/core/calc >= 90 %
         run: uv run coverage report --include='app/core/calc/*' --fail-under=90
       - name: pip-audit
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
           uv run pip-audit --strict --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  api:
+    # The tests of the API, in parallel with the main job and without coverage.
+    name: tests (api)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: API tests
+        env:
+          CAUDAL_PERF_SLACK: "2"
+        run: uv run pytest -q -m "not slow" tests/api
 
   imports:
     # Second half of the fast tests, in parallel with the main job and without coverage.

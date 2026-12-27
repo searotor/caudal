@@ -516,7 +516,7 @@ def test_a_failure_in_the_middle_of_the_commit_leaves_nothing(
     def boom(*args: object, **kwargs: object) -> None:
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr("app.imports.service.write_price", boom)
+    monkeypatch.setattr("app.imports.writer.write_price", boom)
     with pytest.raises(RuntimeError):
         env.importer.commit(pv.batch_id, ADMIN)
     assert count(env, m.PositionSnapshot) == 0 and count(env, m.DeclaredPosition) == 0

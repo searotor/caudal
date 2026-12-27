@@ -204,7 +204,7 @@ async def interest_page(request: Request) -> Response:
     year = query.year or services.today().year
 
     def load() -> dict[str, Any]:
-        data = services.deposits.interest(actor, services.secret, year)
+        data = services.deposits.interest(actor, year)
         gaps = services.deposits.interest_checks(actor, year).gaps
         return {**data, "gaps": gaps, "lookups": _lookups(request)}
 
@@ -222,7 +222,7 @@ async def interest_export(request: Request) -> Response:
         lookups = _lookups(request)
         names = {a["id"]: a["name"] for a in lookups.get("accounts", [])}
         return services.deposits.export_interest(
-            actor, services.secret, year, query.format, locale=locale, account_names=names
+            actor, year, query.format, locale=locale, account_names=names
         )
 
     content, media = await run_export(actor, work)
@@ -308,7 +308,7 @@ async def interest_list(request: Request) -> Response:
     year = query.year or services.today().year
 
     def load() -> dict[str, Any]:
-        data = services.deposits.interest_entries(actor, services.secret, year)
+        data = services.deposits.interest_entries(actor, year)
         names = reference_names(services, actor, me(request).locale, with_categories=True)
         return {**data, "lookups": names}
 

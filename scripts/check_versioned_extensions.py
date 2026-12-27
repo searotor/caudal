@@ -5,7 +5,8 @@
 The repository is public: real statements usually travel as .csv, .xls, .xlsx, .xml, .ods or
 .pdf. Test and demo files are generated at run time, never committed. Exceptions: the invented
 fund sample of phase 2, the optional ``demo/expected/pp_reference.json``, the generated
-``profiles/community/index.json`` and the invented
+``profiles/community/index.json``, the figures of the
+invented households in ``tests/golden/`` and the invented
 sample and ``expected.json`` of each community profile, and the ``.html`` Jinja templates
 under ``app/<package>/templates/``. Messages carry
 the path only. Exit code 0 when clean, 1 otherwise.
@@ -34,6 +35,9 @@ ALLOWED_EXACT = frozenset(
         "THIRD_PARTY_LICENSES.txt",
         # generated list of the community profiles (refs and hashes): no data of anybody
         "profiles/community/index.json",
+        # figures of the two invented households, written by scripts/update_figures.py
+        "tests/golden/small.json",
+        "tests/golden/large.json",
     }
 )
 # Community profile folders (SPEC 6.5, COM-I2): text samples and the expected result only.

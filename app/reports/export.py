@@ -75,7 +75,6 @@ def protect(value: str) -> str:
 
 
 ExportFormat = Literal["csv", "xlsx", "ods"]
-EXTENSIONS: Final = {"csv": "csv", "xlsx": "xlsx", "ods": "ods"}
 
 
 def export_table(

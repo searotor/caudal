@@ -158,14 +158,6 @@ def _monthly(amounts: Mapping[date, Decimal], month: date) -> tuple[Decimal, lis
     return (reference, d) if len(d) >= MONTHLY_MIN else None
 
 
-@in_calc_context
-def monthly_recurrent_groups(
-    rows: Sequence[CountedRow], month: date
-) -> frozenset[tuple[Direction, GroupKey]]:
-    """Groups that meet the monthly rule for `month` (SPEC 5.12)."""
-    return MonthlyGroups(rows).at(month)
-
-
 class MonthlyGroups:
     """The monthly rule for many months over the same rows, grouped once."""
 

@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, get_args
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.calc.model import Tolerances
@@ -203,11 +204,6 @@ def daily_job_time(session: Session) -> tuple[int, int]:
     return int(hh), int(mm)
 
 
-def timezone_name(session: Session) -> str | None:
-    value = _get(session, "timezone")
-    return value if isinstance(value, str) and 0 < len(value) <= 64 else None
-
-
 def stale_price_days(session: Session) -> int:
     value = _get(session, "stale_price_days")
     return value if isinstance(value, int) and 1 <= value <= 60 else 5
@@ -221,9 +217,18 @@ def base_currency(session: Session) -> str:
 def reconciliation_tolerances(session: Session) -> Tolerances:
     """The saved reconciliation tolerances; an unset or invalid one keeps its default."""
     base = Tolerances()
+    fields = ("units", "cash", "value")
+    stored = {  # one query: the checks with the bank read them once per account
+        key: json.loads(value)
+        for key, value in session.execute(
+            select(m.Setting.key, m.Setting.value).where(
+                m.Setting.key.in_([f"tolerance_{field}" for field in fields])
+            )
+        )
+    }
     values: dict[str, Decimal] = {}
-    for field in ("units", "cash", "value"):
-        raw = _get(session, f"tolerance_{field}")
+    for field in fields:
+        raw = stored.get(f"tolerance_{field}")
         if isinstance(raw, str) and re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,6})?", raw):
             values[field] = Decimal(raw)
         else:

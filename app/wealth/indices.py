@@ -60,7 +60,6 @@ CSV_MAX_FIELD: Final = 200
 CSV_MAX_ERRORS: Final = 20
 TABLE_CACHE_TTL: Final = timedelta(minutes=15)
 
-OfficialSource = Literal["ine", "eurostat", "fhfa"]
 _MANUAL_CODE: Final = re.compile(r"[a-z0-9_-]{1,40}")
 _DATE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _QUARTER_MONTHS: Final = (1, 4, 7, 10)

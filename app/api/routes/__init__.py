@@ -7,10 +7,12 @@ def load_all() -> None:
     from app.api.routes import (  # noqa: F401 - the import is the registration
         auth_routes,
         cashflow_routes,
+        charts,
         deposits_routes,
         forecast_routes,
         grid_routes,
         imports_routes,
+        instruments,
         masters,
         matches_routes,
         movements,

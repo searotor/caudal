@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import NotNullable, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.types import Actor, InstrumentKind
@@ -202,7 +202,7 @@ class SqlPriceService:
     @staticmethod
     def _open_units(session: Session, until: date) -> dict[int, Decimal]:
         totals: dict[int, Decimal] = defaultdict(Decimal)
-        stmt = select(m.Movement.instrument_id, m.Movement.units).where(
+        stmt = select(NotNullable(m.Movement.instrument_id), NotNullable(m.Movement.units)).where(
             m.Movement.instrument_id.is_not(None),
             m.Movement.units.is_not(None),
             m.Movement.trade_date <= until,
@@ -214,7 +214,7 @@ class SqlPriceService:
     @staticmethod
     def _first_movement(session: Session) -> dict[int, date]:
         stmt = (
-            select(m.Movement.instrument_id, func.min(m.Movement.trade_date))
+            select(NotNullable(m.Movement.instrument_id), func.min(m.Movement.trade_date))
             .where(m.Movement.instrument_id.is_not(None))
             .group_by(m.Movement.instrument_id)
         )
@@ -387,7 +387,7 @@ class SqlPriceService:
     @staticmethod
     def _last_movement(session: Session) -> dict[int, date]:
         stmt = (
-            select(m.Movement.instrument_id, func.max(m.Movement.trade_date))
+            select(NotNullable(m.Movement.instrument_id), func.max(m.Movement.trade_date))
             .where(m.Movement.instrument_id.is_not(None))
             .group_by(m.Movement.instrument_id)
         )

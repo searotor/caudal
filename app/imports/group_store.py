@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal
 from hashlib import sha256
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
-from sqlalchemy import func, not_, or_, select
+from sqlalchemy import Select, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.calc.engine import STALE_FX_DAYS
@@ -25,6 +25,7 @@ from app.db import models as m
 from app.db.audit import AuditAction, write_audit
 from app.db.repository import base_currency, load_fx_series
 from app.imports.match_original import MatchOriginal, MatchOriginalGroupLeg
+from app.imports.newest import NewestFirst
 from app.imports.profile import ImportProfile, TransfersSpec
 from app.imports.transfer_groups import (
     GROUP_DEFAULT_DAYS,
@@ -76,6 +77,29 @@ class Valuer:
             ).first()
             self._prices[key] = None if row is None else (row.price, row.currency)
         return self._prices[key]
+
+    def read_prices(self, wanted: Select[*tuple[Any, ...]]) -> None:
+        """Read together the prices of the day of every (instrument, date) of a query."""
+        asked = wanted.distinct().subquery()
+        last = (
+            select(m.Price.id)
+            .where(
+                m.Price.instrument_id == asked.c.instrument_id,
+                m.Price.needs_review.is_(False),
+                m.Price.on_date <= asked.c.trade_date,
+                m.Price.on_date >= func.date(asked.c.trade_date, f"-{PRICE_MAX_AGE_DAYS} days"),
+            )
+            .order_by(m.Price.on_date.desc())
+            .limit(1)
+            .correlate(asked)
+            .scalar_subquery()
+        )
+        for instrument_id, on, price, currency in self._session.execute(
+            select(asked.c.instrument_id, asked.c.trade_date, m.Price.price, m.Instrument.currency)
+            .join(m.Instrument, m.Instrument.id == asked.c.instrument_id)
+            .outerjoin(m.Price, m.Price.id == last)
+        ):
+            self._prices[(instrument_id, on)] = None if price is None else (price, currency)
 
     def value(
         self,
@@ -149,11 +173,14 @@ def leg_signature(leg: SecurityLeg, *, with_instrument: bool) -> str:
     return sha256(text.encode()).hexdigest()[:16]
 
 
-def _profile_windows(session: Session, batch_ids: set[int]) -> dict[int, Window]:
+_Batches = list[int] | Select[*tuple[Any, ...]]  # the ids, or the query that gives them
+
+
+def _profile_windows(session: Session, batches: Iterable[_Batches]) -> dict[int, Window]:
     """D and tau of the profile that imported each batch, if it is a ``transactions`` one."""
     out: dict[int, Window] = {}
     cache: dict[int, Window | None] = {}
-    for chunk in _chunks(sorted(batch_ids)):
+    for chunk in batches:
         for batch_id, profile_id, text in session.execute(
             select(m.ImportBatch.id, m.ImportProfile.id, m.ImportProfile.yaml)
             .join(m.ImportProfile, m.ImportProfile.id == m.ImportBatch.profile_id)
@@ -177,10 +204,13 @@ def _profile_windows(session: Session, batch_ids: set[int]) -> dict[int, Window]
     return out
 
 
-def _row_positions(session: Session, batch_ids: set[int], wanted: set[int]) -> dict[int, int]:
-    """Position of each movement among those of its batch, by id (the order of the file)."""
+def _row_positions(
+    session: Session, batches: Iterable[_Batches], wanted: Select[*tuple[Any, ...]] | None = None
+) -> dict[int, int]:
+    """Position of each movement (or of the ``wanted``) among those of its batch, by id (the
+    order of the file)."""
     out: dict[int, int] = {}
-    for chunk in _chunks(sorted(batch_ids)):
+    for chunk in batches:
         ranked = (
             select(
                 m.Movement.id.label("id"),
@@ -191,9 +221,11 @@ def _row_positions(session: Session, batch_ids: set[int], wanted: set[int]) -> d
             .where(m.Movement.import_batch_id.in_(chunk))
             .subquery()
         )
-        for movement_id, position in session.execute(select(ranked.c.id, ranked.c.position)):
-            if movement_id in wanted:
-                out[movement_id] = int(position)
+        query = select(ranked.c.id, ranked.c.position)
+        if wanted is not None:
+            query = query.where(ranked.c.id.in_(wanted))
+        for movement_id, position in session.execute(query):
+            out[movement_id] = int(position)
     return out
 
 
@@ -211,6 +243,72 @@ def stored_group_legs(
     ``window``: D and tau for all of them (the import); None: those of the profile of the batch
     of each one (the screen, 6.8.5). Legs without a value are left out.
     """
+    query = _leg_query(ids, days)
+    if limit is not None:
+        query = query.limit(limit)
+    rows = session.execute(query).all()
+    batches = list(_chunks(sorted({int(r.import_batch_id) for r in rows if _imported(r)})))
+    positions = _row_positions(session, batches)
+    windows = _profile_windows(session, batches) if window is None else {}
+    legs = _legs_of(rows, valuer, positions, windows, window)
+    return legs, limit is not None and len(rows) >= limit
+
+
+def _imported(r: Any) -> bool:
+    return r.origin is m.MovementOrigin.PROFILE and bool(r.import_batch_id)
+
+
+class StoredGroupLegs:
+    """``stored_group_legs`` of ``[start, end]`` for a scan in pieces, the newest first: the legs,
+    their place in the file, the window of their profile and the prices of the day that they
+    need are read once, not once for each piece or leg."""
+
+    def __init__(self, session: Session, start: date, end: date) -> None:
+        self._session = session
+        self._query = _leg_query(None, (start, end))
+        self._rows = NewestFirst(session, self._query)
+        self._valuer = Valuer(session)
+        self._read: tuple[dict[int, int], dict[int, Window]] | None = None
+
+    @property
+    def base(self) -> str:
+        return self._valuer.base
+
+    def window(self, start: date, end: date, limit: int) -> list[StoredGroupLeg] | None:
+        """The legs of one piece; None with more than ``limit`` movements (nothing more can be
+        asked for then)."""
+        rows, full = self._rows.window(start, end, limit + 1)
+        if full:
+            return None
+        if not rows:
+            return []
+        if self._read is None:
+            self._read = self._read_once()
+        return _legs_of(rows, self._valuer, *self._read, None)
+
+    def _read_once(self) -> tuple[dict[int, int], dict[int, Window]]:
+        mv = m.Movement
+        legs = self._query.order_by(None).where(
+            mv.origin == m.MovementOrigin.PROFILE, mv.import_batch_id.is_not(None)
+        )
+        batches = [legs.with_only_columns(mv.import_batch_id)]
+        self._valuer.read_prices(
+            self._query.order_by(None)
+            .where(mv.transfer_value.is_(None), mv.price.is_(None))
+            .with_only_columns(mv.instrument_id, mv.trade_date)
+        )
+        return (
+            _row_positions(self._session, batches, legs.with_only_columns(mv.id)),
+            _profile_windows(self._session, batches),
+        )
+
+    def close(self) -> None:
+        self._rows.close()
+
+
+def _leg_query(
+    ids: Collection[int] | None, days: tuple[date, date] | None
+) -> Select[*tuple[Any, ...]]:
     mv = m.Movement
     conditions = [
         mv.type.in_([MT.TRANSFER_IN, MT.TRANSFER_OUT]),
@@ -225,7 +323,7 @@ def stored_group_legs(
         conditions.append(mv.id.in_(sorted(ids)))
     if days is not None:
         conditions += [mv.trade_date >= days[0], mv.trade_date <= days[1]]
-    query = (
+    return (
         select(
             mv.id, mv.account_id, m.Account.institution_id, mv.instrument_id, mv.type,
             mv.trade_date, mv.units, mv.price, mv.transfer_value, mv.currency, mv.description,
@@ -235,13 +333,15 @@ def stored_group_legs(
         .where(*conditions)
         .order_by(mv.id)
     )  # fmt: skip
-    if limit is not None:
-        query = query.limit(limit)
-    rows = session.execute(query).all()
-    imported = [r for r in rows if r.origin is m.MovementOrigin.PROFILE and r.import_batch_id]
-    batches = {int(r.import_batch_id) for r in imported}
-    positions = _row_positions(session, batches, {r.id for r in imported})
-    windows = _profile_windows(session, batches) if window is None else {}
+
+
+def _legs_of(
+    rows: Iterable[Any],
+    valuer: Valuer,
+    positions: Mapping[int, int],
+    windows: Mapping[int, Window],
+    window: Window | None,
+) -> list[StoredGroupLeg]:
     default = (GROUP_DEFAULT_DAYS, GROUP_DEFAULT_TOLERANCE_PCT)
     out: list[StoredGroupLeg] = []
     for r in rows:
@@ -272,12 +372,12 @@ def stored_group_legs(
             value_source=source,
             currency=currency,
             value_base=valuer.to_base(value, currency, r.trade_date),
-            order=(int(r.import_batch_id), 0, positions[r.id]) if r.id in positions else None,
+            order=(int(r.import_batch_id), 0, positions[r.id]) if _imported(r) else None,
             max_days=max_days,
             tolerance_pct=tolerance,
         )
         out.append(StoredGroupLeg(leg, leg_signature(leg, with_instrument=True), r.description))
-    return out, limit is not None and len(rows) >= limit
+    return out
 
 
 def dismissed_group_keys(session: Session, ids: Collection[int] | None = None) -> set[str]:

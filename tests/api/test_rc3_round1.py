@@ -73,7 +73,7 @@ def test_the_list_is_computed_again_only_after_a_write_of_data(h: Harness) -> No
         move(h, a, "withdrawal", "2025-06-16", "-19")
         listed(h)
         assert build.call_count == 2
-    kept = service.interest_entries(SYSTEM_ACTOR, h.services.secret, 2025)
+    kept = service.interest_entries(SYSTEM_ACTOR, 2025)
     with pytest.raises(TypeError):
         kept["entries"][0]["id"] = 0  # type: ignore[index]
 

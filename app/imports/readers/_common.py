@@ -135,7 +135,6 @@ def float_to_decimal(x: float) -> Decimal | None:
 _EPOCH_1900 = date(1899, 12, 30)  # serials >= 61 (Excel's fake 29 February 1900 is serial 60)
 _EPOCH_1900_EARLY = date(1899, 12, 31)
 _EPOCH_1904 = date(1904, 1, 1)
-_DAY = Decimal(1)
 
 
 def serial_to_value(serial: Decimal, *, date1904: bool) -> date | datetime | Decimal:

@@ -139,6 +139,9 @@ class DepositsService:
             GenerationCache(32)
         )
         self._checks: GenerationCache[int, InterestChecks] = GenerationCache(8)
+        # year -> what the three above and the Summary are made from; few, because each one
+        # holds the movements of its year
+        self._analyses: GenerationCache[int, _Analysis] = GenerationCache(3)
 
     # ------------------------------------------------------------------ reads
 
@@ -173,6 +176,18 @@ class DepositsService:
             "suggested": suggested,
             "withholding_pct": None if pct is None else format(pct, "f"),
         }
+
+    def pending_closes(self, actor: Actor) -> int:
+        """How many open deposits have a closing proposal: the ``proposals`` of ``page``."""
+        require_viewer(actor)
+        with self._factory() as session:
+            still_open = session.scalars(
+                select(m.Deposit)
+                .where(m.Deposit.close_movement_id.is_(None))
+                .order_by(m.Deposit.opened_on.desc())
+                .limit(PROPOSALS_MAX)
+            ).all()
+            return len(self._proposals(session, still_open))
 
     def candidates(
         self,
@@ -460,7 +475,17 @@ class DepositsService:
 
     # ------------------------------------------------------------------ interest
 
-    def interest(self, actor: Actor, secret: bytes | None, year: int) -> dict[str, Any]:
+    def _analysis(self, year: int) -> _Analysis:
+        """``_analyse``, kept until the next write. Always in a session of its own: one opened
+        before a write would keep what it read then as if it were current."""
+
+        def build() -> _Analysis:
+            with self._factory() as session:
+                return _analyse(session, year)
+
+        return self._analyses.get(year, build)
+
+    def interest(self, actor: Actor, year: int) -> dict[str, Any]:
         """The interest of the year: every movement counted in «Intereses de cuentas» (the net
         interest of the deposits included) by month and by account, and the deposits closed in
         the year with gross, withholding, net and annual return.
@@ -473,8 +498,8 @@ class DepositsService:
         if not 1900 <= year <= 2200:
             raise WealthError("E_VALIDATION", field="year")
         start, end = date(year, 1, 1), date(year, 12, 31)
+        found = self._analysis(year)
         with self._factory() as session:
-            found = _analyse(session, secret, year)
             counted, earned = found.counted, found.earned
             taxed, apart = found.taxed, found.apart
             pct = deposit_withholding_pct(session)
@@ -573,7 +598,7 @@ class DepositsService:
             "withholding_pct": None if pct is None else format(pct, "f"),
         }
 
-    def interest_entries(self, actor: Actor, secret: bytes | None, year: int) -> Mapping[str, Any]:
+    def interest_entries(self, actor: Actor, year: int) -> Mapping[str, Any]:
         """Every interest of the year on its own, with its withholding, where it comes from and
         the charges that can be chosen for it; and the deposits that matured. Read-only."""
         require_viewer(actor)
@@ -582,7 +607,7 @@ class DepositsService:
         today = self._today()
 
         def build() -> Mapping[str, Any]:
-            found: Mapping[str, Any] = read_only(self._interest_list(secret, year, today))
+            found: Mapping[str, Any] = read_only(self._interest_list(year, today))
             return found
 
         return self._lists.get((year, today), build)
@@ -645,16 +670,16 @@ class DepositsService:
             raise WealthError("E_VALIDATION", field="year")
 
         def build() -> InterestChecks:
+            found = self._analysis(year)
             with self._factory() as session:
-                found = _analyse(session, None, year)
                 return _interest_checks(session, found, year)
 
         return self._checks.get(year, build)
 
-    def _interest_list(self, secret: bytes | None, year: int, today: date) -> dict[str, Any]:
+    def _interest_list(self, year: int, today: date) -> dict[str, Any]:
         start, end = date(year, 1, 1), date(year, 12, 31)
+        found = self._analysis(year)
         with self._factory() as session:
-            found = _analyse(session, secret, year)
             counted = found.counted
             answers = {
                 i: a
@@ -792,12 +817,12 @@ class DepositsService:
         if taken is not None:
             raise WealthError("E_INTEREST_CHARGE_TAKEN", field="charge_id")
 
-    def headline(self, actor: Actor, secret: bytes | None) -> dict[str, Any] | None:
+    def headline(self, actor: Actor) -> dict[str, Any] | None:
         """The interest of this month and this year, accounts and deposits apart, for the
         Summary page (0.1.0.dev14), with what is known of its withholding; None when nothing
         was earned this year."""
         today = self._today()
-        data = self.interest(actor, secret, today.year)
+        data = self.interest(actor, today.year)
         if Decimal(data["total"]) == 0:
             return None
         with calc_context():
@@ -823,7 +848,6 @@ class DepositsService:
     def export_interest(
         self,
         actor: Actor,
-        secret: bytes | None,
         year: int,
         fmt: Literal["csv", "xlsx", "ods"],
         *,
@@ -834,7 +858,7 @@ class DepositsService:
         formula injection by `export_table`. Audited with the year only."""
         if fmt not in ("csv", "xlsx", "ods"):
             raise WealthError("E_REPORT_EXPORT")
-        data = self.interest(actor, secret, year)
+        data = self.interest(actor, year)
         names = account_names or {}
         en = locale == "en"
         header = (
@@ -938,12 +962,12 @@ class _Analysis:
     rules: Rules
 
 
-def _analyse(session: Session, secret: bytes | None, year: int) -> _Analysis:
+def _analyse(session: Session, year: int) -> _Analysis:
     # A margin around the year: a charge can fall in the next one, and an interest of the end
     # of the previous one takes its own charge first.
     margin = timedelta(days=PICK_DAYS)
     since, until = date(year, 1, 1) - margin, date(year, 12, 31) + margin
-    counted = load_counted(session, secret, since=since, until=until)
+    counted = load_counted(session, None, since=since, until=until)
     interest_id = session.scalar(
         select(m.Category.id).where(m.Category.system_key == DEPOSIT_INTEREST_KEY)
     )
@@ -1092,7 +1116,7 @@ def cash_results(
     pending: builtins.list[tuple[date, MoneyEntry]] = []
     with calc_context():
         for year in years:
-            found = _analyse(session, None, year)
+            found = _analyse(session, year)
             mine = {
                 r.movement_id: r
                 for r in found.earned

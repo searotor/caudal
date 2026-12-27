@@ -261,10 +261,6 @@ class SqlLedgerRepository:
 
     # ----------------------------------------------------------------- related accounts
 
-    def related_accounts(self, session: Session, seeds: frozenset[int]) -> frozenset[int]:
-        """The accounts a ledger loaded for ``seeds`` contains."""
-        return self._related_accounts(session, seeds)
-
     @staticmethod
     def _related_accounts(session: Session, seeds: frozenset[int]) -> frozenset[int]:
         """Transitive closure of accounts whose results can depend on each other.
@@ -490,7 +486,7 @@ class SqlLedgerRepository:
 
     @staticmethod
     def _load_accounts(session: Session, scope: frozenset[int] | None) -> dict[int, AccountInfo]:
-        stmt: Select[tuple[m.Account]] = select(m.Account).order_by(m.Account.id)
+        stmt: Select[m.Account] = select(m.Account).order_by(m.Account.id)
         if scope is not None:
             stmt = stmt.where(m.Account.id.in_(scope))
         accounts = session.scalars(stmt).all()
@@ -523,7 +519,7 @@ class SqlLedgerRepository:
         # thousands of rows (the ledger is loaded on every summary computation, SPEC 12).
         # The order of the columns is the order of the `MovementRow` fields.
         day = _day_column(dates)
-        stmt = select(
+        stmt: Select[*tuple[Any, ...]] = select(
             m.Movement.id,
             m.Movement.account_id,
             m.Movement.instrument_id,

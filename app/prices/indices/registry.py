@@ -13,10 +13,3 @@ INDEX_PROVIDERS: tuple[type[IndexProvider], ...] = (
     EurostatHpiProvider,
     FhfaHpiProvider,
 )
-
-
-def index_provider_for_source(source: str) -> type[IndexProvider]:
-    for cls in INDEX_PROVIDERS:
-        if cls.source == source:
-            return cls
-    raise KeyError(source)
