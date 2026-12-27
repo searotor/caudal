@@ -78,6 +78,14 @@ def _perf(
 
 
 @dataclass(frozen=True)
+class AccountsToday:
+    """What each account is worth today; an account left out for lack of a rate is not here."""
+
+    figures: dict[int, dict[str, Any]]
+    with_positions: list[int]  # the accounts that hold something
+
+
+@dataclass(frozen=True)
 class Engine:
     today: date
     ledger: Ledger
@@ -86,6 +94,34 @@ class Engine:
     _periods: dict[tuple[Scope, date, date], PerformanceSummary] = field(
         default_factory=dict, compare=False
     )
+    _accounts: list[AccountsToday] = field(default_factory=list, compare=False)
+
+    def accounts(self) -> AccountsToday:
+        """Kept as long as the engine: the Summary and the list of accounts show the same."""
+        if not self._accounts:
+            self._accounts.append(self._accounts_today())
+        return self._accounts[0]
+
+    def _accounts_today(self) -> AccountsToday:
+        figures: dict[int, dict[str, Any]] = {}
+        with_positions: list[int] = []
+        with calc_context():
+            for account_id in self.ledger.accounts:
+                if account_id in self.gaps.account_ids:
+                    continue  # no figures rather than zeros
+                scope = Scope(ScopeKind.ACCOUNT, account_id)
+                held = self.calc.holdings(scope, self.today)
+                if any(h.instrument_id is not None and h.units != 0 for h in held):
+                    with_positions.append(account_id)
+                figures[account_id] = {
+                    "value": self.calc.value(scope, self.today),
+                    "cost": sum((h.cost_base for h in held if h.cost_base is not None), ZERO),
+                    "unrealized": sum(
+                        (h.unrealized_base for h in held if h.unrealized_base is not None), ZERO
+                    ),
+                    "twr_ytd": self.period(scope, date(self.today.year, 1, 1), self.today).twr,
+                }
+        return AccountsToday(figures, with_positions)
 
     def period(self, scope: Scope, start: date, end: date) -> PerformanceSummary:
         """``calc.summary``, kept as long as the engine: the account pages ask for it again."""
@@ -258,25 +294,9 @@ class SummaryService:
                     key = ledger.instruments[holding.instrument_id].asset_class
                 by_class[key] += holding.value_base
             by_institution: dict[int, Decimal] = defaultdict(lambda: ZERO)
-            accounts_perf: dict[int, dict[str, Any]] = {}
-            with_positions: list[int] = []
-            for account_id, account in ledger.accounts.items():
-                if account_id in engine.gaps.account_ids:
-                    continue  # no figures rather than zeros
-                scope = Scope(ScopeKind.ACCOUNT, account_id)
-                value = calc.value(scope, today)
-                held = calc.holdings(scope, today)
-                if any(h.instrument_id is not None and h.units != 0 for h in held):
-                    with_positions.append(account_id)
-                accounts_perf[account_id] = {
-                    "value": value,
-                    "cost": sum((h.cost_base for h in held if h.cost_base is not None), ZERO),
-                    "unrealized": sum(
-                        (h.unrealized_base for h in held if h.unrealized_base is not None), ZERO
-                    ),
-                    "twr_ytd": calc.summary(scope, date(today.year, 1, 1), today).twr,
-                }
-                by_institution[account.institution_id] += value
+            accounts = engine.accounts()
+            for account_id, found in accounts.figures.items():
+                by_institution[ledger.accounts[account_id].institution_id] += found["value"]
             by_holder: dict[int, Decimal] = {
                 hid: calc.value(Scope(ScopeKind.HOLDER, hid), today) for hid in holders
             }
@@ -299,7 +319,7 @@ class SummaryService:
             attention = self._attention.collect(
                 today,
                 [p["month"] for p in savings["history"]],
-                with_positions,
+                accounts.with_positions,
             )
         return {
             "as_of": today,
@@ -316,7 +336,7 @@ class SummaryService:
                 "institution": {institutions.get(k, str(k)): v for k, v in by_institution.items()},
                 "holder": {holders[k]: v for k, v in by_holder.items()},
             },
-            "accounts": accounts_perf,
+            "accounts": accounts.figures,
             "liquidity": liquidity,
             "planned_expenses_horizon": planned_total,
             "coverage": liquidity - planned_total,

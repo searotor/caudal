@@ -136,10 +136,11 @@ async def institution_detail(request: Request) -> Response:
                     .order_by(m.Account.name, m.Account.id)
                 )
             )
-            rows = [_account_row(a, _holders_of(session, a.id)) for a in accounts]
+            shares = _shares_of_accounts(session)
+            rows = [_account_row(a, shares.get(a.id, [])) for a in accounts]
             view = _institution_view(row)
-        summary = services.summary.summary(actor)
-        perf: dict[Any, Any] = summary["accounts"]
+        engine = services.summary.engine(actor)
+        perf = engine.accounts().figures
         for account in rows:
             account.update(perf.get(account["id"], {}))
         return {
@@ -147,7 +148,7 @@ async def institution_detail(request: Request) -> Response:
             "account_ids": sorted(a["id"] for a in rows),
             "sections": _sections([a for a in rows if not a["archived"]]),
             "archived_accounts": [a for a in rows if a["archived"]],
-            "currency": summary["currency"],
+            "currency": engine.ledger.base_currency,
         }
 
     return respond(request, await run(load), page="masters/institution.html")
@@ -418,6 +419,18 @@ def _holders_of(session: Session, account_id: int) -> list[dict[str, Any]]:
     return [{"holder_id": h, "share_pct": s} for h, s in rows]
 
 
+def _shares_of_accounts(session: Session) -> dict[int, list[dict[str, Any]]]:
+    """``_holders_of`` every account that has holders."""
+    out: dict[int, list[dict[str, Any]]] = {}
+    for account_id, holder_id, share in session.execute(
+        select(
+            m.AccountHolder.account_id, m.AccountHolder.holder_id, m.AccountHolder.share_pct
+        ).order_by(m.AccountHolder.account_id, m.AccountHolder.holder_id)
+    ):
+        out.setdefault(account_id, []).append({"holder_id": holder_id, "share_pct": share})
+    return out
+
+
 _SECURITIES = {
     t.value
     for t in (
@@ -471,8 +484,8 @@ async def accounts_list(request: Request) -> Response:
     locale = me(request).locale
 
     def load() -> dict[str, Any]:
-        summary = services.summary.summary(actor)  # also checks the level
-        perf: dict[Any, Any] = summary["accounts"]
+        engine = services.summary.engine(actor)  # also checks the level
+        perf = engine.accounts().figures
         with services.factory() as session:
             stmt = select(m.Account).order_by(m.Account.institution_id, m.Account.name)
             if not query.archived:
@@ -480,9 +493,10 @@ async def accounts_list(request: Request) -> Response:
             if query.type is not None:
                 stmt = stmt.where(m.Account.type == query.type)
             institutions = {i.id: i.name for i in session.scalars(select(m.Institution))}
+            shares = _shares_of_accounts(session)
             out: list[dict[str, Any]] = []
             for a in session.scalars(stmt):
-                holders = _holders_of(session, a.id)
+                holders = shares.get(a.id, [])
                 if query.holder_id and all(h["holder_id"] != query.holder_id for h in holders):
                     continue
                 row = _account_row(a, holders)
@@ -501,8 +515,8 @@ async def accounts_list(request: Request) -> Response:
                 }
                 for rows in by_institution.values()
             ],
-            "currency": summary["currency"],
-            "fx_missing": summary["fx_missing"],
+            "currency": engine.ledger.base_currency,
+            "fx_missing": list(engine.gaps.currencies),
             "lookups": reference_names(services, actor, locale),
         }
 
