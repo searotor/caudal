@@ -425,6 +425,11 @@ repórtalo.
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal usa por dentro esta categoría (intereses, retenciones, préstamos), así que no se puede archivar. Puedes añadirle subcategorías. |
 | `E_CATEGORY_INITIAL` | Una categoría inicial no se puede eliminar. Puedes archivarla. |
 | `E_CATEGORY_USED` | La categoría tiene movimientos, reglas, partidas previstas o subcategorías, así que no se puede eliminar. Puedes archivarla. |
+| `E_CATEGORY_NEEDS_CHILD` | Elige una subcategoría de esta categoría. |
+| `E_CATEGORY_NO_CHILDREN` | La categoría aún no tiene subcategorías: crea la primera a mano. |
+| `E_COUNTERPARTY_GROUP_NOT_FOUND` | El grupo no existe. Recarga la página. |
+| `E_COUNTERPARTY_TOO_MANY` | Un grupo no puede tener más de 200 textos. Haz uno más pequeño. |
+| `E_COUNTERPARTY_UNKNOWN` | Alguno de esos textos ya no está. Recarga la página y elige de nuevo. |
 | `E_CATEGORIES_LIMIT` | Hay demasiadas categorías. |
 | `E_UNKNOWN_CATEGORY` | La categoría no existe. |
 | `E_UNKNOWN_ACCOUNT` | La cuenta no existe. |

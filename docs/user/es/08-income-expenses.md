@@ -60,6 +60,30 @@ páginas, sin importar mayúsculas ni tildes («farmacia» encuentra «FARMÁCIA
 «1.234,56» o «1234.56») encuentra también los movimientos de ese importe, de entrada o de salida. Se combina con
 los demás filtros. Lo que buscas no se guarda en los registros de Caudal, pero sí queda en el historial del navegador, porque va en la dirección de la página.
 
+### El total de lo que buscas
+
+Encima de la lista, Caudal suma **todos** los movimientos del filtro, no solo los de la página: entradas, salidas y neto,
+con una línea por divisa. Por ejemplo, al buscar una tienda ves cuánto has gastado en ella, con las devoluciones
+restadas. Si hay traspasos entre tus cuentas, dice cuántos son y cuánto suman, porque no son gasto.
+
+### Observaciones
+
+En cada movimiento puedes escribir una observación de hasta 500 caracteres. El buscador la encuentra y sale en la
+exportación de movimientos. Nunca cambia una categoría, una regla ni una cifra. Si deshaces una importación, se pierden las
+observaciones de sus movimientos, y Caudal te dice antes cuántas son.
+
+## Movimientos extraordinarios
+
+Un gasto que no se repite, como una reforma o un viaje, deforma el mes y la media. Márcalo como **Extraordinario** en
+**Movimientos**, uno o varios a la vez.
+
+- **Sin extraordinarios**, en **Ingresos y gastos** y en los informes de reparto, categoría, comparativa, tasa de ahorro
+  y gastos fijos y variables, los aparta. La pantalla dice siempre cuánto se ha apartado.
+- **Posibles gastos extraordinarios**: Caudal propone los gastos que superan ellos solos 150 y lo que su categoría suele
+  gastar en un mes. Con menos de 3 meses de datos no propone nada. No aparta ninguno hasta que lo digas; con **No lo
+  es** deja de proponerlo.
+- La marca no cambia los saldos ni el patrimonio.
+
 ## Asignar categorías
 
 Cada movimiento que cuenta puede tener una categoría de dos formas:
@@ -94,8 +118,12 @@ comparar.
 - **Comparativa**: la diferencia frente al periodo anterior, el año anterior o la media de 12 meses.
 - **Flujo**: de dónde vienen los ingresos y a dónde van.
 - **Mapa de calor**: categorías por meses; cuanto más oscura la celda, mayor el importe.
-- **Contrapartes**: a quién pagas más y quién te paga más.
-- **Patrimonio por tipo**, **tasa de ahorro** y **gastos fijos y variables**.
+- **Contrapartes**: a quién pagas más y quién te paga más. Los textos que solo cambian en números o referencias se suman
+  juntos; **Ver los textos exactos** los separa. En **Gestionar contrapartes**, Caudal propone juntar los que se parecen
+  («Acme Gas» y «Recibo Acme Gas»): los juntas, dices que no son lo mismo o cambias el nombre. Puedes deshacer un grupo
+  cuando quieras. La comparación se hace en tu equipo y no cambia categorías ni reglas.
+- **Patrimonio por tipo**, **tasa de ahorro** y **gastos fijos y variables**. La gráfica de la tasa de ahorro va de −100 %
+  a 100 %: una barra que se sale se corta y lleva escrito su valor. Solo salen meses completos.
 
 La media de 12 meses de los informes compara el periodo con los 12 meses **anteriores** a él. La de la tarjeta de
 **Ingresos y gastos** es distinta: incluye el propio mes.

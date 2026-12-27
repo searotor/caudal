@@ -61,6 +61,30 @@ minding capitals or accents ("farmacia" finds "FARMÁCIA"). If you type an amoun
 "1234,56") it also finds the movements of that amount, in or out. It combines with the other filters. What you
 search for is not kept in Caudal's logs, but it stays in the browser history, because it goes in the page address.
 
+### The total of what you search for
+
+Above the list, Caudal adds up **all** the movements of the filter, not only those of the page: money in, money out and
+net, with one line per currency. Search for a shop, for example, to see how much you have spent there, with refunds
+taken off. If there are transfers between your own accounts it says how many and how much, because they are not spending.
+
+### Notes
+
+You can write a note of up to 500 characters on each movement. The search finds it and it is in the export of movements.
+It never changes a category, a rule or a figure. If you undo an import, the notes on its movements are lost, and Caudal
+tells you first how many there are.
+
+## Extraordinary movements
+
+An expense that does not repeat, such as building work or a trip, distorts the month and the average. Mark it as
+**Extraordinary** in **Movements**, one or several at a time.
+
+- **Without extraordinary movements**, in **Income and expenses** and in the breakdown, category, comparison, savings rate
+  and fixed and variable reports, sets them aside. The screen always says how much has been set aside.
+- **Possible extraordinary expenses**: Caudal proposes the expenses that are, on their own, over 150 and over what their
+  category usually spends in a month. With less than 3 months of data it proposes nothing. None is set aside until you
+  say so; with **It is not** it stops proposing it.
+- The mark does not change balances or net worth.
+
 ## Assigning categories
 
 Each movement that counts can get a category in two ways:
@@ -96,11 +120,12 @@ with.
 - **Comparison**: the difference against the previous period, the year before or the 12-month average.
 - **Flow**: where the income comes from and where it goes.
 - **Heat map**: categories by months; the darker the cell, the larger the amount.
-- **Counterparties**: who you pay most and who pays you most.
-- **Net worth by type**, **savings rate** and **fixed and variable expenses**.
-
-The 12-month average of the reports compares the period with the 12 months **before** it. The one on the
-**Income and expenses** card is different: it includes the month itself.
+- **Counterparties**: who you pay most and who pays you most. Texts that only differ in numbers or references are added
+  together; **See the exact texts** separates them. In **Manage counterparties**, Caudal proposes joining those that look
+  alike ("Acme Gas" and "Acme Gas bill"): join them, say they are not the same, or change the name. You can undo a group at
+  any time. The comparison runs on your machine and changes no category or rule.
+- **Net worth by type**, **savings rate** and **fixed and variable expenses**. The savings rate chart goes from −100 % to
+  100 %: a bar that goes beyond is cut and carries its value. Only complete months are shown.
 
 The 12-month average of the reports compares the period with the 12 months **before** it. The one on the
 **Income and expenses** card is different: it includes the month itself.

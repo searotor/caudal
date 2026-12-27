@@ -539,7 +539,7 @@ La carga está terminada cuando:
 1. **Descarga** los extractos y las operaciones del mes.
 2. **Importa** cada fichero con su perfil, como en el apartado 3.4.
 3. **Aplica** los traspasos y cargos internos que proponga Caudal.
-4. **Categoriza** los movimientos pendientes.
+4. **Categoriza** los movimientos pendientes de categoría.
 5. **Comprueba** los saldos y las participaciones con tu banco o broker, como en el apartado 4.
 6. **Mira** el Resumen. El recuadro **Pendiente** enlaza con lo que aún necesita tu atención.
 
@@ -549,7 +549,7 @@ Los precios se actualizan solos cada día si has activado un proveedor.
 
 ### 5.2. Categorizar
 
-En **Movimientos**, abre **Movimientos pendientes**. Elige la categoría en cada fila y pulsa **Asignar**. Para
+En **Movimientos**, abre **Pendientes de categoría**. Elige la categoría en cada fila y pulsa **Asignar**. Para
 varios movimientos iguales, márcalos y usa **Aplicar a los seleccionados**.
 
 ![Elegir la categoría de un movimiento y pulsar Asignar](img/guided-manual/17-categorizar.png)

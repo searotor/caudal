@@ -7247,7 +7247,7 @@ Autenticación y modo:
 | POST | `/movements/{id}/category` · `/movements/category` (lote de ids, ≤ 500) | Fijar o quitar la categoría manual | A |
 | POST | `/movements/{id}/category/release` · `/movements/category/release` (lote de ids, ≤ 500) | Quitar la marca manual y aplicar las reglas (`release_to_rules`) | A |
 | POST | `/movements/suggestions/accept` (lote `movimiento:categoría`, ≤ 500) · `/movements/suggestions/accept-all` | Aceptar sugerencias de categoría aprendidas del propio libro | A |
-| GET | `/movements/review` | Movimientos pendientes (sin categoría ni decisión); `show` ∈ {`all`, `confident`, `doubtful`, `rule`, `none`}, `page`; `counts` por filtro | V |
+| GET | `/movements/review` | Pendientes de categoría (sin categoría ni decisión); `show` ∈ {`all`, `confident`, `doubtful`, `rule`, `none`}, `page`; `counts` por filtro | V |
 | POST | `/movements/review/{id}/category` | Fijar la categoría en la fila (con HTMX devuelve la fila) | A |
 | POST | `/movements/review/{id}/rule` · `/movements/review/rule` | «Hacer siempre así»: propone la regla y cuenta (no escribe); la crea y la aplica a los pendientes | A |
 | GET | `/cashflow` · `/cashflow/{yyyy-mm}` | Ingresos, gastos y ahorro: resumen de 12 meses y detalle de un mes (filtro opcional `account_id`) | V |

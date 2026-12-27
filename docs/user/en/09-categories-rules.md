@@ -28,6 +28,26 @@ movement. Both are managed in **Categories and rules**, and only an `admin` chan
   Caudal tells you which one before creating another. If you do want both, press the button again.
 - In the lists to choose from, a subcategory always has its main category in front: "Housing › Other".
 
+### A category with subcategories is only a total
+
+When a main category has any active subcategory, movements go to its subcategories. The main one adds everything up in
+the reports, but it cannot be chosen for a movement, a rule or a planned item.
+
+- **The first subcategory**: if the main category already has movements, rules or planned items, Caudal asks what to do
+  with them: move them to the new one, move them to "Other", or decide later.
+- **To be reassigned**: what is still directly in a main category with subcategories does not change by itself.
+  **Categories and rules** says how much is left and, with **Reassign them**, shows the movements so that you can choose their
+  subcategory, one by one or by pages.
+- **Subcategory missing**: a rule that points to a main category with subcategories assigns nothing, and what it fits
+  stays without category. Edit it and choose one.
+- **Create «Other»** adds that subcategory to a main category without one.
+
+### Choosing a category
+
+The list of categories has a search box: type part of the name, without minding capitals or accents. Before you type, the
+ones you use most are at the top and the main ones below; choosing one shows its subcategories. For money out you see the
+expense categories and for money in the income ones; the last row shows the others.
+
 ## Rules
 
 A rule says: "if the movement matches this, assign this category to it".
@@ -65,9 +85,9 @@ totals by category). To apply them to the history, or after creating new rules:
 
 The audit log only stores the number of movements changed, never the texts.
 
-## Pending movements
+## Uncategorised movements
 
-**Movements**, **Pending movements**, lists only the movements nobody has categorised yet (not those whose category
+**Movements**, **Uncategorised movements**, lists only the movements nobody has categorised yet (not those whose category
 you removed by hand). You can filter them, and each filter says how many there are:
 
 - **High confidence**: with a suggestion of 90 % or more.
@@ -78,7 +98,7 @@ you removed by hand). You can filter them, and each filter says how many there a
 
 - **In the row**: the list of categories comes with the suggestion (or the category of a rule that fits) already
   chosen. Press **Assign** and the row is updated without reloading the page.
-- **Several at once**: mark them, choose the category in the bar that stays at the top and press **Apply to the
+- **Several at once**: mark them (the box in the header marks the whole page you see), choose the category in the bar that stays at the top and press **Apply to the
   selected**.
 - **Always do this**: after assigning a category in a row, this button proposes a rule for the equal movements: the
   counterparty (or the description) without numbers or references. It says how many movements still without category
@@ -89,7 +109,7 @@ Only an `admin` assigns and creates rules; a `viewer` sees the list.
 
 ## Category suggestions
 
-In **Movements** and in **Pending movements**, a movement without category may show **Suggested: …** with a
+In **Movements** and in **Uncategorised movements**, a movement without category may show **Suggested: …** with a
 confidence percentage. Caudal learns it from what you have already categorised.
 
 - **What the model is**: a *naive Bayes* classifier, a simple statistical method that counts what your categorised

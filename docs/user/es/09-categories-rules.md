@@ -29,6 +29,26 @@ movimiento. Ambas se gestionan en **Categorías y reglas**, y solo las cambia un
   tasas»), Caudal te dice cuál es antes de crear otra. Si de verdad quieres las dos, pulsa otra vez el botón.
 - En las listas para elegir, una subcategoría lleva siempre delante su categoría principal: «Vivienda › Otros».
 
+### Una categoría con subcategorías solo suma
+
+Si una categoría principal tiene alguna subcategoría activa, los movimientos van a sus subcategorías. La principal
+suma todo en los informes, pero no se puede elegir para un movimiento, una regla ni una partida prevista.
+
+- **La primera subcategoría**: si la principal ya tiene movimientos, reglas o partidas, Caudal pregunta qué hacer con
+  ellos: pasarlos a la nueva, pasarlos a «Otros» o decidirlo después.
+- **Por reasignar**: lo que siga puesto directamente en una principal con subcategorías no cambia solo. **Categorías y
+  reglas** avisa de cuánto queda y, con **Reasignarlos**, enseña los movimientos para elegir su subcategoría, uno a uno o por
+  páginas.
+- **Falta la subcategoría**: una regla que apunta a una principal con subcategorías no asigna nada, y lo que encaja con
+  ella queda sin categoría. Edítala y elige una.
+- **Crear «Otros»** añade esa subcategoría a una principal que no la tiene.
+
+### Elegir una categoría
+
+La lista de categorías lleva un buscador: escribe parte del nombre, sin preocuparte de mayúsculas ni tildes. Sin escribir
+nada, arriba salen las que más usas y debajo las principales; al elegir una se ven sus subcategorías. Si el movimiento es
+un cargo salen las de gastos, y si es un abono, las de ingresos; la última fila enseña las demás.
+
 ## Reglas
 
 Una regla dice: «si el movimiento cumple esto, asígnale esta categoría».
@@ -67,9 +87,9 @@ reglas en bloque**:
 
 El registro de auditoría solo guarda el número de movimientos cambiados, nunca los textos.
 
-## Movimientos pendientes
+## Pendientes de categoría
 
-**Movimientos**, **Movimientos pendientes**, muestra solo los movimientos que nadie ha categorizado todavía (no
+**Movimientos**, **Pendientes de categoría**, muestra solo los movimientos que nadie ha categorizado todavía (no
 aquellos a los que quitaste la categoría a mano). Puedes filtrarlos, y cada
 filtro dice cuántos hay:
 
@@ -81,7 +101,7 @@ filtro dice cuántos hay:
 
 - **En la fila**: la lista de categorías llega con la sugerencia (o la categoría de una regla que encaje) ya
   elegida. Pulsa **Asignar** y la fila se actualiza sin recargar la página.
-- **Varios a la vez**: márcalos, elige la categoría en la barra que queda fija arriba y pulsa **Aplicar a los
+- **Varios a la vez**: márcalos (la casilla de la cabecera marca toda la página que ves), elige la categoría en la barra que queda fija arriba y pulsa **Aplicar a los
   seleccionados**.
 - **Hacer siempre así**: tras asignar una categoría en una fila, este botón propone una regla para los movimientos
   iguales: la contraparte (o el concepto) sin números ni referencias. Dice cuántos movimientos sin categoría
@@ -93,7 +113,7 @@ Solo un `admin` asigna y crea reglas; un `viewer` ve la lista.
 
 ## Sugerencias de categoría
 
-En **Movimientos** y en **Movimientos pendientes**, un movimiento sin categoría puede mostrar **Sugerida: …** con un
+En **Movimientos** y en **Pendientes de categoría**, un movimiento sin categoría puede mostrar **Sugerida: …** con un
 porcentaje de confianza. Caudal la aprende de lo que tú ya has categorizado.
 
 - **Qué modelo es**: un clasificador *bayesiano ingenuo* (naive Bayes), un método estadístico sencillo que cuenta lo
