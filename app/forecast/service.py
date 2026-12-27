@@ -371,9 +371,6 @@ class ForecastService:
         today = self._today()
         end = today + timedelta(days=CALENDAR_DAYS - 1)
         with self._factory() as session:
-            ledger = self._repo.load(today, session=session)
-            items = self._items(session)
-            names = self._names(session)
             deposits = list(
                 session.execute(
                     select(m.Account.id, m.Account.name, m.Account.maturity_on)
@@ -386,6 +383,10 @@ class ForecastService:
                     .order_by(m.Account.id)
                 )
             )
+            # only the deposits are valued; without any, the ledger gives the currency and rates
+            ledger = self._repo.load(today, frozenset(d[0] for d in deposits), session=session)
+            items = self._items(session)
+            names = self._names(session)
             links = {
                 (item, due)
                 for item, due in session.execute(
