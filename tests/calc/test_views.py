@@ -115,29 +115,29 @@ def test_links_do_not_depend_on_the_order(order: Any) -> None:
         st.tuples(
             st.integers(0, 364),
             st.sampled_from([None, RENT, UTILITIES]),
-            st.sampled_from(["-10", "-35", "25"]),  # 25 in a category is a refund
+            st.sampled_from(["-2", "-7", "5"]),  # 5 in a category is a refund
         ),
-        max_size=30,
+        max_size=20,  # never the 150 that would make a month special
     )
 )
 def test_a_planned_item_is_not_added_to_what_it_was_already(
     data: list[tuple[int, int | None, str]],
 ) -> None:
-    """With an item of 10 a month, a month is never less than that item nor than what the
+    """With an item of 2 a month, a month is never less than that item nor than what the
     household spends without it, and never more than the two together."""
     rows = [
         row(n, (date(2024, 4, 1) + timedelta(days=d)).isoformat(), a, category=c)
         for n, (d, c, a) in enumerate(data, 1)
     ]
-    planned = item(1, "expense", "10", "2025-04-01", category=RENT)
+    planned = item(1, "expense", "2", "2025-04-01", category=RENT)
 
     def totals(rows: list[Any], items: list[Any]) -> list[D]:
         found = estimate(EstimateInput(date(2025, 4, 1), rows, date(2024, 4, 1), CATS, items))
         return [round(found.total(m, "expense"), 20) for m in found.months]
 
-    margin = D("0.11")  # a charge of 10.10 is that of the item
+    margin = D("0.03")  # a charge of 2.02 is that of the item
     for alone, both in zip(totals(rows, []), totals(rows, [planned]), strict=True):
-        assert max(D(10), alone - margin) <= both <= alone + 10
+        assert max(D(2), alone - margin) <= both <= alone + 2
     assert totals(rows, [replace(planned, active=False)]) == totals(rows, [])
 
 

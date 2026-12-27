@@ -9315,6 +9315,13 @@ msgstr "There are too many movements to look for recurring ones."
 msgid "There are too many movements to propose links. Choose a shorter period."
 msgstr "There are too many movements to propose links. Choose a shorter period."
 
+msgid ""
+"There are too many movements with the same amount to check all of them against your planned items"
+" and loans: something may be counted twice. Link them by hand."
+msgstr ""
+"There are too many movements with the same amount to check all of them against your planned items"
+" and loans: something may be counted twice. Link them by hand."
+
 msgid "There are too many movements: only the nearest ones are shown."
 msgstr "There are too many movements: only the nearest ones are shown."
 

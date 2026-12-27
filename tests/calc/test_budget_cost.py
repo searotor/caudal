@@ -51,14 +51,30 @@ def test_a_hundred_thousand_equal_charges_of_a_payee_in_a_month() -> None:
     assert _seconds(lambda: observe(data)) < 5 * SLACK
 
 
-def test_thousands_of_payers_and_every_planned_item_there_can_be() -> None:
+@pytest.mark.parametrize("alike", [False, True])
+def test_thousands_of_payers_and_every_planned_item_there_can_be(alike: bool) -> None:
+    amounts = 1 if alike else 400
     rows = [
-        row(date(2025, 6 - k, 1 + n % 28), str(-20 - n % 400), LEISURE, f"payer {n}")
+        row(date(2025, 6 - k, 1 + n % 28), str(-20 - n % amounts), LEISURE, f"payer {n}")
         for n in range(5000)
         for k in (1, 2, 3)
     ]
     items = [
-        item(n, str(20 + n), f"2025-06-{1 + n % 28:02d}", "none" if n % 2 else "monthly")
+        item(
+            n,
+            "20" if alike else str(20 + n),
+            f"2025-06-{1 + n % 28:02d}",
+            "none" if n % 2 else "monthly",
+        )
         for n in range(500)
     ]
     assert _seconds(lambda: _all(book("2025-06-15", rows, items=items))) < 20 * SLACK
+
+
+def test_it_says_that_there_was_too_much_alike() -> None:
+    """Three items of 50 and 70,000 charges of 50: they are not all looked at, and it says so."""
+    items = [item(k, "50", f"2025-06-0{k}", "none") for k in (1, 2, 3)]
+    for n, truncated in ((1000, False), (70_000, True)):
+        rows = [row(date(2025, 6, 1 + k % 5), "-50", FOOD) for k in range(n)]
+        data = book("2025-06-15", rows, items=items)
+        assert month_pace(PaceInput(data, date(2025, 6, 1), data.today)).truncated is truncated

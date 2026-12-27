@@ -9380,6 +9380,13 @@ msgstr "Hay demasiados movimientos para buscar los recurrentes."
 msgid "There are too many movements to propose links. Choose a shorter period."
 msgstr "Hay demasiados movimientos para proponer enlaces. Elige un periodo más corto."
 
+msgid ""
+"There are too many movements with the same amount to check all of them against your planned items"
+" and loans: something may be counted twice. Link them by hand."
+msgstr ""
+"Hay demasiados movimientos del mismo importe para compararlos todos con tus partidas y préstamos:"
+" algo puede contarse dos veces. Vincúlalos a mano."
+
 msgid "There are too many movements: only the nearest ones are shown."
 msgstr "Hay demasiados movimientos: solo se muestran los más próximos."
 

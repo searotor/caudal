@@ -219,6 +219,7 @@ class Estimate:
     contingency_by_month: tuple[Money, ...]  # with what the user accepted; as `months`
     contingency_accepted: bool
     unloaded_months: int = 0  # the last ones, left out because an account lacks their end
+    truncated: bool = False  # something may count twice: too much alike to look at all of it
 
     @in_calc_context
     def total(self, month: date, direction: Direction) -> Money:
@@ -281,6 +282,7 @@ class MonthPace:
     missing: tuple[Receipt, ...]  # they have not come and are no longer expected
     provisional: bool
     assumed_loans: tuple[int, ...] = ()  # movements taken for the payment of a loan, not linked
+    truncated: bool = False  # as in the estimate
 
 
 # ---------------------------------------------------------------- the shared analysis
@@ -337,12 +339,13 @@ def _dues_backwards(p: PlannedItemInfo, start: date, end: date) -> list[date]:
 
 class _RowIndex:
     """The movements by side, date and amount, to look for the one that pays something. After
-    `MATCH_PAIR_BUDGET` movements looked at, it finds nothing more."""
+    `MATCH_PAIR_BUDGET` movements looked at, it finds nothing more and is `truncated`."""
 
     def __init__(self, rows: Iterable[CountedRow]) -> None:
         self.rows: dict[int, CountedRow] = {}
         self._at: dict[tuple[Direction, date], list[tuple[Decimal, int]]] = defaultdict(list)
         self._left = MATCH_PAIR_BUDGET
+        self.truncated = False
         for r in rows:
             if r.value > 0:
                 self.rows[r.movement_id] = r
@@ -358,8 +361,11 @@ class _RowIndex:
             for day in {due - timedelta(days=gap), due + timedelta(days=gap)}:
                 same = self._at.get((side, day), ())
                 for value, movement in same[bisect_left(same, (low, -1)) :]:
-                    if value > high or self._left <= 0:
+                    if value > high:
                         break
+                    if self._left <= 0:
+                        self.truncated = True
+                        return
                     self._left -= 1
                     yield gap, self.rows[movement]
 
@@ -406,6 +412,8 @@ class _SeriesIndex:
             same.sort()
         self.amounts = {k: sorted(v) for k, v in amounts.items()}
         self._dues: dict[int, list[date]] = {}
+        self._left = MATCH_PAIR_BUDGET
+        self.truncated = False
         margin = timedelta(days=LINK_MAX_DAYS)
         self.start = add_months(a.month, -a.data.window) - margin
         self.end = month_end(add_months(a.month, a.data.months - 1)) + margin
@@ -431,7 +439,13 @@ class _SeriesIndex:
         for value, n in same[bisect_left(same, (low, -1)) :]:
             if value > high:
                 break
-            if n not in found and self._looks_like(tracked, dues, n):
+            if n in found or n in self.a.replaced:
+                continue
+            if self._left <= 0:
+                self.truncated = True
+                break
+            self._left -= 1
+            if self._looks_like(tracked, dues, n):
                 found.add(n)
         return list(found)
 
@@ -514,6 +528,7 @@ class Analysis:
         self.loan_keys: dict[int, set[str]] = defaultdict(set)  # loan -> texts of its charges
         self.replaced: set[int] = set()  # positions in `series` that something else counts
         self.by_id = {r.movement_id: r for r in self.rows}
+        self.truncated = False  # there was too much alike to look for what pays each thing
         self._replace_by_loans()
         self.assumed = self._assume_loans()
         self.covered = self._cover_by_items()
@@ -646,6 +661,7 @@ class Analysis:
             for n, x in enumerate(dues)
             for gap, r in near(x, x.total, LOAN_AMOUNT_TOL * x.total)
         )
+        self.truncated |= index.truncated
         # movement -> what it pays, how much of it is principal and the category of the rest
         found: dict[int, tuple[LoanCharge, Money, int | None]] = {}
         used: set[int] = set()
@@ -833,6 +849,7 @@ class Analysis:
         for r in self.rows:
             if any((r.side, key) in by_key for key in (r.cp_key, r.text_key, self.text_group(r))):
                 covered.add(r.movement_id)
+        self.truncated |= index.truncated or history.truncated
         return covered | past
 
     def _like_item(self, p: PlannedItemInfo, due: date, history: _RowIndex) -> Iterator[CountedRow]:
@@ -1340,6 +1357,7 @@ def estimate_of(a: Analysis) -> Estimate:
         tuple(contingencies),
         accepted_now[0][1] is not None,
         a.unloaded,
+        a.truncated,
     )
 
 
@@ -1442,6 +1460,7 @@ class _Paid:
     month_of: Mapping[int, date]  # movement -> month it counts in
     receipts: AbstractSet[int]  # positions of those that a movement paid
     movements: AbstractSet[int]  # those that paid one
+    truncated: bool
 
 
 def _match(
@@ -1514,7 +1533,7 @@ def _match(
     for _, _, _, n, movement in proposed:
         if movement not in used and n not in paid:
             settle(n, movement, by_id[movement].on)
-    return _Paid(month_of_row, paid, used)
+    return _Paid(month_of_row, paid, used, index.truncated)
 
 
 def _pays_apart(
@@ -1766,4 +1785,5 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
         tuple(missing),
         plan.provisional,
         tuple(r.movement_id for r in here if r.movement_id in a.assumed),
+        a.truncated or paid.truncated,
     )

@@ -351,6 +351,7 @@ def test_actual_and_links(section: str, admin: bool) -> None:
         "currency": "EUR", "month": "2025-03", "current": True, "past": False, "future": False,
         "saved": False, "prev": "2025-02", "next": "2025-04", "accepted": True,
         "too_short": False, "provisional": False, "unloaded_months": 0,
+        "truncated": False,
         "income": side, "expense": side, "apart": [], "principal": None, "pending": [],
         "missing": [], "accounts": [], "changes": [], "possible": [], "answered": [],
         "observations": [], "loans_unlinked": 0,

@@ -80,6 +80,10 @@ class LinesBody(Model):
     lines: list[LineBody] = Field(min_length=1, max_length=MAX_LINES)
 
 
+class EmptyBody(Model):
+    pass
+
+
 class SpecialBody(Model):
     answer: Literal["yes", "no"]
 
@@ -197,6 +201,7 @@ async def budget_special_undo(request: Request) -> Response:
     number = int(request.path_params["id"])
     if number > 2**62:
         raise ApiError(404, "E_NOT_FOUND")
+    parse(EmptyBody, await read_body(request))
     await run(sv(request).budget.undo_special, actor_of(request), number)
     return ok()
 

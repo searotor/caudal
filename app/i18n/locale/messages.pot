@@ -8844,6 +8844,11 @@ msgstr ""
 msgid "There are too many movements to propose links. Choose a shorter period."
 msgstr ""
 
+msgid ""
+"There are too many movements with the same amount to check all of them against your planned items"
+" and loans: something may be counted twice. Link them by hand."
+msgstr ""
+
 msgid "There are too many movements: only the nearest ones are shown."
 msgstr ""
 
