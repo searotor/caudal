@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.advances.service import reopened
 from app.api.notice_names import notice_names
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.headline import headline_of, last_month_savings
@@ -307,17 +308,22 @@ class SummaryService:
                 hid: calc.value(Scope(ScopeKind.HOLDER, hid), today) for hid in holders
             }
             with self._factory() as session:
-                figures = liquidity_with_loans(
-                    session, ledger, calc, planned, loans, today, horizon
-                ).figures
+                liquid = liquidity_with_loans(session, ledger, calc, planned, loans, today, horizon)
+            figures = liquid.figures
             if figures.fx_missing:
                 flags |= Flag.STALE_FX
             liquidity, planned_total = figures.liquidity, figures.planned_total
         savings = self._savings(today, None if engine.gaps else ledger)
-        wealth = NetWorthService(self._factory, today=self._today).summary(today, net)
+        networth = NetWorthService(self._factory, today=self._today)
+        left_out = engine.gaps.account_ids
+        wealth = networth.summary(today, net, left_out=left_out)
+        pending = networth.advances_by_holder(today, by_holder, left_out=left_out)
+        with calc_context():
+            by_holder = {k: v - pending[k] if k in pending else v for k, v in by_holder.items()}
         with self._factory() as session:
             about = notice_names(session, household_holdings, wealth["about"])
-        pending = (
+            advances_reopened = reopened(session)
+        reconciliations = (
             self._pending_reconciliations() if self._pending_reconciliations is not None else 0
         )
         attention = None
@@ -344,6 +350,8 @@ class SummaryService:
             },
             "accounts": accounts.figures,
             "liquidity": liquidity,
+            # of the advances to justify: already taken off the liquidity
+            **({"liquidity_foreign": liquid.foreign} if liquid.foreign else {}),
             "planned_expenses_horizon": planned_total,
             "coverage": liquidity - planned_total,
             "horizon_months": horizon,
@@ -357,9 +365,10 @@ class SummaryService:
                 "prices_in_review": review or 0,
                 "imports_in_preview": previews or 0,
                 "failing_sources": failing_sources or 0,
-                "pending_reconciliations": pending,
+                "pending_reconciliations": reconciliations,
                 "uncategorized_last_month": uncategorized or 0,
                 **wealth["warnings"],
+                **({"advances_reopened": advances_reopened} if advances_reopened else {}),
                 "invalid_transfer_groups": _invalid_groups(ledger, calc),
             },
         }

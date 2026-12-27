@@ -84,7 +84,7 @@ from app.db.category_catalog import (
     category_full_name,
     seed_names,
 )
-from app.db.repository import SqlLedgerRepository, uncategorized_condition
+from app.db.repository import SqlLedgerRepository, foreign_movements, uncategorized_condition
 from app.i18n import translations
 from app.imports.personal import iban_spans
 from app.logging import log_event
@@ -1259,6 +1259,7 @@ class Categories:
                 m.Account.track_cashflow.is_(True),
                 m.Movement.instrument_id.is_(None),
                 m.Movement.type.in_(sorted(CATEGORIZABLE_TYPES)),
+                m.Movement.id.not_in(foreign_movements()),
             )
             .order_by(m.Movement.id)
             .execution_options(yield_per=_CHUNK)

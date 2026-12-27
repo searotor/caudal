@@ -69,7 +69,8 @@ _COLUMNS: Final = (
 
 def excluded_movements(session: Session, ids: Sequence[int]) -> set[int]:
     """Movements of `ids` that cannot take a loan link: in an applied match or planned link,
-    already linked to a payment, part of a deposit, or with a manual income category."""
+    already linked to a payment, part of a deposit, in an advance to justify, or with a manual
+    income category."""
     wanted = set(ids)
     out: set[int] = set()
     chunks = [list(ids[i : i + 500]) for i in range(0, len(ids), 500)]
@@ -105,6 +106,11 @@ def excluded_movements(session: Session, ids: Sequence[int]) -> set[int]:
         out.update(
             session.scalars(
                 select(m.Deposit.close_movement_id).where(m.Deposit.close_movement_id.in_(chunk))
+            )
+        )
+        out.update(
+            session.scalars(
+                select(m.AdvanceItem.movement_id).where(m.AdvanceItem.movement_id.in_(chunk))
             )
         )
         income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)

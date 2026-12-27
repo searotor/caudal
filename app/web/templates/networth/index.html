@@ -25,6 +25,7 @@
   {% if data.get("assets_by_class", {}).get(key) is not none %}{% call ui.stat(label, _("Estimated")) %}{{ ui.money(data.assets_by_class[key], cur) }}{% endcall %}{% endif %}
   {% endfor %}
   {% call ui.stat(_("Debts")) %}{{ ui.money(data.debts, cur) }}{% endcall %}
+  {% if data.get("advances") %}{% set owed = (data.advances | string).startswith("-") %}{% call ui.stat(_("Advances to justify"), _("Owed to you: added") if owed else _("Money of others: taken off")) %}<a href="{{ base_path }}/advances">{{ ui.money((data.advances | string).lstrip("-"), cur) }}</a>{% endcall %}{% endif %}
 </div>
 {% call ui.card(_("Over time"), id="networth-chart") %}
 {{ ui.chart("chart-networth3", "/charts/networth/series.json?range=5y" ~ ("&holder=" ~ holder if holder else ""), "netWorthDebts", _("Assets, debts and net worth over time"), ranges=["1y", "5y", "all"]) }}

@@ -1,0 +1,18 @@
+{#- Shared pieces of the advances to justify (SPEC 16.3.10). Import with context. -#}
+{%- import "_macros.html" as ui with context -%}
+
+{%- macro state(a) -%}
+{%- if a.state == "closed" -%}{{ ui.badge(_("Closed")) }}
+{%- elif a.state == "settling" -%}{{ ui.badge(_("Waiting for a payment"), "info") }}
+{%- else -%}{{ ui.badge(_("Open"), "info") }}{%- endif -%}
+{%- if a.reopened %} {{ ui.badge(_("It no longer adds up to zero"), "warn") }}{% endif -%}
+{%- endmacro -%}
+
+{#- What is pending says whose it is in words, not with a sign. -#}
+{%- macro pending_label(value) -%}
+{%- if value | string | float == 0 -%}{{ _("Nothing pending") }}
+{%- elif (value | string).startswith("-") -%}{{ _("Owed to you") }}
+{%- else -%}{{ _("Money of others that you hold") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro size(value) -%}{{ (value | string).lstrip("-") }}{%- endmacro -%}

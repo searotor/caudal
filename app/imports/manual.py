@@ -483,6 +483,7 @@ class ManualMovements:
                              "trade_date")
             ):  # fmt: skip
                 _guard_deposit(session, movement_id)  # 0.1.0.dev13
+            _guard_advance(session, movement_id, values)  # SPEC 16.3.10
             if mv.origin is MovementOrigin.RECONCILIATION and (
                 values["account_id"] != mv.account_id
                 or values["trade_date"] != mv.trade_date
@@ -662,6 +663,23 @@ def _guard_deposit(session: Session, movement_id: int) -> None:
     )
     if found is not None:
         raise MovementError("E_MOVEMENT_HAS_DEPOSIT", "id")
+
+
+def _guard_advance(session: Session, movement_id: int, values: dict[str, Any]) -> None:
+    """``E_ADVANCE_MOVEMENT``: a movement of an advance has to stay an entry or a charge of money
+    in the currency of the advance. Its amount may change, and then the advance shows what is
+    pending again."""
+    currency = session.scalar(
+        select(m.Advance.currency)
+        .join(m.AdvanceItem, m.AdvanceItem.advance_id == m.Advance.id)
+        .where(m.AdvanceItem.movement_id == movement_id)
+    )
+    if currency is None:
+        return
+    if values["currency"] != currency:
+        raise MovementError("E_ADVANCE_MOVEMENT", "currency")
+    if values["type"] not in CATEGORIZABLE_TYPES or values["instrument_id"] is not None:
+        raise MovementError("E_ADVANCE_MOVEMENT", "type")
 
 
 def _instruments(instrument_id: int | None) -> frozenset[int]:
