@@ -415,3 +415,19 @@ def test_the_import_preview_uses_the_picker(admin: Any, server: Server, watch: W
     assert select.input_value() == "none"
     assert trigger.inner_text() == "Sin categoría"
     watch.check()
+
+
+def test_a_reader_sees_the_notes_and_nothing_to_edit_with(server: Server) -> None:
+    harness = server.harness
+    rows = harness.call("admin", "GET", "/movements", headers=JSON).json()["items"]
+    note = {"note": "Nota inventada para lectura"}
+    url = f"/movements/{rows[0]['id']}/note"
+    assert harness.call("admin", "POST", url, json_body=note).is_success
+    for path in ("/movements", "/movements/review", "/categories/reassign"):
+        html = harness.call("viewer", "GET", path, headers={"Accept": "text/html"}).text
+        assert "data-category-picker" not in html, path
+        assert "category_picker.js" not in html, path
+        assert 'name="ids[]"' not in html, path
+        assert 'name="note"' not in html, path
+    listing = harness.call("viewer", "GET", "/movements", headers={"Accept": "text/html"}).text
+    assert note["note"] in listing
