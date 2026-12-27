@@ -351,9 +351,10 @@ def test_event_conflicts_and_systems() -> None:
     grace = event("grace", date(2025, 1, 1), 3)
     inside = prepayment(D2, "100.00", "reduce_payment")
     cases: list[tuple[LoanTerms, list[LoanEventRow], str]] = [
-        (terms(), [grace, inside], "E_LOAN_EVENT_CONFLICT"),  # prepayment inside a grace
+        # inside a grace, a prepayment that reduces the term (16.3.12)
+        (terms(), [grace, replace(inside, mode="reduce_term")], "E_LOAN_EVENT_CONFLICT"),
         (terms(), [grace, event("novation", D2, 6, eid=3)], "E_LOAN_EVENT_CONFLICT"),
-        (terms(), [prepayment(date(2025, 3, 2), "1.00", "reduce_term")], "E_LOAN_EVENT_DATE"),
+        (terms(), [event("novation", date(2025, 3, 2), 6)], "E_LOAN_EVENT_DATE"),
         (terms(), [prepayment(date(2025, 1, 1), "1.00", "reduce_term")], "E_LOAN_EVENT_DATE"),
         (terms(), [prepayment(date(2025, 9, 1), "1.00", "reduce_term")], "E_LOAN_EVENT_CONFLICT"),
         (terms(), [prepayment(D2, "9999.00", "reduce_term")], "E_LOAN_EVENT_CONFLICT"),
@@ -368,6 +369,9 @@ def test_event_conflicts_and_systems() -> None:
         with pytest.raises(LoanError) as err:
             build(t, events=evs)
         assert err.value.code == code, (evs, code)
+    # valid since 1.1.0: between two installments, and reducing the payment inside a grace
+    build(terms(), events=[prepayment(date(2025, 3, 2), "1.00", "reduce_term")])
+    build(terms(), events=[grace, inside])
 
 
 def test_bullet_prepayment_reduces_interest() -> None:

@@ -9,7 +9,8 @@ Notation (SPEC 5.13.2): s = months per period, n = `n_payments`, P0 = `principal
 `signed_on`, d_k = add_months(first_payment_on, (k - 1) s). Boundary j is the date d_j (j = 0 is
 the signing); what happens on it applies after installment j and before installment j + 1, in
 this order: prepayment -> novation -> start of a grace -> rate of installment j + 1 -> a single
-recalculation.
+recalculation. A prepayment may also fall between two installments: it applies after all of that and
+before installment j + 1 (SPEC 16.3.12).
 
 Import `app.core.calc.loans`.
 """
@@ -18,7 +19,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
@@ -57,7 +58,18 @@ def q2(value: Decimal) -> Money:
     return value.quantize(LOAN_QUANTUM)
 
 
+class PrepaymentTooMuchError(LoanError):
+    """A prepayment above what was owed when its period started. `maximum` is the most that can be
+    typed; it is an amount, so it stays out of `detail` (SPEC 16.3.12)."""
+
+    def __init__(self, maximum: Money, detail: Mapping[str, int | str]) -> None:
+        super().__init__("E_LOAN_PREPAYMENT_TOO_MUCH", detail)
+        self.maximum = maximum
+
+
 # ---------------------------------------------------------------- data (SPEC 8.4 quater)
+
+InterestCharge = Literal["next_installment", "deducted", "separate"]
 
 
 @dataclass(frozen=True)
@@ -104,6 +116,9 @@ class LoanEventRow:
     fee: Money | None
     mode: Literal["reduce_term", "reduce_payment"] | None
     periods: int | None
+    # when the interest up to a partial prepayment between two installments is charged; None in the
+    # other kinds, and without effect on the date of an installment
+    interest_charge: InterestCharge | None = None
 
 
 RateSource = Literal["initial", "index", "rate", "held"]
@@ -131,6 +146,15 @@ class AppliedEvent:
     principal: Money  # X of a prepayment; 0 in grace and novation
     fee: Money  # F of a prepayment; 0 in grace and novation
     balance_after: Money  # B_j after the event
+    # only in a prepayment between two installments: I, the interest of the period up to its date
+    # that was not charged yet, and the part of it charged with the event (I or 0)
+    accrued: Money = CENTS_ZERO
+    interest: Money = CENTS_ZERO
+
+    @property
+    def charge(self) -> Money:
+        """What the account is expected to pay for a prepayment."""
+        return self.principal + self.interest + self.fee
 
 
 @dataclass(frozen=True)
@@ -145,7 +169,7 @@ class ReviewPoint:
 class YearTotals:
     year: int
     payments: Money
-    interest: Money
+    interest: Money  # of the installments and of the prepayments between them
     principal: Money
     prepaid: Money
     prepayment_fees: Money
@@ -395,6 +419,76 @@ def validate_terms(terms: LoanTerms) -> None:
 
 
 @dataclass
+class _Period:
+    """Interest of the period of an installment with prepayments inside (SPEC 16.3.12)."""
+
+    rate_fraction: Decimal
+    day_count: DayCount
+    start: date  # d_{k−1}, or the signing
+    due: date
+    step_months: int
+    regular: bool
+    prepaid: Money = CENTS_ZERO  # Σ q(X × r × days from the start)
+    charged: Money = CENTS_ZERO  # already charged with the prepayments of the period
+    touched: bool = False
+
+    def _until(self, amount: Money, on: date) -> Money:
+        return accrue(
+            amount, self.rate_fraction, self.day_count, self.start, on, self.step_months,
+            regular=False,
+        )  # fmt: skip
+
+    def _within(self, value: Money, limit: Money) -> Money:
+        """`value` between 0 and `limit`, both on the side of the sign of the rate."""
+        if self.rate_fraction >= 0:
+            return max(min(value, limit), CENTS_ZERO)
+        return min(max(value, limit), CENTS_ZERO)
+
+    def unpaid(self, balance: Money) -> Money:
+        """P less what was already charged, for the installment, with `balance` owed at the end."""
+        whole = accrue(
+            balance, self.rate_fraction, self.day_count, self.start, self.due, self.step_months,
+            regular=self.regular,
+        )  # fmt: skip
+        if not self.touched:
+            return whole
+        rest = whole + self.prepaid - self.charged
+        return self._within(rest, rest)  # never of the other sign because of a cent
+
+    def prepay(self, e: LoanEventRow, balance: Money, owed: Money) -> tuple[Money, Money, Money]:
+        """(X, I, the part of I charged now) of a prepayment of `e.amount`, with `balance` left of
+        what was owed when the period started and `owed` in all."""
+        paid = e.amount or CENTS_ZERO
+        cancels = paid == owed
+        deducted = e.interest_charge == "deducted" and not cancels
+        interest = self._until(balance, e.on) + self.prepaid - self.charged
+        self.touched = True
+        before = self.prepaid
+        if cancels:
+            interest = self._within(interest, self.unpaid(balance))
+        while True:
+            amount = paid - interest if deducted else paid
+            self.prepaid = before + self._until(amount, e.on)
+            if cancels:
+                break
+            # I never goes over P, which depends on X, and X on I when it is deducted. Each turn
+            # makes I smaller, so it ends.
+            limited = self._within(interest, self.unpaid(balance - amount))
+            if limited == interest:
+                break
+            interest = limited
+        if amount <= 0:
+            raise LoanError("E_LOAN_PREPAYMENT_TOO_LITTLE", _detail(e))
+        if amount > balance:
+            maximum = balance + interest if deducted else balance
+            raise PrepaymentTooMuchError(maximum, _detail(e))
+        at_once = amount == owed or e.interest_charge in ("deducted", "separate")
+        now = interest if at_once else CENTS_ZERO
+        self.charged += now
+        return amount, interest, now
+
+
+@dataclass
 class _State:
     balance: Money
     last: int  # N
@@ -462,6 +556,10 @@ def review_limits(schedule: Schedule, after_seq: int, value: Pct) -> tuple[Pct, 
     return target, limited_rate(terms, target, previous, _is_review(terms, after_seq)[1])[1]
 
 
+def _detail(e: LoanEventRow) -> dict[str, int | str]:
+    return {"date": e.on.isoformat(), "kind": e.kind}
+
+
 def _index_rates(terms: LoanTerms, rates: Sequence[RateEntry]) -> dict[int, RateEntry]:
     out: dict[int, RateEntry] = {}
     for entry in rates:
@@ -479,17 +577,19 @@ def _index_rates(terms: LoanTerms, rates: Sequence[RateEntry]) -> dict[int, Rate
 
 def _index_events(
     terms: LoanTerms, events: Sequence[LoanEventRow]
-) -> dict[int, dict[str, LoanEventRow]]:
+) -> tuple[dict[int, dict[str, LoanEventRow]], list[LoanEventRow]]:
+    """The events by boundary and kind, and the prepayments between two installments, by date."""
     out: dict[int, dict[str, LoanEventRow]] = defaultdict(dict)
+    between: dict[date, LoanEventRow] = {}
     for e in events:
         j = boundary_of(terms, e.on)
-        detail: dict[str, int | str] = {"date": e.on.isoformat(), "kind": e.kind}
-        if j is None:
+        detail = _detail(e)
+        if j is None and (e.kind != "prepayment" or e.on < terms.signed_on):
             raise LoanError("E_LOAN_EVENT_DATE", detail)
-        if e.kind in out[j]:
+        if e.on in between or (j is not None and e.kind in out[j]):
             raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
         if e.kind == "prepayment":
-            if j < 1:
+            if j == 0:
                 raise LoanError("E_LOAN_EVENT_DATE", detail)
             if e.amount is None or e.mode not in ("reduce_term", "reduce_payment"):
                 raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
@@ -505,14 +605,17 @@ def _index_events(
             if e.periods is None or not 1 <= e.periods <= GRACE_MAX:
                 raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
         elif e.kind == "novation":
-            if j < 1:
+            if j == 0:
                 raise LoanError("E_LOAN_EVENT_DATE", detail)
             if e.periods is None or not 1 <= e.periods <= LOAN_MAX_PAYMENTS:
                 raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
         else:
             raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
-        out[j][e.kind] = e
-    return out
+        if j is None:
+            between[e.on] = e
+        else:
+            out[j][e.kind] = e
+    return out, [between[on] for on in sorted(between)]
 
 
 def _disbursements(terms: LoanTerms, events: Sequence[LoanEventRow]) -> list[LoanEventRow]:
@@ -550,7 +653,7 @@ def build_schedule(
     max_seq = LOAN_MAX_MONTHS // s
     rate_at = _index_rates(terms, rates)
     disbursements = _disbursements(terms, events)
-    events_at = _index_events(terms, [e for e in events if e.kind != "disbursement"])
+    events_at, between = _index_events(terms, [e for e in events if e.kind != "disbursement"])
     # Phased disbursement (0.1.0.dev10): the principal of the terms is the whole loan; what is
     # disbursed later is owed (and accrues interest) only from its own date.
     initial = terms.principal - sum((e.amount or CENTS_ZERO for e in disbursements), CENTS_ZERO)
@@ -580,6 +683,22 @@ def build_schedule(
     def is_grace(k: int) -> bool:
         return st.grace_first <= k <= st.grace_last
 
+    def fewest_installments(i: Decimal, remaining: int) -> int | None:
+        """The smallest number of installments that keeps A (or C), or None (SPEC 5.13.4)."""
+        if french:
+            return _min_term(st.payment, i, st.balance, remaining)
+        if st.capital <= 0:  # german (reduce_term is rejected in bullet)
+            return None
+        found = int((st.balance / st.capital).to_integral_value(rounding=ROUND_CEILING))
+        return found if 1 <= found <= remaining else None
+
+    def recalculate(i: Decimal, m: int) -> None:
+        if french:
+            st.payment = annuity(st.balance, i, m)
+        elif terms.system == "german":
+            st.capital = q2(st.balance / Decimal(m))
+        st.pending = False
+
     j = 0
     while j < st.last:
         due_j = installment_date(terms, j)
@@ -593,7 +712,9 @@ def build_schedule(
             detail: dict[str, int | str] = {"date": pre.on.isoformat(), "kind": pre.kind}
             amount = pre.amount if pre.amount is not None else CENTS_ZERO
             fee = pre.fee if pre.fee is not None else CENTS_ZERO
-            if in_grace or j > st.last - 1 or amount > st.balance:
+            if in_grace and pre.mode == "reduce_term" and amount != st.balance:
+                raise LoanError("E_LOAN_EVENT_CONFLICT", {**detail, "reason": "grace"})
+            if j > st.last - 1 or amount > st.balance:
                 raise LoanError("E_LOAN_EVENT_CONFLICT", detail)
             st.balance -= amount
             consumed_events.add((j, pre.kind))
@@ -659,16 +780,7 @@ def build_schedule(
         # reduce_term: keep A (or C) and look for the smallest number of remaining installments
         if reduce_term_kept:
             remaining = st.last - j
-            if french:
-                found = _min_term(st.payment, i_next, st.balance, remaining)
-            else:  # german (bullet is rejected above)
-                found = (
-                    int((st.balance / st.capital).to_integral_value(rounding=ROUND_CEILING))
-                    if st.capital > 0
-                    else None
-                )
-                if found is not None and not 1 <= found <= remaining:
-                    found = None
+            found = fewest_installments(i_next, remaining)
             if found is None:
                 warn("W_LOAN_TERM_NOT_REDUCED")
                 recalc = True
@@ -680,12 +792,7 @@ def build_schedule(
             st.pending = True
         # 5. a single recalculation (deferred to the end of a grace)
         if st.pending and not is_grace(j + 1):
-            m = st.last - j
-            if french:
-                st.payment = annuity(st.balance, i_next, m)
-            elif terms.system == "german":
-                st.capital = q2(st.balance / Decimal(m))
-            st.pending = False
+            recalculate(i_next, st.last - j)
 
         # installment k = j + 1 (SPEC 5.13.2): f_k from d_{k−1}; installment 1 from d0 if the
         # first period is regular, else as a regular one ([add_months(d1, −s), d1]) plus X1
@@ -699,29 +806,72 @@ def build_schedule(
             start = terms.signed_on
         else:
             start = add_months(due, -s)
-        interest = accrue(st.balance, rate_fraction, dc, start, due, s, regular=True)
-        adjustment = CENTS_ZERO
-        if k == 1 and not regular_first:
-            adjustment = (
-                accrue(initial, rate_fraction, dc, terms.signed_on, due, s, regular=False)
-                - interest
-            )
-        # disbursements of this period: interest by days from each one, owed from its date
+        grace_k = is_grace(k)
+        # what happens inside the period, by date (a disbursement before a prepayment of its day):
+        # disbursements, with interest by days from each one and owed from its date, and
+        # prepayments, that reduce the debt the installment is worked out on (SPEC 16.3.12)
+        irregular = k == 1 and not regular_first
+        inside = _Period(rate_fraction, dc, previous_due, due, s, regular=not irregular)
         added = CENTS_ZERO
-        while pending_disb and pending_disb[0].on <= due:
-            e = pending_disb.pop(0)
-            amount = e.amount or CENTS_ZERO
-            if k >= st.last:
-                raise LoanError("E_LOAN_EVENT_CONFLICT", {"date": e.on.isoformat(), "kind": e.kind})
-            interest += accrue(amount, rate_fraction, dc, e.on, due, s, regular=False)
-            added += amount
-            steps.append((e.on, st.balance + added))
+        added_interest = CENTS_ZERO
+        while True:
+            next_pre = between[0] if between and between[0].on < due else None
+            if pending_disb and pending_disb[0].on <= (next_pre.on if next_pre else due):
+                e = pending_disb.pop(0)
+                amount = e.amount or CENTS_ZERO
+                if k >= st.last:
+                    raise LoanError("E_LOAN_EVENT_CONFLICT", _detail(e))
+                added_interest += accrue(amount, rate_fraction, dc, e.on, due, s, regular=False)
+                added += amount
+                steps.append((e.on, st.balance + added))
+                applied.append(
+                    AppliedEvent(
+                        e.id, j, e.on, "disbursement", amount, CENTS_ZERO, st.balance + added
+                    )
+                )
+                continue
+            if next_pre is None:
+                break
+            e = between.pop(0)
+            amount, accrued, at_once = inside.prepay(e, st.balance, st.balance + added)
+            st.balance -= amount
+            left = st.balance + added
+            steps.append((e.on, left))
             applied.append(
-                AppliedEvent(e.id, j, e.on, "disbursement", amount, CENTS_ZERO, st.balance + added)
+                AppliedEvent(
+                    e.id, j, e.on, "prepayment", amount, e.fee or CENTS_ZERO, left, accrued, at_once
+                )
             )
+            if left == 0:
+                st.cancelled = True
+                break
+            fewest: int | None = None
+            if e.mode == "reduce_term":
+                if grace_k:
+                    raise LoanError("E_LOAN_EVENT_CONFLICT", {**_detail(e), "reason": "grace"})
+                fewest = fewest_installments(i_next, st.last - j)
+                if fewest is None:
+                    warn("W_LOAN_TERM_NOT_REDUCED")
+            if fewest is not None:
+                st.last = j + fewest
+                if added and k >= st.last:  # what was disbursed would be left unpaid
+                    raise LoanError("E_LOAN_EVENT_CONFLICT", _detail(e))
+            elif grace_k:
+                st.pending = True  # when the grace ends
+            else:
+                recalculate(i_next, st.last - j)
+        if st.cancelled:
+            st.last = j
+            break
         if added:
             recalc_at.add(k)
-        grace_k = is_grace(k)
+        interest = accrue(st.balance, rate_fraction, dc, start, due, s, regular=True)
+        # what is paid on top of the interest of a regular period: the irregular first period and
+        # the prepayments of this one. The principal of the installment does not depend on it.
+        adjustment = CENTS_ZERO
+        if irregular or inside.touched:
+            adjustment = inside.unpaid(st.balance) - interest
+        interest += added_interest
         if grace_k:
             principal = CENTS_ZERO
             payment = interest
@@ -779,7 +929,9 @@ def build_schedule(
     for jj, found_events in events_at.items():
         for e in found_events.values():
             if (jj, e.kind) not in consumed_events:
-                raise LoanError("E_LOAN_EVENT_CONFLICT", {"date": e.on.isoformat(), "kind": e.kind})
+                raise LoanError("E_LOAN_EVENT_CONFLICT", _detail(e))
+    if between:
+        raise LoanError("E_LOAN_EVENT_CONFLICT", _detail(between[0]))
     return Schedule(
         terms=terms,
         installments=tuple(installments),
@@ -803,6 +955,7 @@ def _year_totals(
     for e in events:
         if e.kind == "prepayment":
             row = sums[e.on.year]
+            row[1] += e.interest
             row[3] += e.principal
             row[4] += e.fee
     return [YearTotals(y, *v) for y, v in sorted(sums.items())]
@@ -838,7 +991,7 @@ def end_date(schedule: Schedule) -> date:
         return cancelled
     if schedule.installments:
         return schedule.installments[-1].due
-    return schedule.terms.signed_on  # pragma: no cover - at least one installment
+    return schedule.terms.signed_on  # pragma: no cover - only a cancellation leaves none
 
 
 __all__ = [
@@ -850,8 +1003,10 @@ __all__ = [
     "LOAN_RATE_MIN",
     "AppliedEvent",
     "Installment",
+    "InterestCharge",
     "LoanEventRow",
     "LoanTerms",
+    "PrepaymentTooMuchError",
     "RateEntry",
     "ReviewPoint",
     "Schedule",
