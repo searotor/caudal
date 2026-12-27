@@ -36,7 +36,6 @@ MONEY_SCALE = 4
 UNITS_SCALE = 8
 PRICE_SCALE = 8
 RATE_SCALE = 10
-PCT_SCALE = 4
 
 
 def calc_context() -> AbstractContextManager[Context]:

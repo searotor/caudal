@@ -121,8 +121,6 @@ E_BULK_TIMEOUT: Final = "E_BULK_TIMEOUT"
 E_BULK_STALE: Final = "E_BULK_STALE"
 E_BULK_RANGE: Final = "E_BULK_RANGE"
 
-RuleSource = Literal["manual", "rule"]
-
 
 class _Unset(Enum):
     UNSET = 0
