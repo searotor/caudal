@@ -80,7 +80,43 @@
     form.querySelectorAll("[data-event]").forEach(function (node) {
       toggle(node, has(node, "data-event", kind));
     });
+    const day = eventDays.get(form);
+    const known = kind === "prepayment" && day && day.date === control(form, "on_date").value;
+    // Between two payments, and unless it repays the whole loan, the bank chooses when to charge
+    // the interest up to the date.
+    const amount = control(form, "amount");
+    const all = known && Number(window.caudal.decimalText(amount, amount.value.trim())) === Number(day.outstanding);
+    toggle(form.querySelector("[data-event-interest]"), Boolean(known && !day.on_payment_date && !all));
+    form.querySelector("[data-event-outstanding]").disabled = !(known && Number(day.outstanding) > 0);
   }
+
+  const eventDays = new WeakMap(); // form -> what is owed on its date
+
+  function askDay(form) {
+    const day = control(form, "on_date").value;
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) {
+      return;
+    }
+    fetch(window.caudal.basePath + "/loans/" + encodeURIComponent(form.getAttribute("data-loan-id")) +
+      "/events/day.json?date=" + day, { headers: { "Accept": "application/json" }, credentials: "same-origin" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (data && control(form, "on_date").value === data.date) {
+          eventDays.set(form, data);
+          syncEvent(form);
+        }
+      }).catch(function () { /* the form still works without it */ });
+  }
+
+  document.addEventListener("click", function (event) {
+    const button = event.target instanceof Element ? event.target.closest("[data-event-outstanding]") : null;
+    if (button) {
+      const form = button.closest("form");
+      const amount = control(form, "amount");
+      amount.value = window.caudal.localDecimal(eventDays.get(form).outstanding);
+      amount.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
 
   function syncAll() {
     document.querySelectorAll("form.wealth-asset-form").forEach(function (form) { syncAsset(form, true); });
@@ -102,6 +138,9 @@
       }
       syncLoan(form);
     } else if (form.classList.contains("wealth-event-form")) {
+      if (target.name === "on_date") {
+        askDay(form);
+      }
       syncEvent(form);
     }
   });
@@ -194,7 +233,7 @@
       const before = d.before || {};
       const after = d.after || {};
       const diff = d.diff || {};
-      return [facts([
+      return prepayment(d.prepayment, ccy).concat([facts([
         [t("pv_interest_diff"), signed(diff.interest, amount(diff.interest, ccy))],
         [t("pv_term_diff"), signed(diff.installments, String(diff.installments))],
         [t("pv_months_diff"), signed(diff.months, String(diff.months))],
@@ -205,9 +244,34 @@
         [t("pv_last_due_after"), day(after.last_due)],
         [t("pv_interest_left_before"), amount(before.interest_remaining, ccy)],
         [t("pv_interest_left_after"), amount(after.interest_remaining, ccy)]
-      ])];
+      ])]);
     }
   };
+
+  // What an early repayment costs on its day and in the next payment.
+  function prepayment(p, ccy) {
+    if (!p) {
+      return [];
+    }
+    const rows = [[t("pv_reduced"), amount(p.principal, ccy)]];
+    if (!p.on_payment_date) {
+      rows.push([t("pv_accrued"), amount(p.accrued, ccy)]);
+    }
+    rows.push([t("pv_fee"), amount(p.fee, ccy)], [t("pv_charge"), amount(p.charge, ccy)]);
+    if (p.next) {
+      rows.push([t("pv_next_payment"), amount(p.next.payment, ccy) + " (" + day(p.next.due) + ")"]);
+      const parts = p.on_payment_date ? null : p.next.parts;
+      rows.push([t("pv_next_interest"), amount(p.next.interest, ccy) + (parts && Number(parts[0]) !== 0 ?
+        " = " + amount(parts[0], ccy) + " + " + amount(parts[1], ccy) : "")]);
+    }
+    const out = [facts(rows)];
+    if (p.cancels) {
+      out.unshift(node("p", t("pv_cancels"), "help"));
+    } else if (p.next && !p.on_payment_date && p.next.parts && Number(p.next.parts[0]) !== 0) {
+      out.push(node("p", t("pv_parts"), "help"));
+    }
+    return out;
+  }
 
   function previewPath(kind, loanId) {
     if (kind === "loan") {
@@ -251,7 +315,7 @@
       out.replaceChildren.apply(out, parts);
     }).catch(function (error) {
       if (sent.get(box) === turn) {
-        out.replaceChildren(node("p", window.caudal.error(error.message), "alert alert-error"));
+        out.replaceChildren(node("p", window.caudal.error(error.message, error.answer), "alert alert-error"));
       }
     });
   }
@@ -271,6 +335,26 @@
       preview(box, false);
     }
   });
+
+  /* ---------------------------------------------------------------- movements of an event */
+  const chooser = document.querySelector("form[data-event-sum]");
+  if (chooser) {
+    const cents = function (text) { return Math.round(Math.abs(Number(text)) * 100); };
+    const addUp = function () {
+      let sum = 0;
+      const marked = chooser.querySelectorAll("input[data-amount]:checked");
+      marked.forEach(function (box) { sum += cents(box.getAttribute("data-amount")); });
+      const rest = cents(chooser.getAttribute("data-event-sum")) - sum;
+      const currency = chooser.getAttribute("data-currency");
+      chooser.querySelector("[data-sum-marked]").textContent = amount((sum / 100).toFixed(2), currency);
+      chooser.querySelector("[data-sum-rest]").textContent = amount((Math.abs(rest) / 100).toFixed(2), currency);
+      chooser.querySelector("[data-sum-missing]").hidden = rest < 0;
+      chooser.querySelector("[data-sum-over]").hidden = rest >= 0;
+      chooser.querySelector('button[type="submit"]').disabled = marked.length === 0;
+    };
+    chooser.addEventListener("change", addUp);
+    addUp();
+  }
 
   /* ---------------------------------------------------------------- tabs */
   const tabs = document.querySelector("[data-tabs]");
@@ -353,7 +437,9 @@
     }).then(function (response) {
       return response.json().then(function (data) {
         if (!response.ok) {
-          throw new Error(data.error || "");
+          const failed = new Error(data.error || "");
+          failed.answer = data;
+          throw failed;
         }
         return data;
       });

@@ -338,6 +338,7 @@ async def import_batch(request: Request) -> Response:
         }
         if batch.status is m.BatchStatus.COMMITTED:  # SPEC 5.13.7: installments to link
             data["loan_links"] = services.loan_links.pending_for_batch(actor, batch_id)
+            data["loan_events"] = services.loan_links.pending_events_for_batch(actor, batch_id)
             with services.factory() as session:
                 data["notes"] = _notes_of(session, [batch_id]).get(batch_id, 0)
             data["matches_window"] = services.matches.batch_window(batch_id, actor)

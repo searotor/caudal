@@ -1,0 +1,50 @@
+{#- The events of a loan with the movements they are linked to (SPEC 16.3.11 and 16.3.12). -#}
+{% set E = data.event_links %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% macro movements(e) %}
+<ul class="list-plain">
+{% for mv in e.movements %}
+  <li>{{ ui.fdate(mv.date) }} &middot; <a href="{{ base_path }}/movements?{{ {"account_id": mv.account_id, "date_from": mv.date, "date_to": mv.date} | urlencode }}">{{ amap.get(mv.account_id, mv.account_id) }}</a> &middot; {{ ui.money(mv.amount, cur, signed=true) }}
+  {% if e.kind == "prepayment" and mv.split %}<br><span class="muted">{{ _("principal") }} {{ ui.money(mv.split.principal) }}, {{ _("interest") }} {{ ui.money(mv.split.interest) }}, {{ _("fees") }} {{ ui.money(mv.split.fee) }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% if e.missing %}<p class="match-note">{{ _("%(amount)s are missing to reach the disbursement.") % {"amount": ui.money(e.missing, cur) | striptags} }}</p>{% endif %}
+{% if e.difference %}<p class="match-note">{{ ui.badge(_("Differs from what was expected"), "warn") }} {{ ui.money(e.difference, cur, signed=true) }}. {{ _("Check when the bank charges the interest.") }}</p>{% endif %}
+{% endmacro %}
+{{ wp.warnings(E.warnings) }}
+{% if is_admin and E.to_link %}
+<p>{{ ui.action_button("/loans/" ~ data.id ~ "/disbursements/link", ngettext("Link the %(n)s proposed disbursement", "Link the %(n)s proposed disbursements", E.to_link) % {"n": E.to_link}, "primary", ngettext("Link %(n)s disbursement to its movement?", "Link %(n)s disbursements to their movements?", E.to_link) % {"n": E.to_link}) }}</p>
+{% endif %}
+{% set headers = [(_("Date"), false), (_("Kind"), false), (_("Amount"), true), (_("Effect"), false), (_("Movement"), false)] %}
+{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Events"), headers, rows=E.events | length, cls="row-cards") %}
+{% for e in E.events %}
+{% set base = "/loans/" ~ data.id ~ "/events/" ~ e.seq %}
+{% set entry = e.kind == "disbursement" %}
+<tr id="event-{{ e.kind }}-{{ e.seq }}">
+  <td class="cell-title">{{ ui.fdate(e.on_date) }}</td>
+  <td data-label="{{ _('Kind') }}">{{ wp.event_name(e) }}{% if entry and e.seq == 0 %}<br><span class="muted">{{ _("Worked out from the amount of the loan, its signing date and the other disbursements: it changes with them.") }}</span>{% endif %}</td>
+  <td class="num{% if e.amount is none %} is-empty{% endif %}" data-label="{{ _('Amount') }}">{{ ui.money(e.amount, cur) }}{% if e.fee and e.fee != "0.00" %}<br><span class="muted">{{ _("fees") }} {{ ui.money(e.fee) }}</span>{% endif %}{% if e.principal and e.principal != e.amount %}<br><span class="muted">{{ _("principal") }} {{ ui.money(e.principal) }}</span>{% endif %}{% if e.expected and e.expected != e.amount %}<br><span class="muted">{{ _("expected charge") }} {{ ui.money(e.expected) }}</span>{% endif %}</td>
+  <td class="{% if entry or e.cancels %}is-empty{% endif %}" data-label="{{ _('Effect') }}">{% if e.periods %}{{ ngettext("%(n)s payment", "%(n)s payments", e.periods) % {"n": e.periods} }}{% elif e.mode and not e.cancels %}{{ wp.name_of(wp.MODE_NAMES, e.mode) }}{% else %}-{% endif %}</td>
+  <td{% if not e.state %} class="is-empty" data-label="{{ _('Movement') }}"{% endif %}>
+  {%- if not e.state %}-
+  {%- elif e.state == "linked" %}{{ ui.badge(_("Linked"), "ok") }}{{ movements(e) }}
+    {% if is_admin %}<div class="match-actions">
+      {{ ui.action_button("/loans/links/" ~ e.link_id ~ "/undo", _("Undo"), "secondary", _("Undo this link?") if e.movements | length == 1 else _("Undo the links of all these movements?")) }}
+      <a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose others") }}<span class="sr-only"> {{ wp.event_name(e) }}</span></a>
+    </div>{% endif %}
+  {%- elif e.state == "proposed" %}{{ ui.badge(_("Proposed"), "info") }}{{ movements(e) }}
+    {% if is_admin %}{% set ids = {} %}{% for mv in e.movements %}{% set _i = ids.update({"movement_ids." ~ loop.index0: mv.id}) %}{% endfor %}
+    <div class="match-actions">
+      {{ ui.action_button(base ~ "/link", _("Accept"), "primary", body=ids) }}
+      {{ ui.action_button(base ~ "/dismiss", _("Dismiss"), body=ids) }}
+    </div>{% endif %}
+  {%- elif e.state == "ambiguous" %}{{ ui.badge(_("Several possible"), "warn") }}
+    {% if is_admin %}<div class="match-actions"><a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose") }}<span class="sr-only"> {{ wp.event_name(e) }}</span></a></div>{% endif %}
+  {%- else %}<span class="muted">{{ _("Not linked") }}</span>
+    {% if is_admin %}<div class="match-actions"><a class="btn btn-secondary" href="{{ base_path }}{{ base }}/movements">{{ _("Choose the entry") if entry else _("Choose the charges") }}<span class="sr-only"> {{ ui.fdate(e.on_date) }}</span></a></div>{% endif %}
+  {%- endif %}</td>
+  {% if is_admin %}<td{% if entry and e.seq == 0 %} class="is-empty" data-label="{{ _('Actions') }}"{% endif %}>{% if entry and e.seq == 0 %}-{% else %}{{ ui.action_button(base ~ "/delete", _("Delete"), "danger", _("Delete this event?")) }}{% endif %}</td>{% endif %}
+</tr>
+{% endfor %}
+{% endcall %}
