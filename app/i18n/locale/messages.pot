@@ -18,6 +18,22 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
+msgid "%(amount)s are still left. What happens with them?"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s are still owed to you. What happens with them?"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s of others, taken off"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s owed to you, added"
+msgstr ""
+
+#, python-format
 msgid "%(changes)s of %(scanned)s movements would change."
 msgstr ""
 
@@ -46,6 +62,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s account with interest of unknown withholding"
 msgid_plural "%(n)s accounts with interest of unknown withholding"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s advance that was closed no longer adds up to zero."
+msgid_plural "%(n)s advances that were closed no longer add up to zero."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -176,6 +198,16 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s movement supports it"
 msgid_plural "%(n)s movements support it"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid ""
+"%(n)s movement will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
+msgid_plural ""
+"%(n)s movements will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -988,6 +1020,16 @@ msgid ""
 "Configuration, delete this name from admins, save and restart the add-on."
 msgstr ""
 
+msgid "Advance"
+msgstr ""
+
+#, python-format
+msgid "Advance: %(name)s"
+msgstr ""
+
+msgid "Advances to justify"
+msgstr ""
+
 msgid "After changing the header row, analyze the sample again to see the new column names."
 msgstr ""
 
@@ -1053,6 +1095,9 @@ msgstr ""
 msgid "All movements"
 msgstr ""
 
+msgid "All the advances"
+msgstr ""
+
 msgid "All time"
 msgstr ""
 
@@ -1097,6 +1142,9 @@ msgstr ""
 msgid "Amount in base currency (optional)"
 msgstr ""
 
+msgid "Amount of the advance"
+msgstr ""
+
 msgid "Amount per month and 3-month moving average"
 msgstr ""
 
@@ -1122,6 +1170,12 @@ msgid "An amount of the file is not valid."
 msgstr ""
 
 msgid "An asset uses this series. Deactivate it instead."
+msgstr ""
+
+#, python-format
+msgid ""
+"An empty advance is in %(currency)s. For another currency, create it from the movements "
+"themselves: select them in Movements and choose «Assign to an advance»."
 msgstr ""
 
 #, python-format
@@ -1378,6 +1432,12 @@ msgstr ""
 msgid "Assign each column to a field"
 msgstr ""
 
+msgid "Assign the selected"
+msgstr ""
+
+msgid "Assign to an advance"
+msgstr ""
+
 msgid "Assigned level"
 msgstr ""
 
@@ -1585,6 +1645,11 @@ msgid "By hand"
 msgstr ""
 
 msgid "By holder"
+msgstr ""
+
+msgid ""
+"By holder, what is pending of the advances to justify is already taken into account; by asset "
+"class and by institution, the accounts are as the bank has them."
 msgstr ""
 
 msgid "By institution"
@@ -1958,7 +2023,13 @@ msgstr ""
 msgid "Close session"
 msgstr ""
 
+msgid "Close the advance"
+msgstr ""
+
 msgid "Close this session?"
+msgstr ""
+
+msgid "Closed"
 msgstr ""
 
 msgid "Closed on"
@@ -2189,6 +2260,9 @@ msgstr ""
 msgid "Create rule"
 msgstr ""
 
+msgid "Create the advance"
+msgstr ""
+
 msgid "Create the first administrator"
 msgstr ""
 
@@ -2293,6 +2367,9 @@ msgid "Date of the price, in files that list positions."
 msgstr ""
 
 msgid "Date the snapshot refers to, in files that list positions or cash balances."
+msgstr ""
+
+msgid "Dates"
 msgstr ""
 
 msgid "Day count"
@@ -2407,6 +2484,12 @@ msgid "Delete row"
 msgstr ""
 
 msgid "Delete rows"
+msgstr ""
+
+msgid "Delete the advance"
+msgstr ""
+
+msgid "Delete the advance?"
 msgstr ""
 
 #, python-format
@@ -2868,6 +2951,9 @@ msgstr ""
 msgid "Entered"
 msgstr ""
 
+msgid "Entity or person (optional)"
+msgstr ""
+
 msgid "Entity reference"
 msgstr ""
 
@@ -2953,6 +3039,9 @@ msgstr ""
 msgid "Expense"
 msgstr ""
 
+msgid "Expense without a category"
+msgstr ""
+
 msgid "Expenses"
 msgstr ""
 
@@ -2972,6 +3061,9 @@ msgid "Export"
 msgstr ""
 
 msgid "Export profiles"
+msgstr ""
+
+msgid "Export to justify the expense:"
 msgstr ""
 
 msgid "Export what is filtered:"
@@ -3157,6 +3249,11 @@ msgid "For example: movements of a current account, as CSV. No account numbers o
 msgstr ""
 
 msgid "For information"
+msgstr ""
+
+msgid ""
+"For money of someone else that goes through your accounts. The selected movements stop counting "
+"as your income and expenses, and what is pending does not change your net worth."
 msgstr ""
 
 msgid ""
@@ -3444,6 +3541,12 @@ msgstr ""
 msgid "I have seen it and I want to continue"
 msgstr ""
 
+msgid "I keep them, as income of mine"
+msgstr ""
+
+msgid "I take them on, as an expense of mine"
+msgstr ""
+
 #, python-format
 msgid ""
 "I understand that %(p)s will receive the ISIN or ticker of my instruments (and my key, if it "
@@ -3455,6 +3558,9 @@ msgid "I understand that Caudal will contact %(p)s to download its index table."
 msgstr ""
 
 msgid "I understand that Caudal will contact the European Central Bank; it receives no data about me."
+msgstr ""
+
+msgid "I will give them back"
 msgstr ""
 
 msgid "ID"
@@ -3642,6 +3748,9 @@ msgid "Income of the period"
 msgstr ""
 
 msgid "Income or expense"
+msgstr ""
+
+msgid "Income without a category"
 msgstr ""
 
 msgid "Income, expenses and savings"
@@ -3834,6 +3943,9 @@ msgstr ""
 msgid "It assigns nothing until you choose one."
 msgstr ""
 
+msgid "It becomes yours"
+msgstr ""
+
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
 " above."
@@ -3859,6 +3971,9 @@ msgstr ""
 msgid "It comes from a row corrected in the preview of import %(n)s."
 msgstr ""
 
+msgid "It counts in your income and expenses"
+msgstr ""
+
 #, python-format
 msgid "It fits %(n)s of the %(t)s most recent movements checked."
 msgstr ""
@@ -3872,11 +3987,20 @@ msgstr ""
 msgid "It has no charge"
 msgstr ""
 
+msgid "It has no movements yet. Select them in Movements and choose «Assign to an advance»."
+msgstr ""
+
 msgid "It has section rows."
 msgstr ""
 
 msgid "It has several tables one after another (blocks)."
 msgstr ""
+
+#, python-format
+msgid "It includes %(n)s movement with money of an advance to justify, which is not yours:"
+msgid_plural "It includes %(n)s movements with money of advances to justify, which is not yours:"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "It includes %(n)s transfer between your own accounts, which is not spending:"
@@ -3887,9 +4011,27 @@ msgstr[1] ""
 msgid "It is"
 msgstr ""
 
+msgid "It is a transfer between your own accounts."
+msgstr ""
+
+msgid "It is already in an advance. Take it out of it first."
+msgstr ""
+
+msgid "It is an operation with securities."
+msgstr ""
+
 msgid ""
 "It is checked strictly and saved as not verified. Verify it with a file of your own before using "
 "it."
+msgstr ""
+
+msgid "It is in another currency."
+msgstr ""
+
+msgid "It is linked to a loan. Undo that link first."
+msgstr ""
+
+msgid "It is linked to a planned item. Undo that link first."
 msgstr ""
 
 msgid "It is needed after all"
@@ -3899,6 +4041,9 @@ msgid "It is not"
 msgstr ""
 
 msgid "It is not a deposit"
+msgstr ""
+
+msgid "It is not an entry or a charge of money."
 msgstr ""
 
 msgid "It is not the maturity"
@@ -3920,6 +4065,12 @@ msgid ""
 "It must be the date of a payment. The new rate applies to the interest from that date, so from "
 "the next payment on: if the payment due on a date already carries the new rate, enter the date of"
 " the payment before it."
+msgstr ""
+
+msgid "It no longer adds up to zero"
+msgstr ""
+
+msgid "It opens or closes a deposit. Undo the deposit first."
 msgstr ""
 
 msgid "It reads every sheet of the file."
@@ -3955,6 +4106,9 @@ msgid "Its columns or its header cannot be written in a sample."
 msgstr ""
 
 msgid "Its header takes more than one row."
+msgstr ""
+
+msgid "Its movements are not deleted: they leave the advance and count again as before."
 msgstr ""
 
 msgid "January"
@@ -4367,6 +4521,17 @@ msgstr ""
 msgid "Money market"
 msgstr ""
 
+msgid "Money of others that you hold"
+msgstr ""
+
+msgid "Money of others: taken off"
+msgstr ""
+
+msgid ""
+"Money of someone else that goes through your accounts to pay for something of theirs, or that you"
+" paid for them. It is not your income, your spending or part of your net worth."
+msgstr ""
+
 msgid "Money out"
 msgstr ""
 
@@ -4458,6 +4623,9 @@ msgstr ""
 msgid "Movements imported"
 msgstr ""
 
+msgid "Movements of the advance"
+msgstr ""
+
 msgid "Movements of the charge account"
 msgstr ""
 
@@ -4490,6 +4658,9 @@ msgid "My sessions"
 msgstr ""
 
 msgid "Name"
+msgstr ""
+
+msgid "Name and entity"
 msgstr ""
 
 msgid "Name conflict"
@@ -4573,6 +4744,9 @@ msgid "New account"
 msgstr ""
 
 msgid "New administrators"
+msgstr ""
+
+msgid "New advance"
 msgstr ""
 
 msgid "New category"
@@ -4834,6 +5008,9 @@ msgstr ""
 msgid "Nothing is left to reassign."
 msgstr ""
 
+msgid "Nothing is pending: it can be closed."
+msgstr ""
+
 msgid "Nothing is planned in these days."
 msgstr ""
 
@@ -4843,6 +5020,9 @@ msgid ""
 msgstr ""
 
 msgid "Nothing is withheld"
+msgstr ""
+
+msgid "Nothing pending"
 msgstr ""
 
 msgid "Nothing ticked means everything."
@@ -5019,6 +5199,9 @@ msgstr ""
 msgid "Only when I ask for it"
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
 msgid "Open First steps"
 msgstr ""
 
@@ -5154,7 +5337,20 @@ msgstr ""
 msgid "Overdue"
 msgstr ""
 
+msgid "Owed to you"
+msgstr ""
+
+msgid "Owed to you: added"
+msgstr ""
+
 msgid "Own estimate"
+msgstr ""
+
+msgid "Own part"
+msgstr ""
+
+#, python-format
+msgid "Own part of movement %(id)s"
 msgstr ""
 
 msgid "Own series"
@@ -5725,6 +5921,12 @@ msgstr ""
 msgid "Renews"
 msgstr ""
 
+msgid "Reopen"
+msgstr ""
+
+msgid "Reopen the advance"
+msgstr ""
+
 msgid "Repaid"
 msgstr ""
 
@@ -6003,6 +6205,10 @@ msgstr ""
 msgid "Save suggestion settings"
 msgstr ""
 
+#, python-format
+msgid "Save the own part of movement %(id)s"
+msgstr ""
+
 msgid "Save the price"
 msgstr ""
 
@@ -6148,6 +6354,9 @@ msgstr ""
 msgid "See income and between your accounts"
 msgstr ""
 
+msgid "See the advances"
+msgstr ""
+
 msgid "See the exact texts"
 msgstr ""
 
@@ -6170,6 +6379,9 @@ msgid "See them in the list"
 msgstr ""
 
 msgid "Select"
+msgstr ""
+
+msgid "Select at least one movement."
 msgstr ""
 
 msgid "Select exactly two movements in the table."
@@ -6592,6 +6804,9 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
+msgid "Take it out"
+msgstr ""
+
 msgid "Take the ticked texts out"
 msgstr ""
 
@@ -6825,6 +7040,12 @@ msgid "The acquisition cost of this opening position is an estimate."
 msgstr ""
 
 msgid "The active import profiles as YAML, to share them. Caudal looks for personal data first."
+msgstr ""
+
+msgid "The advance does not exist."
+msgstr ""
+
+msgid "The advance is closed. Reopen it to change it."
 msgstr ""
 
 msgid "The amount already converted into your base currency, if the file gives it."
@@ -7398,7 +7619,18 @@ msgstr ""
 msgid "The operation would leave negative units."
 msgstr ""
 
+msgid "The own part cannot be more than the amount of the movement."
+msgstr ""
+
+msgid ""
+"The own part is what was yours in a movement, such as a purchase of your own in the same receipt."
+" It counts in your income and expenses, in the category of the movement."
+msgstr ""
+
 msgid "The parent category is archived."
+msgstr ""
+
+msgid "The part that closing it made yours stops counting; the own part that you wrote stays."
 msgstr ""
 
 msgid "The password is not valid."
@@ -7835,6 +8067,9 @@ msgstr ""
 msgid "There are more: they appear here once you decide these."
 msgstr ""
 
+msgid "There are no advances. Select the movements in Movements and choose «Assign to an advance»."
+msgstr ""
+
 msgid "There are no assets yet."
 msgstr ""
 
@@ -7969,6 +8204,9 @@ msgid ""
 "one or compose it by hand."
 msgstr ""
 
+msgid "These movements change:"
+msgstr ""
+
 msgid ""
 "These operations of the file look like a bank charge or payment that is already recorded in a "
 "cash account. If you accept, the operation is paid from that account and the bank line is no "
@@ -8027,6 +8265,9 @@ msgstr ""
 msgid "They keep working. When you edit one, choose a subcategory."
 msgstr ""
 
+msgid "They will be paid to me"
+msgstr ""
+
 msgid "This account holds no positions or cash of its own to compare."
 msgstr ""
 
@@ -8037,6 +8278,11 @@ msgid "This action needs a recent confirmation of your password."
 msgstr ""
 
 msgid "This administrator comes from the add-on options and cannot be demoted here."
+msgstr ""
+
+msgid ""
+"This advance was closed, but one of its movements was deleted or corrected afterwards and it no "
+"longer adds up to zero. It is open again: check it and close it when it is right."
 msgstr ""
 
 msgid "This category has nothing left to reassign."
@@ -8128,6 +8374,9 @@ msgid ""
 "account and declared value are locked (in a transfer of several legs, also its units and "
 "instrument). Undo the match in Possible transfers, Applied, to change them. You can still edit "
 "the rest."
+msgstr ""
+
+msgid "This movement cannot be in an advance to justify."
 msgstr ""
 
 msgid "This movement has no text to build a rule from."
@@ -8537,6 +8786,11 @@ msgstr ""
 msgid "Until (optional)"
 msgstr ""
 
+msgid ""
+"Until then it stays pending, and it closes by itself when you assign the movement that leaves it "
+"at zero."
+msgstr ""
+
 msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
 msgstr ""
 
@@ -8741,6 +8995,9 @@ msgstr ""
 msgid "Wait a minute before exporting again."
 msgstr ""
 
+msgid "Waiting for a payment"
+msgstr ""
+
 msgid "Waiting to start..."
 msgstr ""
 
@@ -8771,6 +9028,9 @@ msgstr ""
 msgid "Wealth"
 msgstr ""
 
+msgid "What changes if you take on the difference"
+msgstr ""
+
 msgid "What does \"Differs\" mean?"
 msgstr ""
 
@@ -8778,6 +9038,9 @@ msgid "What does the file contain?"
 msgstr ""
 
 msgid "What is coming in the next 60 days."
+msgstr ""
+
+msgid "What is pending has changed. Reload the page and close it again."
 msgstr ""
 
 msgid ""
@@ -9400,6 +9663,9 @@ msgstr ""
 msgid "only the planned expenses, as if nothing came in."
 msgstr ""
 
+msgid "own part"
+msgstr ""
+
 msgid "payments"
 msgstr ""
 
@@ -9509,6 +9775,9 @@ msgid "vs same month last year"
 msgstr ""
 
 msgid "will be deleted"
+msgstr ""
+
+msgid "without the money of advances to justify"
 msgstr ""
 
 msgid "year"

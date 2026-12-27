@@ -10,7 +10,7 @@
   {{ ui.select("group", _("Group by"), [("kind", _("Type of asset")), ("asset_class", _("Asset class"))], selected=group, id="nw-group") }}
   <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
 </form>
-{% set names = {"asset_real_estate": _("Real estate"), "asset_vehicle": _("Vehicles"), "asset_other": _("Other assets"), "debt": _("Debts"), "cash": _("Cash"), "fund": _("Fund"), "etf": _("ETF"), "etc": _("ETC"), "stock": _("Stock"), "bond": _("Bond"), "pension_plan": _("Pension plan"), "other": _("Other"), "equity": _("Equity"), "fixed_income": _("Fixed income"), "money_market": _("Money market"), "mixed": _("Mixed"), "real_estate": _("Real estate"), "commodity": _("Commodity")} %}
+{% set names = {"asset_real_estate": _("Real estate"), "asset_vehicle": _("Vehicles"), "asset_other": _("Other assets"), "debt": _("Debts"), "advances": _("Advances to justify"), "cash": _("Cash"), "fund": _("Fund"), "etf": _("ETF"), "etc": _("ETC"), "stock": _("Stock"), "bond": _("Bond"), "pension_plan": _("Pension plan"), "other": _("Other"), "equity": _("Equity"), "fixed_income": _("Fixed income"), "money_market": _("Money market"), "mixed": _("Mixed"), "real_estate": _("Real estate"), "commodity": _("Commodity")} %}
 {% call ui.card(_("Net worth by type"), id="networth-card") %}
 {% if not data.points %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
 {% set datasets = [] %}

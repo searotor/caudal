@@ -1582,3 +1582,9 @@ antes de la fase 1.
 - **Carencia posterior a la firma (cambia cifras).** Hasta la 1.0.2, al terminar una carencia que no empezaba en la firma la
   cuota no se recalculaba, contra 5.13.4, y la última acumulaba lo que faltaba. Se corrige por decisión del mantenedor. Es el
   único cambio en préstamos ya creados; los demás son idénticos, comprobado con 600 préstamos al azar.
+- **Anticipos: lo que sigue como lo tiene el banco.** El patrimonio financiero y su gráfico, el reparto por clase y por
+  entidad y las rentabilidades no descuentan el dinero ajeno; el patrimonio neto, su reparto por titular y la liquidez de la
+  Previsión, sí. En MQTT pasa lo mismo: `net_worth` es el financiero y `net_worth_total` lo descuenta. La rentabilidad (TWR)
+  pondera toda entrada y salida de una cuenta, también la de un anticipo, y puede moverse algunas milésimas.
+- **Anticipo que deja de sumar cero.** Se enseña abierto y con aviso desde ese momento, y se guarda como abierto en el
+  siguiente cambio: una lectura no escribe.

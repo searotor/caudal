@@ -102,7 +102,10 @@ def build_snapshot(
         figures = liquidity_with_loans(
             session, ledger, engine, planned, loans, day, horizon
         ).figures
-    wealth = NetWorthService(factory, today=lambda: day).summary(day, net_worth)
+    net_worth_service = NetWorthService(factory, today=lambda: day)
+    wealth = net_worth_service.summary(day, net_worth)
+    pending = net_worth_service.advances_by_holder(day, [i for i, _slug in holders])  # 16.3.10
+    by_holder = {slug: by_holder[slug] - pending.get(i, ZERO) for i, slug in holders}
     headline = last_month_savings(CashflowService(factory, today=lambda: day), day)
     rate = None if headline.rate_12m is None else headline.rate_12m * 100
     return AggregateSnapshot(

@@ -16,6 +16,22 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
+msgid "%(amount)s are still left. What happens with them?"
+msgstr "Quedan %(amount)s. ¿Qué pasa con ellos?"
+
+#, python-format
+msgid "%(amount)s are still owed to you. What happens with them?"
+msgstr "Aún te deben %(amount)s. ¿Qué pasa con ellos?"
+
+#, python-format
+msgid "%(amount)s of others, taken off"
+msgstr "%(amount)s de otros, restados"
+
+#, python-format
+msgid "%(amount)s owed to you, added"
+msgstr "%(amount)s que te deben, sumados"
+
+#, python-format
 msgid "%(changes)s of %(scanned)s movements would change."
 msgstr "%(changes)s de %(scanned)s movimientos cambiarían."
 
@@ -46,6 +62,12 @@ msgid "%(n)s account with interest of unknown withholding"
 msgid_plural "%(n)s accounts with interest of unknown withholding"
 msgstr[0] "%(n)s cuenta con intereses de retención desconocida"
 msgstr[1] "%(n)s cuentas con intereses de retención desconocida"
+
+#, python-format
+msgid "%(n)s advance that was closed no longer adds up to zero."
+msgid_plural "%(n)s advances that were closed no longer add up to zero."
+msgstr[0] "%(n)s anticipo que estaba cerrado ya no suma cero."
+msgstr[1] "%(n)s anticipos que estaban cerrados ya no suman cero."
 
 #, python-format
 msgid ""
@@ -178,6 +200,20 @@ msgid "%(n)s movement supports it"
 msgid_plural "%(n)s movements support it"
 msgstr[0] "Lo respalda %(n)s movimiento"
 msgstr[1] "Lo respaldan %(n)s movimientos"
+
+#, python-format
+msgid ""
+"%(n)s movement will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
+msgid_plural ""
+"%(n)s movements will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
+msgstr[0] ""
+"%(n)s movimiento volverá a contar en tus ingresos y gastos: %(received)s de entradas y %(spent)s "
+"de salidas. ¿Borrar el anticipo?"
+msgstr[1] ""
+"%(n)s movimientos volverán a contar en tus ingresos y gastos: %(received)s de entradas y "
+"%(spent)s de salidas. ¿Borrar el anticipo?"
 
 #, python-format
 msgid "%(n)s movement without category"
@@ -1052,6 +1088,16 @@ msgstr ""
 "administrador a otra persona aquí; después, en Home Assistant, abre Ajustes > Aplicaciones > "
 "Caudal > Configuración, borra este nombre de admins, guarda y reinicia el complemento."
 
+msgid "Advance"
+msgstr "Anticipo"
+
+#, python-format
+msgid "Advance: %(name)s"
+msgstr "Anticipo: %(name)s"
+
+msgid "Advances to justify"
+msgstr "Anticipos a justificar"
+
 msgid "After changing the header row, analyze the sample again to see the new column names."
 msgstr ""
 "Tras cambiar la fila de cabecera, analiza de nuevo la muestra para ver los nombres de columna "
@@ -1121,6 +1167,9 @@ msgstr "Todos los préstamos"
 msgid "All movements"
 msgstr "Todos los movimientos"
 
+msgid "All the advances"
+msgstr "Todos los anticipos"
+
 msgid "All time"
 msgstr "Todo"
 
@@ -1167,6 +1216,9 @@ msgstr "Importe en divisa base"
 msgid "Amount in base currency (optional)"
 msgstr "Importe en la divisa base (opcional)"
 
+msgid "Amount of the advance"
+msgstr "Importe del anticipo"
+
 msgid "Amount per month and 3-month moving average"
 msgstr "Importe por mes y media móvil de 3 meses"
 
@@ -1193,6 +1245,14 @@ msgstr "Un importe del fichero no es válido."
 
 msgid "An asset uses this series. Deactivate it instead."
 msgstr "Un bien usa esta serie. Desactívala en su lugar."
+
+#, python-format
+msgid ""
+"An empty advance is in %(currency)s. For another currency, create it from the movements "
+"themselves: select them in Movements and choose «Assign to an advance»."
+msgstr ""
+"Un anticipo vacío es en %(currency)s. Para otra divisa, créalo desde los propios movimientos: "
+"selecciónalos en Movimientos y elige «Asignar a un anticipo»."
 
 #, python-format
 msgid ""
@@ -1473,6 +1533,12 @@ msgstr "Asigna al menos una columna antes de continuar."
 msgid "Assign each column to a field"
 msgstr "Asigna cada columna a un campo"
 
+msgid "Assign the selected"
+msgstr "Asignar los seleccionados"
+
+msgid "Assign to an advance"
+msgstr "Asignar a un anticipo"
+
 msgid "Assigned level"
 msgstr "Nivel asignado"
 
@@ -1692,6 +1758,13 @@ msgstr "A mano"
 
 msgid "By holder"
 msgstr "Por titular"
+
+msgid ""
+"By holder, what is pending of the advances to justify is already taken into account; by asset "
+"class and by institution, the accounts are as the bank has them."
+msgstr ""
+"Por titular ya se tiene en cuenta lo pendiente de los anticipos a justificar; por clase de activo"
+" y por entidad, las cuentas están como las tiene el banco."
 
 msgid "By institution"
 msgstr "Por entidad"
@@ -2096,8 +2169,14 @@ msgstr "¿Cerrar todas las sesiones de este usuario?"
 msgid "Close session"
 msgstr "Cerrar sesión"
 
+msgid "Close the advance"
+msgstr "Cerrar el anticipo"
+
 msgid "Close this session?"
 msgstr "¿Cerrar esta sesión?"
+
+msgid "Closed"
+msgstr "Cerrado"
 
 msgid "Closed on"
 msgstr "Cerrado el"
@@ -2340,6 +2419,9 @@ msgstr "Crearlo a partir de la primera fila"
 msgid "Create rule"
 msgstr "Crear regla"
 
+msgid "Create the advance"
+msgstr "Crear el anticipo"
+
 msgid "Create the first administrator"
 msgstr "Crear el primer administrador"
 
@@ -2450,6 +2532,9 @@ msgstr "Fecha del precio, en los ficheros que listan posiciones."
 
 msgid "Date the snapshot refers to, in files that list positions or cash balances."
 msgstr "Fecha a la que se refiere la foto, en los ficheros que listan posiciones o saldos."
+
+msgid "Dates"
+msgstr "Fechas"
 
 msgid "Day count"
 msgstr "Base de cálculo"
@@ -2566,6 +2651,12 @@ msgstr "Eliminar fila"
 
 msgid "Delete rows"
 msgstr "Eliminar filas"
+
+msgid "Delete the advance"
+msgstr "Borrar el anticipo"
+
+msgid "Delete the advance?"
+msgstr "¿Borrar el anticipo?"
 
 #, python-format
 msgid "Delete the category «%(name)s»? Nothing uses it. This cannot be undone."
@@ -3060,6 +3151,9 @@ msgstr "Introduce la fecha de valoración de este fichero."
 msgid "Entered"
 msgstr "Registrada"
 
+msgid "Entity or person (optional)"
+msgstr "Entidad o persona (opcional)"
+
 msgid "Entity reference"
 msgstr "Referencia de la entidad"
 
@@ -3149,6 +3243,9 @@ msgstr "Esperada:"
 msgid "Expense"
 msgstr "Gasto"
 
+msgid "Expense without a category"
+msgstr "Gasto sin categoría"
+
 msgid "Expenses"
 msgstr "Gastos"
 
@@ -3169,6 +3266,9 @@ msgstr "Exportar"
 
 msgid "Export profiles"
 msgstr "Exportar perfiles"
+
+msgid "Export to justify the expense:"
+msgstr "Exportar para justificar el gasto:"
 
 msgid "Export what is filtered:"
 msgstr "Exportar lo filtrado:"
@@ -3358,6 +3458,13 @@ msgstr "Por ejemplo: movimientos de una cuenta corriente, en CSV. Sin números d
 
 msgid "For information"
 msgstr "Informativo"
+
+msgid ""
+"For money of someone else that goes through your accounts. The selected movements stop counting "
+"as your income and expenses, and what is pending does not change your net worth."
+msgstr ""
+"Para dinero de otra persona o entidad que pasa por tus cuentas. Los movimientos seleccionados "
+"dejan de contar como ingresos y gastos tuyos, y lo pendiente no cambia tu patrimonio."
 
 msgid ""
 "For payments on 28 or 29 February, 31 March, 30 April and so on. It is proposed when the first "
@@ -3656,6 +3763,12 @@ msgstr "He revisado los perfiles y no contienen datos personales"
 msgid "I have seen it and I want to continue"
 msgstr "Lo he visto y quiero continuar"
 
+msgid "I keep them, as income of mine"
+msgstr "Me los quedo, como ingreso mío"
+
+msgid "I take them on, as an expense of mine"
+msgstr "Los asumo, como gasto mío"
+
 #, python-format
 msgid ""
 "I understand that %(p)s will receive the ISIN or ticker of my instruments (and my key, if it "
@@ -3668,6 +3781,9 @@ msgstr "Entiendo que Caudal contactará con %(p)s para descargar su tabla de ín
 
 msgid "I understand that Caudal will contact the European Central Bank; it receives no data about me."
 msgstr "Entiendo que Caudal contactará con el Banco Central Europeo; no recibe ningún dato sobre mí."
+
+msgid "I will give them back"
+msgstr "Los devolveré"
 
 msgid "ID"
 msgstr "ID"
@@ -3884,6 +4000,9 @@ msgstr "Ingresos del periodo"
 msgid "Income or expense"
 msgstr "Ingreso o gasto"
 
+msgid "Income without a category"
+msgstr "Ingreso sin categoría"
+
 msgid "Income, expenses and savings"
 msgstr "Ingresos, gastos y ahorro"
 
@@ -4080,6 +4199,9 @@ msgstr "Incidencias encontradas al leer el fichero"
 msgid "It assigns nothing until you choose one."
 msgstr "No asigna nada hasta que elijas una."
 
+msgid "It becomes yours"
+msgstr "Pasa a ser tuyo"
+
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
 " above."
@@ -4107,6 +4229,9 @@ msgstr "Elige la hoja de una forma que no se puede reproducir."
 msgid "It comes from a row corrected in the preview of import %(n)s."
 msgstr "Viene de una fila corregida en la vista previa de la importación %(n)s."
 
+msgid "It counts in your income and expenses"
+msgstr "Cuenta en tus ingresos y gastos"
+
 #, python-format
 msgid "It fits %(n)s of the %(t)s most recent movements checked."
 msgstr "Encaja con %(n)s de los %(t)s movimientos más recientes comprobados."
@@ -4120,11 +4245,20 @@ msgstr "Tiene condiciones para ignorar filas."
 msgid "It has no charge"
 msgstr "No tiene cargo"
 
+msgid "It has no movements yet. Select them in Movements and choose «Assign to an advance»."
+msgstr "Aún no tiene movimientos. Selecciónalos en Movimientos y elige «Asignar a un anticipo»."
+
 msgid "It has section rows."
 msgstr "Tiene filas de sección."
 
 msgid "It has several tables one after another (blocks)."
 msgstr "Tiene varias tablas seguidas (bloques)."
+
+#, python-format
+msgid "It includes %(n)s movement with money of an advance to justify, which is not yours:"
+msgid_plural "It includes %(n)s movements with money of advances to justify, which is not yours:"
+msgstr[0] "Incluye %(n)s movimiento con dinero de un anticipo a justificar, que no es tuyo:"
+msgstr[1] "Incluye %(n)s movimientos con dinero de anticipos a justificar, que no es tuyo:"
 
 #, python-format
 msgid "It includes %(n)s transfer between your own accounts, which is not spending:"
@@ -4135,12 +4269,30 @@ msgstr[1] "Incluye %(n)s traspasos entre tus cuentas, que no son gasto:"
 msgid "It is"
 msgstr "Es"
 
+msgid "It is a transfer between your own accounts."
+msgstr "Es un traspaso entre tus propias cuentas."
+
+msgid "It is already in an advance. Take it out of it first."
+msgstr "Ya está en un anticipo. Quítalo antes de él."
+
+msgid "It is an operation with securities."
+msgstr "Es una operación con valores."
+
 msgid ""
 "It is checked strictly and saved as not verified. Verify it with a file of your own before using "
 "it."
 msgstr ""
 "Se comprueba de forma estricta y se guarda sin verificar. Verifícalo con un fichero tuyo antes de"
 " usarlo."
+
+msgid "It is in another currency."
+msgstr "Está en otra divisa."
+
+msgid "It is linked to a loan. Undo that link first."
+msgstr "Está enlazado con un préstamo. Deshaz antes ese enlace."
+
+msgid "It is linked to a planned item. Undo that link first."
+msgstr "Está enlazado con un previsto. Deshaz antes ese enlace."
 
 msgid "It is needed after all"
 msgstr "Sí que hace falta"
@@ -4150,6 +4302,9 @@ msgstr "No lo es"
 
 msgid "It is not a deposit"
 msgstr "No es un depósito"
+
+msgid "It is not an entry or a charge of money."
+msgstr "No es una entrada ni un cargo de dinero."
 
 msgid "It is not the maturity"
 msgstr "No es el vencimiento"
@@ -4174,6 +4329,12 @@ msgstr ""
 "Debe ser la fecha de una cuota. El tipo nuevo cuenta para los intereses desde esa fecha, así que "
 "se aplica a partir de la cuota siguiente: si la cuota de una fecha ya lleva el tipo nuevo, "
 "escribe la fecha de la cuota anterior."
+
+msgid "It no longer adds up to zero"
+msgstr "Ya no suma cero"
+
+msgid "It opens or closes a deposit. Undo the deposit first."
+msgstr "Abre o cierra un depósito. Deshaz antes el depósito."
 
 msgid "It reads every sheet of the file."
 msgstr "Lee todas las hojas del fichero."
@@ -4211,6 +4372,9 @@ msgstr "Sus columnas o su cabecera no se pueden escribir en una muestra."
 
 msgid "Its header takes more than one row."
 msgstr "Su cabecera ocupa más de una fila."
+
+msgid "Its movements are not deleted: they leave the advance and count again as before."
+msgstr "Sus movimientos no se borran: salen del anticipo y vuelven a contar como antes."
 
 msgid "January"
 msgstr "Enero"
@@ -4630,6 +4794,19 @@ msgstr "Entradas y salidas, sin el signo."
 msgid "Money market"
 msgstr "Monetario"
 
+msgid "Money of others that you hold"
+msgstr "Dinero de otros que tienes tú"
+
+msgid "Money of others: taken off"
+msgstr "Dinero de otros: se resta"
+
+msgid ""
+"Money of someone else that goes through your accounts to pay for something of theirs, or that you"
+" paid for them. It is not your income, your spending or part of your net worth."
+msgstr ""
+"Dinero de otra persona o entidad que pasa por tus cuentas para pagar algo suyo, o que has pagado "
+"tú por ella. No es ingreso ni gasto tuyo, ni parte de tu patrimonio."
+
 msgid "Money out"
 msgstr "Salidas"
 
@@ -4725,6 +4902,9 @@ msgstr "Movimientos"
 msgid "Movements imported"
 msgstr "Movimientos importados"
 
+msgid "Movements of the advance"
+msgstr "Movimientos del anticipo"
+
 msgid "Movements of the charge account"
 msgstr "Movimientos de la cuenta de cargo"
 
@@ -4758,6 +4938,9 @@ msgstr "Mis sesiones"
 
 msgid "Name"
 msgstr "Nombre"
+
+msgid "Name and entity"
+msgstr "Nombre y entidad"
 
 msgid "Name conflict"
 msgstr "Conflicto de nombre"
@@ -4841,6 +5024,9 @@ msgstr "Cuenta nueva"
 
 msgid "New administrators"
 msgstr "Nuevos administradores"
+
+msgid "New advance"
+msgstr "Anticipo nuevo"
 
 msgid "New category"
 msgstr "Categoría nueva"
@@ -5107,6 +5293,9 @@ msgstr ""
 msgid "Nothing is left to reassign."
 msgstr "No queda nada por reasignar."
 
+msgid "Nothing is pending: it can be closed."
+msgstr "No hay nada pendiente: se puede cerrar."
+
 msgid "Nothing is planned in these days."
 msgstr "No hay nada previsto en estos días."
 
@@ -5119,6 +5308,9 @@ msgstr ""
 
 msgid "Nothing is withheld"
 msgstr "No se retiene nada"
+
+msgid "Nothing pending"
+msgstr "Nada pendiente"
 
 msgid "Nothing ticked means everything."
 msgstr "Si no marcas nada, se incluye todo."
@@ -5318,6 +5510,9 @@ msgstr "Solo lo que retiene la entidad al pagar; no se tiene en cuenta tu declar
 msgid "Only when I ask for it"
 msgstr "Solo cuando yo lo pida"
 
+msgid "Open"
+msgstr "Abierto"
+
 msgid "Open First steps"
 msgstr "Abrir Primeros pasos"
 
@@ -5461,8 +5656,21 @@ msgstr "En el tiempo"
 msgid "Overdue"
 msgstr "Vencida"
 
+msgid "Owed to you"
+msgstr "Te lo deben"
+
+msgid "Owed to you: added"
+msgstr "Te lo deben: se suma"
+
 msgid "Own estimate"
 msgstr "Estimación propia"
+
+msgid "Own part"
+msgstr "Parte propia"
+
+#, python-format
+msgid "Own part of movement %(id)s"
+msgstr "Parte propia del movimiento %(id)s"
 
 msgid "Own series"
 msgstr "Serie propia"
@@ -6046,6 +6254,12 @@ msgstr "Cambiar el nombre"
 msgid "Renews"
 msgstr "Renueva"
 
+msgid "Reopen"
+msgstr "Reabrir"
+
+msgid "Reopen the advance"
+msgstr "Reabrir el anticipo"
+
 msgid "Repaid"
 msgstr "Amortizado"
 
@@ -6326,6 +6540,10 @@ msgstr "Guardar ajustes"
 msgid "Save suggestion settings"
 msgstr "Guardar ajustes de sugerencias"
 
+#, python-format
+msgid "Save the own part of movement %(id)s"
+msgstr "Guardar la parte propia del movimiento %(id)s"
+
 msgid "Save the price"
 msgstr "Guardar el precio"
 
@@ -6479,6 +6697,9 @@ msgstr "Ver las de gastos y entre tus cuentas"
 msgid "See income and between your accounts"
 msgstr "Ver las de ingresos y entre tus cuentas"
 
+msgid "See the advances"
+msgstr "Ver los anticipos"
+
 msgid "See the exact texts"
 msgstr "Ver los textos exactos"
 
@@ -6502,6 +6723,9 @@ msgstr "Verlos en la lista"
 
 msgid "Select"
 msgstr "Seleccionar"
+
+msgid "Select at least one movement."
+msgstr "Selecciona al menos un movimiento."
 
 msgid "Select exactly two movements in the table."
 msgstr "Selecciona exactamente dos movimientos en la tabla."
@@ -6947,6 +7171,9 @@ msgstr ""
 msgid "Tab"
 msgstr "Tabulador"
 
+msgid "Take it out"
+msgstr "Quitar"
+
 msgid "Take the ticked texts out"
 msgstr "Sacar los textos marcados"
 
@@ -7206,6 +7433,12 @@ msgid "The active import profiles as YAML, to share them. Caudal looks for perso
 msgstr ""
 "Los perfiles de importación activos en YAML, para compartirlos. Caudal busca antes datos "
 "personales."
+
+msgid "The advance does not exist."
+msgstr "El anticipo no existe."
+
+msgid "The advance is closed. Reopen it to change it."
+msgstr "El anticipo está cerrado. Reábrelo para cambiarlo."
 
 msgid "The amount already converted into your base currency, if the file gives it."
 msgstr "El importe ya convertido a tu divisa base, si el fichero lo da."
@@ -7839,8 +8072,21 @@ msgstr "No se pudo completar la operación."
 msgid "The operation would leave negative units."
 msgstr "La operación dejaría unidades negativas."
 
+msgid "The own part cannot be more than the amount of the movement."
+msgstr "La parte propia no puede ser mayor que el importe del movimiento."
+
+msgid ""
+"The own part is what was yours in a movement, such as a purchase of your own in the same receipt."
+" It counts in your income and expenses, in the category of the movement."
+msgstr ""
+"La parte propia es lo que era tuyo en un movimiento, como una compra tuya en el mismo recibo. "
+"Cuenta en tus ingresos y gastos, en la categoría del movimiento."
+
 msgid "The parent category is archived."
 msgstr "La categoría superior está archivada."
+
+msgid "The part that closing it made yours stops counting; the own part that you wrote stays."
+msgstr "La parte que pasó a ser tuya al cerrarlo deja de contar; la parte propia que escribiste se queda."
 
 msgid "The password is not valid."
 msgstr "La contraseña no es válida."
@@ -8305,6 +8551,9 @@ msgstr "Hay más movimientos en esos días; solo se muestran los de importe más
 msgid "There are more: they appear here once you decide these."
 msgstr "Hay más: aparecerán aquí cuando decidas estas."
 
+msgid "There are no advances. Select the movements in Movements and choose «Assign to an advance»."
+msgstr "No hay anticipos. Selecciona los movimientos en Movimientos y elige «Asignar a un anticipo»."
+
 msgid "There are no assets yet."
 msgstr "Todavía no hay bienes."
 
@@ -8443,6 +8692,9 @@ msgstr ""
 "Estas patas tienen varias contrapartidas posibles, así que Caudal no propone ninguna. Elige la "
 "correcta o compónlo a mano."
 
+msgid "These movements change:"
+msgstr "Cambian estos movimientos:"
+
 msgid ""
 "These operations of the file look like a bank charge or payment that is already recorded in a "
 "cash account. If you accept, the operation is paid from that account and the bank line is no "
@@ -8519,6 +8771,9 @@ msgstr "No son lo mismo"
 msgid "They keep working. When you edit one, choose a subcategory."
 msgstr "Siguen funcionando. Cuando edites una, elige una subcategoría."
 
+msgid "They will be paid to me"
+msgstr "Me los pagarán"
+
 msgid "This account holds no positions or cash of its own to compare."
 msgstr "Esta cuenta no tiene posiciones ni efectivo propio que comparar."
 
@@ -8530,6 +8785,13 @@ msgstr "Esta acción necesita una confirmación reciente de tu contraseña."
 
 msgid "This administrator comes from the add-on options and cannot be demoted here."
 msgstr "Este administrador procede de las opciones del add-on y no se le puede degradar aquí."
+
+msgid ""
+"This advance was closed, but one of its movements was deleted or corrected afterwards and it no "
+"longer adds up to zero. It is open again: check it and close it when it is right."
+msgstr ""
+"Este anticipo estaba cerrado, pero después se borró o se corrigió uno de sus movimientos y ya no "
+"suma cero. Vuelve a estar abierto: revísalo y ciérralo cuando esté bien."
 
 msgid "This category has nothing left to reassign."
 msgstr "En esta categoría ya no queda nada por reasignar."
@@ -8640,6 +8902,9 @@ msgstr ""
 "divisa, cuenta de caja y valor declarado están bloqueados (en un traspaso de varias patas, "
 "también sus unidades e instrumento). Deshaz la correspondencia en Posibles traspasos, Aplicadas, "
 "para cambiarlos. Puedes seguir editando el resto."
+
+msgid "This movement cannot be in an advance to justify."
+msgstr "Este movimiento no puede estar en un anticipo a justificar."
 
 msgid "This movement has no text to build a rule from."
 msgstr "Este movimiento no tiene texto con el que crear una regla."
@@ -9082,6 +9347,11 @@ msgstr "Hasta"
 msgid "Until (optional)"
 msgstr "Hasta (opcional)"
 
+msgid ""
+"Until then it stays pending, and it closes by itself when you assign the movement that leaves it "
+"at zero."
+msgstr "Hasta entonces sigue pendiente, y se cierra solo cuando asignes el movimiento que lo deje a cero."
+
 msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
 msgstr "Hasta que las decidas, un cargo ya registrado en la cuenta de efectivo puede contarse dos veces."
 
@@ -9302,6 +9572,9 @@ msgstr "Lector"
 msgid "Wait a minute before exporting again."
 msgstr "Espera un minuto antes de volver a exportar."
 
+msgid "Waiting for a payment"
+msgstr "A la espera de un pago"
+
 msgid "Waiting to start..."
 msgstr "Esperando para empezar..."
 
@@ -9332,6 +9605,9 @@ msgstr "Débil"
 msgid "Wealth"
 msgstr "Patrimonio"
 
+msgid "What changes if you take on the difference"
+msgstr "Qué cambia si asumes la diferencia"
+
 msgid "What does \"Differs\" mean?"
 msgstr "¿Qué significa «Difiere»?"
 
@@ -9340,6 +9616,9 @@ msgstr "¿Qué contiene el fichero?"
 
 msgid "What is coming in the next 60 days."
 msgstr "Lo que llega en los próximos 60 días."
+
+msgid "What is pending has changed. Reload the page and close it again."
+msgstr "Lo pendiente ha cambiado. Recarga la página y vuelve a cerrarlo."
 
 msgid ""
 "What is still directly in a category that now has subcategories. Nothing changes until you choose"
@@ -9999,6 +10278,9 @@ msgstr "número %(n)s"
 msgid "only the planned expenses, as if nothing came in."
 msgstr "solo los gastos previstos, como si no entrara nada."
 
+msgid "own part"
+msgstr "parte propia"
+
 msgid "payments"
 msgstr "cuotas"
 
@@ -10109,6 +10391,9 @@ msgstr "frente al mismo mes del año pasado"
 
 msgid "will be deleted"
 msgstr "se eliminará"
+
+msgid "without the money of advances to justify"
+msgstr "sin el dinero de los anticipos a justificar"
 
 msgid "year"
 msgstr "año"
@@ -10300,6 +10585,12 @@ msgstr ""
 #~ "En Movimientos, propone una categoría para los "
 #~ "movimientos que no la tienen. Nada cambia hasta "
 #~ "que la aceptas. Tus reglas van primero."
+
+#~ msgid ""
+#~ "It keeps counting in the net worth, and it "
+#~ "closes by itself when you assign the movement "
+#~ "that leaves it at zero."
+#~ msgstr ""
 
 #~ msgid "It looks like the withholding of this interest, but it is in another category."
 #~ msgstr "Parece la retención de este interés, pero está en otra categoría."

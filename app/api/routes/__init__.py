@@ -5,6 +5,7 @@ from __future__ import annotations
 
 def load_all() -> None:
     from app.api.routes import (  # noqa: F401 - the import is the registration
+        advances_routes,
         auth_routes,
         cashflow_routes,
         charts,

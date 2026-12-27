@@ -21,7 +21,6 @@ from app.api.access import A, V
 from app.api.body import Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.render import respond
-from app.api.routes import advances_routes  # noqa: F401 - its routes (see `load_all`)
 from app.api.routes.common import actor_of, created, me, ok, path_id, run, run_export, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route

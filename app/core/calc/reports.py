@@ -884,8 +884,9 @@ def value_by_group(
     `cash` (negative card balances subtract). Σ groups = value of the household (5.12).
 
     With `wealth` (0.1.0.dev6, the `NetWorthPoint` of the same day, built from the same household
-    value) the groups `asset_real_estate`, `asset_vehicle`, `asset_other` and the negative `debt`
-    are added when they are not 0, and Σ groups = PN(d) (5.13.6)."""
+    value) the groups `asset_real_estate`, `asset_vehicle`, `asset_other`, the negative `debt` and
+    `advances` (16.3.10: money of others, negative) are added when they are not 0, and
+    Σ groups = PN(d) (5.13.6)."""
     out: dict[str, Money] = defaultdict(lambda: ZERO)
     for holding in calc.holdings(Scope(ScopeKind.HOUSEHOLD), on):
         if holding.instrument_id is None:
@@ -900,4 +901,6 @@ def value_by_group(
                 out[ASSET_GROUPS[asset_class]] += value
         if wealth.debts != 0:
             out["debt"] -= wealth.debts
+        if wealth.advances != 0:
+            out["advances"] -= wealth.advances
     return dict(out)
