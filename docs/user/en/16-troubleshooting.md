@@ -574,6 +574,8 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_ADVANCE_CLOSED` | The advance is closed. Reopen it to change it. |
 | `E_ADVANCE_STALE` | What is pending has changed. Reload the page and close it again. |
 | `E_ADVANCE_OWN` | The own part cannot be more than the amount of the movement. |
+| `E_RECURRING_NOT_FOUND` | That recurring expense is no longer on the list. Reload the page. |
+| `E_OBSERVATION_NOT_FOUND` | That observation is no longer there. Reload the page. |
 | `E_DEPOSIT_TAKEN` | That movement already belongs to another deposit or to a loan payment. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or savings account and closes with a later income of the same account, of at least the principal. |
 | `E_DEPOSIT_DATES` | The maturity must be after the opening. Give the months or the maturity date. |

@@ -576,6 +576,8 @@ repórtalo.
 | `E_ADVANCE_CLOSED` | El anticipo está cerrado. Reábrelo para cambiarlo. |
 | `E_ADVANCE_STALE` | Lo pendiente ha cambiado. Recarga la página y vuelve a cerrarlo. |
 | `E_ADVANCE_OWN` | La parte propia no puede ser mayor que el importe del movimiento. |
+| `E_RECURRING_NOT_FOUND` | Ese gasto recurrente ya no está en la lista. Recarga la página. |
+| `E_OBSERVATION_NOT_FOUND` | Esa observación ya no está. Recarga la página. |
 | `E_DEPOSIT_TAKEN` | Ese movimiento ya pertenece a otro depósito o a una cuota de préstamo. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | Ese movimiento no puede formar parte de este depósito: el depósito se abre con una retirada de una cuenta corriente o de ahorro y se cierra con un ingreso posterior de la misma cuenta, de al menos el principal. |
 | `E_DEPOSIT_DATES` | El vencimiento debe ser posterior a la apertura. Indica los meses o la fecha de vencimiento. |
