@@ -31,6 +31,9 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - Accounts, Institutions, the summary, Interest, Reconciliation, the forecast calendar and the list of possible
   transfers read much less from the database and open faster with many years of movements. No figure changes: the
   figures of two invented households, taken with 1.0.2, are now compared by the tests.
+- The first visit to the Summary after a change waits much less with many movements: the balances checked against the
+  statements and the savings are taken from the calculation that the Summary has just made, instead of reading every
+  movement again. No figure changes.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 

@@ -1673,8 +1673,15 @@ class Calculator:
         series = self._cash.get(Pocket.cash(account_id, currency))
         return ZERO if series is None else series.at(on)
 
-    def has_cash_pocket(self, account_id: int, currency: str) -> bool:
-        return Pocket.cash(account_id, currency) in self._cash
+    @property
+    def has_split_conflict(self) -> bool:
+        """True if two accounts of the ledger record different splits of an instrument and day."""
+        return bool(self._split_conflicts)
+
+    def has_cash_pocket(self, account_id: int, currency: str, on: date | None = None) -> bool:
+        """True if some movement touches the cash pocket (account, currency), by `on` if given."""
+        series = self._cash.get(Pocket.cash(account_id, currency))
+        return series is not None and (on is None or series.dates[0] <= on)
 
     def position_instruments(self, account_id: int) -> list[int]:
         """Instruments with lots ever held in the account."""

@@ -6,7 +6,7 @@ import json
 import threading
 from bisect import bisect_right
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import (
     ROUND_HALF_EVEN,
@@ -16,6 +16,7 @@ from decimal import (
     InvalidOperation,
     Overflow,
 )
+from functools import cache
 from typing import Any, Final, Literal, cast
 
 from sqlalchemy import (
@@ -34,6 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from app.core.calc.deposits import withholding
+from app.core.calc.engine import movement_order_key
 from app.core.calc.model import (
     AccountInfo,
     CategoryInfo,
@@ -209,6 +211,7 @@ def _own_date(movement: Any) -> ColumnElement[date]:
     )
 
 
+@cache  # the same expression every time: building it costs more than many of its queries
 def balance_date() -> ColumnElement[date]:
     """SQL form of the date a movement counts on: its value date, or the movement date without one.
 
@@ -511,9 +514,43 @@ class SqlLedgerRepository:
             for a in accounts
         }
 
+    def by_movement_date(self, household: Ledger, until: date, *, session: Session) -> Ledger:
+        """What ``load(until, dates="movement")`` gives, from the ledger of the whole household
+        already read up to `until` by value date. Only the movements with another date are read.
+        If no movement has one, the ledger given comes back as it is, also what is after `until`."""
+        day = balance_date()
+        booked: dict[int, date] = {
+            movement_id: on
+            for movement_id, on in session.execute(
+                select(m.Movement.id, m.Movement.trade_date).where(
+                    day != m.Movement.trade_date,
+                    or_(day <= until, m.Movement.trade_date <= until),
+                )
+            )
+        }
+        if not booked:
+            return household
+        rows = [
+            replace(x, trade_date=booked[x.id]) if x.id in booked else x
+            for x in household.movements
+        ]
+        later = booked.keys() - {x.id for x in household.movements}  # value date after `until`
+        for chunk in _chunks(sorted(later)):
+            rows += self._load_movements(session, until, None, "movement", ids=chunk)
+        return replace(
+            household,
+            movements=sorted((x for x in rows if x.trade_date <= until), key=movement_order_key),
+            deposits=load_deposit_links(session, until, None, "movement"),
+        )
+
     @staticmethod
     def _load_movements(
-        session: Session, until: date, scope: frozenset[int] | None, dates: DateBasis
+        session: Session,
+        until: date,
+        scope: frozenset[int] | None,
+        dates: DateBasis,
+        *,
+        ids: Sequence[int] | None = None,
     ) -> list[MovementRow]:
         # Plain columns, not ORM objects: no identity map or attribute instrumentation for
         # thousands of rows (the ledger is loaded on every summary computation, SPEC 12).
@@ -541,6 +578,8 @@ class SqlLedgerRepository:
         ).where(day <= until)
         if scope is not None:
             stmt = stmt.where(m.Movement.account_id.in_(scope))
+        if ids is not None:
+            stmt = stmt.where(m.Movement.id.in_(ids))
         rows = [MovementRow(*r) for r in session.execute(stmt)]
         rows.sort(key=lambda r: (r.trade_date, MOVEMENT_DAY_ORDER[r.type], r.seq, r.id))
         return rows
