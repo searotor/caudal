@@ -51,6 +51,7 @@ from app.imports.matching import (
     InvestmentOp,
     MatchKey,
     MatchProposal,
+    MatchResult,
     MatchSideRef,
     find_matches,
     format_side,
@@ -390,38 +391,15 @@ def plan_matches(
         state.match_dismissed = []
         return plan
     plan.considered = _considered(session, items)
-    accepted = _validated_accepted(session, state, plan, strict=strict)
-    plan.accepted = accepted
+    plan.accepted = _validated_accepted(session, state, plan, strict=strict)
     files = [_file_leg(it) for it in plan.considered.values()]
     if files:
-        legs_s, ops_s, plan.truncated = _stored_universe(session, files)
-        if plan.truncated:
-            asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
-        else:
-            stored_ids = [x.leg.ref for x in legs_s if isinstance(x.leg.ref, int)]
-            stored_ids += [x.op.movement_id for x in ops_s if isinstance(x.op.movement_id, int)]
-            dismissed = dismissed_pairs(session, stored_ids) | set(state.dismissed_keys())
-            taken = {ref for a in accepted for ref in (a.key.first, a.key.second)}
-            result = find_matches(
-                files + [x.leg for x in legs_s],
-                [x.op for x in ops_s],
-                dismissed=dismissed,
-                taken=taken,
-                require_file_side=True,
-            )
+        stored = _stored_universe(session, files)
+        result = _find(session, state, asm, plan, stored, legs=files)
+        if result is not None:
             plan.proposals = list(result.proposals)
             plan.ambiguous = list(result.ambiguous)
-            if result.truncated:  # the pair budget ran out: nothing is proposed
-                plan.truncated = True
-                asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
-    plan.dismissed = list(state.dismissed_keys())
-    plan.decided = [MatchProposal(a.key, a.action, a.days) for a in accepted]
-    sides = _sides(
-        session, [r for k in plan.dismissed for r in (k.first, k.second)], plan.considered
-    )
-    for dkey in plan.dismissed:
-        found = _valid(dkey, sides)
-        plan.decided.append(found if found is not None else MatchProposal(dkey, None, 0))
+    _decide(session, state, plan)
     _convert(asm, state, plan, items)
     return plan
 
@@ -439,36 +417,57 @@ def _plan_ops(
     already stored. Accepting it writes nothing in the file: at the commit the stored line is
     absorbed by the new operation, as on the screen «Posibles traspasos»."""
     plan.ops, plan.op_items = _considered_ops(session, items)
-    accepted = _validated_accepted(session, state, plan, strict=strict)
-    plan.accepted = accepted
+    plan.accepted = _validated_accepted(session, state, plan, strict=strict)
     files = list(plan.ops.values())
     if files:
-        legs_s, ops_s, plan.truncated = _stored_for_ops(session, files)
-        if plan.truncated:
-            asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
-        else:
-            stored_ids = [x.leg.ref for x in legs_s if isinstance(x.leg.ref, int)]
-            stored_ids += [x.op.movement_id for x in ops_s if isinstance(x.op.movement_id, int)]
-            dismissed = dismissed_pairs(session, stored_ids) | set(state.dismissed_keys())
-            taken = {ref for a in accepted for ref in (a.key.first, a.key.second)}
-            result = find_matches(
-                [x.leg for x in legs_s],
-                files + [x.op for x in ops_s],
-                dismissed=dismissed,
-                taken=taken,
-                require_file_side=True,
-            )
+        stored = _stored_for_ops(session, files)
+        result = _find(session, state, asm, plan, stored, ops=files)
+        if result is not None:
             plan.proposals = list(result.proposals)
             plan.ambiguous = [leg for leg in result.ambiguous if _has_file_side(leg)]
-            if result.truncated:
-                plan.truncated = True
-                asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
+    _decide(session, state, plan)
+
+
+def _find(
+    session: Session,
+    state: BatchState,
+    asm: Assembly,
+    plan: MatchPlan,
+    stored: tuple[Sequence[StoredLeg], Sequence[StoredOp], bool],
+    *,
+    legs: Sequence[CashLeg] = (),
+    ops: Sequence[InvestmentOp] = (),
+) -> MatchResult | None:
+    """The proposals between the legs or operations of the file and what is stored, without what
+    is already decided. None: too many movements, so nothing is proposed."""
+    legs_s, ops_s, plan.truncated = stored
+    if plan.truncated:
+        asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
+        return None
+    stored_ids = [x.leg.ref for x in legs_s if isinstance(x.leg.ref, int)]
+    stored_ids += [x.op.movement_id for x in ops_s if isinstance(x.op.movement_id, int)]
+    result = find_matches(
+        [*legs, *(x.leg for x in legs_s)],
+        [*ops, *(x.op for x in ops_s)],
+        dismissed=dismissed_pairs(session, stored_ids) | set(state.dismissed_keys()),
+        taken={ref for a in plan.accepted for ref in (a.key.first, a.key.second)},
+        require_file_side=True,
+    )
+    if result.truncated:  # the pair budget ran out: nothing is proposed
+        plan.truncated = True
+        asm.warnings.append(RowIssue(_NOREF, "W_MATCH_TRUNCATED", None, "warning"))
+    return result
+
+
+def _decide(session: Session, state: BatchState, plan: MatchPlan) -> None:
+    """What the user already accepted or dismissed, with its action and days."""
     plan.dismissed = list(state.dismissed_keys())
-    plan.decided = [MatchProposal(a.key, a.action, a.days) for a in accepted]
-    sides = _sides(session, [r for k in plan.dismissed for r in (k.first, k.second)], {}, plan.ops)
-    for dkey in plan.dismissed:
-        found = _valid(dkey, sides)
-        plan.decided.append(found if found is not None else MatchProposal(dkey, None, 0))
+    plan.decided = [MatchProposal(a.key, a.action, a.days) for a in plan.accepted]
+    refs = [r for k in plan.dismissed for r in (k.first, k.second)]
+    sides = _sides(session, refs, plan.considered, plan.ops)
+    for key in plan.dismissed:
+        found = _valid(key, sides)
+        plan.decided.append(found if found is not None else MatchProposal(key, None, 0))
 
 
 def _has_file_side(leg: AmbiguousLeg) -> bool:

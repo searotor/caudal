@@ -31,7 +31,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, cast, get_args
 
-from sqlalchemy import CursorResult, NotNullable, Result, delete, func, insert, select, update
+from sqlalchemy import NotNullable, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -123,6 +123,7 @@ from app.imports.resolve import (
     identity_text,
 )
 from app.imports.rules import pairing_error
+from app.imports.store import deleted_rows
 from app.imports.tmpfiles import TmpFiles
 from app.imports.types import (
     FileOptions,
@@ -1021,13 +1022,13 @@ class Importer:
             for touched_account, touched_day in match_touched.items():
                 if touched_account not in dates or touched_day < dates[touched_account]:
                     dates[touched_account] = touched_day
-            moved = _deleted(
+            moved = deleted_rows(
                 session.execute(delete(m.Movement).where(m.Movement.import_batch_id == batch_id))
             )
             saved = saved_of(batch.state)
             reopened = restore_openings(session, saved) if saved else 0
             batch.state = "{}"  # nothing left to restore
-            snapshots = _deleted(
+            snapshots = deleted_rows(
                 session.execute(
                     delete(m.PositionSnapshot).where(m.PositionSnapshot.import_batch_id == batch_id)
                 )
@@ -1087,11 +1088,6 @@ class Importer:
 
 
 # --------------------------------------------------------------------------- helpers
-
-
-def _deleted(result: Result[Any]) -> int:
-    """Rows affected by a DML statement."""
-    return int(cast("CursorResult[Any]", result).rowcount)
 
 
 def _has_match_decisions(d: PreviewDecisions) -> bool:
