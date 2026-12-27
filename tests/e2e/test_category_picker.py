@@ -345,6 +345,54 @@ def test_the_first_subcategory_asks_and_the_rest_is_reassigned(
             post(f"/categories/{category}/delete", {})
 
 
+@pytest.mark.parametrize("answer", ["new", "other"])
+def test_the_first_subcategory_can_take_what_there_was(
+    admin: Any, server: Server, watch: Watch, answer: str
+) -> None:
+    h = server.harness
+
+    def post(path: str, body: dict[str, Any]) -> Any:
+        r = h.call("admin", "POST", path, json_body=body)
+        assert r.status_code in (200, 201), (path, r.text)
+        return r.json()
+
+    def children() -> dict[str, int]:
+        tree = h.call("admin", "GET", "/categories", headers=JSON).json()["categories"]
+        return {c["name"]: c["id"] for c in tree if c["parent_id"] == parent}
+
+    parent = post("/categories", {"name": "Trastos inventados", "kind": "expense"})["id"]
+    movement = post(
+        "/movements",
+        {"account_id": 1, "type": "withdrawal", "trade_date": "2026-01-11", "amount": "-13",
+         "currency": "EUR", "description": "Trasto inventado"},
+    )["id"]  # fmt: skip
+    post("/movements/category", {"ids": [movement], "category_id": parent})
+    try:
+        page = admin
+        page.goto("/categories")
+        page.click("[data-reveal-toggle][aria-controls=new-category-panel]")
+        page.fill("#nc-name", "Pieza inventada")
+        page.select_option("#nc-parent", str(parent))
+        page.click("#category-new button[type=submit]")
+        with page.expect_navigation():
+            page.click(f"#first-child button[value={answer}]")
+        rows = h.call("admin", "GET", "/movements?search=Trasto", headers=JSON).json()["items"]
+        expected = "Pieza inventada" if answer == "new" else "Otros"
+        assert [r["category_id"] for r in rows if r["id"] == movement] == [children()[expected]]
+        # the button that adds «Otros» is there only while it is missing
+        button = page.locator(f"form[action$='/categories/{parent}/other'] button")
+        assert button.count() == (1 if answer == "new" else 0)
+        if answer == "new":
+            with page.expect_navigation():
+                button.click()
+            assert "Otros" in children()
+        watch.check()
+    finally:
+        post(f"/movements/{movement}/delete", {})
+        for category in [*children().values(), parent]:
+            post(f"/categories/{category}/delete", {})
+
+
 def test_a_note_is_written_from_its_row(admin: Any, server: Server, watch: Watch) -> None:
     page = admin
     page.goto("/movements")
