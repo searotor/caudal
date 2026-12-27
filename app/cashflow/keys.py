@@ -11,10 +11,16 @@ from app.core.suggest import significant_words
 from app.core.textnorm import normalize_text
 
 
+def text_words(counterparty: str | None, description: str | None) -> tuple[str, ...]:
+    """The words that name a group of movements: those of the counterparty, or else of the
+    description, without numbers and references. Empty when there are none."""
+    return significant_words(counterparty) or significant_words(description)
+
+
 def text_key(secret: bytes, counterparty: str | None, description: str | None) -> str | None:
     """Key of the counterparty, or else of the description, without numbers and references: the
     charges of the same service with a different reference each time share it (SPEC 5.8.3)."""
-    words = significant_words(counterparty) or significant_words(description)
+    words = text_words(counterparty, description)
     return cp_key(secret, " ".join(words), field="text") if words else None
 
 

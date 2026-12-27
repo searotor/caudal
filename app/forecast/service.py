@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.cashflow.categories import Categories
 from app.cashflow.counted import Counted, live_links_condition, load_counted, with_settled
 from app.cashflow.errors import CashflowDomainError
+from app.cashflow.keys import text_words
 from app.cashflow.suggestions import Suggestions, Trained
 from app.core.calc.cashflow import (
     add_months,
@@ -66,7 +67,6 @@ from app.core.calc.planned_links import (
 )
 from app.core.calc.recurring import RecurringProposal, covered_groups, detect_recurring
 from app.core.roles import require_admin, require_viewer
-from app.core.suggest import significant_words
 from app.core.textcheck import PlainText
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
@@ -1360,7 +1360,7 @@ def _group_name(key: str, row: CountedRow, counted: Counted) -> str:
     party, concept = counted.texts[row.movement_id]
     if row.cp_key == key:
         return (party or "")[:80]
-    return " ".join(significant_words(party) or significant_words(concept)).upper()[:80]
+    return " ".join(text_words(party, concept)).upper()[:80]
 
 
 def _proposed_category(
