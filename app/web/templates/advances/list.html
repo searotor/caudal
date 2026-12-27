@@ -27,7 +27,7 @@
   {% for a in data.advances %}
   <tr>
     <td class="cell-title"><a href="{{ base_path }}/advances/{{ a.id }}">{{ a.name }}</a>{% if a.entity %}<br><span class="muted">{{ a.entity }}</span>{% endif %}<br>{{ ap.state(a) }}</td>
-    <td data-label="{{ _('Dates') }}">{% if a["from"] %}{{ ui.fdate(a["from"]) }}{% if a.to != a["from"] %} - {{ ui.fdate(a.to) }}{% endif %}<br>{% endif %}<span class="muted">{{ ngettext("%(n)s movement", "%(n)s movements", a["count"]) % {"n": a["count"]} }}</span></td>
+    <td data-label="{{ _('Dates') }}"><span>{% if a["from"] %}{{ ui.fdate(a["from"]) }}{% if a.to != a["from"] %} - {{ ui.fdate(a.to) }}{% endif %}<br>{% endif %}<span class="muted">{{ ngettext("%(n)s movement", "%(n)s movements", a["count"]) % {"n": a["count"]} }}</span></span></td>
     <td class="num" data-label="{{ _('Received') }}">{{ ui.money(a.received, a.currency) }}</td>
     <td class="num" data-label="{{ _('Spent') }}">{{ ui.money(a.spent, a.currency) }}</td>
     <td class="num" data-label="{{ _('Pending') }}"><span>{% if a.pending | float != 0 %}<strong>{{ ui.money(ap.size(a.pending), a.currency) }}</strong><br>{% endif %}<span class="muted">{{ ap.pending_label(a.pending) }}</span></span></td>
