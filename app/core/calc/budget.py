@@ -462,13 +462,13 @@ class _SeriesIndex:
         for value, n in same[bisect_left(same, (low, -1)) :]:
             if value > high:
                 break
-            if n in found or n in self.a.replaced or not self._may_be(p, n):
+            if n in found or n in self.a.replaced:
                 continue
             if self._left <= 0:
                 self.truncated = True
                 break
             self._left -= 1
-            if self._looks_like(tracked, dues, n):
+            if self._may_be(p, n) and self._looks_like(tracked, dues, n):
                 found.add(n)
         return list(found)
 

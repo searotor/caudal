@@ -89,6 +89,18 @@ def test_every_planned_item_with_payers_of_many_charges(first: str) -> None:
     assert later or found.truncated
 
 
+def test_items_that_say_what_they_replace_do_not_look_at_every_payer() -> None:
+    rows = [
+        row(date(2025, 6 - k, 1 + n % 28), "-20", LEISURE, f"payer {n}")
+        for n in range(5000)
+        for k in (1, 2, 3)
+    ]
+    items = [item(n, "20", "2025-06-15", any_payer=True) for n in range(500)]
+    data = book("2025-06-15", rows, items=items)
+    assert _seconds(lambda: _all(data)) < 15 * SLACK
+    assert month_pace(PaceInput(data, date(2025, 6, 1), data.today)).truncated
+
+
 def test_it_says_that_there_was_too_much_alike() -> None:
     """Three items of 50 and 70,000 charges of 50: they are not all looked at, and it says so."""
     items = [item(k, "50", f"2025-06-0{k}", "none") for k in (1, 2, 3)]
