@@ -245,6 +245,7 @@
      "next_due": "2026-01-27",
      "origin": "manual",
      "recurrence": "monthly",
+     "replaces": null,
      "tracked_from": "2025-01-27",
      "until": null
     },
@@ -270,6 +271,7 @@
      "next_due": "2026-03-15",
      "origin": "manual",
      "recurrence": "yearly",
+     "replaces": null,
      "tracked_from": "2026-03-15",
      "until": null
     },
@@ -295,11 +297,118 @@
      "next_due": "2026-07-01",
      "origin": "manual",
      "recurrence": "none",
+     "replaces": null,
      "tracked_from": "2026-07-01",
      "until": null
     }
    ],
-   "loan_duplicates": []
+   "loan_duplicates": [],
+   "repeated": [
+    {
+     "amount": "6.00",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1371,
+     "monthly": false,
+     "name": "Banco Ficticio"
+    },
+    {
+     "amount": "10.20",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1394,
+     "monthly": true,
+     "name": "Comercio Muestra"
+    },
+    {
+     "amount": "515.77",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1467,
+     "monthly": true,
+     "name": "Cuota prestamo inventado"
+    },
+    {
+     "amount": "12.35",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1391,
+     "monthly": true,
+     "name": "Farmacia Demo"
+    },
+    {
+     "amount": "52.50",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1384,
+     "monthly": true,
+     "name": "Gasolinera Demo Norte"
+    },
+    {
+     "amount": "650.00",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1378,
+     "monthly": true,
+     "name": "Inmobiliaria Ficticia SA"
+    },
+    {
+     "amount": "59.40",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1386,
+     "monthly": true,
+     "name": "Moda Demo SL"
+    },
+    {
+     "amount": "153.90",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1385,
+     "monthly": true,
+     "name": "QZ Market Demo"
+    },
+    {
+     "amount": "34.80",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1379,
+     "monthly": true,
+     "name": "Restaurante Demo Sol"
+    },
+    {
+     "amount": "9.99",
+     "currency": "EUR",
+     "direction": "expense",
+     "id": 1373,
+     "monthly": true,
+     "name": "Streaming Ficticio SL"
+    },
+    {
+     "amount": "1.37",
+     "currency": "EUR",
+     "direction": "income",
+     "id": 1395,
+     "monthly": false,
+     "name": "Banco Ficticio"
+    },
+    {
+     "amount": "2000.00",
+     "currency": "EUR",
+     "direction": "income",
+     "id": 1396,
+     "monthly": true,
+     "name": "Empresa Ficticia SL"
+    },
+    {
+     "amount": "2.61",
+     "currency": "EUR",
+     "direction": "income",
+     "id": 1397,
+     "monthly": true,
+     "name": "Intereses de la cuenta"
+    }
+   ]
   },
   "links": {
    "counts": {
@@ -18398,7 +18507,7 @@
   "/forecast": "cfbd58f9448c69aa68379f3192e54c4a8357f9c81e9c49397c66ae710ed77c9e",
   "/forecast/calendar": "70d8c6d104a2fdca23dc047839ad8f1fe56ae7515105b4687611a51214945284",
   "/forecast/calendar.json": "68412669e5ffdfa997db6673aa03f6064d0c91fee44f06797f7b10483bde5267",
-  "/forecast/items": "a5a4112b93e665f90eddaa8f5ced2f86a746a4d662febc3c479f27ba0b214d17",
+  "/forecast/items": "6d7e20c9952d08086134a1888d52ee4f53c05fad615a3987f4fa23dbddf35510",
   "/forecast/proposals": "aeeb0f7cb4a8fc654e94d284407020a46a616c970ba73b9ecf6d4eb6157c5b3c",
   "/forecast/scenarios.json": "cfbd58f9448c69aa68379f3192e54c4a8357f9c81e9c49397c66ae710ed77c9e",
   "/holders": "b72290157cb61442c3f5c0935028980a75d9c163c7a23ddd30f15f93dc769642",
