@@ -677,7 +677,7 @@ class GridService:
                     )
                 )
             }
-            parsed = {
+            parsed: dict[int, tuple[RowState, str | None, str | None]] = {
                 number: (status.value, code, field)
                 for number, status, code, field in session.execute(
                     select(r.row_number, r.status, r.error_code, r.error_field).where(

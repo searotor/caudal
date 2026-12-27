@@ -283,7 +283,7 @@ def _cp_ids(
             if stripped[(party, concept)] != query.cp:
                 continue
         if query.side is not None:
-            kind = kinds.get(category_id)
+            kind = kinds.get(category_id or 0)
             if kind is None:
                 side = "income" if amount > 0 else "expense"
             else:

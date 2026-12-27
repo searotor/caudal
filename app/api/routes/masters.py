@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any, Literal, get_args
 
 from pydantic import Field, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import NotNullable, func, select
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import Response
@@ -983,7 +983,7 @@ async def instruments_list(request: Request) -> Response:
             }
             moved: dict[int, set[int]] = {}
             for instrument_id, account_id in session.execute(
-                select(m.Movement.instrument_id, m.Movement.account_id)
+                select(NotNullable(m.Movement.instrument_id), m.Movement.account_id)
                 .where(m.Movement.instrument_id.is_not(None))
                 .distinct()
             ):

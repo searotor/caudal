@@ -31,7 +31,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, cast, get_args
 
-from sqlalchemy import CursorResult, Result, delete, func, insert, select, update
+from sqlalchemy import CursorResult, NotNullable, Result, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -1194,7 +1194,7 @@ def _settled_cash(session: Session, items: Sequence[Item], plan: Any) -> list[Se
         return []
     out: list[SettledCash] = []
     for account_id, settlement in session.execute(
-        select(m.Account.id, m.Account.settlement_account_id)
+        select(m.Account.id, NotNullable(m.Account.settlement_account_id))
         .where(m.Account.id.in_(sorted(days)), m.Account.settlement_account_id.is_not(None))
         .order_by(m.Account.id)
     ):
@@ -1550,7 +1550,7 @@ class _Writer:
             chunk = values[start : start + _INSERT_CHUNK]
             returned = self.s.execute(
                 insert(m.Movement).returning(
-                    m.Movement.id, m.Movement.account_id, m.Movement.dedupe_key
+                    m.Movement.id, m.Movement.account_id, NotNullable(m.Movement.dedupe_key)
                 ),
                 chunk,
             )

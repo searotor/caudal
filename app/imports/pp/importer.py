@@ -20,7 +20,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Final, Protocol, cast
 
-from sqlalchemy import CursorResult, delete, insert, select
+from sqlalchemy import CursorResult, NotNullable, delete, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -644,7 +644,7 @@ class PortfolioPerformanceImporter:
                 if instrument_id is not None:
                     gone.add(instrument_id)
             cash_boxes = session.execute(
-                select(m.Movement.cash_account_id, m.Movement.trade_date).where(
+                select(NotNullable(m.Movement.cash_account_id), m.Movement.trade_date).where(
                     m.Movement.import_batch_id == batch_id,
                     m.Movement.cash_account_id.is_not(None),
                 )

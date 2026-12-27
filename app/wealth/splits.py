@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, and_, select
+from sqlalchemy import ColumnElement, NotNullable, and_, select
 from sqlalchemy.orm import Session
 
 from app.core.calc.model import LoanSplit
@@ -86,20 +86,23 @@ def load_splits(session: Session) -> Splits:
         amounts[movement_id] = abs(amount)
         loan_of[movement_id] = loan_id
     deposit_of: dict[int, int] = {}
-    interest = keys.get(DEPOSIT_INTEREST_KEY)
-    if interest is not None:
+    interest_category = keys.get(DEPOSIT_INTEREST_KEY)
+    if interest_category is not None:
         closed = session.execute(
             select(
-                m.Deposit.id, m.Deposit.close_movement_id, m.Deposit.principal, m.Movement.amount
+                m.Deposit.id,
+                NotNullable(m.Deposit.close_movement_id),
+                m.Deposit.principal,
+                m.Movement.amount,
             )
             .join(m.Movement, m.Movement.id == m.Deposit.close_movement_id)
             .where(m.Movement.type == MovementType.CONTRIBUTION)
         )
-        for deposit_id, movement_id, principal, amount in closed:
-            if amount < principal or movement_id in by_movement:
+        for deposit_id, movement_id, deposited, amount in closed:
+            if amount < deposited or movement_id in by_movement:
                 continue
             by_movement[movement_id] = LoanSplit(
-                principal, amount - principal, Decimal(0), interest
+                deposited, amount - deposited, Decimal(0), interest_category
             )
             amounts[movement_id] = amount
             deposit_of[movement_id] = deposit_id
