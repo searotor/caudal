@@ -152,16 +152,26 @@ msgid "%(n)s more issues are not shown."
 msgstr "No se muestran %(n)s incidencias más."
 
 #, python-format
+msgid "%(n)s more not shown."
+msgstr "%(n)s más sin mostrar."
+
+#, python-format
 msgid "%(n)s movement"
 msgid_plural "%(n)s movements"
 msgstr[0] "%(n)s movimiento"
 msgstr[1] "%(n)s movimientos"
 
 #, python-format
-msgid "%(n)s movement pending."
-msgid_plural "%(n)s movements pending."
-msgstr[0] "%(n)s movimiento pendiente."
-msgstr[1] "%(n)s movimientos pendientes."
+msgid "%(n)s movement has no category."
+msgid_plural "%(n)s movements have no category."
+msgstr[0] "%(n)s movimiento no tiene categoría."
+msgstr[1] "%(n)s movimientos no tienen categoría."
+
+#, python-format
+msgid "%(n)s movement selected"
+msgid_plural "%(n)s movements selected"
+msgstr[0] "%(n)s movimiento seleccionado"
+msgstr[1] "%(n)s movimientos seleccionados"
 
 #, python-format
 msgid "%(n)s movement supports it"
@@ -176,16 +186,28 @@ msgstr[0] "%(n)s movimiento sin categoría"
 msgstr[1] "%(n)s movimientos sin categoría"
 
 #, python-format
-msgid "%(n)s movement without category has a suggestion."
-msgid_plural "%(n)s movements without category have a suggestion."
-msgstr[0] "%(n)s movimiento sin categoría tiene una sugerencia."
-msgstr[1] "%(n)s movimientos sin categoría tienen una sugerencia."
+msgid "%(n)s movement without category."
+msgid_plural "%(n)s movements without category."
+msgstr[0] "%(n)s movimiento sin categoría."
+msgstr[1] "%(n)s movimientos sin categoría."
+
+#, python-format
+msgid "%(n)s note written on these movements will be lost."
+msgid_plural "%(n)s notes written on these movements will be lost."
+msgstr[0] "Se perderá %(n)s observación escrita en estos movimientos."
+msgstr[1] "Se perderán %(n)s observaciones escritas en estos movimientos."
 
 #, python-format
 msgid "%(n)s of %(t)s new rows has no category."
 msgid_plural "%(n)s of %(t)s new rows have no category."
 msgstr[0] "%(n)s de %(t)s filas nuevas no tiene categoría."
 msgstr[1] "%(n)s de %(t)s filas nuevas no tienen categoría."
+
+#, python-format
+msgid "%(n)s of them has a suggestion."
+msgid_plural "%(n)s of them have a suggestion."
+msgstr[0] "%(n)s de ellos tiene sugerencia."
+msgstr[1] "%(n)s de ellos tienen sugerencia."
 
 #, python-format
 msgid "%(n)s opening movements"
@@ -568,6 +590,9 @@ msgstr "Un campo no está permitido para este tipo de movimiento."
 msgid "A filter of the report is not valid."
 msgstr "Un filtro del informe no es válido."
 
+msgid "A group cannot have more than 200 texts. Make a smaller one."
+msgstr "Un grupo no puede tener más de 200 textos. Haz uno más pequeño."
+
 msgid "A guided list to load your wealth and its history. Each step is marked when it is done."
 msgstr "Una lista guiada para cargar tu patrimonio y su historial. Cada paso se marca al completarlo."
 
@@ -675,6 +700,13 @@ msgstr ""
 "Una regla asigna una categoría a los movimientos cuyo texto coincide. Gana la primera regla que "
 "coincide."
 
+msgid ""
+"A rule of a category with subcategories assigns nothing: what it fits stays without category. "
+"Edit it and choose a subcategory."
+msgstr ""
+"Una regla de una categoría con subcategorías no asigna nada: lo que encaja se queda sin "
+"categoría. Edítala y elige una subcategoría."
+
 msgid "A rule of one account replaces the one of the country for it."
 msgstr "La regla de una cuenta sustituye para ella a la del país."
 
@@ -709,6 +741,9 @@ msgstr ""
 "Un texto era más largo de lo que admite el campo y se ha cortado (descripciones a 500 caracteres,"
 " contrapartes y nombres a 120, referencias a 100). No hace falta hacer nada salvo que te importe "
 "el texto cortado."
+
+msgid "A text with no movements now"
+msgstr "Un texto que ya no tiene movimientos"
 
 msgid "A text with no rule"
 msgstr "Un texto sin regla"
@@ -938,6 +973,10 @@ msgstr "Añadir"
 msgid "Add a loan"
 msgstr "Añadir un préstamo"
 
+#, python-format
+msgid "Add a note to movement %(id)s"
+msgstr "Añadir una observación al movimiento %(id)s"
+
 msgid "Add a planned item"
 msgstr "Añadir partida"
 
@@ -1055,8 +1094,14 @@ msgstr "Todos los datos"
 msgid "All deposits"
 msgstr "Todos los depósitos"
 
+msgid "All expense categories"
+msgstr "Todas las de gastos"
+
 msgid "All holders"
 msgstr "Todos los titulares"
+
+msgid "All income categories"
+msgstr "Todas las de ingresos"
 
 msgid "All indices"
 msgstr "Todos los índices"
@@ -1518,6 +1563,9 @@ msgstr "Volver al instrumento"
 msgid "Back to the profile"
 msgstr "Volver al perfil"
 
+msgid "Back to the report"
+msgstr "Volver al informe"
+
 msgid "Back to the start"
 msgstr "Volver al inicio"
 
@@ -1563,6 +1611,9 @@ msgstr "Entre -20 y 20."
 
 msgid "Between two dates"
 msgstr "Entre dos fechas"
+
+msgid "Between your accounts"
+msgstr "Entre tus cuentas"
 
 msgid "Boat"
 msgstr "Embarcación"
@@ -1742,6 +1793,9 @@ msgstr "Las categorías solo pueden tener dos niveles."
 
 msgid "Categories classify income and expenses. Two levels: a category and its subcategories."
 msgstr "Las categorías clasifican ingresos y gastos. Dos niveles: una categoría y sus subcategorías."
+
+msgid "Categories to reassign"
+msgstr "Categorías por reasignar"
 
 msgid "Category"
 msgstr "Categoría"
@@ -1970,11 +2024,17 @@ msgstr "Elige un periodo de dos años como máximo."
 msgid "Choose a series"
 msgstr "Elige una serie"
 
+msgid "Choose a subcategory of this category."
+msgstr "Elige una subcategoría de esta categoría."
+
 msgid "Choose an account that records income and expenses."
 msgstr "Elige una cuenta que registre ingresos y gastos."
 
 msgid "Choose at least one leg."
 msgstr "Elige al menos una pata."
+
+msgid "Choose category"
+msgstr "Elegir categoría"
 
 msgid "Choose one"
 msgstr "Elige uno"
@@ -2285,6 +2345,9 @@ msgstr "Crear la regla y aplicarla"
 
 msgid "Create user"
 msgstr "Crear usuario"
+
+msgid "Create «Other»"
+msgstr "Crear «Otros»"
 
 msgid "Creates adjustment movements dated on the snapshot so that Caudal matches the declared position."
 msgstr ""
@@ -2862,6 +2925,13 @@ msgstr ""
 "gasto."
 
 msgid ""
+"Each one is over 150 and over what its category usually spends in a month. Nothing is set apart "
+"until you say so."
+msgstr ""
+"Cada uno supera 150 y lo que su categoría suele gastar en un mes. No se aparta nada hasta que lo "
+"digas."
+
+msgid ""
 "Each pair is a withdrawal and a deposit that look like one transfer between your accounts. "
 "Accepted pairs keep their cost and date."
 msgstr ""
@@ -2876,6 +2946,9 @@ msgstr ""
 "Cada fecha prevista se compara con el único movimiento que le enlazas, no con todo lo que gastas "
 "en su categoría. La desviación es lo que de verdad entró o salió menos lo previsto; aparece "
 "cuando la fecha está enlazada o cuando ha pasado sin movimiento."
+
+msgid "Each text apart, exactly as written."
+msgstr "Cada texto por separado, tal como está escrito."
 
 msgid "Earlier dates without a movement"
 msgstr "Fechas anteriores sin movimiento"
@@ -3090,6 +3163,9 @@ msgstr "Exportar perfiles"
 
 msgid "Export what is filtered:"
 msgstr "Exportar lo filtrado:"
+
+msgid "Extraordinary"
+msgstr "Extraordinario"
 
 msgid "F8 goes to the next problem and Shift+F8 to the previous one. Tab leaves the grid."
 msgstr "F8 va al problema siguiente y Mayús+F8 al anterior. Tab sale de la rejilla."
@@ -3417,6 +3493,9 @@ msgstr "Dado el"
 
 msgid "Go to a month"
 msgstr "Ir a un mes"
+
+msgid "Go to the rules"
+msgstr "Ir a las reglas"
 
 msgid "Good"
 msgstr "Buena"
@@ -3989,6 +4068,9 @@ msgstr "¿Es un depósito?"
 msgid "Issues found while reading the file"
 msgstr "Incidencias encontradas al leer el fichero"
 
+msgid "It assigns nothing until you choose one."
+msgstr "No asigna nada hasta que elijas una."
+
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
 " above."
@@ -4035,6 +4117,12 @@ msgstr "Tiene filas de sección."
 msgid "It has several tables one after another (blocks)."
 msgstr "Tiene varias tablas seguidas (bloques)."
 
+#, python-format
+msgid "It includes %(n)s transfer between your own accounts, which is not spending:"
+msgid_plural "It includes %(n)s transfers between your own accounts, which are not spending:"
+msgstr[0] "Incluye %(n)s traspaso entre tus cuentas, que no es gasto:"
+msgstr[1] "Incluye %(n)s traspasos entre tus cuentas, que no son gasto:"
+
 msgid "It is"
 msgstr "Es"
 
@@ -4047,6 +4135,9 @@ msgstr ""
 
 msgid "It is needed after all"
 msgstr "Sí que hace falta"
+
+msgid "It is not"
+msgstr "No lo es"
 
 msgid "It is not a deposit"
 msgstr "No es un depósito"
@@ -4114,6 +4205,19 @@ msgstr "Su cabecera ocupa más de una fila."
 
 msgid "January"
 msgstr "Enero"
+
+msgid "Join equal texts"
+msgstr "Juntar textos iguales"
+
+msgid ""
+"Join the texts that are the same counterparty. Caudal compares them on this machine and only "
+"keeps a code of each text, not the text."
+msgstr ""
+"Junta los textos que son la misma contraparte. Caudal los compara en este equipo y solo guarda un"
+" código de cada texto, no el texto."
+
+msgid "Join them"
+msgstr "Juntar"
 
 msgid "July"
 msgstr "Julio"
@@ -4356,6 +4460,9 @@ msgstr "Vivienda habitual"
 msgid "Main menu"
 msgstr "Menú principal"
 
+msgid "Manage counterparties"
+msgstr "Gestionar contrapartes"
+
 msgid "Manage payment links"
 msgstr "Gestionar los enlaces de cuotas"
 
@@ -4394,6 +4501,9 @@ msgstr "Marcar todas como ajustes"
 msgid "Mark all as transfers"
 msgstr "Marcar todas como traspasos"
 
+msgid "Mark as extraordinary"
+msgstr "Marcar como extraordinarios"
+
 msgid "Mark as reviewed"
 msgstr "Marcar como revisado"
 
@@ -4402,6 +4512,10 @@ msgstr "Marcar los dos movimientos como un traspaso entre tus cuentas."
 
 msgid "Mark deposits"
 msgstr "Marcar depósitos"
+
+#, python-format
+msgid "Mark movement %(id)s as extraordinary"
+msgstr "Marcar el movimiento %(id)s como extraordinario"
 
 msgid "Mark several below to undo them together."
 msgstr "Marca varios abajo para deshacerlos juntos."
@@ -4495,8 +4609,14 @@ msgstr "Mixto"
 msgid "Mixed (fixed first, then variable)"
 msgstr "Mixto (primero fijo, luego variable)"
 
+msgid "Money in"
+msgstr "Entradas"
+
 msgid "Money market"
 msgstr "Monetario"
+
+msgid "Money out"
+msgstr "Salidas"
 
 msgid "Month"
 msgstr "Mes"
@@ -4565,6 +4685,13 @@ msgstr "Moto"
 msgid "Move down"
 msgstr "Bajar"
 
+#, python-format
+msgid "Move it to «%(name)s»"
+msgstr "Pasarlos a «%(name)s»"
+
+msgid "Move it to «Other» (created if missing)"
+msgstr "Pasarlos a «Otros» (se crea si falta)"
+
 msgid "Move the opening balance to the start of this statement"
 msgstr "Mover el saldo de apertura al inicio de este extracto"
 
@@ -4585,6 +4712,9 @@ msgstr "Movimientos importados"
 
 msgid "Movements of the charge account"
 msgstr "Movimientos de la cuenta de cargo"
+
+msgid "Movements to reassign"
+msgstr "Movimientos por reasignar"
 
 msgid "Movements unlike the ones you have already categorised: choose their category."
 msgstr "Movimientos que no se parecen a los que ya has clasificado: elige su categoría."
@@ -4616,6 +4746,9 @@ msgstr "Nombre"
 
 msgid "Name conflict"
 msgstr "Conflicto de nombre"
+
+msgid "Name of the group"
+msgstr "Nombre del grupo"
 
 msgid "Name of the instrument."
 msgstr "Nombre del instrumento."
@@ -4770,6 +4903,9 @@ msgstr "No"
 msgid "No category"
 msgstr "Sin categoría"
 
+msgid "No category matches what you have typed."
+msgstr "Ninguna categoría coincide con lo que has escrito."
+
 msgid "No charge found"
 msgstr "No se ha encontrado cargo"
 
@@ -4817,6 +4953,9 @@ msgstr "Sin clave"
 
 msgid "No model: keeps the last valuation"
 msgstr "Sin modelo: se mantiene la última valoración"
+
+msgid "No movement is waiting for a category."
+msgstr "No hay ningún movimiento pendiente de categoría."
 
 msgid "No movement of that kind is near this date. Import the statement or add the movement first."
 msgstr ""
@@ -4906,6 +5045,9 @@ msgstr "Sin historial suficiente"
 msgid "Not enough history: it starts on %(date)s."
 msgstr "No hay historial suficiente: empieza el %(date)s."
 
+msgid "Not extraordinary"
+msgstr "No es extraordinario"
+
 msgid "Not known"
 msgstr "No se sabe"
 
@@ -4924,6 +5066,13 @@ msgstr "Sin verificar"
 msgid "Not yet"
 msgstr "Todavía no"
 
+msgid "Note"
+msgstr "Observación"
+
+#, python-format
+msgid "Note of movement %(id)s"
+msgstr "Observación del movimiento %(id)s"
+
 msgid "Notes"
 msgstr "Notas"
 
@@ -4939,6 +5088,9 @@ msgid ""
 msgstr ""
 "No se descarga nada de un proveedor hasta que lo actives aquí. Puedes desactivar cada uno cuando "
 "quieras."
+
+msgid "Nothing is left to reassign."
+msgstr "No queda nada por reasignar."
 
 msgid "Nothing is planned in these days."
 msgstr "No hay nada previsto en estos días."
@@ -4962,6 +5114,9 @@ msgid ""
 msgstr ""
 "Nada que descargar: un instrumento solo se descarga con una fuente de precios confirmada y "
 "activa, y con una posición abierta o en la lista de seguimiento."
+
+msgid "Nothing to propose."
+msgstr "No hay nada que proponer."
 
 msgid "Nothing to show in this section."
 msgstr "No hay nada que mostrar en esta sección."
@@ -5062,6 +5217,9 @@ msgstr ""
 msgid "Only an administrator can save a comparison."
 msgstr "Solo un administrador puede guardar una comparación."
 
+msgid "Only complete months are shown."
+msgstr "Solo salen meses completos."
+
 msgid "Only for an account with no earlier movements: the declared position becomes its starting point."
 msgstr ""
 "Solo para una cuenta sin movimientos anteriores: la posición declarada pasa a ser su punto de "
@@ -5100,6 +5258,12 @@ msgstr ""
 
 msgid "Only the last digits, to tell similar accounts apart."
 msgstr "Solo los últimos dígitos, para distinguir cuentas parecidas."
+
+msgid "Only the movements of one counterparty."
+msgstr "Solo los movimientos de una contraparte."
+
+msgid "Only the movements set apart as extraordinary."
+msgstr "Solo los movimientos apartados como extraordinarios."
 
 msgid ""
 "Only the movements without category. Choose one in each row, or mark several and assign them "
@@ -5362,9 +5526,6 @@ msgstr "Pendiente"
 msgid "Pending confirmation"
 msgstr "Pendiente de confirmación"
 
-msgid "Pending movements"
-msgstr "Movimientos pendientes"
-
 msgid "Pension plan"
 msgstr "Plan de pensiones"
 
@@ -5416,6 +5577,9 @@ msgstr "Ingresos y gastos previstos"
 msgid "Planned items"
 msgstr "Partidas"
 
+msgid "Planned items of this category"
+msgstr "Partidas previstas de esta categoría"
+
 msgid "Points"
 msgstr "Puntos"
 
@@ -5458,6 +5622,9 @@ msgstr "Posibles movimientos duplicados de importaciones distintas"
 
 msgid "Possible duplicates"
 msgstr "Posibles duplicados"
+
+msgid "Possible extraordinary expenses"
+msgstr "Posibles gastos extraordinarios"
 
 msgid "Possible personal data (a name, a number, an e-mail address)."
 msgstr "Posibles datos personales (un nombre, un número, una dirección de correo)."
@@ -5640,6 +5807,10 @@ msgstr "Controles de la proyección"
 msgid "Projection horizon (months)"
 msgstr "Horizonte de la proyección (meses)"
 
+#, python-format
+msgid "Proposal %(n)s"
+msgstr "Propuesta %(n)s"
+
 msgid "Proposal lists"
 msgstr "Listas de propuestas"
 
@@ -5657,6 +5828,9 @@ msgstr "Volver a proponer"
 
 msgid "Proposed categories"
 msgstr "Categorías propuestas"
+
+msgid "Proposed joins"
+msgstr "Uniones propuestas"
 
 msgid "Proposed transfers"
 msgstr "Traspasos propuestos"
@@ -5745,6 +5919,9 @@ msgstr "Plusvalías realizadas por año"
 
 msgid "Reason"
 msgstr "Motivo"
+
+msgid "Reassign them"
+msgstr "Reasignarlos"
 
 msgid "Rebuild from the steps"
 msgstr "Reconstruir a partir de los pasos"
@@ -5835,8 +6012,21 @@ msgstr "Avisar para comprobar con el banco pasados (meses)"
 msgid "Remove"
 msgstr "Quitar"
 
+msgid "Remove the category"
+msgstr "Quitar la categoría"
+
+msgid "Remove the extraordinary mark"
+msgstr "Quitar la marca"
+
+#, python-format
+msgid "Remove the extraordinary mark of movement %(id)s"
+msgstr "Quitar la marca de extraordinario del movimiento %(id)s"
+
 msgid "Removed with their row"
 msgstr "Eliminadas con su fila"
+
+msgid "Rename"
+msgstr "Cambiar el nombre"
 
 msgid "Renews"
 msgstr "Renueva"
@@ -5963,8 +6153,8 @@ msgstr "Fechas de revisión"
 msgid "Review every (months)"
 msgstr "Revisar cada (meses)"
 
-msgid "Review the pending movements"
-msgstr "Revisar los movimientos pendientes"
+msgid "Review them"
+msgstr "Revisarlos"
 
 msgid "Review them in Possible transfers"
 msgstr "Revísalos en Posibles traspasos"
@@ -6046,6 +6236,9 @@ msgstr "Reglas por prioridad"
 msgid "Rules in the order they are tried"
 msgstr "Reglas en el orden en que se prueban"
 
+msgid "Rules of this category"
+msgstr "Reglas de esta categoría"
+
 msgid "Run a trial preview"
 msgstr "Hacer una vista previa de prueba"
 
@@ -6099,6 +6292,9 @@ msgstr "Guardar clave"
 
 msgid "Save movement"
 msgstr "Guardar movimiento"
+
+msgid "Save note"
+msgstr "Guardar observación"
 
 msgid "Save projection settings"
 msgstr "Guardar los ajustes de la proyección"
@@ -6209,6 +6405,9 @@ msgstr "Cuadro"
 msgid "Search"
 msgstr "Buscar"
 
+msgid "Search category"
+msgstr "Buscar categoría"
+
 msgid "Search text"
 msgstr "Texto de búsqueda"
 
@@ -6259,6 +6458,15 @@ msgstr "Ver todos los movimientos de esta cuenta"
 msgid "See detail"
 msgstr "Ver detalle"
 
+msgid "See expenses and between your accounts"
+msgstr "Ver las de gastos y entre tus cuentas"
+
+msgid "See income and between your accounts"
+msgstr "Ver las de ingresos y entre tus cuentas"
+
+msgid "See the exact texts"
+msgstr "Ver los textos exactos"
+
 msgid "See the interest"
 msgstr "Ver los intereses"
 
@@ -6299,6 +6507,12 @@ msgstr ""
 msgid "Select movement %(id)s"
 msgstr "Seleccionar el movimiento %(id)s"
 
+msgid "Select movements to assign them a category at once."
+msgstr "Selecciona movimientos para asignarles una categoría a la vez."
+
+msgid "Select the whole page"
+msgstr "Seleccionar toda la página"
+
 msgid "Sell"
 msgstr "Vender"
 
@@ -6331,6 +6545,9 @@ msgstr "Series, fuentes y revisión."
 
 msgid "Sessions"
 msgstr "Sesiones"
+
+msgid "Set aside:"
+msgstr "Apartado:"
 
 msgid "Set the suggested category on every movement with a high confidence suggestion?"
 msgstr "¿Poner la categoría sugerida en todos los movimientos con una sugerencia de confianza alta?"
@@ -6515,6 +6732,9 @@ msgstr ""
 msgid "Some exchange rates are out of date or missing."
 msgstr "Faltan o están desactualizados algunos tipos de cambio."
 
+msgid "Some of those texts are not there any more. Reload the page and choose again."
+msgstr "Alguno de esos textos ya no está. Recarga la página y elige de nuevo."
+
 msgid "Some planned items have a currency without an exchange rate and are left out."
 msgstr "Algunas partidas están en una divisa sin tipo de cambio y quedan fuera."
 
@@ -6624,6 +6844,10 @@ msgstr "Paso 3. Confirmar o descartar"
 msgid "Steps"
 msgstr "Pasos"
 
+#, python-format
+msgid "Still directly in categories that now have subcategories: %(what)s."
+msgstr "Siguen directamente en categorías que ahora tienen subcategorías: %(what)s."
+
 msgid "Still wrong"
 msgstr "Siguen"
 
@@ -6647,6 +6871,9 @@ msgstr "Fuerte"
 
 msgid "Structure"
 msgstr "Estructura"
+
+msgid "Subcategory missing"
+msgstr "Falta la subcategoría"
 
 msgid "Subtotal"
 msgstr "Subtotal"
@@ -6704,6 +6931,12 @@ msgstr ""
 
 msgid "Tab"
 msgstr "Tabulador"
+
+msgid "Take the ticked texts out"
+msgstr "Sacar los textos marcados"
+
+msgid "Take this group apart? Its texts will not be proposed again."
+msgstr "¿Deshacer este grupo? No se volverán a proponer sus textos."
 
 msgid "Tax"
 msgstr "Impuesto"
@@ -6771,6 +7004,9 @@ msgid ""
 msgstr ""
 "Texto que indica la clase de movimiento. En un paso posterior asociarás cada texto distinto a un "
 "tipo de movimiento."
+
+msgid "Texts that only differ in numbers or references are added together, and so are your groups."
+msgstr "Se suman juntos los textos que solo cambian en números o referencias, y también tus grupos."
 
 msgid "That Home Assistant user is not known."
 msgstr "Ese usuario de Home Assistant no se conoce."
@@ -7035,6 +7271,9 @@ msgstr "El catálogo todavía no tiene perfiles."
 msgid "The catalog is already being checked. Wait for it to finish."
 msgstr "Ya se está comprobando el catálogo. Espera a que termine."
 
+msgid "The categories could not be loaded."
+msgstr "No se han podido cargar las categorías."
+
 msgid "The category does not exist."
 msgstr "La categoría no existe."
 
@@ -7047,6 +7286,9 @@ msgid ""
 msgstr ""
 "La categoría tiene movimientos, reglas, partidas previstas o subcategorías, así que no se puede "
 "eliminar. Puedes archivarla."
+
+msgid "The category has no subcategories yet: create the first one by hand."
+msgstr "La categoría aún no tiene subcategorías: crea la primera a mano."
 
 msgid "The category is archived."
 msgstr "La categoría está archivada."
@@ -7248,6 +7490,9 @@ msgstr ""
 "Antes de generar el fichero se comprueba si la exportación contiene datos personales (nombres de "
 "titulares, números parecidos a un IBAN)."
 
+msgid "The extraordinary movements are left out of the reference too."
+msgstr "Los extraordinarios también se apartan de la referencia."
+
 msgid "The figures cannot be calculated with the current movements. Check the movements of the account."
 msgstr ""
 "No se pueden calcular las cifras con los movimientos actuales. Revisa los movimientos de la "
@@ -7309,6 +7554,9 @@ msgstr "La primera fila es exactamente esta:"
 
 msgid "The folder does not pass the catalog checks, so there is nothing to download."
 msgstr "La carpeta no supera las comprobaciones del catálogo, así que no hay nada que descargar."
+
+msgid "The group does not exist. Reload the page."
+msgstr "El grupo no existe. Recarga la página."
 
 msgid "The guide of the community catalog explains how to write the folder."
 msgstr "La guía del catálogo de la comunidad explica cómo escribir la carpeta."
@@ -7479,6 +7727,14 @@ msgstr "El dinero del que dispones ahora y cómo puede evolucionar con lo que es
 msgid "The month is not valid."
 msgstr "El mes no es válido."
 
+#, python-format
+msgid ""
+"The month that weighs most in the average of the last 12 months is %(month)s, with a savings rate"
+" of %(rate)s."
+msgstr ""
+"El mes que más pesa en la media de los últimos 12 meses es %(month)s, con una tasa de ahorro del "
+"%(rate)s."
+
 msgid "The more intense the colour, the larger the amount."
 msgstr "Cuanto más intenso el color, mayor el importe."
 
@@ -7519,6 +7775,9 @@ msgstr ""
 "Se mantiene el saldo inicial anterior de la cuenta: este fichero acaba antes de esa apertura, así"
 " que moverla perdería los movimientos entre el final del fichero y la apertura. Importa un "
 "extracto que llegue hasta esa fecha para moverla."
+
+msgid "The ones you use most"
+msgstr "Las que más usas"
 
 msgid ""
 "The only network traffic of Caudal: public prices. A provider only receives the ISIN or ticker of"
@@ -7781,6 +8040,9 @@ msgstr "La fila tiene un número de columnas incorrecto."
 msgid "The rows of the file could not be loaded."
 msgstr "No se han podido cargar las filas del fichero."
 
+msgid "The rule assigns nothing until it has a subcategory."
+msgstr "La regla no asigna nada hasta que tenga una subcategoría."
+
 msgid "The rule does not exist."
 msgstr "La regla no existe."
 
@@ -8026,6 +8288,9 @@ msgstr "Todavía no hay bienes."
 msgid "There are no errors left that block the confirmation."
 msgstr "Ya no quedan errores que impidan confirmar."
 
+msgid "There are no groups yet."
+msgstr "Todavía no hay grupos."
+
 msgid "There are no movements to summarize yet."
 msgstr "Todavía no hay movimientos que resumir."
 
@@ -8052,6 +8317,9 @@ msgstr "Hay demasiados bienes."
 
 msgid "There are too many categories."
 msgstr "Hay demasiadas categorías."
+
+msgid "There are too many different texts to compare them: nothing is proposed."
+msgstr "Hay demasiados textos distintos para compararlos: no se propone nada."
 
 msgid "There are too many index series."
 msgstr "Hay demasiadas series de índice."
@@ -8222,6 +8490,12 @@ msgstr ""
 "Se aprenden de tus propios movimientos categorizados. Revisa las demás, marca las correctas y "
 "acéptalas."
 
+msgid "They are not the same"
+msgstr "No son lo mismo"
+
+msgid "They keep working. When you edit one, choose a subcategory."
+msgstr "Siguen funcionando. Cuando edites una, elige una subcategoría."
+
 msgid "This account holds no positions or cash of its own to compare."
 msgstr "Esta cuenta no tiene posiciones ni efectivo propio que comparar."
 
@@ -8233,6 +8507,9 @@ msgstr "Esta acción necesita una confirmación reciente de tu contraseña."
 
 msgid "This administrator comes from the add-on options and cannot be demoted here."
 msgstr "Este administrador procede de las opciones del add-on y no se le puede degradar aquí."
+
+msgid "This category has nothing left to reassign."
+msgstr "En esta categoría ya no queda nada por reasignar."
 
 msgid "This charge is right"
 msgstr "Este cargo es correcto"
@@ -8466,6 +8743,9 @@ msgstr "Hasta"
 msgid "To account"
 msgstr "Cuenta de destino"
 
+msgid "To be reassigned"
+msgstr "Por reasignar"
+
 msgid "To check"
 msgstr "Revisar"
 
@@ -8573,6 +8853,9 @@ msgstr "Totales por categoría y divisa"
 msgid "Totals by currency, type and instrument"
 msgstr "Totales por divisa, tipo e instrumento"
 
+msgid "Totals of all the movements listed, on every page"
+msgstr "Totales de todos los movimientos de la lista, en todas las páginas"
+
 msgid "Totals of the month"
 msgstr "Totales del mes"
 
@@ -8674,6 +8957,9 @@ msgstr ""
 "UTF-8, separado por punto y coma, hasta %(max)s MiB y %(rows)s filas. Los instrumentos deben "
 "existir ya: este fichero no crea ninguno."
 
+msgid "Uncategorised movements"
+msgstr "Pendientes de categoría"
+
 msgid "Uncategorized"
 msgstr "Sin categorizar"
 
@@ -8685,6 +8971,9 @@ msgstr "Deshacer"
 
 msgid "Undo the decision"
 msgstr "Deshacer la decisión"
+
+msgid "Undo the group"
+msgstr "Deshacer el grupo"
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
 msgstr ""
@@ -8777,6 +9066,9 @@ msgstr ""
 "reciente. Los ficheros protegidos con contraseña no se leen. El fichero se lee en un proceso "
 "aislado y se borra en cuanto se prepara la vista previa."
 
+msgid "Up to 500 characters. Leave it empty to delete the note."
+msgstr "Hasta 500 caracteres. Déjala vacía para borrar la observación."
+
 msgid "Up to date"
 msgstr "Al día"
 
@@ -8866,6 +9158,9 @@ msgstr "Usuarios"
 
 msgid "Usual income and expenses that are not planned"
 msgstr "Ingresos y gastos habituales no previstos"
+
+msgid "Usual month"
+msgstr "Mes habitual"
 
 msgid "Usual percentages"
 msgstr "Porcentajes habituales"
@@ -9014,6 +9309,16 @@ msgstr "¿Qué contiene el fichero?"
 msgid "What is coming in the next 60 days."
 msgstr "Lo que llega en los próximos 60 días."
 
+msgid ""
+"What is still directly in a category that now has subcategories. Nothing changes until you choose"
+" a subcategory."
+msgstr ""
+"Lo que sigue directamente en una categoría que ahora tiene subcategorías. Nada cambia hasta que "
+"elijas una subcategoría."
+
+msgid "What should happen to what it has?"
+msgstr "¿Qué hacemos con lo que tiene?"
+
 msgid "What the file contains"
 msgstr "Qué contiene el fichero"
 
@@ -9121,8 +9426,8 @@ msgstr ""
 msgid "Which document the download covers"
 msgstr "Qué documento cubre la descarga"
 
-msgid "Which pending movements"
-msgstr "Qué movimientos pendientes"
+msgid "Which movements without category"
+msgstr "Qué movimientos sin categoría"
 
 msgid "Who"
 msgstr "Quién"
@@ -9148,6 +9453,9 @@ msgid ""
 msgstr ""
 "Con un índice, el tipo es el índice más el diferencial, limitado por el mínimo y el máximo del "
 "préstamo (o los topes del ARM). Un tipo pactado se aplica tal cual."
+
+msgid "With extraordinary movements"
+msgstr "Con extraordinarios"
 
 msgid "With one bracket from 0, that percentage applies to every payment."
 msgstr "Con un solo tramo desde 0, ese porcentaje se aplica a todos los pagos."
@@ -9191,6 +9499,12 @@ msgstr "Estado de la retención"
 
 msgid "Without an account"
 msgstr "Sin cuenta"
+
+msgid "Without extraordinary movements"
+msgstr "Sin extraordinarios"
+
+msgid "Without extraordinary movements."
+msgstr "Sin extraordinarios."
 
 msgid "Without suggestion"
 msgstr "Sin sugerencia"
@@ -9299,6 +9613,9 @@ msgid "Your data is not lost. Other pages may still open: from Import you can re
 msgstr ""
 "Tus datos no se han perdido. Otras páginas pueden seguir abriéndose: desde Importar puedes "
 "revertir la última importación."
+
+msgid "Your groups"
+msgstr "Tus grupos"
 
 #, python-format
 msgid ""
@@ -9607,6 +9924,12 @@ msgstr "manual"
 msgid "matures on %(date)s"
 msgstr "vence el %(date)s"
 
+msgid "money in"
+msgstr "entradas"
+
+msgid "money out"
+msgstr "salidas"
+
 msgid "month"
 msgstr "mes"
 
@@ -9783,6 +10106,10 @@ msgstr[0] "{n} sigue"
 msgstr[1] "{n} siguen"
 
 #, python-format
+msgid "«%(name)s» has %(uses)s. With a subcategory it only shows their total."
+msgstr "«%(name)s» tiene %(uses)s. Con una subcategoría solo muestra el total."
+
+#, python-format
 msgid ""
 "«%(name)s» is the original name of the category you renamed «%(current)s». Use that one, or press"
 " the button again if you want another category called «%(name)s»."
@@ -9794,6 +10121,16 @@ msgstr ""
 #~ msgid_plural "%(n)s movements of last month have no category."
 #~ msgstr[0] "%(n)s movimiento del mes pasado no tiene categoría."
 #~ msgstr[1] "%(n)s movimientos del mes pasado no tienen categoría."
+
+#~ msgid "%(n)s movement pending."
+#~ msgid_plural "%(n)s movements pending."
+#~ msgstr[0] "%(n)s movimiento pendiente."
+#~ msgstr[1] "%(n)s movimientos pendientes."
+
+#~ msgid "%(n)s movement without category has a suggestion."
+#~ msgid_plural "%(n)s movements without category have a suggestion."
+#~ msgstr[0] "%(n)s movimiento sin categoría tiene una sugerencia."
+#~ msgstr[1] "%(n)s movimientos sin categoría tienen una sugerencia."
 
 #~ msgid "%(n)s purchase or sale of this file takes its cash from this settlement account:"
 #~ msgid_plural "%(n)s purchases and sales of this file take their cash from this settlement account:"
@@ -9986,6 +10323,9 @@ msgstr ""
 #~ "traspaso entre tus cuentas, o el cargo de una"
 #~ " inversión que ya está registrada."
 
+#~ msgid "Pending movements"
+#~ msgstr "Movimientos pendientes"
+
 #~ msgid "Portfolio"
 #~ msgstr "Cartera"
 
@@ -9997,6 +10337,9 @@ msgstr ""
 #~ "Recibir un préstamo mueve dinero pero no es un"
 #~ " ingreso: da a ese movimiento la categoría "
 #~ "«Bienes propios» (interna)."
+
+#~ msgid "Review the pending movements"
+#~ msgstr "Revisar los movimientos pendientes"
 
 #~ msgid "Review the uncategorised movements"
 #~ msgstr "Revisar los movimientos sin categoría"
@@ -10187,6 +10530,9 @@ msgstr ""
 #~ "interest of the deposits that matured."
 #~ msgstr ""
 
+#~ msgid "Which pending movements"
+#~ msgstr "Qué movimientos pendientes"
+
 #~ msgid "Withheld on deposits"
 #~ msgstr "Retenido en depósitos"
 
@@ -10198,4 +10544,7 @@ msgstr ""
 
 #~ msgid "Yearly return"
 #~ msgstr "Rentabilidad anual"
+
+#~ msgid "no category"
+#~ msgstr "sin categoría"
 
