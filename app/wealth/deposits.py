@@ -21,6 +21,7 @@ from typing import Any, Final, Literal
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cashflow.assignable import assignable_category_ids
 from app.cashflow.counted import Counted, load_counted
 from app.core.calc.cashflow import add_months
 from app.core.calc.deposits import (
@@ -60,6 +61,7 @@ PROPOSALS_MAX: Final = 500  # open deposits whose closing entry is looked for, n
 SUGGEST_SCAN: Final = 1_000  # newest withdrawals looked at for the suggestions
 RENEWAL_DAYS: Final = 3  # a deposit opened this close to the closing of another renews it
 TAXES_KEY: Final = "expense.taxes"
+TAXES_CHILD_KEY: Final = "expense.taxes.taxes"
 CASH_TYPES: Final = (m.AccountType.CURRENT, m.AccountType.SAVINGS)
 PICK_DAYS: Final = 31  # a charge chosen by hand may be this far from its interest
 HINTS_PER_DAY: Final = 50  # interests of one account and day compared with each charge
@@ -660,6 +662,23 @@ class DepositsService:
                 continue
             found |= wanted & self.interest_checks(actor, year).charges
         return found
+
+    def withholding_category(self, actor: Actor) -> int | None:
+        """The category a withholding is offered (SPEC 16.2.2): «Taxes» while it has no
+        subcategories, else its factory «Taxes» subcategory if active, else none: one of the
+        others has to be chosen."""
+        require_viewer(actor)
+        with self._factory() as session:
+            found = {
+                key: i
+                for i, key in session.execute(
+                    select(m.Category.id, m.Category.system_key).where(
+                        m.Category.system_key.in_((TAXES_KEY, TAXES_CHILD_KEY)),
+                        m.Category.id.in_(sorted(assignable_category_ids(session))),
+                    )
+                )
+            }
+        return found.get(TAXES_KEY, found.get(TAXES_CHILD_KEY))
 
     def interest_checks(self, actor: Actor, year: int) -> InterestChecks:
         """What the other screens need of the withholdings of a year, without the list of each

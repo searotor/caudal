@@ -310,7 +310,12 @@ async def interest_list(request: Request) -> Response:
     def load() -> dict[str, Any]:
         data = services.deposits.interest_entries(actor, year)
         names = reference_names(services, actor, me(request).locale, with_categories=True)
-        return {**data, "lookups": names}
+        return {
+            **data,
+            # what the selector comes with; `taxes_category_id` is «Taxes» itself
+            "taxes_default_id": services.deposits.withholding_category(actor),
+            "lookups": names,
+        }
 
     return respond(request, await run(load), page="interest/list.html")
 

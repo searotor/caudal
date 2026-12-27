@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any, Literal
 
 from pydantic import Field
+from sqlalchemy import func, select
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -15,12 +16,28 @@ from app.api.body import Body, Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.render import json_response, respond, wants_json
 from app.api.routes.common import actor_of, created, me, ok, parse_month, path_id, run, sv
+from app.api.routes.lookups import reference_names
+from app.api.routes.movements import (
+    PAGE_SIZE,
+    SEARCH_MAX_CHARS,
+    MovementsQuery,
+    movement_conditions,
+)
 from app.api.routing import route
-from app.cashflow.categories import UNSET, BulkOptions, CategoryError, RuleInput
+from app.cashflow.categories import (
+    UNSET,
+    BulkOptions,
+    CategoryError,
+    Existing,
+    RuleInput,
+)
+from app.cashflow.reassign import leftover_movements, leftovers
 from app.cashflow.service import simulation_text
 from app.core.calc.model import MonthStats
+from app.core.roles import require_viewer
 from app.core.textcheck import PlainText
 from app.core.types import CategoryKind, Role
+from app.db import models as m
 from app.prices.settings import base_currency
 
 # ----------------------------------------------------------------------------- cashflow
@@ -124,11 +141,13 @@ async def categories_tree(request: Request) -> Response:
     service = sv(request).categories
 
     def load() -> dict[str, Any]:
-        full = service.tree(actor, locale, include_archived=True)
+        full = service.tree(actor, locale, include_archived=True, today=sv(request).today())
         data: dict[str, Any] = {
             "categories": [c for c in full if query.archived or not c.archived],
             # used by Caudal itself and archived with a version that allowed it
             "archived_in_use": [c for c in full if c.in_use_by_caudal and c.archived],
+            # what is still directly in a category that now has subcategories (16.2.2)
+            "reassign": leftovers(sv(request).factory, actor),
         }
         if actor.role is Role.ADMIN:
             data["uses"] = service.uses(actor)
@@ -145,6 +164,8 @@ class CategoryCreate(Model):
     allow_factory_name: bool = False
     # there is another one with almost this name, and this one is wanted anyway
     allow_similar: bool = False
+    # its parent's movements, rules and planned items, when it is its first subcategory
+    existing: Existing = "later"
 
 
 @route("POST", "/categories", A)
@@ -158,6 +179,8 @@ async def category_create(request: Request) -> Response:
         kind=body.kind,
         allow_factory_name=body.allow_factory_name,
         allow_similar=body.allow_similar,
+        existing=body.existing,
+        locale=me(request).locale,
     )
     return created(id=cid)
 
@@ -182,6 +205,8 @@ async def category_update(request: Request) -> Response:
         parent_id=parent,
         sort_order=body.sort_order,
         allow_factory_name=body.allow_factory_name,
+        existing=body.existing,
+        locale=me(request).locale,
     )
     return ok()
 
@@ -190,6 +215,11 @@ class _CategoryPatch(Model):
     name: PlainText | None = Field(default=None, min_length=1, max_length=200)
     sort_order: int | None = Field(default=None, ge=0, le=100_000)
     allow_factory_name: bool = False
+    existing: Existing = "later"  # when it moves into a category without subcategories
+
+
+class _NoBody(Model):
+    pass
 
 
 class _ParentBody(Model):
@@ -198,6 +228,7 @@ class _ParentBody(Model):
 
 class ArchiveBody(Model):
     archived: bool = True
+    existing: Existing = "later"  # when it is restored as the first active subcategory
 
 
 @route("POST", "/categories/{id:int}/archive", A)
@@ -208,8 +239,23 @@ async def category_archive(request: Request) -> Response:
         path_id(request),
         actor_of(request),
         archived=body.archived,
+        existing=body.existing,
+        locale=me(request).locale,
     )
     return ok()
+
+
+@route("POST", "/categories/{id:int}/other", A)
+async def category_other(request: Request) -> Response:
+    """«Create «Other»» in a category that has subcategories and none called so."""
+    parse(_NoBody, await read_body(request))
+    other_id = await run(
+        sv(request).categories.ensure_other,
+        path_id(request),
+        actor_of(request),
+        locale=me(request).locale,
+    )
+    return ok(id=other_id)
 
 
 @route("POST", "/categories/{id:int}/delete", A)
@@ -217,6 +263,77 @@ async def category_delete(request: Request) -> Response:
     await read_body(request)
     await run(sv(request).categories.delete_category, path_id(request), actor_of(request))
     return ok()
+
+
+class ReassignQuery(Model):
+    category_id: int | None = Field(default=None, ge=1, le=2**62)  # none: the first affected
+    account_id: int | None = Field(default=None, ge=1, le=2**62)
+    date_from: date | None = None
+    date_to: date | None = None
+    search: str | None = Field(default=None, max_length=SEARCH_MAX_CHARS)
+    page: int = Field(default=1, ge=1, le=100_000)
+
+
+@route("GET", "/categories/reassign", V)
+async def categories_reassign(request: Request) -> Response:
+    """What is still directly in the categories that now have subcategories: the movements of one
+    of them, a page at a time, and its rules and planned items."""
+    query = parse_query(ReassignQuery, request)
+    services, actor = sv(request), actor_of(request)
+    locale = me(request).locale
+
+    def load() -> dict[str, Any]:
+        require_viewer(actor)
+        groups = leftovers(services.factory, actor)
+        chosen = query.category_id or (groups[0].category_id if groups else None)
+        wanted = [g.category_id for g in groups if g.category_id == chosen]
+        filters = MovementsQuery(
+            account_id=query.account_id,
+            date_from=query.date_from,
+            date_to=query.date_to,
+            search=query.search,
+        )
+        with services.factory() as session:
+            conditions = [leftover_movements(wanted), *movement_conditions(session, filters)]
+            total = session.scalar(select(func.count()).select_from(m.Movement).where(*conditions))
+            rows = session.scalars(
+                select(m.Movement)
+                .where(*conditions)
+                .order_by(m.Movement.trade_date.desc(), m.Movement.id.desc())
+                .limit(PAGE_SIZE)
+                .offset((query.page - 1) * PAGE_SIZE)
+            ).all()
+            items = [
+                {
+                    "id": r.id,
+                    "account_id": r.account_id,
+                    "trade_date": r.trade_date,
+                    "amount": r.amount,
+                    "currency": r.currency,
+                    "description": r.description,
+                    "counterparty": r.counterparty,
+                    "category_id": r.category_id,
+                    "category_source": None
+                    if r.category_source is None
+                    else r.category_source.value,
+                    "note": r.note,
+                }
+                for r in rows
+            ]
+        planned = services.forecast.items(actor, locale=locale)["items"] if wanted else []
+        return {
+            "groups": groups,
+            "category_id": chosen,
+            "items": items,
+            "total": total or 0,
+            "page": query.page,
+            "page_size": PAGE_SIZE,
+            "rules": [r for r in services.categories.rules(actor) if r.category_id in wanted],
+            "planned_items": [p for p in planned if p["category_id"] in wanted],
+            "lookups": reference_names(services, actor, locale, with_categories=True),
+        }
+
+    return respond(request, await run(load))
 
 
 # ----------------------------------------------------------------------------- rules

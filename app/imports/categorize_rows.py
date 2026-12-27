@@ -7,7 +7,7 @@ For every "ok" row of a ``transactions`` or ``cash`` batch that is categorizable
 * the user's override of the preview (``PreviewDecisions.category_overrides``), stored as
   ``manual``; an override of ``None`` means «no category and no rules» (also ``manual``);
 * else the first active rule that fits (``RuleMatcher``), stored as ``rule`` with the rule id;
-* else nothing.
+* else, or when that rule points at a category with subcategories, nothing.
 
 Nothing here logs a text, a rule value or a category (THREAT_MODEL LCE-I4). ``propose_categories``
 runs at every derivation of the preview (``Importer._assemble``) and at commit, so the commit
@@ -24,7 +24,8 @@ from typing import Final
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.categorize import CATEGORIZABLE_TYPES, CategorizableRow, RuleMatcher
+from app.cashflow.assignable import assignable_category_ids, rule_matcher
+from app.core.categorize import CATEGORIZABLE_TYPES, CategorizableRow
 from app.core.types import Money
 from app.db import models as m
 from app.db.repository import SqlLedgerRepository
@@ -91,6 +92,8 @@ def propose_categories(
 
     ``strict`` (commit) rejects an override whose category was archived or does not exist any
     more (``E_CATEGORY_ARCHIVED``); in a preview such an override is ignored and the rules decide.
+    One whose category got subcategories since is ignored in both: the proposals are then not the
+    ones the user saw, and the commit says so (``E_PREVIEW_STALE``).
     """
     if batch.kind not in (m.BatchKind.TRANSACTIONS, m.BatchKind.CASH):
         return
@@ -118,7 +121,8 @@ def propose_categories(
         )
         if strict and usable != wanted:
             raise ImportError_("E_CATEGORY_ARCHIVED")
-    matcher = RuleMatcher(repo.load_category_rules(session=session))
+        usable &= assignable_category_ids(session)
+    matcher = rule_matcher(repo, session)
     for it in candidates:
         if it.account_id not in tracked:
             continue
@@ -133,7 +137,9 @@ def propose_categories(
             CategorizableRow(int(it.account_id), row.amount, row.description, row.counterparty)
         )
         it.category = (
-            RowCategory(None) if hit is None else RowCategory(hit.category_id, "rule", hit.id)
+            RowCategory(None)
+            if hit is None or hit.needs_child
+            else RowCategory(hit.category_id, "rule", hit.id)
         )
 
 

@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.api.services import Services
+from app.cashflow.categories import CategoryView
 from app.core.types import Actor
 from app.db import models as m
 from app.prices.registry import PROVIDERS
@@ -22,6 +23,20 @@ _PROVIDER_NAMES = {"yahoo": "Yahoo Finance", "eodhd": "EODHD"}  # brand names: n
 def search_providers() -> list[dict[str, str]]:
     """The price providers that can be searched by ISIN or ticker: ``{id, name}``."""
     return [{"id": p.id, "name": _PROVIDER_NAMES.get(p.id, p.id)} for p in PROVIDERS]
+
+
+def _category(c: CategoryView) -> dict[str, Any]:
+    """What the category selector needs of each one (SPEC 16.2.4)."""
+    return {
+        "id": c.id,
+        "parent_id": c.parent_id,
+        "kind": str(c.kind),
+        "name": c.name,
+        "full_name": c.full_name,
+        "archived": c.archived,
+        "assignable": c.assignable,
+        "recent_uses": c.recent_uses,
+    }
 
 
 def reference_names(
@@ -77,15 +92,10 @@ def reference_names(
         "institutions": [{"id": k, "name": v} for k, v in sorted(institutions.items())],
     }
     if with_categories:
-        out["categories"] = [
-            {
-                "id": c.id,
-                "parent_id": c.parent_id,
-                "kind": str(c.kind),
-                "name": c.name,
-                "full_name": c.full_name,
-                "archived": c.archived,
-            }
-            for c in services.categories.tree(actor, locale)
-        ]
+        tree = services.categories.tree(
+            actor, locale, include_archived=True, today=services.today()
+        )
+        out["categories"] = [_category(c) for c in tree if not c.archived]
+        # only to name the one a row already has: never offered
+        out["archived_categories"] = [_category(c) for c in tree if c.archived]
     return out
