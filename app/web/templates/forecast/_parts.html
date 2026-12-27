@@ -5,7 +5,7 @@
 
 {%- macro tabs(current) -%}
 <nav class="tabs tabs-scroll" aria-label="{{ _('Forecast sections') }}">
-  {%- for path, label in [("/forecast", _("Projection")), ("/forecast/items", _("Planned items")), ("/forecast/proposals", _("Proposals")), ("/forecast/actual", _("Planned against actual")), ("/forecast/calendar", _("Calendar"))] %}
+  {%- for path, label in [("/forecast", _("Projection")), ("/forecast/items", _("Planned items")), ("/forecast/proposals", _("Proposals")), ("/forecast/calendar", _("Calendar"))] %}
   <a href="{{ base_path }}{{ path }}"{% if path == current %} aria-current="page"{% endif %}>{{ label }}</a>
   {%- endfor %}
 </nav>
@@ -54,7 +54,7 @@
 
 {#- «Already received / paid»: choose the movement of a planned date. -#}
 {%- macro settle_link(item_id, due, direction) -%}
-<a class="btn btn-secondary btn-sm" href="{{ base_path }}/forecast/settle?{{ {"item_id": item_id, "due": due | string} | urlencode }}">{{ _("Already received") if direction == "income" else _("Already paid") }}</a>
+<a class="btn btn-secondary btn-sm" href="{{ base_path }}/budget?{{ {"item_id": item_id, "due": due | string} | urlencode }}#settle">{{ _("Already received") if direction == "income" else _("Already paid") }}</a>
 {%- endmacro -%}
 
 {#- The add and edit form of a planned item. `v` holds the values (all optional);

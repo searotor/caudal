@@ -9,7 +9,7 @@
 {{ fp.tabs("/forecast") }}
 {{ fp.warnings(data.warnings) }}
 {{ fp.loan_duplicates(data.get("loan_duplicates")) }}
-{% if data.get("to_link") %}<div class="alert alert-info" role="status">{{ ngettext("%(n)s planned date has a movement that looks like it. Until you link them, it counts twice: in your balance and as planned.", "%(n)s planned dates have a movement that looks like them. Until you link them, they count twice: in your balance and as planned.", data.to_link) % {"n": data.to_link} }} <a href="{{ base_path }}/forecast/actual#links">{{ _("Link them") }}</a></div>{% endif %}
+{% if data.get("to_link") %}<div class="alert alert-info" role="status">{{ ngettext("%(n)s planned date has a movement that looks like it. Until you link them, it counts twice: in your balance and as planned.", "%(n)s planned dates have a movement that looks like them. Until you link them, they count twice: in your balance and as planned.", data.to_link) % {"n": data.to_link} }} <a href="{{ base_path }}/budget#links">{{ _("Link them") }}</a></div>{% endif %}
 <div class="stats">
   {% call ui.stat(_("Liquidity now")) %}{{ ui.money(data.liquidity, data.currency) }}{% endcall %}
   {% call ui.stat(_("Planned expenses in the horizon"), ngettext("%(n)s month", "%(n)s months", data.horizon_months) % {"n": data.horizon_months}) %}{{ ui.money(data.planned_expenses_horizon, data.currency) }}{% endcall %}
@@ -50,7 +50,10 @@
 
 {% call ui.card(_("Usual income and expenses that are not planned"), id="forecast-unplanned") %}
 {% if data.unplanned %}
-<p class="muted">{{ ngettext("Monthly average of the last %(n)s full month, without what the planned items already cover.", "Monthly average of the last %(n)s full months, without what the planned items already cover.", data.unplanned.months) % {"n": data.unplanned.months} }}</p>
+<p class="muted">{{ ngettext("From the estimate of the budget, worked out with %(n)s full month of movements: a monthly average of what neither the planned items nor the loans cover.", "From the estimate of the budget, worked out with %(n)s full months of movements: a monthly average of what neither the planned items nor the loans cover.", data.unplanned.months) % {"n": data.unplanned.months} }}
+  {{ _("It uses the amounts you accepted in the budget.") if data.unplanned.accepted else _("The amounts are Caudal's proposal: you have not accepted a budget yet.") }}
+  {% if data.unplanned.provisional %}{{ _("With less than 6 full months they are provisional.") }}{% endif %}
+  <a href="{{ base_path }}/budget">{{ _("See the budget") }}</a></p>
 <dl class="facts"><dt>{{ _("Income") }}</dt><dd>{{ ui.money(data.unplanned.income, data.currency) }}</dd><dt>{{ _("Expenses") }}</dt><dd>{{ ui.money(data.unplanned.expense, data.currency) }}</dd></dl>
 {% else %}
 <p class="muted">{{ _("The estimated scenario needs at least three full months of movements.") }}</p>
