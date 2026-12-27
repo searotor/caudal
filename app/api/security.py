@@ -7,8 +7,6 @@ from typing import Final
 from app.auth.modes import Mode, TlsMode
 
 COOKIE_NAME: Final = "__Host-caudal_session"
-CSRF_HEADER: Final = "x-csrf-token"
-CSRF_FIELD: Final = "csrf_token"
 
 PERMISSIONS_POLICY: Final = (
     "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), "

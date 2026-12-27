@@ -291,8 +291,8 @@ def _interest(services: Services, first: date, today: date) -> Section:
     years = range(first.year, today.year + 1)
     return {
         "deposits": deposits.page(ADMIN),
-        "years": {y: deposits.interest(ADMIN, services.secret, y) for y in years},
-        "entries": {y: deposits.interest_entries(ADMIN, services.secret, y) for y in years},
+        "years": {y: deposits.interest(ADMIN, y) for y in years},
+        "entries": {y: deposits.interest_entries(ADMIN, y) for y in years},
         "checks": {y: deposits.interest_checks(ADMIN, y) for y in years},
     }
 

@@ -123,7 +123,7 @@ def test_what_the_cached_results_read_counts_as_data(h: Harness) -> None:
         services.summary.summary(SYSTEM_ACTOR)
         services.cashflow.month(today.replace(day=1), SYSTEM_ACTOR)
         services.forecast.scenarios(SYSTEM_ACTOR)
-        services.deposits.interest_entries(SYSTEM_ACTOR, services.secret, today.year)
+        services.deposits.interest_entries(SYSTEM_ACTOR, today.year)
         services.deposits.interest_checks(SYSTEM_ACTOR, today.year)
         services.deposits.cash_results(
             SYSTEM_ACTOR, ids["cash"], today.replace(month=1, day=1), today

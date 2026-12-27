@@ -42,8 +42,6 @@ from app.wealth.withholding import WithholdingService
 
 _log = logging.getLogger("caudal.settings")
 
-_ROUNDING: Final = ("none", "1", "10", "100", "1000")
-
 
 _PCT: Final = r"^[0-9]{1,3}(\.[0-9]{1,2})?$"
 

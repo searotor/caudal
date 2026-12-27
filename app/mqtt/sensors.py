@@ -61,10 +61,6 @@ def component(key: str) -> str:
     return "binary_sensor" if spec is not None and spec.kind == "alert" else "sensor"
 
 
-def holder_key(slug: str) -> str:
-    return HOLDER_PREFIX + slug
-
-
 def is_valid_key(key: str) -> bool:
     return bool(_KEY_RE.fullmatch(key))
 

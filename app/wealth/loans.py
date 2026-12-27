@@ -117,11 +117,6 @@ class LoanInput(_In):
     initial_grace: int | None = Field(default=None, ge=1, le=GRACE_MAX)
 
 
-class AssetShareIn(_In):
-    asset_id: int = Field(ge=1, le=2**62)
-    share_pct: Decimal | None = Field(default=None, gt=0, le=100, max_digits=7, decimal_places=4)
-
-
 class RateInput(_In):
     effective_from: date
     kind: Literal["index", "rate"]

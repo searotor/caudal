@@ -95,7 +95,6 @@ td.num, th.num, table.data td.num, table.data th.num { text-align: right; }
 /* In a comparison of expenses, going up is bad news and going down good news. */
 .up-bad .pos { color: var(--neg); }
 .up-bad .neg { color: var(--pos); }
-.text-right { text-align: right; }
 .mt { margin-top: 1rem; }
 .mb { margin-bottom: 1rem; }
 .stack > * + * { margin-top: 1rem; }
@@ -350,8 +349,6 @@ input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; a
 .chart-small .chart-canvas { height: 14rem; }
 
 /* ---------------------------------------------------------------- guest and auth pages */
-.guest-page { max-width: 36rem; margin: 4rem auto; padding: 0 1rem; }
-.guest-page .card { padding: 1.5rem; }
 .warning-list { margin: 0; padding-left: 1.25rem; }
 details > summary { cursor: pointer; font-weight: 600; padding: 0.25rem 0; }
 .tree-child th { padding-left: 2rem; font-weight: 400; }
