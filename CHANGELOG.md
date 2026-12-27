@@ -34,6 +34,8 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - The first visit to the Summary after a change waits much less with many movements: the balances checked against the
   statements and the savings are taken from the calculation that the Summary has just made, instead of reading every
   movement again. No figure changes.
+- The second visit after a change no longer waits too: storing the daily values made Caudal throw away the summary that it
+  had just computed.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 

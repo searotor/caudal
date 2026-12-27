@@ -1568,3 +1568,14 @@ antes de la fase 1.
   azar y exige el mismo resultado por los dos.
 - **Descartado:** sumar en SQL (los importes son texto y SQLite los pasaría a coma flotante) y añadir índices (sin mejora
   medible).
+
+## 2026-12-27 - 1.1: primera visita al Resumen, parte 2
+
+- **Rellenar los valores diarios no es un cambio de datos.** Guarda lo que el cálculo en curso acaba de dar, y contaba como
+  escritura: descartaba ese mismo cálculo y la segunda visita volvía a esperar. Ahora no cuenta.
+- **La marca va en cada sentencia del relleno (`DERIVED_ROWS`), no en las tablas.** Vaciar esos valores (`invalidate_cache`,
+  `clear_cache`) sigue descartando lo calculado, porque entonces sí ha cambiado un dato. Sin eso, un cálculo hecho entre
+  guardar un movimiento y vaciar sus valores se quedaría con cifras antiguas. Hay una prueba de cada caso.
+- **Un relleno a medias sí cuenta.** Si hay tantos días que una visita no los completa, la siguiente sigue, como hasta ahora.
+- **Recolector de basura de Python.** `app/__main__.py` sube sus umbrales: con los de fábrica gastaba cerca de 0,8 s de cada
+  cálculo grande buscando ciclos entre objetos que siguen en uso. La memoria máxima medida no sube.

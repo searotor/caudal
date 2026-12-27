@@ -9,6 +9,7 @@ application reads them itself, only from the configured proxies.
 
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import sys
@@ -24,10 +25,14 @@ from app.db.engine import DatabaseStartupError
 from app.logging import configure_logging, log_event
 
 _log = logging.getLogger("caudal.main")
+# Building a calculation creates hundreds of thousands of objects that stay: with the default
+# (700, 10, 10) Python looked for unused cycles among them again and again. Memory did not grow.
+GC_THRESHOLD = (200_000, 50, 100)
 
 
 def main() -> int:
     configure_logging()
+    gc.set_threshold(*GC_THRESHOLD)
     try:
         config = AppConfig.from_env(os.environ)
         port = int(os.environ.get("CAUDAL_PORT", "8099"))

@@ -104,7 +104,8 @@ def write_generation() -> int:
 
     Writes that only keep accounts, sessions and the audit trail (``NON_DATA_TABLES`` and
     ``BOOKKEEPING_SETTINGS``) leave it alone: an anonymous failed sign-in must not empty the
-    caches (1.0.0rc3). Every other table counts, a new one included."""
+    caches (1.0.0rc3). Every other table counts, a new one included; of the derived cache, all but
+    the rows that its own refill installs (``DERIVED_ROWS``)."""
     with _write_generation_lock:
         return _write_generation
 
@@ -135,6 +136,12 @@ _ONE_SETTING: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r'UPDATE setting SET value=\? WHERE setting\."key" = \?'), -1),
     (re.compile(r'DELETE FROM setting WHERE setting\."key" = \?'), 0),
 )
+# Execution option of the statements that install the rows of the derived cache, which only
+# app/db/value_cache.py uses: they hold what the calculation that is running has just given, so
+# they do not make it stale. It is a mark of each statement, not of the tables: a delete by
+# `invalidate_cache` or `clear_cache` still counts, because the data behind the rows did change.
+DERIVED_ROWS = "caudal_derived_rows"
+DERIVED_TABLES: frozenset[str] = frozenset({"daily_account_value", "daily_flow"})
 _DATA_DIRTY = "caudal_data_dirty"
 _COMMITTING = threading.local()
 _READ_STATEMENT = re.compile(
@@ -190,7 +197,9 @@ def _only_bookkeeping(statement: str, parameters: Any, many: bool) -> bool:
     return False
 
 
-def _data_write(conn: Any, statement: str, parameters: Any, many: bool) -> None:
+def _data_write(
+    conn: Any, statement: str, parameters: Any, many: bool, *, derived: bool = False
+) -> None:
     found = _WRITE_STATEMENT.match(statement)
     if found is None:
         # anything not recognised as a read counts as a write of data
@@ -200,8 +209,10 @@ def _data_write(conn: Any, statement: str, parameters: Any, many: bool) -> None:
             return
     else:
         table = found.group(1).lower()
-        if table in NON_DATA_TABLES or (
-            table == "setting" and _only_bookkeeping(statement, parameters, many)
+        if (
+            (derived and table in DERIVED_TABLES)
+            or table in NON_DATA_TABLES
+            or (table == "setting" and _only_bookkeeping(statement, parameters, many))
         ):
             return
     conn.info[_DATA_DIRTY] = True
@@ -209,9 +220,10 @@ def _data_write(conn: Any, statement: str, parameters: Any, many: bool) -> None:
 
 
 def _categorisation_write(
-    conn: Any, _cursor: Any, statement: str, parameters: Any, _context: Any, many: bool
+    conn: Any, _cursor: Any, statement: str, parameters: Any, context: Any, many: bool
 ) -> None:
-    _data_write(conn, statement, parameters, many)
+    derived = context is not None and context.execution_options.get(DERIVED_ROWS) is True
+    _data_write(conn, statement, parameters, many, derived=derived)
     found = _WRITE_STATEMENT.match(statement)
     if found is None:
         return
