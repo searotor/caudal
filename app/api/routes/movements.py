@@ -79,6 +79,19 @@ class MovementsQuery(Model):
     planned_item: int | None = Field(default=None, ge=1)
     # 0.1.0.dev11: text in the concept, the counterparty or the note, or an amount (either sign)
     search: str | None = Field(default=None, max_length=SEARCH_MAX_CHARS)
+    # 1.1: the size of the amount, whatever its sign; written as in the search
+    amount_min: Decimal | None = None
+    amount_max: Decimal | None = None
+
+    @field_validator("amount_min", "amount_max", mode="before")
+    @classmethod
+    def _amounts(cls, value: object) -> object:
+        if not isinstance(value, str) or not value.strip():
+            return None
+        found = search_amount(value)
+        if found is None:
+            raise ValueError("amount")
+        return found
 
     @field_validator("account", "holder", "category", mode="before")
     @classmethod
@@ -188,6 +201,11 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         found = _search(query.search)
         if found is not None:
             out.append(found)
+    size = func.abs(cast(m.Movement.amount, REAL))
+    if query.amount_min is not None:
+        out.append(size >= cast(format(query.amount_min, "f"), REAL))
+    if query.amount_max is not None:
+        out.append(size <= cast(format(query.amount_max, "f"), REAL))
     if query.account_id:
         out.append(m.Movement.account_id == query.account_id)
     if query.instrument_id:

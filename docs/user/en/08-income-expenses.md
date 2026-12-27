@@ -58,7 +58,8 @@ or expense.
 
 In **Movements**, the **Search** field finds the text in the concept or the counterparty, on every page, without
 minding capitals or accents ("farmacia" finds "FARMÁCIA"). If you type an amount ("25.50", "1,234.56" or
-"1234,56") it also finds the movements of that amount, in or out. It combines with the other filters. What you
+"1234,56") it also finds the movements of that amount, in or out. With **Amount
+from** and **Amount to** you see those between two figures, in and out; you can fill in just one. It combines with the other filters. What you
 search for is not kept in Caudal's logs, but it stays in the browser history, because it goes in the page address.
 
 ### The total of what you search for

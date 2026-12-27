@@ -1155,6 +1155,9 @@ msgstr "Importe"
 msgid "Amount borrowed"
 msgstr "Capital prestado"
 
+msgid "Amount from"
+msgstr "Importe desde"
+
 msgid "Amount in base currency"
 msgstr "Importe en divisa base"
 
@@ -1166,6 +1169,9 @@ msgstr "Importe por mes y media móvil de 3 meses"
 
 msgid "Amount that counts"
 msgstr "Importe que cuenta"
+
+msgid "Amount to"
+msgstr "Importe hasta"
 
 msgid "Amount type"
 msgstr "Tipo de importe"
@@ -4614,6 +4620,9 @@ msgstr "Mixto (primero fijo, luego variable)"
 
 msgid "Money in"
 msgstr "Entradas"
+
+msgid "Money in and money out, without the sign."
+msgstr "Entradas y salidas, sin el signo."
 
 msgid "Money market"
 msgstr "Monetario"

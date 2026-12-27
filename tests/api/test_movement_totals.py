@@ -64,6 +64,36 @@ def test_the_example_by_hand(harness: Harness) -> None:
     assert _get(h, "/movements?page=9")["totals"] == data["totals"]
 
 
+def test_the_amount_from_and_to(harness: Harness) -> None:
+    h = harness
+    _created(h, "/institutions", {"name": "Banco Inventado"})
+    account = _account(h, "Euros")
+    for amount in ("-49.99", "-50.00", "75.10", "-100.00", "100.01", "-1234.56"):
+        _move(h, account, amount)
+
+    def found(query: str) -> set[Decimal]:
+        return {D(i["amount"]) for i in _get(h, f"/movements?{query}")["items"]}
+
+    both = {D("-50"), D("75.1"), D("-100")}
+    assert found("amount_min=50&amount_max=100") == both
+    assert found("amount_min=50,00&amount_max=100.00") == both
+    assert found("amount_min=100") == {D("-100"), D("100.01"), D("-1234.56")}
+    assert found("amount_max=49.99&amount_min=") == {D("-49.99")}
+    assert found("amount_min=1.234,56") == {D("-1234.56")}
+    assert found("amount_min=50&amount_max=100&type=contribution") == {D("75.1")}
+    assert found("amount_min=100&amount_max=50") == set()
+    [total] = _get(h, "/movements?amount_min=50&amount_max=100")["totals"]
+    assert _plain(total) == ("EUR", D("75.10"), D("-150.00"), D("-74.90"))
+    export = h.call("viewer", "GET", "/movements/export?format=csv&amount_min=50&amount_max=100")
+    assert export.status_code == 200
+    assert len(export.text.strip().splitlines()) == 4
+    page = h.call("viewer", "GET", "/movements?amount_min=50", headers={"Accept": "text/html"})
+    assert 'name="amount_min"' in page.text and "amount_min=50&amp;format=csv" in page.text
+    for bad in ("abc", "1e5", "NaN", "9" * 40):
+        r = h.call("viewer", "GET", f"/movements?amount_min={bad}", headers=JSON)
+        assert r.status_code == 400, bad
+
+
 def test_the_transfers_are_in_the_total_and_apart(harness: Harness) -> None:
     h = harness
     _created(h, "/institutions", {"name": "Banco Inventado"})
@@ -119,6 +149,7 @@ def _filters(app: figures.Application) -> list[str]:
         "/movements?type=transfer_out",
         "/movements?type=buy&date_from=2024-01-01",
         "/movements?search=nomina",
+        "/movements?amount_min=50&amount_max=100",
         "/movements?uncategorized=1",
         f"/movements?category_id={interest}",
         "/movements?holder=1&from=2024-01-01&to=2024-06-30",

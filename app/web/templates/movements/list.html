@@ -26,6 +26,8 @@
   {{ ui.select("type", _("Type"), ui.MOVEMENT_TYPES, selected=q.get("type"), blank=_("All")) }}
   {{ ui.field("date_from", _("From"), type="date", value=q.get("date_from") or "") }}
   {{ ui.field("date_to", _("To"), type="date", value=q.get("date_to") or "") }}
+  {{ ui.field("amount_min", _("Amount from"), value=q.get("amount_min") or "", attrs={"maxlength": "30", "inputmode": "decimal", "autocomplete": "off", "pattern": "[0-9]+([.,][0-9]{3})*([.,][0-9]{1,4})?"}, help=_("Money in and money out, without the sign.")) }}
+  {{ ui.field("amount_max", _("Amount to"), value=q.get("amount_max") or "", attrs={"maxlength": "30", "inputmode": "decimal", "autocomplete": "off", "pattern": "[0-9]+([.,][0-9]{3})*([.,][0-9]{1,4})?"}) }}
   {{ ui.select("category_id", _("Category"), cat_opts, selected=q.get("category_id"), blank=_("All")) }}
   <div class="field field-check">
     <input type="checkbox" id="f-uncategorized" name="uncategorized" value="true"{% if q.get("uncategorized") == "true" %} checked{% endif %}>

@@ -1085,6 +1085,9 @@ msgstr ""
 msgid "Amount borrowed"
 msgstr ""
 
+msgid "Amount from"
+msgstr ""
+
 msgid "Amount in base currency"
 msgstr ""
 
@@ -1095,6 +1098,9 @@ msgid "Amount per month and 3-month moving average"
 msgstr ""
 
 msgid "Amount that counts"
+msgstr ""
+
+msgid "Amount to"
 msgstr ""
 
 msgid "Amount type"
@@ -4350,6 +4356,9 @@ msgid "Mixed (fixed first, then variable)"
 msgstr ""
 
 msgid "Money in"
+msgstr ""
+
+msgid "Money in and money out, without the sign."
 msgstr ""
 
 msgid "Money market"

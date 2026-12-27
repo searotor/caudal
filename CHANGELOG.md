@@ -12,6 +12,7 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - Category picker with search: the ones you use most, main categories and their subcategories, by keyboard, mouse or touch.
 - Movements: a box to select the whole page, and the total of everything filtered (money in, money out and net, per
   currency, with transfers between own accounts told apart).
+- Movements: filter by amount, from and to, without minding the sign.
 - Notes on movements, up to 500 characters. The search finds them and the exports carry them.
 - Extraordinary movements: a mark, a list of possible ones to confirm, and a switch that leaves them out of Income and
   expenses and of five reports, always showing how much was set aside.

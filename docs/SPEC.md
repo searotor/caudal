@@ -8232,6 +8232,8 @@ Una categoría principal con alguna subcategoría **activa** no se puede asignar
 
 Ejemplo inventado: filtro con −40,00, −25,50, +10,00 EUR y −8,00 USD. EUR: entradas 10,00; salidas −65,50; neto −55,50. USD: entradas 0,00; salidas −8,00; neto −8,00.
 
+5. **Importe desde y hasta** (`amount_min`, `amount_max`). Comparan el importe sin signo, los dos incluidos; cualquiera puede faltar. Se suman a los demás filtros, al total y a la exportación.
+
 #### 16.2.4 Selector de categoría
 
 Un solo componente para movimientos, pendientes, reglas, partidas, importación, intereses y reasignar.

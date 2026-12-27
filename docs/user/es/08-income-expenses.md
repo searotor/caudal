@@ -57,7 +57,8 @@ la cuenta deja de contar dos veces ese cargo, y su saldo sube en su importe. No 
 
 En **Movimientos**, el campo **Buscar** encuentra el texto en el concepto o en la contrapartida, en todas las
 páginas, sin importar mayúsculas ni tildes («farmacia» encuentra «FARMÁCIA»). Si escribes un importe («25,50»,
-«1.234,56» o «1234.56») encuentra también los movimientos de ese importe, de entrada o de salida. Se combina con
+«1.234,56» o «1234.56») encuentra también los movimientos de ese importe, de entrada o de salida. Con **Importe
+desde** e **Importe hasta** ves los que están entre dos cantidades, de entrada y de salida; puedes rellenar solo una. Se combina con
 los demás filtros. Lo que buscas no se guarda en los registros de Caudal, pero sí queda en el historial del navegador, porque va en la dirección de la página.
 
 ### El total de lo que buscas
