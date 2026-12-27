@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "advances/_parts.html" as ap with context %}
+{% set nav_current = "/advances" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ data.name }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set url = "/advances/" ~ data.id %}
+{% set closed = data.state == "closed" %}
+{% set settled = data.pending | float == 0 %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c.full_name}) %}{% endfor %}
+<div data-page="advance">
+{% call ui.page_header(data.name, data.entity) %}
+  {% if is_admin %}{{ ui.reveal_button("advance-edit", _("Edit"), "secondary") }}{% endif %}
+  <a class="btn btn-secondary" href="{{ base_path }}/advances">{{ _("All the advances") }}</a>
+{% endcall %}
+<p>{{ ap.state(data) }}{% if data.closed_on %} {{ ui.fdate(data.closed_on) }}{% endif %}</p>
+{% if data.reopened %}{{ ui.alert("warning", _("This advance was closed, but one of its movements was deleted or corrected afterwards and it no longer adds up to zero. It is open again: check it and close it when it is right.")) }}{% endif %}
+{% if is_admin %}
+{% call ui.reveal_panel("advance-edit") %}
+{% call ui.card(_("Name and entity"), id="advance-edit-card") %}
+{% call ui.form(url, id="advance-edit-form", cancel=true) %}
+  {{ ui.field("name", _("Name"), value=data.name, required=true, id="ae-name", attrs={"maxlength": "120", "autocomplete": "off"}) }}
+  {{ ui.field("entity", _("Entity or person (optional)"), value=data.entity, id="ae-entity", attrs={"maxlength": "120", "autocomplete": "off"}) }}
+{% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+<div class="stats">
+  {% call ui.stat(_("Received")) %}{{ ui.money(data.received, cur) }}{% endcall %}
+  {% call ui.stat(_("Spent")) %}{{ ui.money(data.spent, cur) }}{% endcall %}
+  {% call ui.stat(_("Pending"), ap.pending_label(data.pending) | string) %}{{ ui.money(ap.size(data.pending), cur) }}{% endcall %}
+  {% if data.own | float != 0 %}{% call ui.stat(_("Own part"), _("It counts in your income and expenses")) %}{{ ui.money(data.own, cur) }}{% endcall %}{% endif %}
+</div>
+{% call ui.card(_("Movements"), id="advance-items") %}
+{% if not data["items"] %}{{ ui.empty(_("It has no movements yet. Select them in Movements and choose «Assign to an advance».")) }}{% else %}
+<p class="export-links"><span class="muted">{{ _("Export to justify the expense:") }}</span>
+  {% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}{{ url }}/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}
+</p>
+{% set headers = [(_("Date"), false), (_("Account"), false), (_("Description"), false), (_("Amount"), true), (_("Own part"), true), (_("Amount of the advance"), true)] %}
+{% if is_admin and not closed %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
+{% call ui.table(_("Movements of the advance"), headers, cls="row-cards") %}
+  {% for r in data["items"] %}
+  <tr>
+    <td class="cell-title">{{ ui.fdate(r.date) }}{% if r.value_date and r.value_date != r.date %}<br><span class="muted nowrap">{{ _("value") }} {{ ui.fdate(r.value_date) }}</span>{% endif %}</td>
+    <td data-label="{{ _('Account') }}">{{ amap.get(r.account_id, r.account_id) }}</td>
+    <td>{{ (r.description or "") | free_text }}{% if r.counterparty %}{% if r.description %}<br>{% endif %}<span class="muted">{{ r.counterparty | free_text }}</span>{% endif %}</td>
+    <td class="num cell-side">{{ ui.money(r.amount, cur, signed=true) }}</td>
+    <td class="num" data-label="{{ _('Own part') }}">
+      {% if is_admin and not closed %}
+      <form method="post" action="{{ base_path }}{{ url }}/items/{{ r.id }}/own" class="inline-form" data-json-form data-redirect="reload">
+        {{ ui.csrf() }}
+        <label class="sr-only" for="own-{{ r.id }}">{{ _("Own part of movement %(id)s") % {"id": r.id} }}</label>
+        <input type="text" id="own-{{ r.id }}" name="own" value="{{ r.own }}" size="8" inputmode="decimal" data-grouped autocomplete="off" pattern="([0-9]+([.,][0-9]{1,12})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,12})?)">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="{{ _('Save the own part of movement %(id)s') % {'id': r.id} }}">{{ _("Save") }}</button>
+        {{ ui.error_box() }}
+      </form>
+      {% else %}{{ ui.money(r.own, cur) }}{% endif %}
+    </td>
+    <td class="num" data-label="{{ _('Amount of the advance') }}">{{ ui.money(r.foreign, cur, signed=true) }}</td>
+    {% if is_admin and not closed %}<td>{{ ui.action_button(url ~ "/items/remove", _("Take it out"), "secondary btn-sm", body={"ids.0": r.id}) }}</td>{% endif %}
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% if is_admin and not closed %}<p class="help">{{ _("The own part is what was yours in a movement, such as a purchase of your own in the same receipt. It counts in your income and expenses, in the category of the movement.") }}</p>{% endif %}
+{% endif %}
+{% endcall %}
+{% if is_admin %}
+{% if closed %}
+{% call ui.card(_("Reopen"), id="advance-reopen") %}
+<p>{{ _("The part that closing it made yours stops counting; the own part that you wrote stays.") }}</p>
+{{ ui.action_button(url ~ "/reopen", _("Reopen the advance")) }}
+{% endcall %}
+{% else %}
+{% call ui.card(_("Close"), id="advance-close") %}
+{% if settled %}
+<p>{{ _("Nothing is pending: it can be closed.") }}</p>
+{{ ui.action_button(url ~ "/close", _("Close the advance"), "primary") }}
+{% else %}
+{% set over = (data.pending | string).startswith("-") %}
+{% call ui.form(url ~ "/close", id="advance-close-form", submit=_("Close the advance"), cls="form-wide") %}
+  <input type="hidden" name="pending" value="{{ data.pending }}">
+  <fieldset class="field">
+    <legend>{{ (_("%(amount)s are still owed to you. What happens with them?") if over else _("%(amount)s are still left. What happens with them?")) % {"amount": ui.money(ap.size(data.pending), cur) | striptags} }}</legend>
+    <div class="field field-check">
+      <input type="radio" id="close-later" name="choice" value="later" required{% if data.state == "settling" %} checked{% endif %} aria-describedby="close-later-help">
+      <label for="close-later">{{ _("They will be paid to me") if over else _("I will give them back") }}</label>
+    </div>
+    <p class="help" id="close-later-help">{{ _("It keeps counting in the net worth, and it closes by itself when you assign the movement that leaves it at zero.") }}</p>
+    <div class="field field-check">
+      <input type="radio" id="close-assume" name="choice" value="assume" required aria-describedby="close-assume-help">
+      <label for="close-assume">{{ _("I take them on, as an expense of mine") if over else _("I keep them, as income of mine") }}</label>
+    </div>
+    <p class="help" id="close-assume-help">{{ _("These movements change:") }}</p>
+    {% call ui.table(_("What changes if you take on the difference"), [(_("Movement"), false), (_("Month"), false), (_("Category"), false), (_("It becomes yours"), true)], cls="row-cards") %}
+      {% for r in data.assume %}
+      <tr>
+        <td class="cell-title">{{ ui.fdate(r.date) }} <span class="muted">{{ (r.description or "") | free_text }}</span></td>
+        <td data-label="{{ _('Month') }}">{{ month_label(r.month | string, locale) }}</td>
+        <td data-label="{{ _('Category') }}">{{ cmap.get(r.category_id) or (_("Income without a category") if r.side == "income" else _("Expense without a category")) }}</td>
+        <td class="num cell-side">{{ ui.money(r.part, cur) }}</td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+  </fieldset>
+{% endcall %}
+{% endif %}
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Delete"), id="advance-delete") %}
+{% set n = data["count"] %}
+<p>{{ _("Its movements are not deleted: they leave the advance and count again as before.") }}</p>
+{{ ui.action_button(url ~ "/delete", _("Delete the advance"), "danger", ngettext("%(n)s movement will count again in your income and expenses: %(received)s of money in and %(spent)s of money out. Delete the advance?", "%(n)s movements will count again in your income and expenses: %(received)s of money in and %(spent)s of money out. Delete the advance?", n) % {"n": n, "received": ui.money(data.received, cur) | striptags, "spent": ui.money(data.spent, cur) | striptags} if n else _("Delete the advance?"), "/advances") }}
+{% endcall %}
+{% endif %}
+</div>
+{% endblock %}

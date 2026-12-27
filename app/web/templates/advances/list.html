@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "advances/_parts.html" as ap with context %}
+{% set nav_current = "/advances" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Advances to justify") }}{% endblock %}
+{% block content %}
+<div data-page="advances">
+{% call ui.page_header(_("Advances to justify"), _("Money of someone else that goes through your accounts to pay for something of theirs, or that you paid for them. It is not your income, your spending or part of your net worth.")) %}
+  {% if is_admin %}{{ ui.reveal_button("advance-new", _("New advance")) }}{% endif %}
+  <a class="btn btn-secondary" href="{{ base_path }}/movements">{{ _("Movements") }}</a>
+{% endcall %}
+{% if is_admin %}
+{% call ui.reveal_panel("advance-new") %}
+{% call ui.card(_("New advance"), id="advance-new-card") %}
+<p class="muted">{{ _("An empty advance is in %(currency)s. For another currency, create it from the movements themselves: select them in Movements and choose «Assign to an advance».") % {"currency": data.currency} }}</p>
+{% call ui.form("/advances", id="advance-new-form", redirect="/advances/{id}", submit=_("Create the advance"), cancel=true) %}
+  {{ ui.field("name", _("Name"), required=true, id="an-name", attrs={"maxlength": "120", "autocomplete": "off"}) }}
+  {{ ui.field("entity", _("Entity or person (optional)"), id="an-entity", attrs={"maxlength": "120", "autocomplete": "off"}) }}
+{% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% if data.advances %}
+{% call ui.card() %}
+{% call ui.table(_("Advances to justify"), [(_("Advance"), false), (_("Dates"), false), (_("Received"), true), (_("Spent"), true), (_("Pending"), true)], rows=data.advances | length, cls="row-cards") %}
+  {% for a in data.advances %}
+  <tr>
+    <td class="cell-title"><a href="{{ base_path }}/advances/{{ a.id }}">{{ a.name }}</a>{% if a.entity %}<br><span class="muted">{{ a.entity }}</span>{% endif %}<br>{{ ap.state(a) }}</td>
+    <td data-label="{{ _('Dates') }}">{% if a["from"] %}{{ ui.fdate(a["from"]) }}{% if a.to != a["from"] %} - {{ ui.fdate(a.to) }}{% endif %}<br>{% endif %}<span class="muted">{{ ngettext("%(n)s movement", "%(n)s movements", a["count"]) % {"n": a["count"]} }}</span></td>
+    <td class="num" data-label="{{ _('Received') }}">{{ ui.money(a.received, a.currency) }}</td>
+    <td class="num" data-label="{{ _('Spent') }}">{{ ui.money(a.spent, a.currency) }}</td>
+    <td class="num" data-label="{{ _('Pending') }}"><span>{% if a.pending | float != 0 %}<strong>{{ ui.money(ap.size(a.pending), a.currency) }}</strong><br>{% endif %}<span class="muted">{{ ap.pending_label(a.pending) }}</span></span></td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+{% else %}
+{{ ui.empty(_("There are no advances. Select the movements in Movements and choose «Assign to an advance».")) }}
+{% endif %}
+</div>
+{% endblock %}
