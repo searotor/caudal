@@ -27,8 +27,9 @@ import logging
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import partial
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import Executable, delete, func, insert, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -39,7 +40,7 @@ from app.core.calc.model import FxMissing, Ledger
 from app.core.calc.numeric import MONEY_SCALE, q
 from app.core.types import MovementType
 from app.db import models as m
-from app.db.engine import NestedWriteSessionError
+from app.db.engine import DERIVED_ROWS, NestedWriteSessionError
 from app.db.repository import SqlLedgerRepository, cache_generation
 from app.logging import log_event
 
@@ -323,6 +324,8 @@ class DailyValueCache:
                 f for f in flow_rows(calc, flows_start, today) if q(f.value_base, MONEY_SCALE) > 0
             ]
         value = m.DailyAccountValue
+        # a refill that stops half way makes stale what was computed: the next visit continues it
+        install = partial(_install, derived=complete)
         written = 0
         first = True
         position = 0
@@ -333,27 +336,39 @@ class DailyValueCache:
                     return written, False  # the ledger moved: this request uses no cache
                 if first:
                     if plan.drop:
-                        session.execute(
-                            delete(value).where(value.account_id.in_(sorted(plan.drop)))
+                        install(
+                            session, delete(value).where(value.account_id.in_(sorted(plan.drop)))
                         )
                     for account_id, cut in plan.cut.items():
-                        session.execute(
+                        install(
+                            session,
                             delete(value).where(
                                 value.account_id == account_id, value.on_date >= cut
-                            )
+                            ),
                         )
                     if flows_start is not None:
-                        session.execute(
-                            delete(m.DailyFlow).where(m.DailyFlow.on_date >= flows_start)
+                        install(
+                            session, delete(m.DailyFlow).where(m.DailyFlow.on_date >= flows_start)
                         )
                         if flows:
-                            session.execute(insert(m.DailyFlow), [_flow_dict(f) for f in flows])
+                            install(session, insert(m.DailyFlow), [_flow_dict(f) for f in flows])
                 if batch:
-                    session.execute(insert(value), [_row_dict(r) for r in batch])
+                    install(session, insert(value), [_row_dict(r) for r in batch])
             first = False
             written += len(batch)
             position += len(batch)
         return written, complete
+
+
+def _install(
+    session: Session,
+    statement: Executable,
+    rows: list[dict[str, object]] | None = None,
+    *,
+    derived: bool,
+) -> None:
+    """Run a write of the refill. ``derived``: it does not make stale what it was computed from."""
+    session.execute(statement, rows, execution_options={DERIVED_ROWS: derived})
 
 
 def _row_dict(r: AccountDayRow) -> dict[str, object]:

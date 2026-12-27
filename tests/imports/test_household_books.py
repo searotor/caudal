@@ -330,7 +330,6 @@ def test_after_the_summary_the_overview_reads_no_history(env: Env) -> None:
     summary = _summary(env, date(2024, 3, 15))
     reconciler = Reconciler(env.factory)
     reconciler.household = summary.household
-    summary.engine(SYSTEM_ACTOR)  # fills the daily values, a write
     summary.engine(SYSTEM_ACTOR)
     with statements(env) as ran:
         reconciler.overview()
