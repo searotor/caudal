@@ -9469,6 +9469,26 @@ msgid "expense.insurance"
 msgstr "Seguros"
 
 msgctxt "category"
+msgid "expense.insurance.health"
+msgstr "Salud"
+
+msgctxt "category"
+msgid "expense.insurance.home"
+msgstr "Hogar"
+
+msgctxt "category"
+msgid "expense.insurance.life"
+msgstr "Vida"
+
+msgctxt "category"
+msgid "expense.insurance.other"
+msgstr "Otros"
+
+msgctxt "category"
+msgid "expense.insurance.vehicle"
+msgstr "Vehículo"
+
+msgctxt "category"
 msgid "expense.leisure"
 msgstr "Ocio"
 
@@ -9494,6 +9514,14 @@ msgstr "Compras"
 
 msgctxt "category"
 msgid "expense.taxes"
+msgstr "Impuestos y tasas"
+
+msgctxt "category"
+msgid "expense.taxes.admin_fees"
+msgstr "Tasas administrativas"
+
+msgctxt "category"
+msgid "expense.taxes.taxes"
 msgstr "Impuestos"
 
 msgctxt "category"

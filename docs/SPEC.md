@@ -598,6 +598,28 @@ total.
 Índices: `ux_same_row_key (dedupe_key, account_id)` único, `ix_same_row_batch (batch_id)`. No guarda textos ni importes.
 Revertir el lote borra las suyas. Entra en la exportación completa y en el borrado total (6.6.9).
 
+#### Columnas y tablas de la migración 0023 (1.1.0, sección 16.2)
+
+`movement` gana dos columnas, añadidas sin reconstruir la tabla:
+
+| Columna | Tipo | Restricciones |
+| --- | --- | --- |
+| note | TEXT | NULL o de 1 a 500 caracteres. Observación del usuario |
+| extraordinary | TEXT | NULL (sin decidir), `yes` (apartado) o `no` (el usuario dijo que no lo es) |
+
+`counterparty_group` (textos que son la misma contraparte): `id` PK; `name` TEXT NOT NULL, de 1 a
+120 caracteres; `created_at` TEXT NOT NULL (UTC).
+
+`counterparty_group_key`: `text_key` TEXT PK, 64 hex (la clave del texto recortado, nunca el texto);
+`group_id` INTEGER NOT NULL, FK → counterparty_group ON DELETE CASCADE. Índice por `group_id`.
+
+`counterparty_dismissal` (uniones descartadas): `key_a` y `key_b` TEXT, 64 hex, PK los dos,
+CHECK `key_a < key_b`; `created_at` TEXT NOT NULL (UTC).
+
+Las tres entran en la exportación completa y en el borrado total. Categorías de fábrica nuevas:
+`expense.taxes.taxes`, `expense.taxes.admin_fees` y `expense.insurance.home`, `.vehicle`, `.health`,
+`.life` y `.other`, con las reglas de adopción de 16.2.1.
+
 #### `planned_item` (partida prevista; fase 8a, migración 0009)
 
 Sustituye a `planned_expense` (gasto_previsto), que hasta la 0.1.0.dev2 tenía las columnas `id`,
@@ -916,7 +938,9 @@ primer nivel y, entre paréntesis, las de segundo nivel:
   `.public_transport`, `.vehicle`), `expense.health`, `expense.education`, `expense.leisure`
   (`.subscriptions`, `.travel`), `expense.shopping`, `expense.insurance`, `expense.taxes`,
   `expense.bank_fees`, `expense.gifts_donations`, `expense.other` y, desde la migración 0011,
-  `expense.loan_interest` (intereses de préstamos; la usan las cuotas enlazadas, 5.10).
+  `expense.loan_interest` (intereses de préstamos; la usan las cuotas enlazadas, 5.10). Desde la
+  migración 0023, `expense.taxes` («Impuestos y tasas») tiene `.taxes` y `.admin_fees`, y
+  `expense.insurance` tiene `.home`, `.vehicle`, `.health`, `.life` y `.other` (16.2.1).
 - `internal`: `internal.own_assets` (movimiento entre cuentas o inversiones propias).
 
 #### `category_rule` (regla de categorización)
@@ -8145,3 +8169,142 @@ Se busca y corrige, por este orden: código sin uso, bloques repetidos y fichero
 | 1.d | Ninguna pantalla empeora más de un 10 %, y las que eran lentas dejan de serlo o se explica por qué no |
 | 1.e | La huella de duplicados de la importación no cambia: una prueba compara huellas guardadas |
 | 1.f | Las direcciones y respuestas JSON son las mismas |
+
+### 16.2 Etapa 2: movimientos y categorías
+
+**Objetivo:** clasificar más rápido y con menos errores, y saber qué hay detrás de cada cifra.
+
+#### 16.2.1 Migración 0023
+
+| Cambio | Detalle |
+| --- | --- |
+| `movement.note` | Texto, vacío o de 1 a 500 caracteres |
+| `movement.extraordinary` | Texto: vacío (sin decidir), `yes` (apartado) o `no` (el usuario dijo que no lo es) |
+| `counterparty_group` | `id`, `name` (1 a 120), `created_at` |
+| `counterparty_group_key` | `text_key` (64 hexadecimales, única), `group_id` (se borra con el grupo) |
+| `counterparty_dismissal` | `key_a`, `key_b` (pareja única, `key_a < key_b`), `created_at` |
+| Categorías de fábrica | Ver abajo |
+
+Las columnas se añaden sin reconstruir la tabla, como en migraciones anteriores. La vuelta atrás borra lo añadido; las categorías adoptadas, las renombradas y las que estén en uso pierden su clave y siguen como propias.
+
+**Categorías nuevas**, al final de la lista para no mover el orden actual:
+
+| Principal | Clave | Subcategorías |
+| --- | --- | --- |
+| `expense.taxes`, que pasa a mostrarse «Impuestos y tasas» | `expense.taxes.taxes`, `expense.taxes.admin_fees` | Impuestos; Tasas administrativas |
+| `expense.insurance`, «Seguros» | `expense.insurance.home`, `.vehicle`, `.health`, `.life`, `.other` | Hogar; Vehículo; Salud; Vida; Otros |
+
+Reglas de la migración en instalaciones que ya existen:
+
+1. Una subcategoría propia bajo la misma principal, activa o archivada, con el mismo nombre (sin distinguir tildes ni mayúsculas, en español o en inglés) **se adopta**: recibe la clave y conserva su nombre, estado, movimientos y reglas.
+2. Una principal con nombre puesto por el usuario conserva ese nombre.
+3. Si hay otra principal propia llamada «Impuestos y tasas», la de fábrica conserva su nombre anterior, escrito como nombre propio, para que no haya dos iguales.
+4. Si la principal está archivada, sus subcategorías nuevas nacen archivadas.
+5. No se mueve ningún movimiento, regla ni partida.
+6. `expense.taxes` sigue siendo la que Caudal reconoce para las retenciones, y no se puede archivar.
+
+#### 16.2.2 Principal con subcategorías
+
+Una categoría principal con alguna subcategoría **activa** no se puede asignar. Sin subcategorías, o con todas archivadas, se asigna como hoy.
+
+| Lugar | Comportamiento |
+| --- | --- |
+| Asignar uno, varios, aceptar sugerencia, cambiar en la vista previa de importación, alta de regla o partida | Se rechaza con `E_CATEGORY_NEEDS_CHILD`: «Elige una subcategoría de …» |
+| Regla que ya apunta a una principal así | No se borra ni desactiva. Se marca «Falta la subcategoría». Lo que encaje **queda pendiente** y no pasa a la regla siguiente |
+| Aplicar reglas en bloque | Un movimiento cuya regla ganadora está marcada se deja como está |
+| Sugerencias | Nunca proponen una principal así; el modelo no aprende de ella |
+| Retención en Intereses | Se elige la subcategoría; viene puesta «Impuestos» si está activa |
+| Partida prevista antigua | Sigue funcionando; al editarla hay que elegir subcategoría |
+| Filtros e informes | La principal suma todo, como hoy, incluidos los asignados directamente a ella |
+| Movimientos ya clasificados | No cambian. Salen en «Por reasignar» |
+
+**Por reasignar** (`GET /categories/reassign`): por cada principal afectada, sus movimientos paginados y filtrables, con selección de la página y asignación en bloque; debajo, sus reglas y partidas. En Categorías, un aviso con los números y el enlace mientras quede algo.
+
+**Primera subcategoría.** Al crear, restaurar o mover dentro la primera subcategoría activa de una principal con movimientos, reglas o partidas, se pregunta qué hacer con ellos: pasarlos a la nueva, pasarlos a «Otros» (se crea) o decidirlo después. Todo ocurre en una sola operación. En cada principal con subcategorías y sin «Otros», un botón la crea.
+
+#### 16.2.3 Las cuatro mejoras de Movimientos
+
+1. **Acceso siempre visible.** La tarjeta sigue en Movimientos mientras haya pendientes, aunque no haya sugerencias, con su número y el enlace. Sin pendientes, una línea lo dice.
+2. **«Pendientes de categoría»** sustituye a «Movimientos pendientes» en botón, título, enlaces y manual. En inglés, «Uncategorised movements». El botón lleva el número. La dirección no cambia.
+3. **Seleccionar la página.** Una casilla en la cabecera marca o desmarca las filas visibles de la página, con estado intermedio y un contador anunciado. **No se extiende a otras páginas**, y al cambiar de página o de filtro se vacía. También en «Pendientes de categoría» y «Por reasignar».
+4. **Total de lo filtrado.** Junto al número de movimientos: entradas, salidas y neto de **todas** las páginas, con una línea por divisa y sin mezclarlas. Las devoluciones restan por su signo. Si hay traspasos entre cuentas propias, se dice cuántos y cuánto, y que no son gasto. Si la lista viene de un informe, se añade el total de «Importe que cuenta».
+
+Ejemplo inventado: filtro con −40,00, −25,50, +10,00 EUR y −8,00 USD. EUR: entradas 10,00; salidas −65,50; neto −55,50. USD: entradas 0,00; salidas −8,00; neto −8,00.
+
+#### 16.2.4 Selector de categoría
+
+Un solo componente para movimientos, pendientes, reglas, partidas, importación, intereses y reasignar.
+
+- Mejora un `<select>` normal, que sigue siendo el que se envía y funciona sin JavaScript.
+- Al abrir: las 5 más usadas en los últimos 12 meses en ese sentido (ingreso o gasto) y, debajo, las principales. Al elegir una principal se ven sus subcategorías; si no tiene, queda elegida.
+- Al escribir: busca en el nombre completo sin tildes ni mayúsculas. Cada resultado se lee «Vivienda › Otros».
+- Teclado: flechas, Intro, Escape, Inicio, Fin; Retroceso con el texto vacío vuelve a las principales. Patrón ARIA de cuadro combinado con lista.
+- Táctil: filas de 44 píxeles; en móvil ocupa el ancho y no queda tapado por el teclado.
+- Las archivadas no salen, salvo la que ya esté puesta. Las principales con subcategorías se ven, pero no se eligen.
+- Con una página entera en pantalla (50 filas) los datos se envían una vez, no por fila.
+
+Los servicios entregan para cada categoría: `id`, `name`, `full_name`, `parent_id`, `kind`, `archived`, `assignable`, `recent_uses`.
+
+#### 16.2.5 Observaciones
+
+- Texto libre y opcional, hasta 500 caracteres, en cualquier movimiento, también importado, enlazado o bloqueado. Ruta propia: `POST /movements/{id}/note`.
+- Icono en la fila que la muestra; edición sin salir de la lista.
+- Entra en el buscador de Movimientos y en la exportación, protegida contra fórmulas.
+- **No** entra en duplicados, reglas, sugerencias, cálculos, registros, auditoría (solo «observación cambiada» y el id), MQTT ni vista de invitado.
+- Al deshacer una importación con observaciones se avisa de cuántas se perderán antes de confirmar.
+
+#### 16.2.6 Movimientos extraordinarios
+
+- Se marcan a mano, uno o varios: `POST /movements/extraordinary` con `ids` y `value` (`yes`, `no`, vacío).
+- **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores, sin contar ese movimiento; con menos de 3 meses no se sugiere nada. Caudal lo propone y no marca nada solo.
+- Interruptor «Sin extraordinarios» (`xo=1`) en Ingresos y gastos y en los informes de reparto, categoría, comparación, tasa de ahorro y fijos y variables. Con él puesto se ve siempre cuánto se ha apartado, con enlace.
+- Los saldos, el patrimonio y las listas no cambian nunca. Un ingreso también se puede marcar a mano.
+
+**Gráfica de la tasa de ahorro:** el eje va de −100 % a 100 %. Una barra que se sale se corta en el borde y lleva escrito su valor real. Una frase dice qué mes pesa más en la media, y otra, que solo salen meses completos. La tabla y la exportación muestran siempre el valor real.
+
+#### 16.2.7 Contrapartes
+
+- **Primer paso, automático:** se juntan los textos iguales después de quitar números y referencias (`text_key`). Un interruptor vuelve al texto exacto.
+- **Segundo paso, propuesto:** un modelo local compara los textos y propone uniones. El usuario acepta, descarta o cambia el nombre. Sin servicios externos ni modelos de lenguaje.
+- Método: parecido entre 0 y 1 por trozos de 3 letras ponderados por rareza, más palabras significativas en común. Solo se comparan textos que comparten un trozo raro. Se propone desde 0,75; el umbral se fija con ejemplos inventados y se deja escrito. Nunca propone juntar ingresos con gastos.
+- Límites: 5.000 textos distintos y un tope de comparaciones. Si se pasan, se avisa y no se propone.
+- Se recuerda lo aceptado y lo descartado. Deshacer un grupo lo separa y no lo vuelve a proponer.
+- Se guardan claves, no textos. El nombre del grupo lo escribe o acepta el usuario.
+- La agrupación sirve al informe de contrapartes, a su filtro en Movimientos y a la detección de repetidos de la etapa 3. No cambia reglas ni categorías.
+
+Rutas: `GET /counterparties` (V), `POST /counterparties/merge`, `/counterparties/{id}/rename`, `/counterparties/{id}/split`, `/counterparties/{id}/delete`, `/counterparties/proposals/dismiss` (A). Movimientos acepta `cpg` (id de grupo) y `cpt` (clave de texto recortado).
+
+#### 16.2.8 Contratos
+
+```python
+# app/cashflow/assignable.py
+def assignable_category_ids(session: Session) -> frozenset[int]: ...
+def require_assignable(session: Session, category_id: int) -> m.Category: ...  # CategoryError
+
+# app/core/calc/extraordinary.py
+EXTRA_MIN: Final = Decimal("150")
+def suggest_extraordinary(rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo],
+                          today: date) -> dict[int, Decimal]: ...  # id -> lo habitual del mes
+
+# app/cashflow/counterparties.py
+def effective_groups(session: Session) -> dict[str, int]: ...  # text_key -> group_id
+def movement_ids_for(session: Session, secret: bytes, *, text_key: str | None,
+                     group_id: int | None, ids: Sequence[int]) -> list[int]: ...
+```
+
+`CountedRow` gana `extraordinary: bool` (cierto solo con `yes`).
+
+#### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 2.a | La migración sube y baja sobre una base 1.0.2 con cada caso de adopción, y no cambia movimientos, reglas ni partidas |
+| 2.b | Ningún camino permite asignar una principal con subcategorías activas: una prueba recorre todos los escritores de `category_id` |
+| 2.c | Los totales de los informes son los mismos antes y después de crear subcategorías |
+| 2.d | El total de lo filtrado coincide con la suma de todas las páginas, con cualquier filtro |
+| 2.e | La selección nunca aplica una acción a una fila que no está en la página |
+| 2.f | Una observación no aparece en registros, auditoría, huellas, vista de invitado ni MQTT |
+| 2.g | «Sin extraordinarios» solo cambia los informes citados, y lo apartado más lo mostrado da el total |
+| 2.h | El selector pasa las pruebas de teclado, accesibilidad y táctil a 390 y 1.280 píxeles |
+| 2.i | Aceptar y deshacer una unión de contrapartes deja todo como estaba |
+| 2.j | La foto de cifras no cambia |

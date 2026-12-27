@@ -37,7 +37,7 @@ def test_seeded_set_matches_the_spec_and_the_catalog(engine: Engine) -> None:
         ).all()
     keys = {r[3]: r for r in rows}
     assert list(keys) == [s.system_key for s in SEED_CATEGORIES]  # same keys, same order
-    assert len(rows) == len(SEED_CATEGORIES) == 31
+    assert len(rows) == len(SEED_CATEGORIES) == 38
     by_id = {r[0]: r for r in rows}
     for seed in SEED_CATEGORIES:
         _id, parent_id, kind, key, name = keys[seed.system_key]
@@ -66,8 +66,9 @@ def test_every_seeded_category_is_translated_in_es_and_en() -> None:
             n.strip() and n != s.system_key for n, s in zip(names, SEED_CATEGORIES, strict=True)
         )
         assert all(len(n) <= 60 for n in names)
-    assert len({seed_name(s.system_key, "es") for s in SEED_CATEGORIES}) == len(SEED_CATEGORIES)
-    assert len({seed_name(s.system_key, "en") for s in SEED_CATEGORIES}) == len(SEED_CATEGORIES)
+        # no two alike among those of the same parent («Health» is also under «Insurance»)
+        named = {(s.parent_key, n.casefold()) for n, s in zip(names, SEED_CATEGORIES, strict=True)}
+        assert len(named) == len(SEED_CATEGORIES)
     # es and en really differ for plain words (a copy of the key or of one language is a gap)
     assert seed_name("income.salary", "es") == "Nómina"
     assert seed_name("income.salary", "en") == "Salary"
@@ -468,7 +469,7 @@ def test_0005_backfills_keeps_pairs_and_sequence_and_round_trips(tmp_path: Path)
 
     command.upgrade(cfg, "head")
     with engine.connect() as c:
-        assert c.execute(text("SELECT count(*) FROM category")).scalar_one() == 31
+        assert c.execute(text("SELECT count(*) FROM category")).scalar_one() == 38
         assert c.execute(text("SELECT sum(track_cashflow) FROM account")).scalar_one() == 3
     engine.dispose()
 
@@ -524,10 +525,17 @@ def test_migration_seed_equals_catalog() -> None:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # 0011 appends one more key (expense.loan_interest)
+    # 0011 appends one more key (expense.loan_interest) and 0023 seven subcategories
     assert tuple(s.system_key for s in SEED_CATEGORIES) == (
         *module._SEED_KEYS,
         "expense.loan_interest",
+        "expense.taxes.taxes",
+        "expense.taxes.admin_fees",
+        "expense.insurance.home",
+        "expense.insurance.vehicle",
+        "expense.insurance.health",
+        "expense.insurance.life",
+        "expense.insurance.other",
     )
 
 
@@ -585,7 +593,7 @@ def test_repository_loads_categories_rules_planned_and_track_flag(
         food_id, groceries_id = food.id, groceries.id
 
     cats = repo.load_categories()
-    assert len(cats) == 31
+    assert len(cats) == 38
     assert cats[food_id].parent_id is None
     assert cats[food_id].kind == "expense"
     assert cats[groceries_id].parent_id == food_id

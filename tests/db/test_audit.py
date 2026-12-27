@@ -22,6 +22,8 @@ EXCLUDED = {
     "import_grid_row",  # working copy of a preview; its edits are audited as import.grid_edit
     "import_edit_tombstone",  # written and removed by import.commit / import.rollback
     "import_same_row",  # the same
+    "counterparty_group_key",  # audited as counterparty.merge / counterparty.split
+    "counterparty_dismissal",  # audited as counterparty.dismiss
     "audit_log",
     "import_row",
     "price_replaced",
@@ -216,6 +218,11 @@ def _builders() -> dict[str, tuple[Callable[[Session], Any], Callable[[Any], Non
         s.add(o)
         return o
 
+    def counterparty_group(s: Session) -> m.CounterpartyGroup:
+        o = m.CounterpartyGroup(name=SENTINEL)
+        s.add(o)
+        return o
+
     def category_rule(s: Session) -> m.CategoryRule:
         cat = category(s)
         s.flush()
@@ -286,6 +293,7 @@ def _builders() -> dict[str, tuple[Callable[[Session], Any], Callable[[Any], Non
         "planned_link": (planned_link, set_("status", m.PlannedLinkStatus.DISMISSED)),
         "forecast_dismissal": (dismissal, set_("group_key", "1" * 64)),
         "category": (category, set_("name", SENTINEL + "2")),
+        "counterparty_group": (counterparty_group, set_("name", SENTINEL + "2")),
         "category_rule": (category_rule, set_("value", SENTINEL + "2")),
         "app_user": (user, set_("locale", m.Locale.EN)),
         "ha_user": (ha, set_("assigned_role", Role.VIEWER)),

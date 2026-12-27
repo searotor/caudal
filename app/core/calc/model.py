@@ -299,6 +299,8 @@ class CountedRow:
     part: LoanPart = "whole"
     # Key of the counterparty, or else the description, without numbers (5.8.3).
     text_key: str | None = None
+    # The user set the movement apart as extraordinary (1.1); it still counts unless asked.
+    extraordinary: bool = False
 
 
 @dataclass(frozen=True)

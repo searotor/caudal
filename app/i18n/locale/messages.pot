@@ -8882,6 +8882,26 @@ msgid "expense.insurance"
 msgstr ""
 
 msgctxt "category"
+msgid "expense.insurance.health"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.insurance.home"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.insurance.life"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.insurance.other"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.insurance.vehicle"
+msgstr ""
+
+msgctxt "category"
 msgid "expense.leisure"
 msgstr ""
 
@@ -8907,6 +8927,14 @@ msgstr ""
 
 msgctxt "category"
 msgid "expense.taxes"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.taxes.admin_fees"
+msgstr ""
+
+msgctxt "category"
+msgid "expense.taxes.taxes"
 msgstr ""
 
 msgctxt "category"

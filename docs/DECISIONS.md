@@ -1519,3 +1519,13 @@ antes de la fase 1.
 - **SQLAlchemy 2.1** ya no instala `greenlet`, que Caudal no usa: sale de los avisos de licencias.
 - **Pruebas en GitHub.** Las de `tests/api` pasan a un trabajo propio, sin medir cobertura: el principal llegaba a 78 de sus
   90 minutos. El mínimo de cobertura de `app/core/calc` lo siguen midiendo las demás.
+
+## 2026-12-27 - 1.1, etapa 2: movimientos y categorías
+
+- **Foto de cifras.** Con la migración 0023 cambian textos y ninguna cifra: `expense.taxes` se llama «Impuestos y tasas» y
+  las listas de categorías traen las siete nuevas. Comprobado al rehacer la foto con el nombre anterior: los informes y las
+  propuestas del hogar de diez años salieron idénticos a los de la 1.0.2.
+- **Vuelta atrás de la 0023.** Una subcategoría de fábrica nueva que tenga nombre propio o algo asignado se queda como
+  propia; las demás se borran. Así bajar de versión no deja movimientos sin categoría.
+- **Auditoría de contrapartes.** Se audita el grupo y cada unión, separación o descarte como una sola acción. Las claves de
+  texto no van en el registro.

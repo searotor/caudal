@@ -298,6 +298,9 @@ def fill_features(data: Path) -> None:
                     m.ImportSameRow(
                         batch_id=batch, account_id=account, dedupe_key="b" * 64, kept_key="c" * 64
                     ),
+                    m.CounterpartyGroup(id=1, name="Comercio Inventado"),
+                    m.CounterpartyGroupKey(text_key="d" * 64, group_id=1),
+                    m.CounterpartyDismissal(key_a="e" * 64, key_b="f" * 64),
                     m.DailyAccountValue(
                         account_id=account, on_date=DAY, value_base=Decimal(1),
                         cost_base=Decimal(1), flags=0,
