@@ -636,6 +636,9 @@ msgstr "Un número no es válido."
 msgid "A number of shares of the file is not valid."
 msgstr "Un número de participaciones del fichero no es válido."
 
+msgid "A number, such as 1234.56"
+msgstr "Un número, como 1234,56"
+
 msgid "A paired entry of the file is incomplete."
 msgstr "Un apunte emparejado del fichero está incompleto."
 

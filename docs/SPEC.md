@@ -8259,7 +8259,7 @@ Los servicios entregan para cada categoría: `id`, `name`, `full_name`, `parent_
 #### 16.2.6 Movimientos extraordinarios
 
 - Se marcan a mano, uno o varios: `POST /movements/extraordinary` con `ids` y `value` (`yes`, `no`, vacío).
-- **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores al mes de ese movimiento; con menos de 3 meses no se sugiere nada. Caudal lo propone y no marca nada solo.
+- **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores al mes de ese movimiento; con menos de 3 meses no se sugiere nada. Tampoco se sugiere lo que se repite: si en 3 de los meses que hay hasta 6 antes o después su misma categoría tiene otro gasto con un importe parecido (hasta un 10 % de diferencia), es un gasto habitual, aunque haya subido de precio. Caudal lo propone y no marca nada solo.
 - Interruptor «Sin extraordinarios» (`xo=1`) en Ingresos y gastos y en los informes de reparto, categoría, comparación, tasa de ahorro y fijos y variables. Con él puesto se ve siempre cuánto se ha apartado, con enlace.
 - Los saldos, el patrimonio y las listas no cambian nunca. Un ingreso también se puede marcar a mano.
 

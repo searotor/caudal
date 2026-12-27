@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import date
@@ -17,6 +18,10 @@ from app.core.calc.numeric import ZERO, in_calc_context
 EXTRA_MIN: Final = Decimal("150")
 WINDOW_MONTHS: Final = 12
 MIN_MONTHS: Final = 3
+# What comes back every month at much the same price (a rent that goes up) is no surprise.
+NEAR_MONTHS: Final = 6
+REPEATED_MONTHS: Final = 3
+SIMILAR: Final = Decimal("0.1")
 
 
 @in_calc_context
@@ -28,7 +33,9 @@ def suggest_extraordinary(
     An expense is proposed when it alone exceeds `EXTRA_MIN` and the median of the monthly totals
     of its first-level category over the twelve complete months before its own: an old expense is
     compared with the life of that time, not of today. A month without spending counts as zero,
-    from the month of the oldest row on; with fewer than three months nothing is proposed. `rows`
+    from the month of the oldest row on; with fewer than three months nothing is proposed. Nor is
+    what repeats: in three of the months up to six before or after, its own category has another
+    expense within a tenth of its amount. `rows`
     must therefore reach back a year more than what is asked about. Those already set apart are
     not proposed; a row cannot tell that the user said "no", so the caller leaves those out.
     """
@@ -41,9 +48,13 @@ def suggest_extraordinary(
         return category_id if parent is None else parent
 
     totals: dict[tuple[int, date], Decimal] = defaultdict(lambda: ZERO)
+    values: dict[tuple[int, date], list[Decimal]] = defaultdict(list)
     for r in rows:
         if r.side == "expense" and r.category_id is not None:
             totals[(top(r.category_id), month_start(r.on))] += r.value
+            values[(r.category_id, month_start(r.on))].append(r.value)
+    for amounts in values.values():
+        amounts.sort()
 
     @cache
     def usual(parent: int, month: date) -> Decimal | None:
@@ -53,11 +64,22 @@ def suggest_extraordinary(
             return None
         return median(totals.get((parent, w), ZERO) for w in window)
 
+    def repeats(category: int, month: date, value: Decimal) -> bool:
+        low, high = value * (1 - SIMILAR), value * (1 + SIMILAR)
+        seen = 0
+        for k in range(-NEAR_MONTHS, NEAR_MONTHS + 1):
+            amounts = values.get((category, add_months(month, k))) if k else None
+            if amounts:
+                at = bisect_left(amounts, low)
+                seen += at < len(amounts) and amounts[at] <= high
+        return seen >= REPEATED_MONTHS
+
     found: dict[int, Decimal] = {}
     for r in rows:
         if r.side != "expense" or r.category_id is None or r.extraordinary or r.value <= EXTRA_MIN:
             continue
-        month = usual(top(r.category_id), month_start(r.on))
-        if month is not None and r.value > month:
+        own = month_start(r.on)
+        month = usual(top(r.category_id), own)
+        if month is not None and r.value > month and not repeats(r.category_id, own, r.value):
             found[r.movement_id] = month
     return found

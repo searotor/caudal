@@ -101,6 +101,31 @@ def test_an_old_expense_is_compared_with_the_life_of_that_time() -> None:
     assert suggest_extraordinary([*rent, *later, one], CATEGORIES) == {90: D(50)}
 
 
+def test_a_bill_that_repeats_is_not_proposed_when_its_price_goes_up() -> None:
+    # A rent of 650 that goes up 15 every January
+    rent = [
+        row(k, m, str(650 + 15 * (m.year - 2023)))
+        for k, m in enumerate(months(date(2023, 1, 5), 36))
+    ]
+    assert suggest_extraordinary(rent, CATEGORIES) == {}
+    # The same category, one repair of twice the rent: that one is
+    repair = row(90, date(2025, 3, 20), "1360")
+    assert suggest_extraordinary([*rent, repair], CATEGORIES) == {90: D(665)}
+
+
+def test_a_new_monthly_bill_is_not_proposed_once_it_has_repeated() -> None:
+    before = [row(500, date(2023, 1, 1), "1000", SALARY, side="income")]
+    new = [row(k, m, "650") for k, m in enumerate(months(date(2024, 4, 5), 4))]
+    # three times are not yet enough to know: each has only two others
+    assert set(suggest_extraordinary([*before, *new[:3]], CATEGORIES)) == {0, 1, 2}
+    assert suggest_extraordinary([*before, *new], CATEGORIES) == {}
+    # within a tenth: 585 counts as the same bill, 584 does not
+    others = [row(10 + k, m, "585") for k, m in enumerate(months(date(2024, 5, 5), 3))]
+    assert 0 not in suggest_extraordinary([*before, new[0], *others], CATEGORIES)
+    others = [row(10 + k, m, "584") for k, m in enumerate(months(date(2024, 5, 5), 3))]
+    assert 0 in suggest_extraordinary([*before, new[0], *others], CATEGORIES)
+
+
 def test_what_is_never_proposed() -> None:
     rows = [
         *every_month("10"),

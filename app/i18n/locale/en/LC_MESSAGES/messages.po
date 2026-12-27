@@ -632,6 +632,9 @@ msgstr "A number is not valid."
 msgid "A number of shares of the file is not valid."
 msgstr "A number of shares of the file is not valid."
 
+msgid "A number, such as 1234.56"
+msgstr "A number, such as 1234.56"
+
 msgid "A paired entry of the file is incomplete."
 msgstr "A paired entry of the file is incomplete."
 

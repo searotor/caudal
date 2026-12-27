@@ -82,7 +82,7 @@ Un gasto que no se repite, como una reforma o un viaje, deforma el mes y la medi
 - **Sin extraordinarios**, en **Ingresos y gastos** y en los informes de reparto, categoría, comparativa, tasa de ahorro
   y gastos fijos y variables, los aparta. La pantalla dice siempre cuánto se ha apartado.
 - **Posibles gastos extraordinarios**: Caudal propone los gastos que superan ellos solos 150 y lo que su categoría suele
-  gastar en un mes, según los 12 meses anteriores a ese gasto. Con menos de 3 meses de datos no propone nada. No aparta ninguno hasta que lo digas; con **No lo
+  gastar en un mes, según los 12 meses anteriores a ese gasto. Con menos de 3 meses de datos no propone nada, y tampoco propone lo que se repite cada mes con un importe parecido, como un alquiler que sube. No aparta ninguno hasta que lo digas; con **No lo
   es** deja de proponerlo.
 - La marca no cambia los saldos ni el patrimonio.
 

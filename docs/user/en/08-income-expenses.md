@@ -83,7 +83,7 @@ An expense that does not repeat, such as building work or a trip, distorts the m
 - **Without extraordinary movements**, in **Income and expenses** and in the breakdown, category, comparison, savings rate
   and fixed and variable reports, sets them aside. The screen always says how much has been set aside.
 - **Possible extraordinary expenses**: Caudal proposes the expenses that are, on their own, over 150 and over what their
-  category usually spends in a month, going by the 12 months before that expense. With less than 3 months of data it proposes nothing. None is set aside until you
+  category usually spends in a month, going by the 12 months before that expense. With less than 3 months of data it proposes nothing, and neither does it propose what repeats every month for a similar amount, such as a rent that goes up. None is set aside until you
   say so; with **It is not** it stops proposing it.
 - The mark does not change balances or net worth.
 
