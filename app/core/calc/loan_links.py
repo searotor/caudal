@@ -361,7 +361,8 @@ def find_prepayment_links(
     pair_budget: int = MATCH_PAIR_BUDGET,
 ) -> EventLinkResult:
     """The charges of each prepayment (SPEC 16.3.12): one, with the relation of the installments,
-    or two or three that match to the cent a way of sharing out what is expected.
+    or two or three that match to the cent a way of sharing out what is expected. Such a
+    combination wins over a single charge that is part of it.
 
     `dues` are those of every loan, installments too: a charge that also serves another due makes
     the prepayment ambiguous. Only prepayments are returned. An option with a dismissed movement
@@ -400,6 +401,9 @@ def find_prepayment_links(
                 if len(ids) == len(amounts):
                     days = max(abs((r.trade_date - due.due).days) for r in charges)
                     options[ids] = EventLinkOption(due, ids, days, Decimal("0.00"))
+        # an exact combination wins over a single charge that is part of it
+        combined = {i for ids in options if len(ids) > 1 for i in ids}
+        options = {k: o for k, o in options.items() if len(k) > 1 or k[0] not in combined}
         for ids in options:
             for movement_id in ids:
                 users[movement_id].add(due.key)

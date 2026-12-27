@@ -2644,8 +2644,10 @@ cuotas, 7 días alrededor de cada evento y sin ventana máxima, con los mismos l
 (cada combinación de cargos cuenta como un par). Pueden tener hasta 10 movimientos.
 
 - **Amortización**: una opción es un cargo con la relación de arriba, o dos o tres que coinciden al
-  céntimo con una forma de repartir X, I y F. Es propuesta si hay una sola opción y ninguno de sus
-  cargos sirve para otra cuota o amortización; si no, ambigua. Una opción con un cargo descartado para
+  céntimo con una forma de repartir X, I y F. Una combinación así gana a un cargo suelto que ella ya
+  incluye; otra combinación exacta, o un cargo suelto que no está en ella, son otra opción. Es
+  propuesta si hay una sola opción y ninguno de sus cargos sirve para otra cuota o amortización; si
+  no, ambigua. Una opción con un cargo descartado para
   ese evento no se ofrece.
 - **Disposición** (las registradas y la inicial, `seq` 0, por lo que falte del principal; no son
   vencimientos): un abono en la cuenta de cargo por el importe buscado, ± 0,01.

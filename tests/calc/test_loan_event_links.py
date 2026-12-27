@@ -90,15 +90,10 @@ def test_one_charge_and_every_way_of_sharing_it_out() -> None:
     [whole] = find_prepayment_links(found, [mov(1, "2025-03-23", "-6826.45")]).proposals
     assert (whole.movement_ids, whole.days, whole.differs) == ((1,), 7, False)
     assert ids(find_prepayment_links(found, [mov(1, "2025-03-24", "-6826.45")])) == []  # 8 days
-    # X + I and F; X and I + F; both to the cent. X + F and I: X + F alone is also enough for the
-    # relation of a single charge, so there are two options and the user chooses
-    for a, b in (("-6766.45", "-60.00"), ("-6732.79", "-93.66")):
+    # X + I and F; X and I + F; X + F and I, all to the cent
+    for a, b in (("-6766.45", "-60.00"), ("-6732.79", "-93.66"), ("-6792.79", "-33.66")):
         assert ids(find_prepayment_links(found, [mov(1, "2025-03-16", a), mov(2, "2025-03-16", b)]))
     assert ids(find_prepayment_links(found, [THREE[0], mov(2, "2025-03-16", "-93.65")])) == []
-    apart = find_prepayment_links(found, [mov(1, "2025-03-16", "-6792.79"), THREE[1]])
-    assert apart.proposals == ()
-    assert [o.movement_ids for o in apart.ambiguous[0].options] == [(1, 2), (1,)]
-    assert [o.differs for o in apart.ambiguous[0].options] == [False, True]
     # of another account, or too far
     other = [*THREE[:2], replace(THREE[2], account_id=2)]
     assert ids(find_prepayment_links(found, other)) == []
@@ -111,6 +106,28 @@ def test_one_charge_and_every_way_of_sharing_it_out() -> None:
     later = dues(pre("2000.00", fee="20.00", id=7))
     rows = [mov(1, "2025-03-16", "-2000.00"), mov(2, "2025-03-16", "-20.00")]
     assert ids(find_prepayment_links(later, rows)) == [(1, 2)]
+
+
+def test_an_exact_combination_wins_over_a_charge_of_its_own() -> None:
+    """2 000 with its 33,66 apart and no fee: 2 033,66 expected. The charge of 2 000 is enough alone
+    (at least X, within 15 %), but it is part of the exact pair, so the pair is proposed."""
+    found = dues(pre("2000.00", "separate", id=7))
+    key = only(found).key
+    pair = [mov(1, "2025-03-16", "-2000.00"), mov(2, "2025-03-16", "-33.66")]
+    [option] = find_prepayment_links(found, pair).proposals
+    assert (option.movement_ids, option.differs) == ((1, 2), False)
+    # without the pair, the single charge is an option again, and it differs
+    [alone] = find_prepayment_links(found, pair, dismissed={(key, 2)}).proposals
+    assert (alone.movement_ids, alone.differs) == ((1,), True)
+    # still in doubt: another exact pair, or a valid single charge outside the pair
+    for extra, options in (
+        (mov(3, "2025-03-17", "-33.66"), [(1, 2), (1, 3)]),
+        (mov(3, "2025-03-17", "-2033.66"), [(1, 2), (3,)]),
+        (mov(3, "2025-03-17", "-2100.00"), [(1, 2), (3,)]),
+    ):
+        result = find_prepayment_links(found, [*pair, extra])
+        assert result.proposals == ()
+        assert [o.movement_ids for o in result.ambiguous[0].options] == options
 
 
 def test_a_prepayment_is_ambiguous() -> None:
