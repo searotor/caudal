@@ -180,6 +180,19 @@ def provider_priority(session: Session) -> Mapping[str, list[str]]:
     return out
 
 
+def set_provider_priority(session: Session, value: Mapping[str, list[str]], actor: Actor) -> None:
+    require_admin(actor)
+    valid = {p.id for p in PROVIDERS}
+    clean: dict[str, list[str]] = {}
+    for kind, ids in value.items():
+        if kind not in KINDS or any(i not in valid for i in ids) or len(set(ids)) != len(ids):
+            raise SettingError("E_SETTING_INVALID")
+        if any(kind not in price_provider(i).kinds for i in ids):
+            raise SettingError("E_SETTING_INVALID")
+        clean[kind] = list(ids)
+    _put(session, "provider_priority_default", clean, actor)
+
+
 # --------------------------------------------------------------------------- other keys
 
 
