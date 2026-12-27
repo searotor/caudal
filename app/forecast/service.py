@@ -705,33 +705,36 @@ class ForecastService(PlannedAgainstReal):
                 )
         return sorted(out, key=lambda x: (x["direction"], x["name"].casefold(), x["id"]))
 
-    def _replaced_key(self, actor: Actor, data: PlannedItemInput) -> str | None:
+    def _replaced_key(
+        self, actor: Actor, data: PlannedItemInput
+    ) -> tuple[str | None, frozenset[str]]:
+        """The key that is stored, and all those of the same payer."""
         if not isinstance(data.replaces, int):
-            return None
+            return None, frozenset()
         per_year = len(data.months or ()) or {"monthly": 12, "none": 0}.get(data.recurrence, 1)
         for x in self._replaceable(actor):
             if x["id"] == data.replaces and x["direction"] == data.direction:
                 if x["monthly"] == (per_year > MONTHLY_OVER):
-                    return str(x["key"])
+                    return x["key"], frozenset(x["keys"])
                 break
         raise ForecastError("E_PLANNED_REPLACES")
 
     def create_item(self, data: PlannedItemInput, actor: Actor) -> int:
         require_admin(actor)
-        key = self._replaced_key(actor, data)
+        key, _ = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
             return self._new_item(session, data, m.PlannedOrigin.MANUAL, key)
 
     def update_item(self, item_id: int, data: PlannedItemInput, actor: Actor) -> None:
         require_admin(actor)
-        key = self._replaced_key(actor, data)
+        key, same = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
             row = self._item(session, item_id)
-            if data.replaces != "keep":
-                if key is not None and key != row.counterparty_key:
+            if data.replaces != "keep" and (key is None or row.counterparty_key not in same):
+                if key is not None:
                     row.origin = m.PlannedOrigin.MANUAL  # the key is no longer who pays it
                 row.counterparty_key = key
-            elif row.direction.value != data.direction:
+            if data.replaces == "keep" and row.direction.value != data.direction:
                 row.counterparty_key = None
             if row.direction.value != data.direction and session.scalar(
                 select(m.PlannedLink.id)

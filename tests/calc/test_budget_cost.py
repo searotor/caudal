@@ -71,6 +71,24 @@ def test_thousands_of_payers_and_every_planned_item_there_can_be(alike: bool) ->
     assert _seconds(lambda: _all(book("2025-06-15", rows, items=items))) < 20 * SLACK
 
 
+@pytest.mark.parametrize("first", ["2025-06-15", "2025-09-15"])
+def test_every_planned_item_with_payers_of_many_charges(first: str) -> None:
+    """500 items of one payer with 50,000 charges in the month; and of 5,000 shops, later."""
+    later = first > "2025-07"
+    rows = [
+        row(date(2025, 5 if later else 6, 1 + n % 14), "-20", FOOD, f"p{n % 5000 if later else 0}")
+        for n in range(50_000)
+    ]
+    items = [
+        item(n, str(20 + n), first, category_id=FOOD, counterparty_key=f"p{n if later else 0}")
+        for n in range(500)
+    ]
+    data = book("2025-06-15", rows, items=items)
+    assert _seconds(lambda: _all(data)) < 15 * SLACK
+    found = month_pace(PaceInput(data, date(2025, 6, 1), data.today))
+    assert later or found.truncated
+
+
 def test_it_says_that_there_was_too_much_alike() -> None:
     """Three items of 50 and 70,000 charges of 50: they are not all looked at, and it says so."""
     items = [item(k, "50", f"2025-06-0{k}", "none") for k in (1, 2, 3)]

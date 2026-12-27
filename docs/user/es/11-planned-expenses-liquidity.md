@@ -17,7 +17,8 @@ recibo de la luz, un seguro anual. Cada partida tiene:
 - **Hasta** (opcional) y si está **activa**.
 - **A qué sustituye** (opcional): algo que ya se repite y va a cambiar, como el sueldo o el alquiler. Hasta la primera fecha
   de la partida se sigue contando el de ahora y, desde entonces, solo el nuevo, aunque lo pague o lo cobre otro. Pon
-  también la **categoría**, para que Caudal reconozca los nuevos.
+  también la **categoría**, para que Caudal reconozca los nuevos. Si el primero llega con más de un 10 % de diferencia
+  sobre lo previsto, corrige el importe de la partida o enlázalo.
 
 Ejemplo inventado: «Seguro del hogar», gasto fijo de 420,00 EUR, primera fecha 15/03/2027, anual, categoría
 «Vivienda > Seguros».

@@ -278,7 +278,7 @@ def test_projection_with_and_without_estimate() -> None:
 def test_items(admin: bool) -> None:
     html = render(
         "forecast/items.html", admin=admin,
-        data={"currency": "EUR", "items": [ITEM], "lookups": LOOKUPS},
+        data={"currency": "EUR", "items": [ITEM], "repeated": [], "lookups": LOOKUPS},
     )  # fmt: skip
     check(html)
     assert 'id="planned-4"' in html

@@ -95,7 +95,7 @@
   </div>
   {% if repeated is not none %}
   <div class="field"><label for="{{ fid }}-replaces">{{ _("What it replaces (optional)") }}</label>
-    <select id="{{ fid }}-replaces" name="replaces" aria-describedby="{{ fid }}-replaces-help">
+    <select id="{{ fid }}-replaces" name="replaces" data-send-null aria-describedby="{{ fid }}-replaces-help">
       <option value="">{{ _("Let Caudal work it out") }}</option>
       <option value="keep" hidden>{{ _("The one it already had") }}</option>
       {% for x in repeated %}<option value="{{ x.id }}" data-kind="{{ x.direction }}">{{ x.name | option_text }} · {{ ui.money(x.amount, x.currency) }} · {{ _("Monthly") if x.monthly else _("Not monthly") }}</option>{% endfor %}

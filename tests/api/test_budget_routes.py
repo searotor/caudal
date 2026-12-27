@@ -455,6 +455,8 @@ def test_accepting_knows_that_an_item_begins_later(h: Harness) -> None:
     change = {"category_id": category(h, "expense.food"), "direction": "expense", "amount": "350"}
     post(h, "/budget/lines", {"lines": [change]})
     assert expense(h) == [D(1150)] * 12
+    # the step of September that was replaced is in the audit log
+    assert "budget_line.delete" in {x.action for x in rows(h, m.AuditLog)}
 
 
 def test_an_item_says_what_it_replaces(h: Harness) -> None:

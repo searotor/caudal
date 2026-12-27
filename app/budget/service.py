@@ -15,7 +15,7 @@ from decimal import Decimal
 from itertools import pairwise
 from typing import Any, Final, cast
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates
@@ -794,8 +794,8 @@ class BudgetService:
         the usual spending from then on, by the same as in the proposal: without this, what the
         item already counts would be in both."""
         month = found.months[0]
-        session.execute(
-            delete(m.BudgetLine).where(
+        later = session.scalars(
+            select(m.BudgetLine).where(
                 m.BudgetLine.category_id.is_(None)
                 if category_id is None
                 else m.BudgetLine.category_id == category_id,
@@ -804,6 +804,9 @@ class BudgetService:
                 m.BudgetLine.valid_from > month,
             )
         )
+        for row in later.all():
+            session.delete(row)  # one by one: each goes to the audit log
+        session.flush()
         self._put(session, category_id, direction, kind, amount, origin, month)
         if kind is not m.BudgetLineKind.USUAL:
             return

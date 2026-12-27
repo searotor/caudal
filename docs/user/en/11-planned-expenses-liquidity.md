@@ -16,7 +16,8 @@ electricity bill, an annual insurance. Each item has:
 - **Until** (optional) and whether it is **active**.
 - **What it replaces** (optional): something that already repeats and is going to change, such as the salary or the rent.
   Until the first date of the item the one of now still counts; from then on, only the new one, even if someone else pays
-  or charges it. Set the **category** too, so that Caudal knows the new ones.
+  or charges it. Set the **category** too, so that Caudal knows the new ones. If the first one comes more than 10% away
+  from what was planned, correct the amount of the item or link it.
 
 Invented example: "Home insurance", fixed expense of 420.00 EUR, first date 15/03/2027, yearly, category
 "Housing > Insurance".

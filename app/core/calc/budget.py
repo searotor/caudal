@@ -462,7 +462,7 @@ class _SeriesIndex:
         for value, n in same[bisect_left(same, (low, -1)) :]:
             if value > high:
                 break
-            if n in found or n in self.a.replaced:
+            if n in found or n in self.a.replaced or not self._may_be(p, n):
                 continue
             if self._left <= 0:
                 self.truncated = True
@@ -472,17 +472,38 @@ class _SeriesIndex:
                 found.add(n)
         return list(found)
 
+    def _may_be(self, p: PlannedItemInfo, n: int) -> bool:
+        """When the user said what the item replaces, only what began with it is of the item too:
+        the other salary of the household, of much the same amount, was already there."""
+        first = self.a.series[n].charges[0].on
+        return not p.any_payer or first >= p.first_due - timedelta(days=LINK_MAX_DAYS)
+
     def _nearest(self, p: PlannedItemInfo, dues: Sequence[date]) -> set[int]:
         """The series of its category that an item without a payer stands for: monthly if it is,
         else around the same dates, and with the nearest amount. The others are not of it."""
         same = self.by_category.get((p.direction, p.category_id or 0, _is_monthly(p)), [])
         margin, days = ITEM_CATEGORY_TOL * p.amount, _far_days(p)
-        low = bisect_left(same, (p.amount - margin, -1))
-        high = bisect_right(same, (p.amount + margin, len(self.a.series)))
-        for _, n in sorted((abs(x - p.amount), n) for x, n in same[low:high]):
+        high = bisect_left(same, (p.amount, -1))
+        low = high - 1
+        while True:
+            under = p.amount - same[low][0] if low >= 0 else None
+            over = same[high][0] - p.amount if high < len(same) else None
+            if under is not None and (over is None or under < over):
+                gap, n, low = under, same[low][1], low - 1
+            elif over is not None:
+                gap, n, high = over, same[high][1], high + 1
+            else:
+                return set()
+            if gap > margin:
+                return set()
+            if self._left <= 0:
+                self.truncated = True
+                return set()
+            self._left -= 1
+            if not self._may_be(p, n):
+                continue
             if n not in self.a.replaced and (not days or self._near(dues, n, days)):
                 return {n}
-        return set()
 
     def _looks_like(self, p: PlannedItemInfo, dues: Sequence[date], n: int) -> bool:
         """The forecast would propose to link a charge like the last one, on its next date, with
@@ -999,6 +1020,8 @@ class Analysis:
             whole = [m for m in sorted(totals)[:-1] if n[m] >= s.per_period]
             if totals and (n[max(totals)] >= s.per_period or not whole):
                 whole.append(max(totals))
+            if whole and whole[-1] < add_months(self.month, -2):
+                whole = sorted(totals)  # one of them has not come for two months
             return min(totals[m] for m in whole[-2:]) / Decimal(s.per_period)
         earlier = [c for c in s.charges if c.on < self.month]
         if s.per_period > 1:
@@ -1174,15 +1197,15 @@ class Analysis:
         first month to its last one; before and after, nothing changes. One that follows another
         takes the same as that one did. An item with a payer takes what is spent there."""
         gone: set[int] = set()
+        of_key: dict[tuple[Direction, str], list[CountedRow]] = defaultdict(list)
+        for r in self.usual_rows if self.later else ():
+            for key in {r.cp_key, r.text_key, self.text_group(r)} - {None}:
+                of_key[(r.side, key or "")].append(r)
         for since, last, side, keys in self.later:
-            theirs = [
-                r
-                for r in self.usual_rows
-                if r.side == side
-                and r.movement_id not in gone
-                and keys & {r.cp_key, r.text_key, self.text_group(r)}
-            ]
-            gone |= {r.movement_id for r in theirs}
+            # each charge is of the first item that takes it
+            found = {r.movement_id: r for key in keys for r in of_key.pop((side, key), ())}
+            theirs = [r for i, r in found.items() if i not in gone]
+            gone |= found.keys()
             of_payer = _sum_by(((self.top(r.category_id), r.side), r.value) for r in theirs)
             for line, value in of_payer.items():
                 self.cuts[line].append((since, last, value / Decimal(self.window)))
@@ -1656,12 +1679,21 @@ def _match(
             if key is not None:
                 texts[(r.side, key)].add(r.movement_id)
     items = {p.id: p for p in data.items}
+    truncated = False
     for same_month in (False, True):
         pairs: list[tuple[int, Decimal, date, int, int]] = []
+        left = MATCH_PAIR_BUDGET
         for n, x in enumerate(receipts):
+            if n in paid or not x.keys:
+                continue
+            if left <= 0:
+                truncated = True
+                break
             planned = items.get(int(x.ref)) if x.source == "planned" else None
             exact = planned is not None and not _is_monthly(planned)
-            for movement in {i for key in x.keys for i in texts.get((x.direction, key), ())}:
+            theirs = {i for key in x.keys for i in texts.get((x.direction, key), ())}
+            left -= len(theirs)
+            for movement in theirs - used:
                 r = by_id[movement]
                 gap = abs((r.on - x.due).days)
                 chosen = data.months_chosen.get(movement)
@@ -1699,7 +1731,7 @@ def _match(
                 if r.movement_id not in used:
                     settle(n, r.movement_id, r.on)
                     break
-    return _Paid(month_of_row, paid, used, index.truncated)
+    return _Paid(month_of_row, paid, used, truncated or index.truncated)
 
 
 def _pays_apart(

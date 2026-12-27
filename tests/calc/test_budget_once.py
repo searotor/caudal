@@ -495,6 +495,27 @@ def test_what_an_item_replaces_may_come_from_another_payer() -> None:
     assert by_month(found, "income") == [2300] * 12
 
 
+@pytest.mark.parametrize(
+    ("other", "day", "new"), [("2250", 28, "2300"), ("2300", 28, "2300"), ("2100", 5, "2200")]
+)
+def test_what_an_item_replaces_is_not_the_other_salary(other: str, day: int, new: str) -> None:
+    """The other person of the household earns much the same: only the chosen one ends."""
+    rows = year(*every_month("2024-06-01", 12, day, other, SALARY, "partner"))
+    found = estimate(book("2025-06-15", rows, items=[changed(new, "2025-09-28", SALARY)]))
+    assert by_month(found, "income") == [2000 + int(other)] * 3 + [int(new) + int(other)] * 9
+
+
+@pytest.mark.parametrize(("missing", "expected"), [(1, 3800), (2, 2000), (5, 2000)])
+def test_a_second_salary_of_a_payer_that_ends(missing: int, expected: int) -> None:
+    """It may be late one month; then it is no longer expected."""
+    second = every_month("2024-06-01", 12, 12, "1800", SALARY, "employer")
+    rows = [
+        *every_month("2024-06-01", 12, 28, "2000", SALARY, "employer"),
+        *second[: 12 - missing],
+    ]
+    assert by_month(estimate(book("2025-06-15", rows)), "income") == [expected] * 12
+
+
 def test_two_salaries_of_a_payer_around_the_end_of_the_month() -> None:
     """2000 on the 28th and 1800 on the 5th, with the same text: 3800, not 2000."""
     rows = [
