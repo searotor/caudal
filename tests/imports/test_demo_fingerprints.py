@@ -43,7 +43,7 @@ TABLES = (
 PREVIEW_TABLES = (m.ImportRow, m.ImportGridRow)  # empty again after the commit
 CLOCK = {"created_at", "updated_at", "committed_at", "rolled_back_at", "fetched_at"}
 # the fingerprints are of 1.0.2, and an import never fills these columns
-SINCE_0023 = {"note", "extraordinary"}
+ADDED_IN_1_1 = {"note", "extraordinary", "budget_month"}
 
 # counts, first preview, after the decisions, keys, tables, counts and hash of the second preview
 # (counts: ok, duplicate, skipped, ignored, error)
@@ -189,7 +189,7 @@ def _tables(factory: Any, models: tuple[Any, ...] = TABLES) -> dict[str, Any]:
     with factory() as session:
         for model in models:
             table = model.__table__
-            columns = [c for c in table.columns if c.name not in CLOCK | SINCE_0023]
+            columns = [c for c in table.columns if c.name not in CLOCK | ADDED_IN_1_1]
             found = session.execute(select(*columns).order_by(*table.primary_key.columns))
             out[table.name] = [plain(list(r)) for r in found]
     return out

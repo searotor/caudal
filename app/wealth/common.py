@@ -116,6 +116,7 @@ def event_rows(session: Session, loan_id: int) -> list[LoanEventRow]:
             r.fee,
             None if r.mode is None else r.mode.value,
             r.periods,
+            None if r.interest_charge is None else r.interest_charge.value,
         )
         for r in rows
     ]
@@ -161,6 +162,7 @@ def loan_schedules(session: Session, today: date, rows: Sequence[m.Loan]) -> dic
                 e.fee,
                 None if e.mode is None else e.mode.value,
                 e.periods,
+                None if e.interest_charge is None else e.interest_charge.value,
             )
         )
     return {
