@@ -23,7 +23,7 @@ TABLES = ("movement", "position_snapshot", "declared_position", "price")
 EXCLUDED = frozenset(
     {"created_at", "updated_at", "fetched_at"}
     | {"edited_row", "transfer_value", "category_suggested", "accepted_bulk"}
-    | {"note", "extraordinary"}
+    | {"note", "extraordinary", "budget_month"}
 )
 
 
