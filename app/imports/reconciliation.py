@@ -29,14 +29,15 @@ run under the write lock. Read sessions (``factory()``) use a deferred ``BEGIN``
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
+from functools import partial
 from typing import Final, Literal
 
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from app.core.calc import (
     Calculator,
@@ -44,6 +45,7 @@ from app.core.calc import (
     opening_from_snapshot,
     reconcile,
 )
+from app.core.calc.engine import movement_order_key
 from app.core.calc.model import (
     DeclaredLine,
     DeclaredSnapshot,
@@ -59,11 +61,16 @@ from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.generation_cache import GenerationCache
 from app.db.models import MovementOrigin
-from app.db.repository import DateBasis, SqlLedgerRepository
+from app.db.repository import (
+    DateBasis,
+    SqlLedgerRepository,
+    balance_date,
+    load_deposit_links,
+)
 from app.db.types import utc_now_text
 from app.imports.types import ImportError_
 from app.logging import log_event
-from app.prices.settings import reconciliation_tolerances, require_admin
+from app.prices.settings import reconciliation_tolerances, require_admin, stale_price_days
 
 _log = logging.getLogger("caudal.reconciliation")
 
@@ -149,23 +156,149 @@ def load_declared(
     snap = session.get(m.PositionSnapshot, snapshot_id)
     if snap is None:
         raise ReconciliationError(E_SNAPSHOT_NOT_FOUND)
-    lines = [
-        DeclaredLine(
-            instrument_id=p.instrument_id,
-            units=p.units,
-            price=p.price,
-            price_date=p.price_date,
-            value=p.value,
-            currency=p.currency,
-            cost=p.cost,
+    return _with_lines(session, [snap])[0], snap
+
+
+def _with_lines(session: Session, snaps: Sequence[m.PositionSnapshot]) -> list[DeclaredSnapshot]:
+    lines: dict[int, list[DeclaredLine]] = {snap.id: [] for snap in snaps}
+    for p in session.scalars(
+        select(m.DeclaredPosition)
+        .where(m.DeclaredPosition.snapshot_id.in_(sorted(lines)))
+        .order_by(m.DeclaredPosition.id)
+    ):
+        lines[p.snapshot_id].append(
+            DeclaredLine(
+                instrument_id=p.instrument_id,
+                units=p.units,
+                price=p.price,
+                price_date=p.price_date,
+                value=p.value,
+                currency=p.currency,
+                cost=p.cost,
+            )
         )
-        for p in session.scalars(
-            select(m.DeclaredPosition)
-            .where(m.DeclaredPosition.snapshot_id == snapshot_id)
-            .order_by(m.DeclaredPosition.id)
+    return [
+        DeclaredSnapshot(snap.id, snap.account_id, snap.as_of, snap.complete, lines[snap.id])
+        for snap in snaps
+    ]
+
+
+def _latest_snapshots(
+    session: Session, account_ids: Sequence[int] | None
+) -> list[tuple[m.PositionSnapshot, bool]]:
+    """The latest snapshot of each account, in order of account, and whether it comes from a cash
+    statement."""
+    ranked = select(
+        m.PositionSnapshot,
+        func.row_number()
+        .over(
+            partition_by=m.PositionSnapshot.account_id,
+            order_by=(m.PositionSnapshot.as_of.desc(), m.PositionSnapshot.id.desc()),
+        )
+        .label("place"),
+    )
+    if account_ids is not None:
+        ranked = ranked.where(m.PositionSnapshot.account_id.in_(list(account_ids)))
+    found = ranked.subquery()
+    latest = aliased(m.PositionSnapshot, found)
+    return [
+        (snap, kind is m.BatchKind.CASH)
+        for snap, kind in session.execute(
+            select(latest, m.ImportBatch.kind)
+            .outerjoin(m.ImportBatch, m.ImportBatch.id == latest.import_batch_id)
+            .where(found.c.place == 1)
+            .order_by(latest.account_id)
         )
     ]
-    return DeclaredSnapshot(snap.id, snap.account_id, snap.as_of, snap.complete, lines), snap
+
+
+Book = tuple[Ledger, Calculator]
+
+
+class _Books:
+    """The ledgers and calculators of one ``overview``: linked accounts share one ledger, read
+    once at the latest of their dates and cut for the others. Each is what
+    ``SqlLedgerRepository.load`` gives for the account and the date; it may also know later
+    prices and rates, which no question about an earlier date reads."""
+
+    def __init__(self, repo: SqlLedgerRepository, session: Session) -> None:
+        self._repo = repo
+        self._session = session
+        self._read: list[tuple[date, Ledger]] = []
+        self._built: dict[tuple[int, date, DateBasis], Book] = {}  # by place in `_read`
+
+    def _source(self, declared: DeclaredSnapshot) -> int:
+        """The place of the ledger to cut. The snapshots come with the latest date first."""
+        wanted = {x.instrument_id for x in declared.lines if x.instrument_id is not None}
+        for place, (_until, ledger) in enumerate(self._read):
+            # links go both ways: every account of a group gives the same group
+            if declared.account_id in ledger.accounts and wanted <= ledger.instruments.keys():
+                return place
+        ledger = self._repo.load(
+            declared.as_of,
+            frozenset({declared.account_id}),
+            session=self._session,
+            extra_instruments=frozenset(wanted),
+            dates="movement",
+        )
+        self._read.append((declared.as_of, ledger))
+        return len(self._read) - 1
+
+    def by_movement_date(self, declared: DeclaredSnapshot) -> Book:
+        place = self._source(declared)
+        until, whole = self._read[place]
+        key: tuple[int, date, DateBasis] = (place, declared.as_of, "movement")
+        if key not in self._built:
+            ledger = whole
+            if declared.as_of < until:
+                ledger = replace(
+                    whole,
+                    movements=[x for x in whole.movements if x.trade_date <= declared.as_of],
+                    deposits=load_deposit_links(
+                        self._session, declared.as_of, frozenset(whole.accounts), "movement"
+                    ),
+                )
+            self._built[key] = (ledger, Calculator(ledger))
+        return self._built[key]
+
+    def by_value_date(self, declared: DeclaredSnapshot) -> Calculator:
+        """The same accounts and date with each movement on the date that its balance counts it
+        (``balance_date``). Only the movements with another date are read again."""
+        place = self._source(declared)
+        whole = self._read[place][1]
+        key: tuple[int, date, DateBasis] = (place, declared.as_of, "value")
+        if key in self._built:
+            return self._built[key][1]
+        as_of, scope = declared.as_of, frozenset(whole.accounts)
+        day = balance_date()
+        moved = {
+            movement_id: on
+            for movement_id, on in self._session.execute(
+                select(m.Movement.id, day).where(
+                    m.Movement.account_id.in_(scope),
+                    day != m.Movement.trade_date,
+                    or_(day <= as_of, m.Movement.trade_date <= as_of),
+                )
+            )
+        }
+        if not moved:
+            self._built[key] = self.by_movement_date(declared)
+            return self._built[key][1]
+        if moved.keys() <= {x.id for x in whole.movements}:
+            rows = [
+                replace(x, trade_date=moved[x.id]) if x.id in moved else x for x in whole.movements
+            ]
+            ledger = replace(
+                whole,
+                movements=sorted(
+                    (x for x in rows if x.trade_date <= as_of), key=movement_order_key
+                ),
+                deposits=load_deposit_links(self._session, as_of, scope, "value"),
+            )
+        else:  # booked after the last date read, with an earlier value date
+            ledger = self._repo.load(as_of, frozenset({declared.account_id}), session=self._session)
+        self._built[key] = (ledger, Calculator(ledger))
+        return self._built[key][1]
 
 
 def run_reconcile(
@@ -173,8 +306,36 @@ def run_reconcile(
     declared: DeclaredSnapshot,
     tolerances: Tolerances = TOLERANCES,
 ) -> ReconciliationReport:
+    return _compare(ledger, Calculator(ledger), declared, tolerances)
+
+
+def _compare(
+    ledger: Ledger, calc: Calculator, declared: DeclaredSnapshot, tolerances: Tolerances
+) -> ReconciliationReport:
     currencies = {i.id: i.currency for i in ledger.instruments.values()}
-    return reconcile(declared, Calculator(ledger), tolerances, currencies)
+    return reconcile(declared, calc, tolerances, currencies)
+
+
+def _typed_cash(
+    declared: DeclaredSnapshot,
+    snap: m.PositionSnapshot,
+    report: ReconciliationReport,
+    tolerances: Tolerances,
+    by_value_date: Callable[[], Calculator],
+) -> ReconciliationReport:
+    """A balance typed by hand is right by either date: the bank's screen may already count a
+    charge that it books later. A statement follows the movement dates only."""
+    if snap.import_batch_id is not None or not any(_cash_differs(x) for x in report.lines):
+        return report
+    calc = by_value_date()
+    lines = []
+    for line in report.lines:
+        if _cash_differs(line) and calc.has_cash_pocket(declared.account_id, line.currency):
+            balance = calc.cash_balance(declared.account_id, line.currency, declared.as_of)
+            if abs((line.declared_cash or ZERO) - balance) <= tolerances.cash:
+                line = replace(line, computed_cash=balance, status="ok", by_value_date=True)
+        lines.append(line)
+    return replace(report, lines=lines, ok=all(x.status == "ok" for x in lines))
 
 
 def _cash_differs(line: ReconciliationLine) -> bool:
@@ -204,9 +365,7 @@ class Reconciler:
         )
         self._reports: GenerationCache[int, ReconciliationReport] = GenerationCache()
         # (account, date, dates) -> its ledger and calculator, for the page that checks a portfolio
-        self.calculators: GenerationCache[
-            tuple[int, date, DateBasis], tuple[Ledger, Calculator]
-        ] = GenerationCache(6)
+        self.calculators: GenerationCache[tuple[int, date, DateBasis], Book] = GenerationCache(6)
 
     def _load_ledger(self, session: Session, declared: DeclaredSnapshot) -> Ledger:
         extra = frozenset(x.instrument_id for x in declared.lines if x.instrument_id is not None)
@@ -218,29 +377,36 @@ class Reconciler:
             dates="movement",
         )
 
-    def _typed_cash(
+    def _kept(self, account_id: int, as_of: date, dates: DateBasis) -> Book:
+        """The ledger of one account and its calculator, shared with the page that checks a
+        portfolio (``calculators``) until the next write."""
+
+        def build() -> Book:
+            ledger = self._repo.load(as_of, frozenset({account_id}), dates=dates)
+            with self._factory() as session:
+                stale = stale_price_days(session)
+            return ledger, Calculator(ledger, stale_price_days=stale)
+
+        return self.calculators.get((account_id, as_of, dates), build)
+
+    def _compare_alone(
         self,
         session: Session,
         declared: DeclaredSnapshot,
         snap: m.PositionSnapshot,
-        report: ReconciliationReport,
+        tolerances: Tolerances,
     ) -> ReconciliationReport:
-        """A balance typed by hand is right by either date: the bank's screen may already count a
-        charge that it books later. A statement follows the movement dates only."""
-        if snap.import_batch_id is not None or not any(_cash_differs(x) for x in report.lines):
-            return report
-        calc = Calculator(
-            self._repo.load(declared.as_of, frozenset({declared.account_id}), session=session)
+        """One snapshot by itself, with the ledgers that its page asks for too."""
+        account_id, as_of = declared.account_id, declared.as_of
+        ledger, calc = self._kept(account_id, as_of, "movement")
+        wanted = {x.instrument_id for x in declared.lines if x.instrument_id is not None}
+        if not wanted <= ledger.instruments.keys():  # declared, but nothing moved it
+            ledger = self._load_ledger(session, declared)
+            calc = Calculator(ledger)
+        report = _compare(ledger, calc, declared, tolerances)
+        return _typed_cash(
+            declared, snap, report, tolerances, lambda: self._kept(account_id, as_of, "value")[1]
         )
-        tolerance = reconciliation_tolerances(session).cash
-        lines = []
-        for line in report.lines:
-            if _cash_differs(line) and calc.has_cash_pocket(declared.account_id, line.currency):
-                balance = calc.cash_balance(declared.account_id, line.currency, declared.as_of)
-                if abs((line.declared_cash or ZERO) - balance) <= tolerance:
-                    line = replace(line, computed_cash=balance, status="ok", by_value_date=True)
-            lines.append(line)
-        return replace(report, lines=lines, ok=all(x.status == "ok" for x in lines))
 
     # ------------------------------------------------------------------ reading
 
@@ -252,41 +418,35 @@ class Reconciler:
         with self._factory() as session:
             declared, snap = load_declared(session, snapshot_id)
             # a missing rate propagates: the application answers 409 E_FX_MISSING with a page
-            report = run_reconcile(
-                self._load_ledger(session, declared), declared, reconciliation_tolerances(session)
-            )
-            return self._typed_cash(session, declared, snap, report)
+            return self._compare_alone(session, declared, snap, reconciliation_tolerances(session))
 
     def overview(self, account_ids: Sequence[int] | None = None) -> list[SnapshotStatus]:
         """The latest snapshot of each account (by ``as_of``, then id) with its status."""
         key = None if account_ids is None else tuple(sorted(set(account_ids)))
-        return list(self._statuses.get(key, lambda: tuple(self._overview(account_ids))))
+        return list(self._statuses.get(key, lambda: tuple(self._overview(key))))
 
     def _overview(self, account_ids: Sequence[int] | None) -> list[SnapshotStatus]:
         out: list[SnapshotStatus] = []
-        # linked accounts with the same date share one ledger and one calculator
-        built: dict[tuple[date, frozenset[int]], tuple[Ledger, Calculator]] = {}
-        scopes: list[frozenset[int]] = []  # the groups of linked accounts found so far
         with self._factory() as session:
-            stmt = (
-                select(m.PositionSnapshot.account_id)
-                .distinct()
-                .order_by(m.PositionSnapshot.account_id)
-            )
-            if account_ids is not None:
-                stmt = stmt.where(m.PositionSnapshot.account_id.in_(list(account_ids)))
-            for account_id in session.scalars(stmt).all():
-                snap = session.scalars(
-                    select(m.PositionSnapshot)
-                    .where(m.PositionSnapshot.account_id == account_id)
-                    .order_by(m.PositionSnapshot.as_of.desc(), m.PositionSnapshot.id.desc())
-                    .limit(1)
-                ).one()
-                declared, _ = load_declared(session, snap.id)
+            latest = _latest_snapshots(session, account_ids)
+            if not latest:
+                return []
+            tolerances = reconciliation_tolerances(session)
+            books = _Books(self._repo, session)
+            found = zip(latest, _with_lines(session, [snap for snap, _ in latest]), strict=True)
+            for (snap, from_cash), declared in sorted(
+                found, key=lambda x: x[1].as_of, reverse=True
+            ):
                 status: Literal["ok", "reviewed", "diff", "fx_missing"]
                 try:
-                    report = self._reconcile_shared(session, declared, built, scopes)
-                    report = self._typed_cash(session, declared, snap, report)
+                    if account_ids is not None and len(account_ids) == 1:
+                        report = self._compare_alone(session, declared, snap, tolerances)
+                    else:
+                        report = _compare(*books.by_movement_date(declared), declared, tolerances)
+                        report = _typed_cash(
+                            declared, snap, report, tolerances,
+                            partial(books.by_value_date, declared),
+                        )  # fmt: skip
                 except FxMissing:
                     # An account linked to this one (settlement, transfers) has a movement in a
                     # currency without a rate: this snapshot cannot be checked, the rest can.
@@ -295,14 +455,10 @@ class Reconciler:
                 else:
                     diffs = sum(1 for x in report.lines if x.status != "ok")
                     status = "ok" if report.ok else ("reviewed" if snap.reviewed_at else "diff")
-                from_cash = False
-                if snap.import_batch_id is not None:
-                    batch = session.get(m.ImportBatch, snap.import_batch_id)
-                    from_cash = batch is not None and batch.kind is m.BatchKind.CASH
                 out.append(
                     SnapshotStatus(
                         snap.id,
-                        account_id,
+                        snap.account_id,
                         snap.as_of,
                         snap.complete,
                         from_cash,
@@ -312,29 +468,7 @@ class Reconciler:
                         snap.import_batch_id is None,
                     )
                 )
-        return out
-
-    def _reconcile_shared(
-        self,
-        session: Session,
-        declared: DeclaredSnapshot,
-        built: dict[tuple[date, frozenset[int]], tuple[Ledger, Calculator]],
-        scopes: list[frozenset[int]],
-    ) -> ReconciliationReport:
-        """``run_reconcile`` with the ledger of an earlier snapshot of the same date and linked
-        accounts, when there is one that already knows the declared instruments."""
-        scope = next((s for s in scopes if declared.account_id in s), None)
-        if scope is None:  # links go both ways: every account of a group gives the same group
-            scope = self._repo.related_accounts(session, frozenset({declared.account_id}))
-            scopes.append(scope)
-        found = built.get((declared.as_of, scope))
-        wanted = {x.instrument_id for x in declared.lines if x.instrument_id is not None}
-        if found is None or not wanted <= found[0].instruments.keys():
-            ledger = self._load_ledger(session, declared)
-            found = built[(declared.as_of, scope)] = (ledger, Calculator(ledger))
-        ledger, calc = found
-        currencies = {i.id: i.currency for i in ledger.instruments.values()}
-        return reconcile(declared, calc, reconciliation_tolerances(session), currencies)
+        return sorted(out, key=lambda x: x.account_id)
 
     def estimated_cost_movements(self, account_id: int) -> list[int]:
         """Ids of the movements of the account with ``W_OPENING_COST_ESTIMATED`` (permanent)."""
@@ -364,8 +498,15 @@ class Reconciler:
         with acting_as(actor), self._factory.begin() as session:
             declared, snap = load_declared(session, snapshot_id)
             ledger = self._load_ledger(session, declared)
-            report = run_reconcile(ledger, declared, reconciliation_tolerances(session))
-            report = self._typed_cash(session, declared, snap, report)
+            tolerances = reconciliation_tolerances(session)
+            report = _typed_cash(
+                declared, snap, run_reconcile(ledger, declared, tolerances), tolerances,
+                lambda: Calculator(
+                    self._repo.load(
+                        declared.as_of, frozenset({declared.account_id}), session=session
+                    )
+                ),
+            )  # fmt: skip
             if report.ok:
                 raise ReconciliationError(E_NOTHING_TO_ADJUST)
             drafts = self._settle(declared, report, ledger)

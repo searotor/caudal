@@ -18,9 +18,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Final, Protocol, cast
+from typing import Any, Final, Protocol
 
-from sqlalchemy import CursorResult, NotNullable, delete, insert, select
+from sqlalchemy import NotNullable, delete, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -68,6 +68,7 @@ from app.imports.pp.types import (
     PpSecurityRef,
 )
 from app.imports.readers.sniff import sniff
+from app.imports.store import deleted_rows
 from app.imports.tmpfiles import TmpFiles
 from app.imports.types import (
     FileLimitExceeded,
@@ -654,7 +655,7 @@ class PortfolioPerformanceImporter:
                     first[account_id] = day
             # SPEC 6.6.5: an applied match that depends on these movements refuses the revert
             MatchService(self._factory).undo_for_rollback(session, batch_id)
-            moved = _deleted(
+            moved = deleted_rows(
                 session.execute(delete(m.Movement).where(m.Movement.import_batch_id == batch_id))
             )
             rolled = rollback_batch_prices(session, batch_id)
@@ -689,10 +690,6 @@ class PortfolioPerformanceImporter:
             movements=moved,
             quotes=n_quotes,
         )
-
-
-def _deleted(result: Any) -> int:
-    return int(cast("CursorResult[Any]", result).rowcount)
 
 
 def _remove_created(session: Session, batch: m.ImportBatch) -> tuple[int, int]:

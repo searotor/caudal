@@ -3,6 +3,7 @@
 The payload holds the already normalised values of a row (never the raw cells), written without
 floats: decimals are strings, dates ISO text. ``decode_row`` rebuilds the dataclass of
 ``app.imports.types`` so the preview can be recomputed from the stored rows after every decision.
+Also ``deleted_rows``, which the rollbacks of both importers count with.
 """
 
 from __future__ import annotations
@@ -12,7 +13,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any, Final, cast
+
+from sqlalchemy import CursorResult, Result
 
 from app.core.types import MovementType
 from app.imports.types import (
@@ -230,3 +233,8 @@ def type_text_of(payload: str | None) -> str | None:
 
 def ignored_payload() -> str:
     return json.dumps({"k": KIND_IGNORED}, separators=(",", ":"))
+
+
+def deleted_rows(result: Result[Any]) -> int:
+    """Rows affected by a DML statement."""
+    return int(cast("CursorResult[Any]", result).rowcount)

@@ -711,9 +711,6 @@ class ProfileAssistant:
         self._check_locator(ref, path)
         self._d.setdefault("columns", {})[field] = _dump(ref)
 
-    def unmap_column(self, field: str) -> None:
-        self._d.get("columns", {}).pop(field, None)
-
     def set_formats(self, **formats: Any) -> None:
         """``date`` (list), ``month_names``, ``excel_serial_dates``, ``decimal``, ``thousands``,
         ``negative``, ``strip``, ``empty_values`` (only what the user chose)."""
@@ -826,13 +823,6 @@ class ProfileAssistant:
         if len(set(fields)) != len(fields):
             raise ProfileError("E_PROFILE_INCONSISTENT", "dedupe")
         self._d["dedupe"] = list(fields)
-
-    def set_list_option(
-        self, key: Literal["skip_if_empty", "fill_down"], fields: Sequence[str]
-    ) -> None:
-        if len(set(fields)) != len(fields):
-            raise ProfileError("E_PROFILE_INCONSISTENT", key)
-        self._d[key] = list(fields)
 
     def set_transfers(
         self,

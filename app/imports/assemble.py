@@ -307,7 +307,6 @@ class PricePlan:
     price: Decimal
     outcome: str  # new / replaced / kept
     flagged: bool
-    manual_kept: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1280,7 +1279,7 @@ def _price_plan(
                     insort(accepted_days[ins_id], on)
                 accepted_price[ins_id][on] = price
         counts[outcome] += 1
-        asm.prices.append(PricePlan(ref, ins_id, on, price, outcome, flagged, manual))
+        asm.prices.append(PricePlan(ref, ins_id, on, price, outcome, flagged))
         asm.flagged += int(flagged)
         if manual:
             asm.warnings.append(RowIssue(ref, "W_PRICE_KEPT", "price", "warning"))
