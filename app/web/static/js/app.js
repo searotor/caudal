@@ -25,10 +25,18 @@
 
   function fieldLabel(key) { return (i18n.fields && i18n.fields[key]) || key; }
 
-  function errorText(code) {
-    var known = i18n.errors && i18n.errors[code];
-    if (known) { return known; }
+  // `answer` is what the server said besides the code: some codes have a text for a reason, or a
+  // number to show.
+  function errorText(code, answer) {
+    var known = i18n.errors && ((answer && i18n.errors[code + ":" + errorReason(answer)]) || i18n.errors[code]);
+    if (known) { return answer && answer.maximum ? known.replace("%(maximum)s", localDecimal(answer.maximum)) : known; }
     return t("generic_error") + (code ? " (" + code + ")" : "");
+  }
+
+  function errorReason(answer) {
+    var links = Array.isArray(answer.links) ? answer.links : [];
+    if (links.length && links.every(function (x) { return x.kind === "disbursement" && x.seq === 0; })) { return "initial"; }
+    return (answer.detail && answer.detail.reason) || "";
   }
 
   function csrfToken() {
@@ -253,7 +261,7 @@
 
   function showFormError(form, status, payload) {
     var box = form.querySelector(".form-error");
-    var text = errorText(payload.error);
+    var text = errorText(payload.error, payload);
     if (payload.error === "E_LOGIN_THROTTLED" && payload.retry_after) {
       text += " (" + payload.retry_after + " s)";
     }

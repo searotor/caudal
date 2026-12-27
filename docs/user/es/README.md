@@ -128,7 +128,7 @@ Además:
   ([Previsión](11-planned-expenses-liquidity.md)).
 - **Bienes y patrimonio neto**: viviendas, vehículos y otros bienes con modelos de valoración estimados, y el
   patrimonio neto ([Bienes, índices y patrimonio neto](19-assets-net-worth.md)).
-- **Préstamos y depósitos**: cuadros de amortización, revisiones de tipo, entregas por fases y enlace de cuotas;
+- **Préstamos y depósitos**: cuadros de amortización, revisiones de tipo, disposiciones por fases y enlace de cuotas;
   depósitos a plazo dentro de una cuenta y pantalla de intereses ([Préstamos](20-loans.md),
   [Depósitos](21-deposits.md)).
 - **Sensores para Home Assistant** (solo add-on, desactivados por defecto): totales publicados por MQTT, visibles

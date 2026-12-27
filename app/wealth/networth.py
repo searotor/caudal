@@ -335,7 +335,7 @@ class NetWorthService:
                 }
             owns = _has_property(session)
             state = _without_gaps(load_wealth(session, today), left_out)
-            unlinked = self._links.unlinked_recent(session, today)
+            unlinked = self._links.recent_unlinked(session, today)
         day = wealth_day(state, on)
         total = point(state, day, on, financial)
         shares = [s for rows in state.loan_assets.values() for s in rows]
@@ -358,6 +358,10 @@ class NetWorthService:
             days.append(left)
             if row.review_notice_days is not None and left <= row.review_notice_days:
                 soon.append(loan_id)
+        # early repayments are linked in the events of their loan, installments in their own screen
+        elsewhere = {d.loan_id for d in unlinked}
+        if any(d.kind == "installment" for d in unlinked) or len(elsewhere) != 1:
+            elsewhere = set()
         about = {
             "loan_review_soon": soon,
             "loan_review_missing": missing,
@@ -365,7 +369,8 @@ class NetWorthService:
         }
         warnings: dict[str, Any] = {
             **{code: bool(ids) for code, ids in about.items()},
-            "loan_payments_unlinked": unlinked,
+            "loan_payments_unlinked": len(unlinked),
+            **({"loan_events_unlinked": next(iter(elsewhere))} if elsewhere else {}),
             "index_points_in_review": review or 0,
         }
         return {

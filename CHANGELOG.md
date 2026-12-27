@@ -20,6 +20,9 @@ Todas las versiones notables se documentan aquí. Formato basado en
   joining those that look alike. It runs on the user's machine and stores keys, not texts.
 - Initial categories: «Taxes» becomes «Taxes and fees», with two subcategories, and «Insurance» gains five. Migration 0023
   adopts the ones the user already has with those names and moves no movement.
+- Loans: disbursements and early repayments are linked to their movements on the Events tab, with proposals, several movements
+  for one event and choosing by hand. A linked disbursement is not income; of a repayment only the interest and the fee are expense.
+- Loans: an early repayment or a full repayment on any day, with the three ways a bank charges the interest up to that day.
 
 ### Changed
 

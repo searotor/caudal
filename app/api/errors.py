@@ -7,6 +7,7 @@ from typing import Any, Final
 
 from app.api.denials import DENIALS
 from app.cashflow.errors import SimilarCategoryError
+from app.core.calc.loans import PrepaymentTooMuchError
 from app.core.calc.model import AssetError, LoanError
 from app.logging import correlation_id
 from app.wealth.errors import WealthError
@@ -179,6 +180,8 @@ def domain_error(exc: BaseException) -> ApiError | None:
         value = getattr(exc, name, None)
         if value and isinstance(value, Mapping | list):
             extra[name] = value
+    if isinstance(exc, PrepaymentTooMuchError):  # worked out from what the user has just sent
+        extra["maximum"] = f"{exc.maximum:.2f}"
     retry = getattr(exc, "retry_after", None)
     headers: dict[str, str] = {}
     if isinstance(retry, int):

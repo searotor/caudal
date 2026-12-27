@@ -435,9 +435,6 @@ class LoanLinksService:
         count = len(found.result.proposals)
         return None if count == 0 else {"count": count, "from": start, "to": end}
 
-    def unlinked_recent(self, session: Session, today: date) -> int:
-        return len(self.recent_unlinked(session, today))
-
     def recent_unlinked(self, session: Session, today: date) -> list[LoanDue]:
         """Installments and prepayments of the last 60 days, of loans with a charge account,
         without a link."""

@@ -548,12 +548,14 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_LOAN_ACCOUNT` | The charge account must track cash and use the currency of the loan. |
 | `E_LOAN_RATE_DATE` | That date is not a review or payment date of the schedule. |
 | `E_LOAN_RATE_RANGE` | The resulting rate is outside the range from -10 % to 100 %. |
-| `E_LOAN_EVENT_DATE` | The date of the event must be a payment date. |
+| `E_LOAN_EVENT_DATE` | Interest-only periods and changes of term must start on a payment date. A prepayment must be after the signing. |
+| `E_LOAN_PREPAYMENT_TOO_LITTLE` | The amount does not cover the interest up to that date. Enter a larger amount or choose another way of charging the interest. |
+| `E_LOAN_PREPAYMENT_TOO_MUCH` | The amount is more than what was owed when the period started. The message says the maximum. |
 | `E_LOAN_EVENT_SYSTEM` | That event is not possible with this repayment system. |
 | `E_LOAN_DISBURSED_TOO_MUCH` | The disbursements add up to more than the amount of the loan. The amount of the loan is the whole loan, including what is disbursed later. |
 | `E_LOAN_MONTH_END` | The payments on the last day of the month need a first payment on the last day of its month. |
 | `E_LOAN_DISBURSEMENT_DATE` | A disbursement must be after the signing, and there can be only one a day. What is paid out at the signing is the amount of the loan minus the later disbursements. |
-| `E_LOAN_EVENT_CONFLICT` | The event clashes with the term, another event or a full repayment. |
+| `E_LOAN_EVENT_CONFLICT` | The event clashes with the term, another event or a full repayment. During an interest-only period you can repay the whole loan or reduce the payment, but not the term. |
 | `E_LOAN_ENTRIES_LIMIT` | The loan has too many reviews or events. |
 | `E_LOAN_NEGATIVE_AMORTIZATION` | With these conditions the payment would not cover the interest. |
 | `E_LOAN_ASSET_SHARES` | Give every asset a percentage adding up to 100, or none. |
@@ -561,6 +563,8 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_LOAN_LINK_NOT_FOUND` | The link does not exist. |
 | `E_LOAN_LINK_STALE` | The data changed. Reload and review the proposal again. |
 | `E_LOAN_LINK_NOT_ELIGIBLE` | That movement cannot be linked to this payment. |
+| `E_LOAN_LINK_SHORT` | The charges do not cover the principal and the fee of the early repayment. Mark the ones that are missing. |
+| `E_LOAN_LINK_OVER` | The movements add up to more than the disbursement. Unmark the ones that are not of it. |
 | `E_LOAN_LINK_CONFLICT` | The change leaves linked payments that no longer fit. Undo those links first. |
 | `E_LOAN_LINK_RANGE` | The period of the links is not valid (at most 731 days). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | This movement is linked to a loan payment. Undo the link to change its amount, currency, account or type. |

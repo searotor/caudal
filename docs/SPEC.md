@@ -872,7 +872,7 @@ préstamo sin enlaces `applied` se puede borrar (CASCADE a sus tablas hijas); si
 | id | INTEGER | PK |
 | loan_id | INTEGER | NOT NULL, FK → loan ON DELETE CASCADE |
 | kind | TEXT | NOT NULL, CHECK IN (`prepayment`, `grace`, `novation`, `disbursement`) |
-| on_date | DATE | NOT NULL; una frontera del cuadro (`E_LOAN_EVENT_DATE`). UNIQUE (loan_id, on_date, kind) |
+| on_date | DATE | NOT NULL; una frontera del cuadro (`E_LOAN_EVENT_DATE`), salvo en las disposiciones y las amortizaciones anticipadas: cualquier día posterior a la firma. UNIQUE (loan_id, on_date, kind) |
 | amount | TEXT(4) | NULL, CHECK > 0. CHECK: no nulo si y solo si `kind IN ('prepayment','disbursement')` |
 | fee | TEXT(4) | NULL, CHECK ≥ 0; solo `prepayment` |
 | mode | TEXT | NULL, CHECK IN (`reduce_term`, `reduce_payment`). CHECK: no nulo si y solo si `kind = 'prepayment'` |
@@ -7061,6 +7061,7 @@ Códigos cerrados nuevos (mapeo HTTP: `*_NOT_FOUND` 404; `E_ASSET_HAS_DEBT`, `E_
 `E_LOAN_EVENT_DATE`, `E_LOAN_EVENT_SYSTEM`, `E_LOAN_EVENT_CONFLICT`, `E_LOAN_ENTRIES_LIMIT`,
 `E_LOAN_NEGATIVE_AMORTIZATION`, `E_LOAN_ASSET_SHARES`, `E_LOAN_HAS_LINKS`, `E_LOAN_LINK_NOT_FOUND`,
 `E_LOAN_LINK_STALE`, `E_LOAN_LINK_NOT_ELIGIBLE`, `E_LOAN_LINK_CONFLICT`, `E_LOAN_LINK_RANGE`,
+`E_LOAN_LINK_SHORT`, `E_LOAN_LINK_OVER`, `E_LOAN_PREPAYMENT_TOO_LITTLE`, `E_LOAN_PREPAYMENT_TOO_MUCH`,
 `E_MOVEMENT_HAS_LOAN_LINK`, `E_HOLDER_SHARES`. Avisos: `W_ASSET_NO_VALUE`, `W_INDEX_MISSING`,
 `W_ASSET_DEBT_OVER_VALUE`, `W_LOAN_REVIEW_MISSING`, `W_LOAN_TERM_NOT_REDUCED`,
 `W_LOAN_PAYMENT_DIFFERS`, `W_LOAN_LINK_TRUNCATED`, `W_LOAN_PLANNED_DUPLICATE`,
@@ -7382,10 +7383,15 @@ Autenticación y modo:
 | POST | `/loans` · `/loans/{id}` · `/loans/{id}/archive` · `/loans/{id}/delete` | Alta y edición (`LoanInput`; recalcula el cuadro y los repartos, 409 `E_LOAN_LINK_CONFLICT`), archivo y borrado (409 `E_LOAN_HAS_LINKS`) | A |
 | POST | `/loans/preview` | **Vista previa del alta o la edición** (10.3; no escribe nada; regla común de vistas previas más abajo). Cuerpo: los campos de `LoanInput` y, al editar, `loan_id`. Misma validación que `POST /loans` (mismos 400 `E_LOAN_*`, `E_LOAN_SYSTEM_PARAMS`, `E_LOAN_AMOUNT_SCALE`, …). Respuesta `{currency, rate_pct, first: {seq, due, payment, interest, principal, balance_after}, installments, last_due, total_interest, total_payments, warnings: [códigos, p. ej. W_LOAN_PLANNED_DUPLICATE], link_conflicts: [ids de enlaces que el guardado rechazaría con E_LOAN_LINK_CONFLICT]}` | V |
 | POST | `/loans/{id}/rates/preview` | **Tipo resultante de una revisión** antes de guardarla (no escribe nada). Cuerpo: `effective_from`, `kind`, `value_pct` y, al editar, `rid`. Misma validación que `POST /loans/{id}/rates` (400 `E_LOAN_RATE_DATE`, `E_LOAN_RATE_RANGE`). Respuesta `{effective_from, after_seq, kind, index_pct, spread_pct, raw_rate_pct, rate_pct, caps_applied: [floor \| ceiling \| initial_cap \| periodic_cap \| lifetime_cap], payment_before, payment_after, total_interest_before, total_interest_after, warnings, link_conflicts}` (`raw_rate_pct` = índice + diferencial antes de suelos, techos y topes; `rate_pct` = el que se aplicará) | V |
-| POST | `/loans/{id}/events/preview` | **Diferencia de una amortización anticipada** (y de carencias y novaciones) antes de guardarla (no escribe nada). Cuerpo: los campos de `EventInput` y, al editar, `eid`. Misma validación que `POST /loans/{id}/events`. Respuesta `{kind, date, after_seq, amount, fee, mode, before: {payment, installments, last_due, interest_remaining}, after: {payment, installments, last_due, interest_remaining}, diff: {payment, installments, months, interest}, warnings, link_conflicts}` (`diff` = after − before; en `reduce_term`, `installments` < 0 y `payment` 0; en `reduce_payment`, al revés) | V |
+| POST | `/loans/{id}/events/preview` | **Diferencia de una amortización anticipada** (y de carencias y novaciones) antes de guardarla (no escribe nada). Cuerpo: los campos de `EventInput` y, al editar, `eid`. Misma validación que `POST /loans/{id}/events`. Respuesta `{kind, date, after_seq, amount, fee, mode, prepayment: {principal, accrued, interest, fee, charge, cancels, on_payment_date, next: {due, payment, interest, parts} \| null} \| null, before: {payment, installments, last_due, interest_remaining}, after: {payment, installments, last_due, interest_remaining}, diff: {payment, installments, months, interest}, warnings, link_conflicts}` (`diff` = after − before; en `reduce_term`, `installments` < 0 y `payment` 0; en `reduce_payment`, al revés) | V |
 | POST | `/loans/{id}/assets` | Lista de bienes asociados con su `share_pct` (todos o ninguno) | A |
 | POST | `/loans/{id}/rates` · `/loans/{id}/rates/{rid}` · `/loans/{id}/rates/{rid}/delete` | Revisiones (`effective_from`, `kind`, `value_pct`); 400 `E_LOAN_RATE_DATE`/`E_LOAN_RATE_RANGE`; 409 `E_LOAN_LINK_CONFLICT` | A |
-| POST | `/loans/{id}/events` · `/loans/{id}/events/{eid}` · `/loans/{id}/events/{eid}/delete` | Amortizaciones anticipadas, carencias y novaciones (`EventInput`); mismos errores | A |
+| POST | `/loans/{id}/events` · `/loans/{id}/events/{eid}` · `/loans/{id}/events/{eid}/delete` | Amortizaciones anticipadas, carencias, novaciones y disposiciones (`EventInput`); mismos errores | A |
+| GET | `/loans/{id}/events.json` | Eventos con sus movimientos vinculados, propuestos o posibles (16.3.11 y 16.3.12) | V |
+| GET | `/loans/{id}/events/day.json` | Lo pendiente en una fecha y si es la de una cuota (`date`), para el formulario de amortización | V |
+| GET | `/loans/{id}/events/{eid}/movements` | Elegir a mano los movimientos de un evento (`eid` 0: la disposición inicial) | A |
+| POST | `/loans/{id}/events/{eid}/link` · `/loans/{id}/events/{eid}/dismiss` | Vincular o descartar de 1 a 10 movimientos (`movement_ids`); 409 `E_LOAN_LINK_STALE`, `E_LOAN_LINK_NOT_ELIGIBLE`; 400 `E_LOAN_LINK_SHORT`, `E_LOAN_LINK_OVER` | A |
+| POST | `/loans/{id}/disbursements/link` | Vincular todas las disposiciones propuestas del préstamo | A |
 | GET | `/loans/links` | Pantalla de enlaces de cuotas (5.13.7): `from`, `to` (`E_LOAN_LINK_RANGE` → 400), `loan` (opcional), `section` ∈ {`proposals`, `ambiguous`, `applied`, `dismissed`}, `page`; con `HX-Request`, solo la tabla | V |
 | POST | `/loans/links/apply` · `/loans/links/dismiss` · `/loans/links/{id}/undo` · `/loans/links/{id}/restore` | Aplicar (lista de `{loan_id, kind, seq, movement_id}`, ≤ 500, o `all=1` con la ventana), descartar, deshacer (deja descartado) y volver a proponer; 409 `E_LOAN_LINK_STALE` o `E_LOAN_LINK_NOT_ELIGIBLE` | A |
 | GET | `/networth` · `/charts/networth/series.json` | Patrimonio neto (10.3): tarjetas de activos financieros, bienes, deudas y neto; serie de tres líneas `{currency, points: [{date, assets, debts, net}]}` con `range` ∈ {`1y`, `5y`, `all`} y `holder` opcional (5.13.6) | V |

@@ -18,6 +18,10 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
+msgid "%(amount)s are missing to reach the disbursement."
+msgstr ""
+
+#, python-format
 msgid "%(amount)s are still left. What happens with them?"
 msgstr ""
 
@@ -112,8 +116,26 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s disbursement of «%(loan)s» to link."
+msgid_plural "%(n)s disbursements of «%(loan)s» to link."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s doubtful one"
 msgid_plural "%(n)s doubtful ones"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s early repayment of «%(loan)s» is not linked yet."
+msgid_plural "%(n)s early repayments of «%(loan)s» are not linked yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s early repayment of «%(loan)s» to link."
+msgid_plural "%(n)s early repayments of «%(loan)s» to link."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -244,6 +266,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s opening movements"
 msgstr ""
+
+#, python-format
+msgid "%(n)s payment"
+msgid_plural "%(n)s payments"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid ""
@@ -1095,6 +1123,9 @@ msgstr ""
 msgid "All movements"
 msgstr ""
 
+msgid "All that is owed on that date"
+msgstr ""
+
 msgid "All the advances"
 msgstr ""
 
@@ -1170,6 +1201,12 @@ msgid "An amount of the file is not valid."
 msgstr ""
 
 msgid "An asset uses this series. Deactivate it instead."
+msgstr ""
+
+msgid ""
+"An early repayment can be on any day after the signing. An interest-only period or a change of "
+"term starts on the date of a payment (or on the signing date, for an interest-only period from "
+"the start)."
 msgstr ""
 
 #, python-format
@@ -1460,6 +1497,12 @@ msgstr ""
 msgid "At most %(n)s legs, and a difference of at most %(pct)s %%."
 msgstr ""
 
+msgid "At once, in a separate charge"
+msgstr ""
+
+msgid "At once, taken from the amount"
+msgstr ""
+
 #, python-format
 msgid "At the end of the horizon (%(m)s): %(a)s with the assumed return, %(b)s with zero return."
 msgstr ""
@@ -1527,6 +1570,9 @@ msgid "Back to reconciliation"
 msgstr ""
 
 msgid "Back to the account"
+msgstr ""
+
+msgid "Back to the events"
 msgstr ""
 
 msgid "Back to the instrument"
@@ -1920,6 +1966,12 @@ msgstr ""
 msgid "Charge of the same account"
 msgstr ""
 
+#, python-format
+msgid ""
+"Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
+"to %(max)s: together they must cover at least %(amount)s, the principal and the fee."
+msgstr ""
+
 msgid "Charges that may be counted twice"
 msgstr ""
 
@@ -1934,6 +1986,9 @@ msgid "Check %(name)s"
 msgstr ""
 
 msgid "Check and export"
+msgstr ""
+
+msgid "Check when the bank charges the interest."
 msgstr ""
 
 msgid "Checked with the bank"
@@ -1969,6 +2024,9 @@ msgstr ""
 msgid "Choose at least one leg."
 msgstr ""
 
+msgid "Choose by hand"
+msgstr ""
+
 msgid "Choose category"
 msgstr ""
 
@@ -1978,7 +2036,16 @@ msgstr ""
 msgid "Choose one to continue. If none is right, create a profile from this file."
 msgstr ""
 
+msgid "Choose others"
+msgstr ""
+
 msgid "Choose the account for this file."
+msgstr ""
+
+msgid "Choose the charges"
+msgstr ""
+
+msgid "Choose the entry"
 msgstr ""
 
 msgid "Choose the months, including the month of the first date."
@@ -2641,6 +2708,9 @@ msgstr ""
 msgid "Differs from the schedule"
 msgstr ""
 
+msgid "Differs from what was expected"
+msgstr ""
+
 msgid "Direction"
 msgstr ""
 
@@ -2796,6 +2866,11 @@ msgstr ""
 msgid "Duplicates (already in Caudal)"
 msgstr ""
 
+msgid ""
+"During an interest-only period you can repay the whole loan or reduce the payment, but not the "
+"term."
+msgstr ""
+
 msgid "ETC"
 msgstr ""
 
@@ -2861,9 +2936,7 @@ msgstr ""
 msgid "Early repayment"
 msgstr ""
 
-msgid ""
-"Early repayments, interest-only periods and changes of term. Their date must be the date of a "
-"payment (or the signing date for an interest-only period from the start)."
+msgid "Early repayment of a loan"
 msgstr ""
 
 msgid "Edit"
@@ -3028,6 +3101,9 @@ msgid "Exchange rates"
 msgstr ""
 
 msgid "Expected amount"
+msgstr ""
+
+msgid "Expected charge"
 msgstr ""
 
 msgid "Expected withholding"
@@ -3320,6 +3396,12 @@ msgid "From the sale date the asset is worth nothing. Selling does not repay its
 msgstr ""
 
 msgid "From this screen"
+msgstr ""
+
+msgid "Full early repayment"
+msgstr ""
+
+msgid "Full repayment of a loan"
 msgstr ""
 
 msgid "Fund"
@@ -3697,6 +3779,9 @@ msgid ""
 "want to adjust the profile."
 msgstr ""
 
+msgid "In the next payment"
+msgstr ""
+
 msgid ""
 "In these accounts the withholding is charged apart, and what was found is not the usual one for "
 "the interest. Open each interest to choose its charge, put the charge under «Taxes» or say that "
@@ -3778,6 +3863,9 @@ msgid "Index value"
 msgstr ""
 
 msgid "Indices"
+msgstr ""
+
+msgid "Initial disbursement"
 msgstr ""
 
 msgid "Initial password (shown only once; the user must change it at the first sign-in):"
@@ -3883,6 +3971,9 @@ msgstr ""
 msgid "Interest of the first payment"
 msgstr ""
 
+msgid "Interest of the next payment"
+msgstr ""
+
 msgid "Interest of the year"
 msgstr ""
 
@@ -3904,6 +3995,9 @@ msgstr ""
 msgid "Interest to come before"
 msgstr ""
 
+msgid "Interest up to that date"
+msgstr ""
+
 msgid "Interest views"
 msgstr ""
 
@@ -3911,6 +4005,11 @@ msgid "Interest-only payments at the start (optional)"
 msgstr ""
 
 msgid "Interest-only period"
+msgstr ""
+
+msgid ""
+"Interest-only periods and changes of term must start on a payment date. A prepayment must be "
+"after the signing."
 msgstr ""
 
 msgid "Interests that cause the difference"
@@ -4077,6 +4176,9 @@ msgid "It reads every sheet of the file."
 msgstr ""
 
 msgid "It recognises the file by the text of a particular cell."
+msgstr ""
+
+msgid "It repays the whole loan: there are no more payments."
 msgstr ""
 
 msgid "It skips rows at the end of the table."
@@ -4276,7 +4378,22 @@ msgstr ""
 msgid "Link"
 msgstr ""
 
+#, python-format
+msgid "Link %(n)s disbursement to its movement?"
+msgid_plural "Link %(n)s disbursements to their movements?"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Link lists"
+msgstr ""
+
+#, python-format
+msgid "Link the %(n)s proposed disbursement"
+msgid_plural "Link the %(n)s proposed disbursements"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Link the marked movements"
 msgstr ""
 
 msgid "Link them"
@@ -4316,6 +4433,9 @@ msgid "Loading..."
 msgstr ""
 
 msgid "Loan"
+msgstr ""
+
+msgid "Loan disbursement"
 msgstr ""
 
 msgid "Loan payment"
@@ -4434,6 +4554,9 @@ msgstr ""
 msgid "Mark this proposal"
 msgstr ""
 
+msgid "Marked:"
+msgstr ""
+
 msgid "Market (MIC code)"
 msgstr ""
 
@@ -4506,6 +4629,9 @@ msgstr ""
 msgid "Missing in the file"
 msgstr ""
 
+msgid "Missing:"
+msgstr ""
+
 msgid "Mixed"
 msgstr ""
 
@@ -4516,6 +4642,12 @@ msgid "Money in"
 msgstr ""
 
 msgid "Money in and money out, without the sign."
+msgstr ""
+
+#, python-format
+msgid ""
+"Money in of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
+"to %(max)s: together they cannot be more than the disbursement."
 msgstr ""
 
 msgid "Money market"
@@ -4624,9 +4756,6 @@ msgid "Movements imported"
 msgstr ""
 
 msgid "Movements of the advance"
-msgstr ""
-
-msgid "Movements of the charge account"
 msgstr ""
 
 msgid "Movements to reassign"
@@ -4810,6 +4939,9 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
+msgid "Next payment"
+msgstr ""
+
 msgid "Next period"
 msgstr ""
 
@@ -4967,6 +5099,9 @@ msgid "Not extraordinary"
 msgstr ""
 
 msgid "Not known"
+msgstr ""
+
+msgid "Not linked"
 msgstr ""
 
 msgid "Not needed"
@@ -5211,6 +5346,12 @@ msgstr ""
 msgid "Open Possible transfers"
 msgstr ""
 
+msgid "Open its events"
+msgstr ""
+
+msgid "Open the events"
+msgstr ""
+
 msgid "Open the indices"
 msgstr ""
 
@@ -5334,6 +5475,9 @@ msgstr ""
 msgid "Over time"
 msgstr ""
 
+msgid "Over:"
+msgstr ""
+
 msgid "Overdue"
 msgstr ""
 
@@ -5404,9 +5548,6 @@ msgid "Payment before"
 msgstr ""
 
 msgid "Payment links"
-msgstr ""
-
-msgid "Payments"
 msgstr ""
 
 #, python-format
@@ -5520,6 +5661,9 @@ msgid "Possible duplicates"
 msgstr ""
 
 msgid "Possible extraordinary expenses"
+msgstr ""
+
+msgid "Possible movements"
 msgstr ""
 
 msgid "Possible personal data (a name, a number, an e-mail address)."
@@ -5647,6 +5791,9 @@ msgstr ""
 msgid "Principal of the first payment"
 msgstr ""
 
+msgid "Principal repaid"
+msgstr ""
+
 msgid "Priority"
 msgstr ""
 
@@ -5720,6 +5867,9 @@ msgid "Propose again"
 msgstr ""
 
 msgid "Propose it again"
+msgstr ""
+
+msgid "Proposed"
 msgstr ""
 
 msgid "Proposed categories"
@@ -5827,8 +5977,8 @@ msgid "Received:"
 msgstr ""
 
 msgid ""
-"Receiving a loan moves money but is not income: give that movement the category «Between own "
-"accounts» (internal)."
+"Receiving a loan moves money but is not income: link that movement to its disbursement and it "
+"stops counting as such."
 msgstr ""
 
 msgid "Reconciliation"
@@ -6467,6 +6617,9 @@ msgstr ""
 msgid "Several legs to one"
 msgstr ""
 
+msgid "Several possible"
+msgstr ""
+
 msgid "Severity"
 msgstr ""
 
@@ -7055,6 +7208,17 @@ msgid "The amount cannot be zero."
 msgstr ""
 
 msgid ""
+"The amount does not cover the interest up to that date. Enter a larger amount or choose another "
+"way of charging the interest."
+msgstr ""
+
+#, python-format
+msgid ""
+"The amount is more than what was owed when the period started. The most you can enter is "
+"%(maximum)s."
+msgstr ""
+
+msgid ""
 "The amount was calculated from the units and the price because the file has no amount for this "
 "row."
 msgstr ""
@@ -7169,6 +7333,9 @@ msgstr ""
 msgid "The charge differs from the scheduled payment."
 msgstr ""
 
+msgid "The charges do not cover the principal and the fee. Mark the ones that are missing."
+msgstr ""
+
 msgid "The chart could not be loaded."
 msgstr ""
 
@@ -7240,9 +7407,6 @@ msgid "The date is too far in the future."
 msgstr ""
 
 msgid "The date must be the first day of a month or quarter."
-msgstr ""
-
-msgid "The date of the event must be a payment date."
 msgstr ""
 
 msgid "The date of the figures cannot be in the future."
@@ -7425,6 +7589,11 @@ msgstr ""
 msgid "The index series does not exist."
 msgstr ""
 
+msgid ""
+"The initial disbursement is linked and the change leaves it below its movements, or too far from "
+"them. Undo its link first, in the events of the loan."
+msgstr ""
+
 msgid "The initial setup is already done."
 msgstr ""
 
@@ -7445,6 +7614,11 @@ msgstr ""
 msgid ""
 "The interest before the withholding, as the bank states it. Without it, the withholding comes "
 "from the percentage of this deposit, if any."
+msgstr ""
+
+msgid ""
+"The interest of the next payment has two parts: the days with the old principal and the days with"
+" the new one."
 msgstr ""
 
 msgid "The interest of this year cannot be added up now: an exchange rate is missing."
@@ -7559,6 +7733,9 @@ msgid "The movement does not exist."
 msgstr ""
 
 msgid "The movement type is not recognised."
+msgstr ""
+
+msgid "The movements add up to more than the disbursement. Unmark the ones that are not of it."
 msgstr ""
 
 msgid "The movements cannot be paired or the change would break a pair."
@@ -8079,6 +8256,9 @@ msgstr ""
 msgid "There are no groups yet."
 msgstr ""
 
+msgid "There are no movements to choose around that date."
+msgstr ""
+
 msgid "There are no movements to summarize yet."
 msgstr ""
 
@@ -8128,6 +8308,9 @@ msgid "There are too many movements to look for recurring ones."
 msgstr ""
 
 msgid "There are too many movements to propose links. Choose a shorter period."
+msgstr ""
+
+msgid "There are too many movements: only the nearest ones are shown."
 msgstr ""
 
 msgid "There are too many planned items."
@@ -8383,13 +8566,11 @@ msgid "This movement has no text to build a rule from."
 msgstr ""
 
 msgid ""
-"This movement is linked to a loan payment. Undo the link to change its amount, currency, account "
-"or type."
-msgstr ""
-
-msgid ""
 "This movement is linked to a loan payment: its account, type, amount and currency are locked. "
 "Undo the link in Payment links to change them. You can still edit the rest."
+msgstr ""
+
+msgid "This movement is linked to a loan. Undo the link to change its amount, currency, account or type."
 msgstr ""
 
 msgid ""
@@ -8713,6 +8894,9 @@ msgid "Undo the group"
 msgstr ""
 
 msgid "Undo the last join of this group? The groups it was made of come back."
+msgstr ""
+
+msgid "Undo the links of all these movements?"
 msgstr ""
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
@@ -9106,6 +9290,9 @@ msgstr ""
 msgid "When it"
 msgstr ""
 
+msgid "When the bank charges the interest since the last payment."
+msgstr ""
+
 msgid "When the last check of a portfolio is older than this, its page and the Summary say so."
 msgstr ""
 
@@ -9217,6 +9404,11 @@ msgid "Without extraordinary movements."
 msgstr ""
 
 msgid "Without suggestion"
+msgstr ""
+
+msgid ""
+"Worked out from the amount of the loan, its signing date and the other disbursements: it changes "
+"with them."
 msgstr ""
 
 msgid "Working"
@@ -9424,6 +9616,9 @@ msgid "enabled"
 msgstr ""
 
 msgid "estimated"
+msgstr ""
+
+msgid "expected charge"
 msgstr ""
 
 msgid "expected:"

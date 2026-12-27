@@ -550,12 +550,14 @@ repórtalo.
 | `E_LOAN_ACCOUNT` | La cuenta de cargo debe llevar saldo y usar la divisa del préstamo. |
 | `E_LOAN_RATE_DATE` | Esa fecha no es una revisión ni una cuota del cuadro. |
 | `E_LOAN_RATE_RANGE` | El tipo resultante queda fuera del rango de -10 % a 100 %. |
-| `E_LOAN_EVENT_DATE` | La fecha del evento debe ser la de una cuota. |
+| `E_LOAN_EVENT_DATE` | Las carencias y los cambios de plazo empiezan en la fecha de una cuota. Una amortización tiene que ser posterior a la firma. |
+| `E_LOAN_PREPAYMENT_TOO_LITTLE` | El importe no cubre los intereses hasta esa fecha. Escribe uno mayor o elige otra forma de cobrar los intereses. |
+| `E_LOAN_PREPAYMENT_TOO_MUCH` | El importe es mayor que lo que se debía al empezar el periodo. El mensaje dice el máximo. |
 | `E_LOAN_EVENT_SYSTEM` | Ese evento no es posible con este sistema de amortización. |
-| `E_LOAN_DISBURSED_TOO_MUCH` | Las entregas suman más que el importe del préstamo. El importe del préstamo es el préstamo entero, incluido lo que se entrega después. |
+| `E_LOAN_DISBURSED_TOO_MUCH` | Las disposiciones suman más que el importe del préstamo. El importe del préstamo es el préstamo entero, incluido lo que se dispone después. |
 | `E_LOAN_MONTH_END` | Las cuotas a fin de mes necesitan que la primera cuota sea el último día de su mes. |
-| `E_LOAN_DISBURSEMENT_DATE` | Una entrega tiene que ser posterior a la firma, y solo puede haber una por día. Lo que se entrega en la firma es el importe del préstamo menos las entregas posteriores. |
-| `E_LOAN_EVENT_CONFLICT` | El evento choca con el plazo, con otro evento o con una cancelación total. |
+| `E_LOAN_DISBURSEMENT_DATE` | Una disposición tiene que ser posterior a la firma, y solo puede haber una por día. La disposición inicial es el importe del préstamo menos las disposiciones posteriores. |
+| `E_LOAN_EVENT_CONFLICT` | El evento choca con el plazo, con otro evento o con una cancelación total. Durante una carencia se puede cancelar o reducir la cuota, pero no el plazo. |
 | `E_LOAN_ENTRIES_LIMIT` | El préstamo tiene demasiadas revisiones o eventos. |
 | `E_LOAN_NEGATIVE_AMORTIZATION` | Con estas condiciones la cuota no cubriría los intereses. |
 | `E_LOAN_ASSET_SHARES` | Da a todos los bienes un porcentaje que sume 100, o a ninguno. |
@@ -563,6 +565,8 @@ repórtalo.
 | `E_LOAN_LINK_NOT_FOUND` | El enlace no existe. |
 | `E_LOAN_LINK_STALE` | Los datos han cambiado. Recarga y revisa la propuesta. |
 | `E_LOAN_LINK_NOT_ELIGIBLE` | Ese movimiento no se puede enlazar con esta cuota. |
+| `E_LOAN_LINK_SHORT` | Los cargos no cubren el capital y la comisión de la amortización. Marca los que faltan. |
+| `E_LOAN_LINK_OVER` | Los movimientos suman más que la disposición. Desmarca los que no son de ella. |
 | `E_LOAN_LINK_CONFLICT` | El cambio deja cuotas enlazadas que ya no encajan. Deshaz antes esos enlaces. |
 | `E_LOAN_LINK_RANGE` | El periodo de los enlaces no es válido (como mucho 731 días). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | Este movimiento está enlazado con una cuota de préstamo. Deshaz el enlace para cambiar su importe, divisa, cuenta o tipo. |
