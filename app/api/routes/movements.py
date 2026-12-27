@@ -544,6 +544,7 @@ async def movements_list(request: Request) -> Response:
                     "external_id": r.external_id,
                     "note": r.note,
                     "extraordinary": r.extraordinary,
+                    "budget_month": None if r.budget_month is None else f"{r.budget_month:%Y-%m}",
                 }
                 for r in page_rows
             ]

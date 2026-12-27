@@ -270,6 +270,7 @@ class MonthPace:
     pending: tuple[Receipt, ...]
     missing: tuple[Receipt, ...]  # they have not come and are no longer expected
     provisional: bool
+    assumed_loans: tuple[int, ...] = ()  # movements taken for the payment of a loan, not linked
 
 
 # ---------------------------------------------------------------- the shared analysis
@@ -322,6 +323,7 @@ class _Analysis:
         self.replaced: set[int] = set()  # positions in `series` that something else counts
         self.by_id = {r.movement_id: r for r in self.rows}
         self._replace_by_loans()
+        self.assumed = self._assume_loans()
         self.covered = self._cover_by_items()
         self.extra_pays, possible_pays = self._extra_pays()
         self.extraordinary: dict[int, CountedRow] = {}  # of the window
@@ -418,6 +420,64 @@ class _Analysis:
                     self.loan_keys[due.ref[0]].add(s.key[1])
                     self.replaced.add(n)
                     break
+
+    def _assume_loans(self) -> frozenset[int]:
+        """The charges that pay a due and are not linked yet, by account, amount and date. They
+        count as if they were linked: the interest is an expense and the principal goes apart.
+        Without this, the payment of the month would be spent in full and still expected."""
+        data = self.data
+        linked = {x.ref for x in data.loans_paid.values()}
+        dues = [x for x in data.loans if x.ref not in linked and x.total > 0]
+        if not dues:
+            return frozenset()
+        since = min(x.due for x in dues) - timedelta(days=LATE_DAYS)
+        rows = [
+            r
+            for r in self.rows
+            if r.on >= since
+            and r.side == "expense"
+            and r.value > 0
+            and r.part == "whole"
+            and r.movement_id not in data.item_links
+        ]
+        pairs = sorted(
+            (abs((r.on - x.due).days), abs(r.value - x.total), x.due, n, r.movement_id)
+            for n, x in enumerate(dues)
+            for r in rows
+            if x.account_id in (None, r.account_id)
+            and abs((r.on - x.due).days) <= LATE_DAYS
+            and abs(r.value - x.total) <= LOAN_AMOUNT_TOL * x.total
+        )
+        found: dict[int, LoanCharge] = {}
+        for _, _, _, n, movement in pairs:
+            if movement not in found and dues[n] not in found.values():
+                found[movement] = dues[n]
+        if not found:
+            return frozenset()
+        paid = dict(data.loans_paid)
+        out: list[CountedRow] = []
+        for r in data.rows:
+            due = found.get(r.movement_id)
+            if due is None:
+                out.append(r)
+                continue
+            # what differs from the calculation, a few cents, is interest
+            cost = max(ZERO, r.value - due.principal)
+            paid[r.movement_id] = LoanPaid(due.ref, due.due, r.on, r.value - cost)
+            out.append(
+                replace(
+                    r,
+                    amount=-cost,
+                    amount_base=-cost,
+                    value=cost,
+                    category_id=data.interest_category,
+                    part="interest",
+                    extraordinary=False,
+                )
+            )
+        self.data = replace(data, rows=out, loans_paid=paid)
+        self.rows = [r for r in self.rows if r.movement_id not in found]
+        return frozenset(found)
 
     def _cover_by_items(self) -> set[int]:
         """The movements that the active planned items already count, besides those of a series.
@@ -1081,6 +1141,7 @@ def _pays_apart(
 def month_pace(data: PaceInput) -> MonthPace:
     """What has been spent, what is usual by now and how the month will end (SPEC 16.3.4)."""
     a = _Analysis(data.plan)
+    data = replace(data, plan=a.data)
     plan = _estimate(a)
     month = month_start(data.month)
     if month not in plan.months:
@@ -1285,4 +1346,5 @@ def month_pace(data: PaceInput) -> MonthPace:
         tuple(pending),
         tuple(missing),
         plan.provisional,
+        tuple(r.movement_id for r in here if r.movement_id in a.assumed),
     )

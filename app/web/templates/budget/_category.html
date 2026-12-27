@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "budget/_month_parts.html" as bp with context %}
+{% import "reports/_parts.html" as rp with context %}
+{% set nav_current = "/budget" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/budget.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
+{% block title %}{{ _("Month budget") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set name = bp.category(cmap, data.category_id) | string %}
+<div data-page="budget-category">
+{% call ui.page_header(name, _("Budget of %(month)s") % {"month": bp.month_name(data.month, locale) | string}) %}
+  <a class="btn btn-secondary" href="{{ base_path }}/budget/{{ data.month }}">{{ _("Back to the month") }}</a>
+{% endcall %}
+{% call ui.card(_("How it goes"), id="category-pace") %}
+{% if data.line.over %}{{ ui.badge(_("Above the budget"), "bad") }}{% endif %}
+{% set future = data.line.spent == "0.00" and not data.past and data.chart.spent[0] is none %}
+{% if data.direction == "expense" and data.line.budget != "0.00" and not future %}{{ bp.bar(data.line.bar, data.line.over) }}<p class="help">{{ _("Bar: what is spent. Solid mark: what is usual by now. Dashed mark: the budget.") }}</p>{% endif %}
+<p>{{ bp.sentence(data.line, cur, data.past, future) }}</p>
+{% set days = data.chart.labels | length %}
+{% set budget_line = [] %}{% for _d in data.chart.labels %}{% set _b = budget_line.append(data.chart.budget) %}{% endfor %}
+{{ rp.chart("chart-budget", {"type": "line", "currency": cur, "labels": data.chart.labels, "datasets": [
+  {"label": _("Spent") if data.direction == "expense" else _("Received"), "data": data.chart.spent, "color": 0},
+  {"label": _("Usual by now"), "data": data.chart.normal, "color": 2, "dashed": true},
+  {"label": _("Budget"), "data": budget_line, "color": 1, "dashed": true}]}, _("Day by day of the month")) }}
+<details><summary>{{ _("Figures of the chart") }}</summary>
+{% call ui.table(_("Day by day of the month"), [(_("Day"), false), (_("Spent") if data.direction == "expense" else _("Received"), true), (_("Usual by now"), true)]) %}
+  {% for day in data.chart.labels %}
+  <tr><th scope="row">{{ day }}</th><td class="num">{{ ui.money(data.chart.spent[loop.index0]) }}</td><td class="num">{{ ui.money(data.chart.normal[loop.index0]) }}</td></tr>
+  {% endfor %}
+{% endcall %}
+</details>
+{% endcall %}
+
+{% if is_admin and data.usual is not none %}
+{% call ui.card(_("Change the usual amount"), id="category-amount") %}
+{% call ui.form("/budget/lines", id="category-amount-form", submit=_("Save amount")) %}
+  <input type="hidden" name="lines.0.direction" value="{{ data.direction }}">
+  {% if data.category_id is not none %}<input type="hidden" name="lines.0.category_id" value="{{ data.category_id }}">{% endif %}
+  {{ ui.field("lines.0.amount", _("Usual amount besides bills"), value=data.usual, required=true, id="category-usual", attrs={"inputmode": "decimal", "data-grouped": "", "autocomplete": "off", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}, help=_("From this month on. Past months do not change.")) }}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% if data.subcategories %}
+{% call ui.card(_("Subcategories"), id="category-children") %}
+{% if data.direct != "0.00" %}<p>{{ _("Without subcategory") }}: {{ ui.money(data.direct, cur) }}</p>{% endif %}
+<ul class="list-plain budget-lines">
+  {% for c in data.subcategories %}
+  <li class="budget-line">
+    <div class="budget-line-head"><strong>{{ bp.category(cmap, c.category_id) }}</strong><span>{{ ui.money(c.spent, cur) }}</span>
+      {% if c.over %}{{ ui.badge(_("Over the limit"), "bad") }}{% endif %}</div>
+    {% if is_admin %}
+    {% call ui.form("/budget/limits", id="limit-" ~ c.category_id, submit=_("Save limit"), cls="form-inline") %}
+      <input type="hidden" name="category_id" value="{{ c.category_id }}">
+      {{ ui.field("amount", _("Monthly limit of %(category)s (empty: none)") % {"category": bp.category(cmap, c.category_id) | string}, value=c.limit or "", id="limit-amount-" ~ c.category_id, attrs={"inputmode": "decimal", "data-grouped": "", "autocomplete": "off", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}
+    {% endcall %}
+    {% elif c.limit is not none %}<p class="help">{{ _("(limit %(limit)s)") % {"limit": bp.amount(c.limit, cur)} }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{% endif %}
+
+{% if data.pending %}
+{% call ui.card(_("Still to come"), id="category-pending") %}{{ bp.receipts(data.pending, cur) }}{% endcall %}
+{% endif %}
+
+{% call ui.card(_("Movements"), id="category-movements") %}
+{% if not data.movements %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<ul class="list-plain budget-lines">
+  {% for mv in data.movements %}
+  <li class="budget-line"><div class="budget-line-head"><span>{{ ui.fdate(mv.date) }} &middot; {{ mv.account }}</span><strong>{{ ui.money(mv.value, cur) }}</strong></div>
+    <p class="budget-figures">{{ (mv.description or mv.counterparty or "") | free_text }}{% if mv.receipt %} {{ ui.badge(_("Bill"), "info") }}{% endif %}</p></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p><a href="{{ base_path }}/movements">{{ _("See all the movements") }}</a></p>
+{% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/reports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

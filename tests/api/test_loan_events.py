@@ -653,7 +653,7 @@ def test_everything_opens_after_a_cancellation(h: Harness, account: int, where: 
     shown = post(h, "/loans/preview", terms(account, **body))
     assert (shown["first"] is None) == (where == "first period") and shown["rate_pct"] == "12.0000"
     for path in ("/loans", loan, "/", "/networth", "/forecast", "/forecast/calendar",
-                 "/forecast/actual", "/loans/links", "/movements"):  # fmt: skip
+                 "/budget", "/loans/links", "/movements"):  # fmt: skip
         check_page(h.call("admin", "GET", path))
     for fmt in ("csv", "xlsx", "ods"):
         assert h.call("admin", "GET", f"{loan}/schedule/export?format={fmt}").status_code == 200

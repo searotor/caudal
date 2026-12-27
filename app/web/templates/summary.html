@@ -128,6 +128,16 @@
   {% call ui.card(id="savings-now") %}{% call ui.stat(_("Savings of the current month"), _("Partial: up to today")) %}{{ ui.money(data.savings.current_month, cur) }}{% endcall %}{% if now.c %}<p class="help">{{ caveat_links(now.c) }}</p>{% endif %}{% endcall %}
 </div>
 
+{% set budget = data.get("budget") %}
+{% if budget %}
+{% call ui.card(_("Budget of this month"), id="budget-month") %}
+<p>{{ _("The month would end at about %(closing)s of %(budget)s budgeted.") % {"closing": ui.money(budget.closing, cur) | striptags, "budget": ui.money(budget.budget, cur) | striptags} }}
+  {% if budget.over %}{{ ui.badge(_("Above the budget"), "bad") }}{% endif %}</p>
+{% if budget.worst %}<p><a href="{{ base_path }}/budget/{{ budget.month }}/category/{{ budget.worst.category_id or 0 }}">{{ _("%(category)s strays the most: %(amount)s above its budget.") % {"category": budget.worst.names[locale] or _("Uncategorized"), "amount": ui.money(budget.worst.excess, cur) | striptags} }}</a></p>{% endif %}
+<p><a href="{{ base_path }}/budget">{{ _("See the budget") }}</a></p>
+{% endcall %}
+{% endif %}
+
 {% set inv = data.get("investments") %}
 {% set interest = data.get("interest") %}
 {% if inv or interest %}

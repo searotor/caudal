@@ -9,6 +9,7 @@ def load_all() -> None:
     from app.api.routes import (  # noqa: F401 - the import is the registration
         advances_routes,
         auth_routes,
+        budget_routes,
         cashflow_routes,
         charts,
         counterparties_routes,

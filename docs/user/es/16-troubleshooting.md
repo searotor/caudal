@@ -581,6 +581,9 @@ repórtalo.
 | `E_ADVANCE_CLOSED` | El anticipo está cerrado. Reábrelo para cambiarlo. |
 | `E_ADVANCE_STALE` | Lo pendiente ha cambiado. Recarga la página y vuelve a cerrarlo. |
 | `E_ADVANCE_OWN` | La parte propia no puede ser mayor que el importe del movimiento. |
+| `E_BUDGET_STALE` | La propuesta ha cambiado desde que abriste esta página. Recárgala, revisa los importes y vuelve a aceptar. |
+| `E_BUDGET_CATEGORY` | Esa categoría no admite este importe. Recarga la página y vuelve a probar. |
+| `E_BUDGET_SPECIAL_NOT_FOUND` | Esa pregunta ya no está pendiente. Recarga la página. |
 | `E_RECURRING_NOT_FOUND` | Ese gasto recurrente ya no está en la lista. Recarga la página. |
 | `E_OBSERVATION_NOT_FOUND` | Esa observación ya no está. Recarga la página. |
 | `E_DEPOSIT_TAKEN` | Ese movimiento ya pertenece a otro depósito o a una cuota de préstamo. |

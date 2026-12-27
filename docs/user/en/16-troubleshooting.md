@@ -579,6 +579,9 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_ADVANCE_CLOSED` | The advance is closed. Reopen it to change it. |
 | `E_ADVANCE_STALE` | What is pending has changed. Reload the page and close it again. |
 | `E_ADVANCE_OWN` | The own part cannot be more than the amount of the movement. |
+| `E_BUDGET_STALE` | The proposal has changed since you opened this page. Reload it, check the amounts and accept again. |
+| `E_BUDGET_CATEGORY` | That category cannot have this amount. Reload the page and try again. |
+| `E_BUDGET_SPECIAL_NOT_FOUND` | That question is no longer open. Reload the page. |
 | `E_RECURRING_NOT_FOUND` | That recurring expense is no longer on the list. Reload the page. |
 | `E_OBSERVATION_NOT_FOUND` | That observation is no longer there. Reload the page. |
 | `E_DEPOSIT_TAKEN` | That movement already belongs to another deposit or to a loan payment. |

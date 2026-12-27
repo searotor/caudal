@@ -26,6 +26,9 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - Loans: a list of fees and expenses (appraisal, notary, registry, taxes, opening fee...), linked to their charges or taken
   out of a disbursement, with what the loan costs in total. A linked charge keeps its category; what the bank took out of a
   disbursement counts as an expense.
+- Budget of the month: Caudal proposes it from the movements and the user accepts or changes it. It says what is spent, what is
+  usual by now, how the month would end and what is still to come, and it only proposes changes, never makes them. It takes the
+  place of «Planned against actual», whose addresses lead to it.
 - Advances to account for: money of someone else that goes through the accounts of the user. It is left out of income,
   expenses, savings and budget, what is pending is taken from the net worth, and the received, spent and pending amounts are
   always in view. It works the other way round too, when the user pays first.

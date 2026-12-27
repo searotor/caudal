@@ -889,7 +889,7 @@ def _read_pages(ids: dict[str, int]) -> list[str]:
         "/forecast",
         "/forecast/items",
         "/forecast/proposals",
-        "/forecast/actual",
+        "/budget",
         "/forecast/calendar",
         "/categories",
         "/categories/rules",

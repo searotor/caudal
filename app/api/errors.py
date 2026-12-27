@@ -86,6 +86,7 @@ _CONFLICT: Final = frozenset(
         "E_ADVANCE_MOVEMENT",
         "E_ADVANCE_CLOSED",
         "E_ADVANCE_STALE",
+        "E_BUDGET_STALE",
         "E_DEPOSIT_TAKEN",
         "E_INTEREST_CHARGE_TAKEN",
         "E_SERIES_IN_USE",

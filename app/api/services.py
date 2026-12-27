@@ -33,6 +33,7 @@ from app.auth.users import UserService
 from app.budget.estimates import BudgetEstimates
 from app.budget.observations import Observations
 from app.budget.recurring import RecurringService
+from app.budget.service import BudgetService
 from app.cashflow.categories import Categories
 from app.cashflow.counterparties import CounterpartiesService
 from app.cashflow.service import CashflowService
@@ -123,6 +124,7 @@ class Services:
     estimates: BudgetEstimates  # the one the budget, the forecast and the savings share
     recurring: RecurringService
     observations: Observations
+    budget: BudgetService
     forecast: ForecastService
     reports: ReportsService
     assets: AssetsService
@@ -256,11 +258,16 @@ def build_services(
     reconciler = Reconciler(factory)
     matches = MatchService(factory, today=today)
     deposits = DepositsService(factory, today=today)
+    budget = BudgetService(
+        factory, secret=secret, estimates=estimates, categories=categories,
+        today=today or local_today_factory(factory),
+    )  # fmt: skip
     summary = SummaryService(
         factory,
         cashflow,
         today=today,
         attention=AttentionService(factory, matches, deposits),
+        budget=budget,
         pending_reconciliations=lambda: sum(
             1 for status in reconciler.overview() if status.status == "diff"
         ),
@@ -299,6 +306,7 @@ def build_services(
         estimates=estimates,
         recurring=RecurringService(factory, estimates, categories, secret=secret, today=today),
         observations=Observations(factory, estimates, secret=secret, today=today),
+        budget=budget,
         forecast=ForecastService(
             factory, secret=secret, today=today, suggestions=suggestions, estimates=estimates
         ),
@@ -352,6 +360,7 @@ def build_services(
         refresh_cache=services.summary.refresh_daily_cache,
         indices=services.indices,
         expire_copies=lambda: tidy_copies(),  # defined below
+        save_months=services.budget.save_finished_months,
     )
 
     def tidy_copies() -> None:

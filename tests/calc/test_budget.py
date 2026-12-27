@@ -680,7 +680,32 @@ def test_the_payments_of_a_loan_not_linked_are_not_another_receipt() -> None:
     assert found.total(date(2025, 7, 1), "expense") == 100
     assert found.principal(date(2025, 7, 1)) == 400
     now = pace("2025-06-15", charges, loans=loans())
-    assert (now.expense.closing, now.principal.closing) == (500, 0)
+    assert (now.expense.spent, now.expense.closing) == (100, 100)
+    assert (now.principal.spent, now.principal.closing) == (400, 400)
+    assert now.assumed_loans == (charges[-1].movement_id,)
+    assert not now.pending
+
+
+def test_the_payment_of_the_month_counts_once_before_it_is_linked() -> None:
+    """Every earlier payment is linked, so its text is not a series. The one of June, two days
+    late and a few cents dearer, is interest and principal, as when it is linked."""
+    past = row("2025-05-10", "-100", INTEREST, "bank")
+    link = LoanPaid((9, "installment", 0), past.on, past.on, D(400))
+    paid = {past.movement_id: link}
+    new = row("2025-06-12", "-500.03", None, "bank")
+    now = pace("2025-06-15", [past, new], loans=loans(), loans_paid=paid)
+    assert (now.expense.spent, now.expense.closing) == (D("100.03"), D("100.03"))
+    assert (now.principal.spent, now.principal.budget) == (400, 400)
+    assert now.assumed_loans == (new.movement_id,)
+    # another amount, another account or another date is not the payment
+    for other in (
+        row("2025-06-12", "-520", None, "bank"),
+        row("2025-06-12", "-500", None, "bank", account=2),
+        row("2025-06-25", "-500", None, "bank"),
+    ):
+        now = pace("2025-06-28", [past, other], loans=loans(), loans_paid=paid)
+        assert not now.assumed_loans
+        assert now.principal.spent == 0
 
 
 def test_the_fee_of_a_loan_has_its_own_category() -> None:

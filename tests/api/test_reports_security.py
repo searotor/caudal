@@ -163,11 +163,11 @@ def test_new_routes_leak_nothing_to_logs_audit_or_mqtt(
             row.tracked_from = add_months(THIS, -6)
             row.first_due = add_months(THIS, -4).replace(day=5)
         window = f"from={add_months(THIS, -4).isoformat()}&to={TODAY.isoformat()}"
-        links = get(harness, f"/forecast/actual?{window}").json()["links"]
+        links = get(harness, f"/budget/{THIS:%Y-%m}?{window}").json()["links"]
         first = links["rows"][0]
         key = {k: first[k] for k in ("item_id", "due", "movement_id")}
         post(harness, "/forecast/links/apply", {"links": [key]})
-        applied = get(harness, f"/forecast/actual?{window}&section=applied").json()["links"]
+        applied = get(harness, f"/budget/{THIS:%Y-%m}?{window}&section=applied").json()["links"]
         post(harness, f"/forecast/links/{applied['rows'][0]['id']}/undo")
         for proposal in get(harness, "/forecast/proposals").json()["proposals"]:
             group = {k: proposal[k] for k in ("direction", "group_kind", "group_key")}

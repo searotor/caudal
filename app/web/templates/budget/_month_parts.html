@@ -1,0 +1,222 @@
+{#- Shared pieces of the budget screens (SPEC 16.3.5). Import with context. -#}
+{%- import "_macros.html" as ui with context -%}
+{%- import "forecast/_parts.html" as fp with context -%}
+
+{%- macro amount(value, currency) -%}{{ ui.money(value, currency) | striptags }}{%- endmacro -%}
+
+{%- macro month_name(text, locale) -%}{{ month_label(text, locale, true) }}{%- endmacro -%}
+
+{%- macro category(cmap, id) -%}
+{%- if id is none -%}{{ _("Uncategorized") }}{%- else -%}{{ cmap[id].name if id in cmap else "#" ~ id }}{%- endif -%}
+{%- endmacro -%}
+
+{#- What is spent, a solid mark for what is usual by now and a dashed one for the budget. It only
+    repeats the sentence next to it, so screen readers skip it. -#}
+{%- macro bar(values, over=false) -%}
+<svg class="budget-bar{{ ' budget-bar-over' if over }}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <rect class="track" x="0" y="2" width="100" height="6"/>
+  <rect class="spent" x="0" y="2" width="{{ values.spent }}" height="6"/>
+  <line class="budget-mark" x1="{{ values.budget }}" x2="{{ values.budget }}" y1="0" y2="10"/>
+  <line class="normal-mark" x1="{{ values.normal }}" x2="{{ values.normal }}" y1="0" y2="10"/>
+</svg>
+{%- endmacro -%}
+
+{%- macro sentence(line, currency, past, future) -%}
+{%- set p = {"spent": amount(line.spent, currency), "budget": amount(line.budget, currency), "normal": amount(line.normal, currency), "closing": amount(line.closing, currency)} -%}
+{%- if line.direction == "income" -%}
+  {%- if past %}{{ _("Received %(spent)s of %(budget)s expected.") % p }}
+  {%- elif future %}{{ _("Expected: %(budget)s.") % p }}
+  {%- else %}{{ _("Received %(spent)s of %(budget)s expected. The month would end at about %(closing)s.") % p }}{% endif -%}
+{%- elif line.budget == "0.00" -%}
+  {{- _("Spent %(spent)s, with no budget.") % p -}}
+{%- else -%}
+  {%- if past %}{{ _("Spent %(spent)s of %(budget)s budgeted.") % p }}
+  {%- elif future %}{{ _("Budgeted: %(budget)s.") % p }}
+  {%- else %}{{ _("Spent %(spent)s of %(budget)s. By now it is usual to have spent %(normal)s. The month would end at about %(closing)s.") % p }}{% endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro line_row(line, data, cmap, name=none, link=true) -%}
+<li class="budget-line">
+  <div class="budget-line-head">
+    <strong>{% if link %}<a href="{{ base_path }}/budget/{{ data.month }}/category/{{ line.category_id or 0 }}{% if line.direction == "income" %}?direction=income{% endif %}">{{ name or category(cmap, line.category_id) }}</a>{% else %}{{ name or category(cmap, line.category_id) }}{% endif %}</strong>
+    {% if line.over %}{{ ui.badge(_("Above the budget"), "bad") }}{% endif %}
+    {% if line.get("over_limit") %}{{ ui.badge(_("A subcategory is over its limit"), "warn") }}{% endif %}
+  </div>
+  {% if line.direction == "expense" and line.budget != "0.00" and not data.future %}{{ bar(line.bar, line.over) }}{% endif %}
+  <p class="budget-figures">{{ sentence(line, data.currency, data.past, data.get("future")) }}</p>
+  {% if line.get("children") %}
+  <details class="budget-children"><summary>{{ _("Subcategories") }}</summary>
+    <ul class="list-plain">
+      {% for c in line.children %}
+      <li>{{ category(cmap, c.category_id) }}: {{ ui.money(c.spent, data.currency) }}
+        {% if c.limit is not none %}{{ _("(limit %(limit)s)") % {"limit": amount(c.limit, data.currency)} }} {% if c.over %}{{ ui.badge(_("Over the limit"), "bad") }}{% endif %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</li>
+{%- endmacro -%}
+
+{%- macro receipts(list, currency) -%}
+<ul class="list-plain">
+  {% for r in list %}
+  <li>{{ ui.fdate(r.due) }} &middot; {{ (r.name or _("Unnamed charge")) | free_text }} &middot; {{ ui.money(r.amount, currency) }}
+    {% if r.principal %}<span class="muted">{{ _("plus %(amount)s of principal") % {"amount": amount(r.principal, currency)} }}</span>{% endif %}
+    {% if r.monthly %}<span class="muted">{{ _("%(year)s a year, about %(month)s a month") % {"year": amount(r.amount, currency), "month": amount(r.monthly, currency)} }}</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{%- endmacro -%}
+
+{%- macro questions(list, currency, cmap) -%}
+{%- if list %}
+{% call ui.card(_("Possible: does it come back every year?"), id="budget-possible") %}
+<p class="muted">{{ _("Seen only one year. It is not counted until you say that it comes back.") }}</p>
+<ul class="list-plain">
+  {% for q in list %}
+  {% set p = {"month": fp.month_name(q.month_of_year), "amount": amount(q.amount, currency), "what": (q.name or "") if q.name else (category(cmap, q.category_id) | string)} %}
+  <li class="budget-question">
+    <p>{% if q.what == "category" %}{{ _("In %(month)s you spent %(amount)s more than usual on %(what)s.") % p if q.direction == "expense" else _("In %(month)s you received %(amount)s more than usual as %(what)s.") % p }}
+      {%- elif q.what == "payer" %}{{ _("In %(month)s you received %(amount)s more than usual from %(what)s.") % p }}
+      {%- else %}{{ _("In %(month)s you paid %(amount)s to %(what)s.") % p }}{% endif %}
+      {{ _("Does it come back every year?") }}</p>
+    {% if is_admin %}<div class="row row-actions">
+      {{ ui.action_button("/budget/specials/" ~ q.id, _("Yes, every year"), "primary", body={"answer": "yes"}) }}
+      {{ ui.action_button("/budget/specials/" ~ q.id, _("No"), body={"answer": "no"}) }}
+    </div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro notices(data) -%}
+{%- if data.too_short %}{{ ui.alert("info", _("With less than 3 full months of movements only the bills are proposed. Write the other amounts by hand, or leave them empty and just follow what you spend.")) }}
+{%- elif data.provisional %}<p>{{ ui.badge(_("Provisional"), "warn") }} {{ _("There are less than 6 full months of movements: the amounts may change, and small purchases are spread evenly over the month.") }}</p>{% endif -%}
+{%- if data.unloaded_months %}{{ ui.alert("info", ngettext("The last month is left out of the usual amounts, because an account is not loaded to its end. Import its statement to count it.", "The last %(n)s months are left out of the usual amounts, because an account is not loaded to their end. Import its statements to count them.", data.unloaded_months) % {"n": data.unloaded_months}) }}{% endif -%}
+{%- endmacro -%}
+
+{#- «Already received / paid»: choose the movement of a planned date. -#}
+{%- macro settle(data, amap) -%}
+{% set s = data.settle %}
+{% set title = _("Already received") if s.direction == "income" else _("Already paid") %}
+{% call ui.card(title ~ ": " ~ s.name, id="settle") %}
+<p class="muted">{{ _("Choose the movement of this planned date. The forecast will stop counting it.") }}</p>
+{{ fp.warnings(s.warnings) }}
+<p>{{ fp.kind(s.direction) }} &middot; {{ ui.fdate(s.due) }} &middot; {{ ui.money(s.expected, s.currency) }}</p>
+{% if s.linked %}<p>{{ ui.badge(_("Linked"), "ok") }} {{ ui.fdate(s.linked.date) }} &middot; {{ ui.money(s.linked.amount, s.linked.currency, signed=true) }} &middot; {{ (s.linked.description or "") | free_text }}</p>
+<p class="muted">{{ _("If it is not this movement, undo the link: the forecast counts the date again and you can choose another one.") }}</p>
+{{ ui.action_button("/forecast/links/" ~ s.link_id ~ "/undo", _("Undo"), "secondary", _("Undo this link?")) }}
+{% else %}
+<p class="muted">{{ _("Movements within %(n)s days of the date, the closest amounts first.") % {"n": s.days} }}</p>
+{% if not s.movements %}{{ ui.empty(_("No movement of that kind is near this date. Import the statement or add the movement first.")) }}{% else %}
+<ul class="match-list">
+  {% for mv in s.movements %}
+  <li class="match-item">
+    <div class="match-side">
+      <span>{{ ui.fdate(mv.date) }} &middot; {{ amap.get(mv.account_id, mv.account_id) }}</span>
+      <span>{{ ui.money(mv.amount, mv.currency, signed=true) }}</span>
+      <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
+    <div class="match-actions">{{ ui.action_button("/forecast/settle", _("It is this one"), "primary", redirect="/budget", body={"item_id": s.item_id, "due": s.due, "movement_id": mv.id}) }}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% if s.more %}<p class="muted">{{ _("There are more movements in these days; only the closest amounts are shown.") }}</p>{% endif %}
+{% endif %}
+{% endif %}
+{% endcall %}
+{%- endmacro -%}
+
+{#- The planned items of the month against their movements, and the links between them
+    (SPEC 5.8.4): what «Planned against actual» showed. -#}
+{%- macro planned(data, amap) -%}
+{% set P = data.planned %}
+{% if P and (P.lines or P.warnings) %}
+{% call ui.card(_("Planned items of the month"), id="actual-lines") %}
+{{ fp.warnings(P.warnings) }}
+<p class="muted">{{ _("Each planned date is compared with the one movement you link to it, not with everything you spend in its category. The deviation is what really came in or went out minus what was planned; it appears when the date is linked, or when it has passed without a movement.") }}</p>
+{% call ui.table(_("Planned and actual amounts of the month"), [(_("Date"), false), (_("Name"), false), (_("Type"), false), (_("Planned"), true), (_("Actual"), true), (_("Deviation"), true), (_("Status"), false)], rows=P.lines | length) %}
+{% for l in P.lines %}
+<tr><td>{{ ui.fdate(l.due) }}</td><th scope="row">{{ l.name }}</th><td>{{ fp.kind(l.direction) }}</td>
+  <td class="num">{{ ui.money(l.planned) }}</td><td class="num">{{ ui.money(l.actual) }}</td><td class="num">{% if l["diff"] is none %}-{% else %}{{ ui.money(l["diff"], signed=true) }}{% endif %}</td><td>{{ fp.status(l.status) }}{% if is_admin and l.status != "linked" %} {{ fp.settle_link(l.item_id, l.due, l.direction) }}{% endif %}</td></tr>
+{% endfor %}
+{% endcall %}
+{% if P.pending %}<p class="muted">{{ ngettext("The deviation leaves out %(n)s date that is still pending.", "The deviation leaves out %(n)s dates that are still pending.", P.pending) % {"n": P.pending} }}</p>{% endif %}
+{% if P.error_pct is not none %}<p class="muted">{{ _("Average deviation of the forecast over the last 12 full months: %(percent)s %%") % {"percent": P.error_pct.replace(".", ",") if locale == "es" else P.error_pct} }}</p>{% endif %}
+{% endcall %}
+{% endif %}
+{{ links(data, amap) }}
+{%- endmacro -%}
+
+{%- macro links(data, amap) -%}
+{% set L = data.links %}
+{% if L.rows or L.counts.proposals or L.counts.ambiguous or L.counts.applied or L.counts.dismissed %}
+{% macro movement(mv) %}
+<div class="match-side"><span class="match-side-label">{{ _("Movement") }}</span>
+  <span>{{ ui.fdate(mv.date) }} &middot; {{ amap.get(mv.account_id, mv.account_id) }}</span>
+  <span>{{ ui.money(mv.amount, mv.currency, signed=true) }}</span>
+  <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
+{% endmacro %}
+{% macro item(r) %}
+<div class="match-side"><span class="match-side-label">{{ _("Planned") }}</span>
+  <span><strong>{{ r.name }}</strong> &middot; {{ fp.kind(r.direction) }}</span>
+  <span>{{ ui.fdate(r.due) }} &middot; {{ ui.money(r.expected, r.currency) }}</span></div>
+{% endmacro %}
+<section class="card" id="links" aria-labelledby="links-title">
+<h2 id="links-title">{{ _("Links with your movements") }}</h2>
+{{ fp.warnings(L.warnings) }}
+<form class="form form-inline filters" method="get" action="{{ base_path }}/budget/{{ data.month }}" data-clean-get aria-label="{{ _('Period of the links') }}">
+  <input type="hidden" name="section" value="{{ L.section }}">
+  {{ ui.field("from", _("From"), type="date", value=L["from"], id="links-from") }}
+  {{ ui.field("to", _("To"), type="date", value=L["to"], id="links-to") }}
+  <div class="form-actions"><button type="submit" class="btn btn-secondary">{{ _("Show") }}</button></div>
+</form>
+<nav class="tabs tabs-scroll" aria-label="{{ _('Link lists') }}">
+  {% for section, label in [("proposals", _("Proposals")), ("ambiguous", _("Ambiguous")), ("applied", _("Applied")), ("dismissed", _("Dismissed"))] %}
+  <a href="{{ base_path }}/budget/{{ data.month }}?{{ {"from": L["from"], "to": L["to"], "section": section} | urlencode }}"{% if L.section == section %} aria-current="page"{% endif %}>{{ label }} ({{ L.counts[section] }})</a>
+  {% endfor %}
+</nav>
+{% if is_admin and L.section == "proposals" and L.counts.proposals %}
+<p>{{ ui.action_button("/forecast/links/apply", _("Accept all unambiguous proposals"), "primary", _("Accept all the proposals of this period?"), body={"all": "1", "from": L["from"], "to": L["to"]}) }}</p>
+{% endif %}
+{% if L.section == "dismissed" and L.rows %}<p class="muted">{{ _("Pairs you dismissed or whose link you undid: they are not proposed again, and the projection does not remind you of them, until you press «Propose it again».") }}</p>{% endif %}
+{% if not L.rows %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<ul class="match-list">
+  {% for r in L.rows %}
+  <li class="match-item">
+    <div class="match-pair">
+      {{ item(r) }}
+      {% if L.section != "ambiguous" %}{{ movement(r.movement) }}{% endif %}
+    </div>
+    {% if L.section == "proposals" %}
+    <p class="match-note muted">{{ ngettext("%(n)s day of difference", "%(n)s days of difference", r.days | abs) % {"n": r.days | abs} }}</p>
+    {% if is_admin %}<div class="match-actions">
+      {{ ui.action_button("/forecast/links/apply", _("Accept"), "primary", body={"links.0.item_id": r.item_id, "links.0.due": r.due, "links.0.movement_id": r.movement_id}) }}
+      {{ ui.action_button("/forecast/links/dismiss", _("Dismiss"), body={"item_id": r.item_id, "due": r.due, "movement_id": r.movement_id}) }}
+    </div>{% endif %}
+    {% elif L.section == "ambiguous" %}
+    <ul class="match-list">
+      {% for c in r.candidates %}
+      <li class="match-item">{{ movement(c.movement) }}
+        {% if is_admin %}<div class="match-actions">
+          {{ ui.action_button("/forecast/links/apply", _("Choose"), "primary", body={"links.0.item_id": r.item_id, "links.0.due": r.due, "links.0.movement_id": c.movement_id}) }}
+          {{ ui.action_button("/forecast/links/dismiss", _("Dismiss"), body={"item_id": r.item_id, "due": r.due, "movement_id": c.movement_id}) }}
+        </div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif L.section == "applied" %}
+    {% if r.get("off_schedule") %}<p class="match-note">{{ ui.badge(_("Off schedule"), "warn") }}</p>{% endif %}
+    {% if is_admin %}<div class="match-actions">{{ ui.action_button("/forecast/links/" ~ r.id ~ "/undo", _("Undo"), "secondary", _("Undo this link?")) }}</div>{% endif %}
+    {% else %}
+    {% if is_admin %}<div class="match-actions">{{ ui.action_button("/forecast/links/" ~ r.id ~ "/restore", _("Propose it again")) }}</div>{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{{ ui.pagination(L.page, L.page_size, L.total, "/budget/" ~ data.month, {"from": L["from"], "to": L["to"], "section": L.section}) }}
+{% endif %}
+</section>
+{% endif %}
+{%- endmacro -%}
