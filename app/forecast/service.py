@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.budget.estimates import BudgetEstimates
 from app.cashflow.assignable import require_assignable
 from app.cashflow.categories import Categories
 from app.cashflow.counted import (
@@ -30,6 +31,7 @@ from app.cashflow.counted import (
 )
 from app.cashflow.keys import text_words
 from app.cashflow.suggestions import Suggestions, Trained
+from app.core.calc.budget import MIN_MONTHS, monthly_net, unplanned_month
 from app.core.calc.cashflow import (
     add_months,
     month_end,
@@ -41,12 +43,9 @@ from app.core.calc.forecast import (
     CALENDAR_DAYS,
     LINK_MAX_DAYS,
     RECUR_SCAN_MAX,
-    UNPLANNED_WINDOW,
     LoanSource,
     PlannedItemsSource,
-    covered_movements,
     project_scenarios,
-    unplanned_average,
 )
 from app.core.calc.fx_gaps import tolerant_calculator
 from app.core.calc.model import CountedRow, Direction, GroupKey, PlannedItemInfo
@@ -143,9 +142,11 @@ class ForecastService(PlannedAgainstReal):
         secret: bytes,
         today: Callable[[], date] | None = None,
         suggestions: Suggestions | None = None,
+        estimates: BudgetEstimates | None = None,
     ) -> None:
         super().__init__(factory, secret=secret, today=today)
         self._suggestions = suggestions
+        self._estimates = estimates or BudgetEstimates(factory, secret=secret, today=self._today)
         self._categories = Categories(factory)
         self._scenarios: GenerationCache[date, dict[str, Any]] = GenerationCache(2)
 
@@ -213,42 +214,33 @@ class ForecastService(PlannedAgainstReal):
     def scenarios(self, actor: Actor) -> dict[str, Any]:
         require_viewer(actor)
         today = self._today()
-        return self._scenarios.get(today, lambda: self._project(today))
+        return self._scenarios.get(today, lambda: self._project(today, actor))
 
-    def _project(self, today: date) -> dict[str, Any]:
+    def _project(self, today: date, actor: Actor) -> dict[str, Any]:
         with self._factory() as session:
             ledger = self._repo.load(today, session=session)
             items = self._items(session)
             horizon = liquidity_horizon_months(session)
-            counted = load_counted(
-                session,
-                self._secret,
-                text_keys=True,
-                since=add_months(month_start(today), -UNPLANNED_WINDOW),
-                until=month_end(today),
-            )
-            linked = applied_links(session)
             loans = forecast_loans(session, today)
             items = with_settled(session, items, today)
             to_link = self._received_early(session, today)
-            paid = load_splits(session).loans
             found = liquidity_with_loans(
                 session, ledger, tolerant_calculator(ledger)[1], items, loans, today, horizon
             )
         figures = found.figures
+        outlook = self._estimates.outlook(actor, months=max(horizon, 12))
+        budget = outlook.estimate
+        enough = budget.history_months >= MIN_MONTHS
+        expected = monthly_net(budget, outlook.left) if enough else None
+        unplanned_income, unplanned_expense = unplanned_month(budget)
         with calc_context():
             converted, skipped = planned_in_base_lenient(
                 items, ledger.base_currency, ledger.fx, today
             )
-            covered = covered_movements(
-                counted.rows, converted, linked, counted.categories, today, horizon_months=horizon
-            )
-            covered |= paid  # a linked loan payment is never counted twice (5.8.5)
-            average = unplanned_average(counted.rows, covered, today, counted.first_month)
             points = project_scenarios(
                 figures.liquidity,
                 [PlannedItemsSource(converted), found.loans, found.deposits],
-                average,
+                expected,
                 today,
                 horizon,
                 liquidity_cash=found.cash,
@@ -259,9 +251,9 @@ class ForecastService(PlannedAgainstReal):
             warnings.append(W_PLANNED_FX_MISSING)
         if loans.duplicated:
             warnings.append(W_LOAN_PLANNED_DUPLICATE)
-        if average is None:
+        if not enough:
             warnings.append(W_FORECAST_SHORT_HISTORY)
-        band = average is not None and any(
+        band = enough and any(
             p.income_low != p.income_high or p.expense_low != p.expense_high for p in points
         )
         return {
@@ -271,11 +263,14 @@ class ForecastService(PlannedAgainstReal):
             "coverage": money(coverage),
             "horizon_months": horizon,
             "unplanned": None
-            if average is None
+            if not enough
             else {
-                "months": average.months,
-                "income": money(average.income),
-                "expense": money(average.expense),
+                "months": budget.history_months,
+                "income": money(unplanned_income),
+                "expense": money(unplanned_expense),
+                # with amounts the user accepted in the budget, or only the proposed ones
+                "accepted": budget.contingency_accepted or any(x.accepted for x in budget.lines),
+                "provisional": budget.provisional,
             },
             "points": [
                 {
