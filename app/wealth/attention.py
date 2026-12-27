@@ -89,7 +89,7 @@ class AttentionService:
             months=found,
             uncategorized=sum(by_month.values()),
             transfers=len(pending),
-            deposits=len(self._deposits.page(SYSTEM_ACTOR)["proposals"]),
+            deposits=self._deposits.pending_closes(SYSTEM_ACTOR),
             withholdings=self._withholdings(today),
             unchecked=unchecked,
             transfers_from=since,

@@ -111,7 +111,7 @@ async def home(request: Request) -> Response:
     # The cached summary is shared: the per-user notices go in a copy (WEB_FOUNDATION.md).
     notices = await run(services.home_notices, principal.actor, principal.session_public_id)
     try:  # never in the way of the Summary: e.g. a missing exchange rate of the year
-        interest = await run(services.deposits.headline, principal.actor, None)
+        interest = await run(services.deposits.headline, principal.actor)
     except (CashflowDomainError, WealthError):
         interest = {"unavailable": True}
     empty = await run(is_empty_install, services.factory)
