@@ -29,7 +29,8 @@ When the form is complete, or with its button, Caudal calculates without saving 
 - for a rate review, **the resulting rate** (with any minimum, maximum or cap applied) and the payment before and
   after;
 - for an early repayment, an interest-only period or a change of term, **the difference in interest and term**
-  against the current schedule.
+  against the current schedule. For an early repayment you also see the principal it reduces, the interest up to
+  that date, the charge to expect and the next payment.
 
 If the change would leave linked payments that no longer fit, the calculation warns you: undo those links first.
 
@@ -43,17 +44,32 @@ without a value, the rate is kept and a warning appears. With «warn before a re
 
 ## Events
 
-On **Events** you record early repayments (reducing the payment or the term, with an optional fee), interest-only
-periods and changes of term. Their date must be that of a payment.
+On **Events** you record early repayments, interest-only periods, changes of term and disbursements. An
+interest-only period or a change of term starts on the date of a payment; an early repayment or a disbursement can
+be any day after the signing.
 
 When adding the loan you can set **interest-only payments at the start**: an interest-only period from the
 signing, which then appears in **Events** and can be changed there.
 
+### Early repayments
+
+Enter the date, the amount, the fee if there is one, and whether to reduce the payment or the term. If the date falls
+between two payments, also choose when your bank charges the **interest up to that date**:
+
+- **In the next payment**: the whole amount reduces the debt and the next payment carries the interest of both parts of
+  the period.
+- **At once, taken from the amount**: the amount pays the interest first and the rest reduces the debt.
+- **At once, in a separate charge**: the whole amount reduces the debt and the interest comes in another charge.
+
+To **repay the whole loan**, press **All that is owed on that date**. The interest is always charged at once and there
+are no more payments. During an interest-only period you can repay the whole loan or reduce the payment, but not the
+term.
+
 ### Loans paid out in phases (self-build)
 
 If the bank pays the money out in phases, enter **the whole loan** as the amount and record each later
-disbursement in **Events** with the kind **Disbursement**, its date (any day) and its amount. What is paid out at
-the signing is the amount minus the later disbursements.
+disbursement in **Events** with the kind **Disbursement**, its date (any day) and its amount. The
+**initial disbursement**, the one at the signing, is not entered: it is the amount minus the later disbursements.
 
 - Only what has been disbursed is owed: the debt goes up on the date of each disbursement.
 - The interest of each disbursement is counted by days from its date to the next payment.
@@ -63,22 +79,42 @@ the signing is the amount minus the later disbursements.
 - Compare the schedule with the real charges: if they do not match, correct the disbursement or its date, or
   record the rate applied in **Reviews**.
 
-The credit of a disbursement in your account is not income: it is money of the loan. So that it is not counted
-as income, give it the category **Between own accounts** (or a rule that sets it).
+### Linking the movements of the events
+
+The **Movement** column of **Events** says which credits or charges of your accounts belong to each disbursement and
+each early repayment:
+
+- **Proposed**: one movement matches. Press **Accept** or **Dismiss**. When several disbursements are proposed, one
+  button links them all.
+- **Several possible**: press **Choose** and decide yourself.
+- **Not linked**: none was found. It is not an error: the money may have gone straight to the seller. With **Choose the
+  entry** or **Choose the charges** you look among the movements of 60 days before and after, in any account in the
+  currency of the loan, and mark from one to ten. While you mark them you see the sum and what is missing.
+
+Nothing is linked until you accept it. Once linked:
+
+- the credit of a **disbursement** no longer counts as income, because it is money of the loan. You do not have to give
+  it a category;
+- of the charges of an **early repayment**, whole or partial, only the interest and the fee count as expense.
+
+**Choose others** replaces the linked movements and **Undo** removes the link of all those of that event. A linked disbursement
+or early repayment cannot be deleted until you undo its link.
 
 ## Linking payments
 
 Under **Wealth > Payment links** Caudal proposes which charge of the account matches each payment (by date and
 amount). Nothing is linked until you accept it. Once linked, **only the interest and fees count as expense**; the
 principal is not an expense. If the charge differs from the schedule, Caudal marks it and you can record the
-review. After confirming a statement of the charge account, the result says how many payments can be linked.
+review. After confirming a statement of the charge account, the result says how many payments can be linked, and
+how many disbursements and early repayments can be linked on **Events**: **Payment links** only has the payments.
 
 When some payments are already linked, Caudal prefers the charges with the same concept as those: a card payment
 or a transfer of a similar amount no longer leaves the payment in doubt. A charge of the same loan with another
 concept, such as a fee, is not preferred. So it helps to link the first doubtful payment by hand.
 
 While a movement is linked you cannot change its amount, currency, account or type; undo the link first. In
-**Movements** it carries the «loan payment» label.
+**Movements** it carries a label that says whether it is a payment, a disbursement, an early repayment or the
+repayment of the whole loan.
 
 ## Forecast and sensors
 
