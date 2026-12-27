@@ -6,7 +6,7 @@ It writes nothing. The budget and the forecast read the same estimate.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Final
@@ -50,6 +50,7 @@ from app.db import models as m
 from app.db.clock import local_today_factory
 from app.db.generation_cache import GenerationCache
 from app.db.repository import SqlLedgerRepository, balance_date
+from app.wealth.common import loan_schedules
 from app.wealth.forecast import forecast_loans
 from app.wealth.splits import BANK_FEES_KEY, LOAN_INTEREST_KEY, load_splits
 
@@ -227,6 +228,19 @@ class BudgetEstimates:
                 loans.rows, loans.schedules, counted.base, counted.fx, today,
                 add_months(month, -HISTORY_MONTHS), month_end(add_months(month, MAX_MONTHS)),
             )  # fmt: skip
+            apart = _left_out(session)
+            linked = set(
+                session.execute(
+                    select(m.LoanPaymentLink.loan_id, m.LoanPaymentLink.kind, m.LoanPaymentLink.seq)
+                    .where(m.LoanPaymentLink.loan_id.in_(apart))
+                    .where(m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED)
+                ).tuples()
+            )
+            loans_apart = _loan_charges(
+                apart, list(loan_schedules(session, today, list(apart.values())).values()),
+                counted.base, counted.fx, today,
+                add_months(month, -HISTORY_MONTHS), month_end(add_months(month, 1)),
+            )  # fmt: skip
             keys = {
                 key: ident
                 for ident, key in session.execute(
@@ -250,7 +264,8 @@ class BudgetEstimates:
                 item_links=item_links,
                 repeated_items=frozenset(x.item_id for x in loans.duplicates),
                 loans=charges,
-                loans_paid=_loans_paid(session, loans.schedules, counted.base, counted.fx),
+                loans_paid=_loans_paid(session, loans.schedules, counted.base, counted.fx, apart),
+                loans_apart=[x for x in loans_apart if x.ref not in linked],
                 interest_category=keys.get(LOAN_INTEREST_KEY),
                 fees_category=keys.get(BANK_FEES_KEY),
                 groups={text: groups[ident] for text, ident in effective_groups(session).items()},
@@ -327,18 +342,23 @@ def _loan_charges(
     return out
 
 
+def _left_out(session: Session) -> dict[int, m.Loan]:
+    """The loans that the user keeps out of the forecast."""
+    rows = session.scalars(
+        select(m.Loan).where(m.Loan.archived_at.is_(None), m.Loan.include_in_forecast.is_(False))
+    )
+    return {x.id: x for x in rows}
+
+
 def _loans_paid(
-    session: Session, schedules: list[Schedule], base: str, fx: FxSeries
+    session: Session,
+    schedules: list[Schedule],
+    base: str,
+    fx: FxSeries,
+    left_out: Collection[int],
 ) -> dict[int, LoanPaid]:
     """What paid each due, and the money the loans brought in, which pays nothing. Without what
     paid a loan that the user keeps out of the forecast: nothing else counts its interest."""
-    left_out = set(
-        session.scalars(
-            select(m.Loan.id).where(
-                m.Loan.archived_at.is_(None), m.Loan.include_in_forecast.is_(False)
-            )
-        )
-    )
     dues = {
         x.key: x.due
         for schedule in schedules

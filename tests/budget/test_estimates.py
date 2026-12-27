@@ -330,8 +330,18 @@ def test_a_loan_kept_out_of_the_forecast_is_usual_spending(world: World) -> None
                 created_by="test", principal=D(150), interest=D(100), fee=D(0),
             )
         )  # fmt: skip
-    interest = line(world.estimates.estimate(VIEWER), world, "expense.loan_interest")
+    found = world.estimates.estimate(VIEWER)
+    interest = line(found, world, "expense.loan_interest")
     assert (interest.receipts, interest.usual) == (100, 0)
+    whole = found.total(JULY, "expense")
+    with world.factory.begin() as session:
+        # the last one, not linked yet, is still its interest: the 254.96 of the
+        # payment less its principal, and not all of it every month
+        last = session.scalars(select(m.LoanPaymentLink).where(m.LoanPaymentLink.seq == 7)).one()
+        session.get_one(m.Movement, last.movement_id).amount = D("-254.96")
+        session.delete(last)
+    left = world.estimates.estimate(VIEWER).total(JULY, "expense")
+    assert whole - 20 < left < whole
     with world.factory.begin() as session:
         session.get_one(m.Loan, 1).include_in_forecast = True
     found = world.estimates.estimate(VIEWER)

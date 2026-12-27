@@ -1638,3 +1638,10 @@ antes de la fase 1.
   mayor que el más largo de esa cuenta en 12 meses: exigir datos hasta el último día apartaba sin motivo un mes de cada tres.
 - **Se avisa a partir de un 5 % sobre el presupuesto.** Sin margen, casi 3 de cada 10 meses que acababan bien daban un aviso
   falso el día 10; con él, 1 de cada 10 (hogares inventados).
+- **Lo que una partida prevista tapa.** Ante la duda, se prefiere sumar de más a quitar un sueldo o un alquiler entero: por
+  eso una partida solo sustituye a lo de su clase, desde su primera fecha, y sin contraparte solo con un 10 % de diferencia.
+- **Límites que se aceptan en el presupuesto.** Dos ingresos de la misma categoría con menos de un 10 % de diferencia, sin
+  contraparte ni enlace, se toman por el mismo. Una partida mensual pagada con un importe fuera de su margen (60 previstos, 75
+  cobrados) sigue pendiente hasta enlazarla. De una amortización anticipada con capital y comisión ya cargados, los
+  intereses que falten no se esperan. Con un presupuesto aceptado, una partida mensual nueva se suma entera a su categoría
+  hasta que se acepta la propuesta de cambio, que lo corrige.

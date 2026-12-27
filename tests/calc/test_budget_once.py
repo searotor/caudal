@@ -3,6 +3,7 @@ answered and what has already been charged (SPEC 16.3.2). Every amount is invent
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal as D
 from typing import Any
@@ -277,3 +278,118 @@ def test_a_payer_of_both_sides_keeps_the_category_of_each() -> None:
     accepted = [SpecialAnswer(None, "employer", "income", 12, D(500), True, date(2025, 6, 1))]
     found = estimate(book("2025-06-02", rows, specials=accepted))
     assert parts(found, "2025-12-01", SALARY, "income")[2] == 500
+
+
+# ---------------------------------------------------------------- what an item stands for
+
+
+def by_month(found: Any, side: Any) -> list[int]:
+    """From June on."""
+    return [round(found.total(m, side)) for m in found.months]
+
+
+EXTRA: dict[str, Any] = {"direction": "income", "category_id": SALARY}
+
+
+@pytest.mark.parametrize("day", [12, 22, 28])
+@pytest.mark.parametrize("how", ["category", "payer", "linked"])
+def test_a_yearly_extra_pay_is_never_the_salary(day: int, how: str) -> None:
+    """Of the same amount as the salary, whatever its day, with the payer or without, and linked
+    to the one of last December: 2000 every month and 4000 in December."""
+    december = row(f"2024-12-{day}", "2000", SALARY, "employer")
+    extra = item(1, "2000", f"2025-12-{day}", "yearly", **EXTRA)
+    links = {}
+    if how == "payer":
+        extra = replace(extra, counterparty_key="employer")
+    elif how == "linked":
+        links = {december.movement_id: (1, december.on)}
+    data = book("2025-06-15", year(december), items=[extra], item_links=links)
+    assert by_month(estimate(data), "income") == [2000] * 6 + [4000] + [2000] * 5
+
+
+@pytest.mark.parametrize(
+    ("amount", "payer", "day"), [("2100", None, 28), ("2000", None, 28), ("2100", "employer", 5)]
+)
+def test_what_an_item_replaces_goes_on_until_its_first_date(
+    amount: str, payer: str | None, day: int
+) -> None:
+    """A new salary from September: June, July and August are still those of the old one."""
+    new = item(1, amount, f"2025-09-{day:02}", counterparty_key=payer, **EXTRA)
+    found = estimate(book("2025-06-15", year(), items=[new]))
+    assert by_month(found, "income") == [2000] * 3 + [int(amount)] * 9
+
+
+def test_what_an_item_takes_from_the_usual_spending_begins_with_it() -> None:
+    rows = every_month("2024-06-01", 12, 20, "-200", LEISURE)
+    gym = item(1, "60", "2025-09-10", category_id=LEISURE)
+    found = estimate(book("2025-06-02", rows, items=[gym]))
+    assert [parts(found, f"2025-{m:02}-01", LEISURE)[:2] for m in (8, 9)] == [[0, 200], [60, 140]]
+
+
+def test_a_second_salary_of_the_category_is_another_one() -> None:
+    """1800 planned next to a salary of 2000, more than a tenth away: 3800."""
+    second = item(1, "1800", "2025-06-30", **EXTRA)
+    found = estimate(book("2025-06-15", year(), items=[second]))
+    assert by_month(found, "income") == [3800] * 12
+
+
+@pytest.mark.parametrize("day", [20, 25, 28])
+def test_a_one_off_pay_near_the_salary_is_added(day: int) -> None:
+    once = item(1, "2000", f"2025-06-{day}", "none", **EXTRA)
+    found = estimate(book("2025-06-15", year(), items=[once]))
+    assert by_month(found, "income") == [4000] + [2000] * 11
+
+
+def test_a_one_off_item_linked_to_the_salary_is_that_salary() -> None:
+    """Planned by hand and paid: the salary of June is there once."""
+    paid = row("2025-06-27", "2000", SALARY, "employer")
+    once = item(1, "2000", "2025-06-28", "none", **EXTRA)
+    links = {paid.movement_id: (1, once.first_due)}
+    now = pace("2025-06-29", year(paid), items=[once], item_links=links)
+    assert (now.income.spent, now.income.budget, now.income.closing) == (2000, 2000, 2000)
+
+
+def test_a_yearly_item_of_a_shop_leaves_the_other_purchases_in_it() -> None:
+    """50 a year to a shop where 100 are spent every month in two purchases."""
+    rows = [
+        r
+        for day, amount in ((5, "-70"), (18, "-30"))
+        for r in every_month("2024-06-01", 12, day, amount, LEISURE, f"shop{day}")
+    ]
+    rows = [replace(r, text_key="shop", cp_key="cp shop") for r in rows]
+    yearly = item(1, "50", "2025-06-10", "yearly", counterparty_key="shop", category_id=LEISURE)
+    found = estimate(book("2025-06-02", rows, items=[yearly]))
+    assert by_month(found, "expense") == [150] + [100] * 11
+    bought = replace(row("2025-06-09", "-20", LEISURE, "shop"), cp_key="cp shop")
+    now = pace("2025-06-10", [*rows, bought], items=[yearly])
+    assert [x.amount for x in now.pending if x.source == "planned"] == [50]
+
+
+def test_two_different_charges_a_month_are_expected_in_full() -> None:
+    rows = [
+        replace(r, text_key="cover", cp_key="cp cover")
+        for day, amount in ((5, "-70"), (18, "-30"))
+        for r in every_month("2024-06-01", 12, day, amount, INSURANCE, "cover")
+    ]
+    assert by_month(estimate(book("2025-06-02", rows)), "expense") == [100] * 12
+
+
+def test_a_yearly_charge_paid_some_weeks_before() -> None:
+    """300 expected on the 25th and 280 charged on the 2nd: it has come."""
+    planned = item(1, "300", "2025-06-25", "yearly", category_id=INSURANCE)
+    now = pace("2025-06-15", [*household(), row("2025-06-02", "-280", INSURANCE, "cover")],
+               items=[planned])  # fmt: skip
+    assert not [x for x in now.pending if x.source == "planned"]
+    assert pace_line(now, INSURANCE).closing == 280
+
+
+def test_the_payments_of_a_loan_kept_apart_repeat_with_their_interest() -> None:
+    """Out of the forecast, five payments linked and the last one not: 100 a month."""
+    rows = [
+        *(replace(row(f"2025-{m:02}-10", "-100", INTEREST, "bank"), part="interest")
+          for m in range(1, 6)),
+        row("2025-06-10", "-500", None, "bank"),
+    ]  # fmt: skip
+    apart = [replace(x, due=date(2025, 6, 10)) for x in loans(1)]
+    found = estimate(book("2025-06-15", rows, loans_apart=apart))
+    assert by_month(found, "expense") == [100] * 12

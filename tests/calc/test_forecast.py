@@ -234,7 +234,7 @@ def test_only_a_planned_item_that_recurs_replaces_the_history_of_its_category() 
     assert usual(item(1, "expense", "100", "2025-06-01", "none", category=RENT)) == 100
     ended = item(1, "expense", "100", "2022-01-01", category=RENT, until="2023-12-31")
     assert usual(ended) == 100
-    assert usual(item(1, "expense", "100", "2028-01-01", category=RENT)) == 0  # recurring
+    assert usual(item(1, "expense", "100", "2028-01-01", category=RENT)) == 100  # not until then
     assert usual(item(1, "expense", "100", "2023-09-01", "yearly", category=RENT)) == D(1100) / 12
 
 

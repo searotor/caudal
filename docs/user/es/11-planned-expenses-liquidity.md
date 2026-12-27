@@ -94,8 +94,9 @@ La pestaña **Proyección** dibuja tres líneas, mes a mes:
 - **Estimado**: al escenario previsto le añade la media mensual de lo que no está previsto, de los últimos
   meses completos (hasta 12). Lo que ya cubre una partida no se cuenta dos veces. Hacen falta al menos tres
   meses completos de movimientos. Una partida puntual o ya terminada no oculta el historial de su categoría.
-  Conviene poner la contraparte en la partida: sin ella, Caudal entiende que es el cargo repetido más parecido de su
-  categoría o, si es mensual y no hay ninguno, una parte de lo que ya gastas en ella. Si hay importes variables, se muestra además una banda.
+  Conviene poner la contraparte en la partida: sin ella, Caudal entiende que es el cargo repetido de su categoría con
+  un importe casi igual (hasta un 10 % de diferencia) o, si es mensual y no hay ninguno, una parte de lo que ya gastas
+  en ella. Una partida que empieza más adelante no cambia nada hasta su primer mes. Si hay importes variables, se muestra además una banda.
 
 ## Previsto frente a real
 

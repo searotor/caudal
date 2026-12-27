@@ -92,8 +92,9 @@ The **Projection** tab draws three lines, month by month:
 - **Estimated**: adds to the planned scenario the monthly average of what is not planned, over the last full
   months (up to 12). What a planned item already covers is not counted twice. It needs at least three full
   months of movements. A one-off or finished item does not hide the history of its category.
-  Give the item its counterparty when you can: without it, Caudal takes it for the most similar repeated charge of its
-  category or, if it is monthly and there is none, for a part of what you already spend there. If there are variable amounts, a range is shown too.
+  Give the item its counterparty when you can: without it, Caudal takes it for the repeated charge of its category with
+  almost the same amount (up to 10% apart) or, if it is monthly and there is none, for a part of what you already spend
+  there. An item that starts later changes nothing until its first month. If there are variable amounts, a range is shown too.
 
 ## Planned against actual
 
