@@ -15,14 +15,22 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from app.core.calc.budget import Estimate, EstimateInput, MonthPace, PaceInput, estimate, month_pace
+from app.core.calc.budget import (
+    WARNING_OVER,
+    Estimate,
+    EstimateInput,
+    MonthPace,
+    PaceInput,
+    estimate,
+    month_pace,
+)
 from app.core.calc.cashflow import add_months, month_end, month_start
 from app.core.calc.model import CountedRow
 from tests.budget.methods import ZERO, Book, book, households
 
 DAYS = (5, 10, 15, 25)
 WARNING_DAY = 10
-MARGINS = (Decimal(0), Decimal("0.05"))  # over the budget, to say that too much is spent
+MARGINS = (ZERO, WARNING_OVER)  # over the budget, to say that too much is spent
 MIN_HISTORY = 8  # months: the closing uses the curve, not the first months of a household
 
 LINEAR = "all linear"

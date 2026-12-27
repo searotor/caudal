@@ -20,6 +20,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import Final, Literal
 
 from app.core.calc.cashflow import (
@@ -51,6 +52,7 @@ SPECIAL_OVER: Final = Decimal("1.3")
 EXTRA_PAY_OVER: Final = Decimal("0.3")
 LATE_DAYS: Final = SHIFT_DAYS  # what has not come this long after its date is not expected
 LOAN_AMOUNT_TOL: Final = Decimal("0.01")
+WARNING_OVER: Final = Decimal("0.05")  # the screens warn when the closing is over by more
 UNLOADED_MONTHS: Final = 2  # as many as may be left out for not being loaded
 # two years, what they may go back, and the year the oldest expenses are compared with
 HISTORY_MONTHS: Final = 36 + UNLOADED_MONTHS
@@ -357,8 +359,10 @@ class _Analysis:
 
     def _unloaded(self) -> int:
         """How many of the last complete months lack their end in some account: they are not what
-        is usual. An account with less than an expense a month does not count for this, and
-        neither does what would leave too few months to estimate anything."""
+        is usual. It is lacking when there is nothing for longer than the longest time between two
+        movements of the account in the twelve months before. An account with less than an expense
+        a month does not count for this, and neither does what would leave too few months to
+        estimate anything."""
         n = min(self.history, WINDOW_MONTHS)
         inside = set(_months_back(self.month, n))
         used = Counter(
@@ -366,12 +370,21 @@ class _Analysis:
             for r in self.data.rows
             if r.side == "expense" and month_start(r.on) in inside
         )
-        until = [d for account, d in self.data.data_until.items() if used[account] >= max(n, 1)]
+        days: dict[int, set[date]] = defaultdict(set)
+        for r in self.rows:
+            if r.on >= add_months(self.month, -WINDOW_MONTHS):
+                days[r.account_id].add(r.on)
+        loaded = []  # up to when nothing seems to be lacking
+        for account, until in self.data.data_until.items():
+            if used[account] >= max(n, 1):
+                on = sorted(days[account])
+                gaps = (after - before for before, after in pairwise(on))
+                loaded.append(until + max(gaps, default=timedelta(0)))
         missing = 0
         while (
             missing < min(UNLOADED_MONTHS, self.history - MIN_MONTHS)
-            and until
-            and min(until) < month_end(add_months(self.month, -missing - 1))
+            and loaded
+            and min(loaded) < month_end(add_months(self.month, -missing - 1))
         ):
             missing += 1
         return missing

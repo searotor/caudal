@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates, group_text
@@ -107,10 +107,9 @@ def line(found: Estimate, world: World, category: str, month: date = JULY) -> Es
 
 def test_the_household_by_hand(world: World) -> None:
     """2000 a month come in and 800 + 300 go out. In June 300 of food are to come, 150 of each
-    account, which are loaded up to the 1st and 10 May: the curve has everything on the 10th.
-    May lacks its end in the card, so six months count of the seven."""
+    account, which are loaded up to the 1st and 10 May: the curve has everything on the 10th."""
     found = world.estimates.estimate(VIEWER)
-    assert (found.history_months, found.provisional) == (6, False)
+    assert (found.history_months, found.provisional) == (7, False)
     assert {(found.total(x, "income"), found.total(x, "expense")) for x in found.months} == {
         (2000, 1100)
     }
@@ -123,18 +122,26 @@ def test_the_household_by_hand(world: World) -> None:
 
 
 def test_a_month_not_loaded_does_not_take_the_projected_savings_away(world: World) -> None:
-    """Twelve months of history, June to May, and the card without the end of May. The window has
-    eleven, 2000 - 800 - 300 = 900 each, and the projection of 12 months is still there."""
+    """Twelve months of history, June to May, and the card with nothing since 10 April: 51
+    days, when it has a payment each month and another of 33 in March. The window has eleven, of
+    2000 - 800 - 300 - 33 / 11 = 897, and the projection of 12 months is still there."""
+    world.add("2025-03-20", "-33", "expense.food.restaurants", None, 2)
     for k in range(5):
         month = add_months(date(2024, 6, 1), k)
         world.add(month.replace(day=28), "2000", "income.salary", "Demo Employer")
         world.add(month, "-800", "expense.housing.rent_mortgage", "Demo Landlord")
         world.add(month.replace(day=10), "-150", "expense.food.groceries", None)
         world.add(month.replace(day=10), "-150", "expense.food.restaurants", None, 2)
+    with world.factory.begin() as session:
+        session.execute(
+            delete(m.Movement).where(
+                m.Movement.account_id == 2, m.Movement.trade_date >= date(2025, 5, 1)
+            )
+        )
     found = world.estimates.estimate(VIEWER)
     assert (found.history_months, found.unloaded_months) == (11, 1)
     cashflow = CashflowService(world.factory, today=lambda: TODAY, estimates=world.estimates)
-    assert cashflow.projection(VIEWER, savings_window=12).monthly_savings == 900
+    assert cashflow.projection(VIEWER, savings_window=12).monthly_savings == 897
 
 
 def test_a_guest_sees_nothing(world: World) -> None:
@@ -155,11 +162,9 @@ def test_it_is_kept_until_the_next_write(world: World) -> None:
     assert estimates.estimate(VIEWER) is first
     assert estimates.pace(VIEWER, TODAY) is estimates.pace(VIEWER, TODAY)
     assert estimates.series(VIEWER) is estimates.series(VIEWER)
-    world.add("2025-04-20", "-60", "expense.food", None)
+    world.add("2025-05-20", "-70", "expense.food", None)
     assert estimates.estimate(VIEWER) is not first
-    assert (
-        line(estimates.estimate(VIEWER), world, "expense.food").usual == 310
-    )  # November to April: the card has nothing since 10 May
+    assert line(estimates.estimate(VIEWER), world, "expense.food").usual == D(2170) / 7
 
 
 def test_answers_of_the_user(world: World) -> None:
@@ -293,7 +298,7 @@ def test_budget_and_forecast_are_the_same_estimate(world: World) -> None:
         assert abs(D(point["estimated"]) - before - net - deposit) <= D("0.01")
         before = D(point["estimated"])
     assert data["unplanned"] == {
-        "months": 6, "income": "2000.00", "expense": "1100.00",
+        "months": 7, "income": "2000.00", "expense": "1100.00",
         "accepted": False, "provisional": False,
     }  # fmt: skip
     world.store(

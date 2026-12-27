@@ -1623,4 +1623,7 @@ antes de la fase 1.
 - **Suelo de 150 € en los meses especiales de categoría**, el mismo que en extraordinarios y pagas (hay que pasar de 150, no
   llegar). El «Posible anual» sigue en 50 €.
 - **Último mes sin cargar.** No entra en la ventana: un mes a medias bajaría lo habitual. Como mucho dos meses, para que una cuenta
-  abandonada no pare la estimación, y nunca dejando menos de tres, porque entonces no habría ninguna.
+  abandonada no pare la estimación, y nunca dejando menos de tres, porque entonces no habría ninguna. «Sin cargar» es un hueco
+  mayor que el más largo de esa cuenta en 12 meses: exigir datos hasta el último día apartaba sin motivo un mes de cada tres.
+- **Se avisa a partir de un 5 % sobre el presupuesto.** Sin margen, casi 3 de cada 10 meses que acababan bien daban un aviso
+  falso el día 10; con él, 1 de cada 10 (hogares inventados).

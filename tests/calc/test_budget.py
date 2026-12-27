@@ -452,11 +452,31 @@ def loaded(until: str, *, small: int = 0) -> Estimate:
 
 
 def test_a_last_month_not_loaded_does_not_count() -> None:
-    """The card has nothing since 12 May, so May lacks its end. The window goes from May 2024 to
+    """The card has nothing from 10 May to the 31st, 21 days, and never went more than 20 without
+    a payment (from the 5th to the 25th): May lacks its end. The window goes from May 2024 to
     April 2025: 300 of food a month, and 240 / 12 = 20 of contingency."""
-    found = loaded("2025-05-12")
+    found = loaded("2025-05-10")
     assert parts(found, "2025-07-01", FOOD) == [0, 300, 0]
     assert (found.contingency, found.history_months) == (20, 12)
+
+
+def test_a_usual_time_without_movements_is_not_a_month_not_loaded() -> None:
+    """Loaded to 11 May there are 20 days left, no more than usual: May counts, with the 200 it
+    has. (11 x 300 + 200) / 12 of food, and 600 / 12 = 50 of contingency."""
+    found = loaded("2025-05-11")
+    assert round(parts(found, "2025-07-01", FOOD)[1], 20) == round(D(3500) / 12, 20)
+    assert (found.contingency, found.unloaded_months) == (50, 0)
+
+
+def test_one_charge_a_month_is_not_a_month_not_loaded() -> None:
+    """A second account with a single charge on the 10th. On 5 June its last one is that of May,
+    21 days before the end, and there are up to 31 between two: May counts."""
+    rows = [
+        *every_month("2024-06-01", 12, 28, "-100", FOOD),
+        *every_month("2024-06-01", 12, 10, "-20", LEISURE, account=CARD),
+    ]
+    until = {1: date(2025, 6, 4), CARD: date(2025, 5, 10)}
+    assert estimate(book("2025-06-05", rows, data_until=until)).unloaded_months == 0
 
 
 def test_an_account_up_to_date_makes_its_last_month_count() -> None:

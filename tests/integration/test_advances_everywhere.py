@@ -153,8 +153,7 @@ def test_assigning_and_closing_leave_no_trace_when_undone(world: tuple[Applicati
 def test_a_settled_advance_is_in_no_figure(world: tuple[Application, date]) -> None:
     """3.o: the same book, with an advance that came and went on the same day."""
     app, today = world
-    # not in the last month, which the estimate leaves out if an account lacks its end (16.3.2)
-    account, on = current_account(app), today - timedelta(days=75)
+    account, on = current_account(app), today - timedelta(days=40)
     before = everything(app, today)
     ids = [put(app, account, on, SIZE), put(app, account, on, -SIZE)]
     loose = everything(app, today)

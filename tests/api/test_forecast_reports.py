@@ -156,8 +156,7 @@ def test_scenarios_calendar_and_pages(harness: Harness, world: dict[str, int]) -
     assert post(harness, "/forecast/items", _item()).status_code == 201
     data = get(harness, "/forecast/scenarios.json").json()
     assert len(data["points"]) == data["horizon_months"] == 12
-    # the account has nothing since the 11th of the last month, which does not count (16.3.2)
-    assert data["unplanned"]["months"] == 5
+    assert data["unplanned"]["months"] == 6
     assert data["points"][0]["estimated"] is not None
     cal = get(harness, "/forecast/calendar.json").json()
     assert cal["days"]

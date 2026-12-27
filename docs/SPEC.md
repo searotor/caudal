@@ -8342,7 +8342,7 @@ y para el hogar se suma una línea de **Imprevistos**.
 | Pieza | Regla |
 | --- | --- |
 | **Ventana** | Los 12 meses completos anteriores, o los que haya desde el primer mes con datos. Por fecha valor |
-| **Último mes sin cargar** | Si a una cuenta le falta el final del último mes completo (su *t(a)* de 16.3.4 es anterior al último día), ese mes no entra en lo habitual, en Imprevistos, en los meses especiales de categoría ni en la curva: la ventana empieza a contar desde el anterior. Como mucho, dos meses atrás, y sin dejar menos de 3. No cuenta para esto una cuenta con menos de un movimiento de gasto al mes de media en los 12 últimos |
+| **Último mes sin cargar** | Si a una cuenta le falta el final del último mes completo, ese mes no entra en lo habitual, en Imprevistos, en los meses especiales de categoría ni en la curva: la ventana empieza a contar desde el anterior. Como mucho, dos meses atrás, y sin dejar menos de 3. No cuenta para esto una cuenta con menos de un movimiento de gasto al mes de media en los 12 últimos. **Le falta el final** si desde su *t(a)* (16.3.4) hasta el último día del mes pasan más días que en el hueco más largo entre dos de sus movimientos contados de los 12 meses anteriores: una cuenta con un cargo al mes no está sin cargar |
 | **Recibos** | Último importe de cada cargo repetido (16.3.3) y partidas previstas activas, en el mes en que tocan. Una partida activa sustituye a la serie detectada de la misma contraparte: nunca se suman las dos |
 | **Extraordinarios** | Los marcados `yes` y los que propone `suggest_extraordinary`, salvo los marcados `no`. Salen de su categoría |
 | **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, y más de 150 € (`EXTRA_MIN`), dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste. Con 150 € o menos no se pregunta ni se aparta: queda en lo habitual |
@@ -8381,6 +8381,8 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 - **Lo normal a estas alturas** = recibos con fecha ≤ *t(a)* + Σ parte(c, a) × habitual(c) × F(c, t(a)).
 - **Cierre** = gastado + recibos que faltan + Σ parte(c, a) × habitual(c) × (1 − F(c, t(a))) + especial pendiente. En el total se suma la parte de Imprevistos que queda, de forma lineal.
 - Un recibo ya cobrado no se espera otra vez, aunque su importe cambie. Una paga que no llega deja de sumarse 10 días después de su fecha, y se avisa.
+- **Aviso de que se gasta demasiado:** solo si el cierre pasa del presupuesto en más de un 5 % (`WARNING_OVER`). Las observaciones de 16.3.7 siguen con sus propios umbrales.
+- **Por qué una curva y no un reparto por igual:** con compras al azar dan casi lo mismo (error del día 10: 9,9 % las dos), pero si la mitad se hace en los 10 primeros días el reparto por igual falla un 28 % y la curva, un 10 %. Se repite con `python -m tests.budget.closing`.
 - **Cobro adelantado o atrasado:** un pagador o recibo conocido a 10 días o menos de su fecha cuenta en su mes. Fuera de eso, el usuario elige el mes en el movimiento (`budget_month`, que siempre manda). Solo afecta al presupuesto: Ingresos y gastos e Informes siguen por fecha valor.
 
 **Ejemplo a mano.** Mes de 30 días, día 15, una cuenta al día y menos de 6 meses de historial. Alquiler de 800 € el día 1, ya pagado; luz de 60 € el día 20; habitual 300 €; gastado aparte del alquiler, 170 €; sin imprevistos.
