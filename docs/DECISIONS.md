@@ -1550,3 +1550,14 @@ antes de la fase 1.
   pasa de 0,06 a 0,3 segundos.
 - **Observaciones y marcas al deshacer.** Un emparejamiento o un saldo inicial movido que se deshace devuelve la
   observación y la marca que tenía la línea.
+
+## 2026-12-27 - 1.1, etapa 3: presupuesto, anticipos y préstamos
+
+- **`loan.opening_fee` se queda, siempre vacía.** La comisión de apertura pasa a la lista de gastos del préstamo. Quitar la
+  columna obligaría a rehacer `loan`, y al borrar la tabla antigua SQLite dispararía los borrados en cascada de eventos,
+  tipos y vínculos. Una columna sin uso es mejor que ese riesgo.
+- **Los vínculos de amortizaciones guardan el evento** y no el número de la cuota anterior, porque puede haber varias entre
+  dos cuotas. `loan_event` pasa a AUTOINCREMENT para que un vínculo no apunte nunca a otro evento.
+- **Vuelta atrás de la 0024.** Se niega antes de tocar nada si la versión anterior no puede guardar lo que hay:
+  amortizaciones entre cuotas o con varios cargos, y gastos que no son la comisión de apertura. Los anticipos y el
+  presupuesto se pierden, porque antes no existían.

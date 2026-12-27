@@ -835,7 +835,7 @@ UNIQUE (asset_id, on_date).
 | floor_pct, cap_pct | TEXT(4) | NULL; solo con `rate_type <> 'fixed'`; regla `floor_pct ≤ cap_pct`; `cap_pct` no se admite en `us_arm` |
 | arm_initial_cap_pct, arm_periodic_cap_pct, arm_lifetime_cap_pct | TEXT(4) | NULL. CHECK: los tres no nulos si y solo si `system = 'us_arm'`; regla 0 ≤ x ≤ 20 |
 | charge_account_id | INTEGER | NULL, FK → account ON DELETE RESTRICT. Regla: `cash_tracking = 1` y misma divisa que el préstamo (`E_LOAN_ACCOUNT`) |
-| opening_fee | TEXT(4) | NULL, CHECK ≥ 0; informativo (totales de la ficha) |
+| opening_fee | TEXT(4) | NULL, CHECK ≥ 0. Desde la migración 0024, siempre NULL: está en `loan_cost` (16.3.13) |
 | review_notice_days | INTEGER | NULL, CHECK 1–90; aviso de revisión (5.13.3) |
 | include_in_forecast | INTEGER | NOT NULL, 0/1, por defecto 1 (5.8.5) |
 | archived_at | TEXT | NULL; un préstamo archivado no se proyecta ni propone enlaces, pero su deuda sigue contando mientras no esté amortizado |
@@ -871,11 +871,12 @@ préstamo sin enlaces `applied` se puede borrar (CASCADE a sus tablas hijas); si
 | --- | --- | --- |
 | id | INTEGER | PK |
 | loan_id | INTEGER | NOT NULL, FK → loan ON DELETE CASCADE |
-| kind | TEXT | NOT NULL, CHECK IN (`prepayment`, `grace`, `novation`) |
+| kind | TEXT | NOT NULL, CHECK IN (`prepayment`, `grace`, `novation`, `disbursement`) |
 | on_date | DATE | NOT NULL; una frontera del cuadro (`E_LOAN_EVENT_DATE`). UNIQUE (loan_id, on_date, kind) |
-| amount | TEXT(4) | NULL, CHECK > 0. CHECK: no nulo si y solo si `kind = 'prepayment'` |
+| amount | TEXT(4) | NULL, CHECK > 0. CHECK: no nulo si y solo si `kind IN ('prepayment','disbursement')` |
 | fee | TEXT(4) | NULL, CHECK ≥ 0; solo `prepayment` |
 | mode | TEXT | NULL, CHECK IN (`reduce_term`, `reduce_payment`). CHECK: no nulo si y solo si `kind = 'prepayment'` |
+| interest_charge | TEXT | NULL, CHECK IN (`next_installment`, `deducted`, `separate`). CHECK: no nulo si y solo si `kind = 'prepayment'` (migración 0024, 16.3.12) |
 | periods | INTEGER | NULL. CHECK: no nulo si y solo si `kind IN ('grace','novation')`; `grace` 1–120, `novation` 1–600 |
 
 `loan_payment_link` (cuota del cuadro ↔ cargo; aplicados y descartados):
@@ -884,8 +885,8 @@ préstamo sin enlaces `applied` se puede borrar (CASCADE a sus tablas hijas); si
 | --- | --- | --- |
 | id | INTEGER | PK AUTOINCREMENT |
 | loan_id | INTEGER | NOT NULL, FK → loan ON DELETE CASCADE |
-| kind | TEXT | NOT NULL, CHECK IN (`installment`, `prepayment`) |
-| seq | INTEGER | NOT NULL, ≥ 0. `installment`: número de cuota k; `prepayment`: frontera j |
+| kind | TEXT | NOT NULL, CHECK IN (`installment`, `prepayment`, `disbursement`) |
+| seq | INTEGER | NOT NULL, ≥ 0. `installment`: número de cuota k; los demás, el `id` de su evento (0: la disposición inicial) |
 | due_on | DATE | NOT NULL; fecha del vencimiento según el cuadro vigente (se actualiza con él, 5.13.7) |
 | movement_id | INTEGER | NOT NULL, FK → movement ON DELETE CASCADE |
 | status | TEXT | NOT NULL, CHECK IN (`applied`, `dismissed`) |
@@ -894,7 +895,7 @@ préstamo sin enlaces `applied` se puede borrar (CASCADE a sus tablas hijas); si
 | created_by | TEXT | NOT NULL, actor |
 
 Índices: `ux_llink_movement UNIQUE (movement_id) WHERE status = 'applied'`, `ux_llink_due UNIQUE
-(loan_id, kind, seq) WHERE status = 'applied'`, `ux_llink_dismissed UNIQUE (loan_id, kind, seq,
+(loan_id, kind, seq) WHERE status = 'applied' AND kind = 'installment'`, `ux_llink_dismissed UNIQUE (loan_id, kind, seq,
 movement_id) WHERE status = 'dismissed'`, `ix_llink_movement (movement_id)`. Regla de aplicación: un
 movimiento no tiene a la vez enlace `applied` aquí y en `planned_link`, ni está en un
 `movement_match` aplicado. **Protección mínima**: cambiar el importe, la divisa, la cuenta o el
@@ -8312,3 +8313,620 @@ def movement_ids_for(session: Session, secret: bytes, *, text_key: str | None,
 | 2.h | El selector pasa las pruebas de teclado, accesibilidad y táctil a 390 y 1.280 píxeles |
 | 2.i | Aceptar y deshacer una unión de contrapartes deja todo como estaba |
 | 2.j | La foto de cifras no cambia |
+
+### 16.3 Etapa 3: presupuesto automático, anticipos y préstamos
+
+**Objetivo:** Caudal prepara el presupuesto solo, el usuario acepta una vez y después solo carga extractos. El dinero ajeno que pasa por sus cuentas no cuenta como suyo, y cada préstamo reúne sus disposiciones, amortizaciones y gastos con los movimientos que los pagaron.
+
+#### 16.3.1 Migración 0024
+
+| Tabla o columna | Contenido |
+| --- | --- |
+| `budget_line` | `category_id` (vacía en Imprevistos y en lo habitual sin categoría), `direction`, `kind` (`usual`, `contingency`, `limit`), `amount` en divisa base, `origin` (`proposed`, `edited`), `valid_from` (día 1). Única por categoría, sentido, clase y `valid_from`: un cambio crea otra fila y no reescribe el pasado |
+| `budget_special` | `category_id` o `group_key` de un pagador, `direction`, `month_of_year` (1 a 12), `amount`, `state` (`possible`, `accepted`, `declined`), `valid_from` |
+| `budget_month`, `budget_month_line` | Plan guardado de un mes acabado: recibos, habitual, especial y total por línea. `kind` de la línea: `category` (sin categoría, la de lo no clasificado), `contingency` o `loan_principal` |
+| `recurring_answer` | `direction`, `group_kind` (`group`, un grupo de contrapartes; `text`, un texto suelto), `group_key` (HMAC), `currency`, `answer` (`keep`, `cancel`, `not_recurring`), `amount` al responder, `answered_on` |
+| `observation_dismissal` | `kind` (`growth`, `overrun`, `price_rise`, `double_charge`, `small_purchases`, `bank_fees`), `subject` (HMAC o número: id o mes `AAAAMM`), `amount` al descartar, `created_at` |
+| `account_up_to_date` | `account_id`, `on_date`: «Está al día» |
+| `advance` | `id`, `name` (1 a 120), `entity` (vacía o 1 a 120), `currency`, `state` (`open`, `settling`, `closed`), `closed_on` (solo con `closed`), `created_at` |
+| `advance_item` | `movement_id` (clave, se borra con el movimiento), `advance_id` (se borra con el anticipo), `own_amount` (0 o más: la parte propia que escribe el usuario) y `closing_amount` (0 o más: la que puso el cierre) |
+| `movement.budget_month` | Vacío, o el día 1 del mes para el que cuenta en el presupuesto |
+
+No se borra nada de `planned_item` ni `planned_link`.
+
+#### 16.3.2 La estimación de 12 meses
+
+Módulo puro `app/core/calc/budget.py`. Una sola estimación para el presupuesto y para Previsión.
+
+Para cada categoría principal *c*, sentido y mes *m*:
+
+> estimado(c, m) = recibos(c, m) + habitual(c) + especial(c, m)
+
+y para el hogar se suma una línea de **Imprevistos**.
+
+| Pieza | Regla |
+| --- | --- |
+| **Ventana** | Los 12 meses completos anteriores, o los que haya desde el primer mes con datos. Por fecha valor |
+| **Recibos** | Último importe de cada cargo repetido (16.3.3) y partidas previstas activas, en el mes en que tocan. Una partida activa sustituye a la serie detectada de la misma contraparte: nunca se suman las dos |
+| **Extraordinarios** | Los marcados `yes` y los que propone `suggest_extraordinary`, salvo los marcados `no`. Salen de su categoría |
+| **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste |
+| **Habitual** | (Total de la ventana − recibos ya pagados en ella − extraordinarios − exceso de los meses especiales, también de los posibles) / número de meses |
+| **Imprevistos** | Total de gastos extraordinarios de la ventana / número de meses |
+| **Ingresos excepcionales** | Los marcados `yes`. Aparte, sin repetirlos |
+| **Préstamos** | En el presupuesto, solo intereses, con el capital en su propia línea. En Previsión, la cuota completa |
+| **Sin categoría** | Línea propia en el total |
+
+| Historial | Qué se propone |
+| --- | --- |
+| Menos de 3 meses completos | Solo recibos |
+| De 3 a 5 | Todo, con la etiqueta «Provisional» y reparto lineal |
+| 6 o más | Todo, con curva propia |
+
+**Ingresos.** Pagador habitual: su último importe; una subida se propone cuando se repite dos meses seguidos. Paga extra: lo que un pagador habitual abona por encima de su importe en un mes, venga aparte o sumado, si pasa del 30 % y de 150 €. Dos años: se propone. Uno: «Posible».
+
+Los importes aceptados sustituyen a los propuestos. Sin aceptar nada, Previsión usa los propuestos y lo dice.
+
+#### 16.3.3 Cargos repetidos
+
+Se amplía `app/core/calc/recurring.py`. La detección actual, que propone partidas, sigue dando lo mismo; la nueva función es aparte.
+
+- Grupo: el de contrapartes de la etapa 2 si existe; si no, `text_key`. Mismo sentido y divisa.
+- **Mensual:** al menos 3 meses seguidos con uno o dos cargos e importes a menos de un 10 % de su mediana.
+- **Mensual de importe variable**: al menos 4 de los últimos 6 meses con un solo cargo y con el día dentro de un margen de 10.
+- **Trimestral:** 3 cargos separados por múltiplos de 3 meses. **Anual:** 2 cargos separados por 12 meses, con 15 días de margen.
+- **Posible anual**: un solo cargo de 50 € o más en Seguros, Impuestos y tasas, Suscripciones o Comunidad.
+- Sigue vivo si el último cargo es de hace menos de un periodo y medio.
+- Cambio de precio: el último importe difiere del anterior y el anterior se había repetido al menos dos veces.
+
+#### 16.3.4 El ritmo del mes
+
+- Cada recibo cuenta en su día. Lo habitual se reparte con la curva *F(c, d)*: parte del gasto habitual que suele llevar *c* el día *d*, media de los meses de la ventana. Con menos de 6 meses, *F = d / días del mes*. En meses de distinta duración se usa la fracción del mes.
+- **Hasta dónde hay datos.** Para cada cuenta *a*, *t(a)* es la fecha de su último movimiento o la de «Está al día», la mayor, sin pasar de hoy. La parte de *a* en lo habitual de *c* es la que ha tenido en la ventana.
+- **Lo normal a estas alturas** = recibos con fecha ≤ *t(a)* + Σ parte(c, a) × habitual(c) × F(c, t(a)).
+- **Cierre** = gastado + recibos que faltan + Σ parte(c, a) × habitual(c) × (1 − F(c, t(a))) + especial pendiente. En el total se suma la parte de Imprevistos que queda, de forma lineal.
+- Un recibo ya cobrado no se espera otra vez, aunque su importe cambie. Una paga que no llega deja de sumarse 10 días después de su fecha, y se avisa.
+- **Cobro adelantado o atrasado:** un pagador o recibo conocido a 10 días o menos de su fecha cuenta en su mes. Fuera de eso, el usuario elige el mes en el movimiento (`budget_month`, que siempre manda). Solo afecta al presupuesto: Ingresos y gastos e Informes siguen por fecha valor.
+
+**Ejemplo a mano.** Mes de 30 días, día 15, una cuenta al día y menos de 6 meses de historial. Alquiler de 800 € el día 1, ya pagado; luz de 60 € el día 20; habitual 300 €; gastado aparte del alquiler, 170 €; sin imprevistos.
+
+| Cifra | Cálculo | Resultado |
+| --- | --- | --- |
+| Presupuesto | 800 + 60 + 300 | 1.160 € |
+| Lo normal a estas alturas | 800 + 300 × 15/30 | 950 € |
+| Gastado | 800 + 170 | 970 € |
+| Cierre | 970 + 60 + 300 × 15/30 | 1.180 € |
+
+#### 16.3.5 Presupuesto del mes
+
+- **Primera vez:** ingresos y gastos propuestos, cada uno con su motivo en una frase, y «Aceptar todo». Se puede cambiar cualquiera antes. Los «Posibles» llevan su pregunta.
+- **Durante el mes:** por categoría, gastado, presupuesto, lo normal a estas alturas y cierre. Al abrirla, subcategorías, movimientos y gráfica del mes. Límite opcional por subcategoría.
+- Aviso de cuentas con datos atrasados y botón «Está al día».
+- **Cambios:** Caudal propone, nunca cambia solo. Propone si lo habitual se aleja más de un 15 % y de 20 € de lo aceptado.
+- **Meses acabados:** su plan se guarda en la tarea diaria y ya no cambia. Lo gastado se sigue calculando, porque puede llegar un extracto tarde.
+- **Sustituye a «Previsto frente a real».** `/forecast/actual` y `/forecast/settle` redirigen al mes. Los enlaces ya aplicados siguen contando para no sumar dos veces.
+- En la portada, el cierre previsto y la categoría que más se desvía, si la hay.
+
+Rutas: `GET /budget`, `GET /budget/{month}`, `GET /budget/{month}/category/{id}` (V); `POST /budget/accept`, `/budget/lines`, `/budget/specials/{id}`, `/budget/limits`, `/budget/accounts/{id}/up-to-date`, `/movements/{id}/budget-month` (A).
+
+#### 16.3.6 Gastos recurrentes
+
+Todo lo que se repite, clasificado o no, por coste anual, con último importe, periodicidad, cambio de precio y próxima fecha. «Revisar» ofrece tres respuestas: **La mantengo** (callada hasta que cambie el precio), **Voy a cancelarla** (avisa si se cobra otra vez) y **No es recurrente** (desaparece y deja de contar como recibo). Todas se pueden deshacer.
+
+Rutas: `GET /budget/recurring` (V); `POST /budget/recurring/answer`, `/budget/recurring/answer/undo` (A). Exportable como los demás informes.
+
+#### 16.3.7 Observaciones sobre el gasto
+
+Como mucho cinco, ordenadas por euros, con su cifra, su enlace y «No volver a mostrar».
+
+| Clase | Regla |
+| --- | --- |
+| Categoría que crece | Media de los 3 últimos meses completos frente a los 9 anteriores: más de un 15 % y de 20 € al mes |
+| Mes que se va a pasar | El exceso previsto supera al de 8 de cada 10 meses anteriores, con al menos 10 |
+| Suscripción más cara | Sube un cargo de importe fijo |
+| Posible cobro doble | Mismo importe y contraparte en 3 días, en un cargo que suele ser único |
+| Muchas compras pequeñas | Las de menos de 10 € pasan del 5 % del gasto del mes |
+| Comisiones del banco | Al menos una en el mes; dice el total del año |
+
+Una descartada vuelve solo si su cifra empeora más de un 10 %. Describen; no aconsejan productos ni comparan con otros hogares.
+
+#### 16.3.8 Cambios en Previsión
+
+Los escenarios conservador y previsto no cambian. El **estimado** y el **ahorro mensual estimado** pasan a usar 16.3.2 con la cuota completa de los préstamos. Más allá de 12 meses se repite el mes natural. Es el único cambio de cifras declarado de la etapa: la foto se rehace para esos dos apartados, con la explicación.
+
+#### 16.3.9 Contratos
+
+```python
+# app/core/calc/budget.py  
+@dataclass(frozen=True)
+class EstimateLine:
+    category_id: int | None
+    direction: Direction
+    month: date
+    receipts: Money
+    usual: Money
+    special: Money
+@dataclass(frozen=True)
+class Estimate:
+    months: tuple[date, ...]
+    lines: tuple[EstimateLine, ...]
+    contingency: Money          # al mes
+    possible: tuple[PossibleSpecial, ...]
+    receipts: tuple[Receipt, ...]
+    history_months: int
+    provisional: bool
+def estimate(data: EstimateInput) -> Estimate: ...
+def month_pace(data: PaceInput) -> MonthPace: ...   # gastado, normal, cierre, por categoría y total
+
+# app/budget/estimates.py  : carga los datos y guarda en memoria por generación
+class BudgetEstimates:
+    def estimate(self, actor: Actor) -> Estimate: ...
+    def pace(self, actor: Actor, month: date) -> MonthPace: ...
+    def series(self, actor: Actor) -> tuple[RecurringSeries, ...]: ...
+
+# app/budget/service.py  : aceptar, límites, meses guardados
+# app/budget/recurring.py, app/budget/observations.py  
+#   Observations.top(actor, month, limit=5) -> list[Observation]
+```
+
+#### 16.3.10 Anticipos a justificar
+
+Dinero de otra persona o entidad que pasa por una cuenta del usuario para pagar algo por su encargo. También al revés: el usuario paga primero y se lo reembolsan. No es ingreso ni gasto suyo.
+
+**Qué es.** Un anticipo tiene nombre, entidad (opcional) y una divisa. Se le asignan movimientos enteros: ingresos, compras y devoluciones, de una o varias cuentas. Un movimiento está como mucho en un anticipo.
+
+**Cuentas.** Con importes con su signo, *propio* = `own_amount` + `closing_amount`, con el signo del movimiento:
+
+> pendiente(D) = Σ (importe − propio) de sus movimientos con fecha valor ≤ D
+
+| Pendiente | Significa | Patrimonio |
+| --- | --- | --- |
+| Mayor que 0 | Dinero ajeno que tiene el usuario | Se resta |
+| Menor que 0 | Dinero que le deben | Se suma |
+| 0 | Saldado | Nada |
+
+Así el patrimonio no se mueve por un anticipo, ni el día que entra el dinero ni el que sale.
+
+| Lugar | Comportamiento |
+| --- | --- |
+| Saldos de cuentas, conciliación, comprobar cuenta, duplicados | No cambian nunca: siguen cuadrando con el banco |
+| Ingresos, gastos, ahorro, los informes, extraordinarios, recurrentes, contrapartes y presupuesto | El movimiento cuenta solo por su parte propia, en su categoría y en su mes. Con parte propia 0, no cuenta |
+| Patrimonio neto, su evolución y su reparto por titular | Línea propia «Anticipos a justificar», con el tipo de cambio de cada fecha. Por titular, según el porcentaje de la cuenta de cada movimiento. Una cuenta que no cuenta en el patrimonio tampoco cuenta aquí |
+| Previsión | Parte de la liquidez **menos** el dinero ajeno. Lo que le deben al usuario no se suma hasta que llega |
+| Pendientes de categoría, reglas y sugerencias | Con parte propia 0 no se pide categoría, no se le aplican reglas y el modelo no aprende de él. La categoría que tuviera se conserva y vuelve a contar si sale del anticipo |
+| Rentabilidad de inversiones | No cambia |
+| MQTT | El patrimonio publicado ya lo descuenta. Ni nombres ni entidades |
+| Invitado | No lo ve |
+
+**No se puede asignar** (con `E_ADVANCE_MOVEMENT`, que dice por qué): un traspaso entre cuentas propias, una operación de valores, una cuota de préstamo enlazada, la apertura o el cierre de un depósito, un movimiento de otra divisa, uno enlazado a una partida o uno que ya está en otro anticipo. Y al revés: un movimiento de un anticipo no se puede emparejar como traspaso, enlazar a un préstamo ni a una partida hasta sacarlo. Lo mismo que hoy hacen los enlaces de préstamos.
+
+**Parte propia.** Por defecto 0. El usuario puede escribirla en un movimiento mixto, por ejemplo un tique con una compra suya. Nunca supera el importe del movimiento.
+
+**Cerrar.** Si pendiente = 0, se cierra sin preguntar más. Si no, el usuario elige:
+
+| Opción | Qué hace |
+| --- | --- |
+| Se devolverá, o me lo deben | Pasa a `settling`. Sigue contando en el patrimonio y se cierra solo cuando el movimiento que falta lo deja a cero |
+| Lo asumo yo | La diferencia pasa a parte propia, empezando por el movimiento más reciente del signo que sobra y siguiendo hacia atrás si no llega. Cuenta como gasto propio (o ingreso, si se queda lo que sobró). Antes de confirmar se ve qué movimientos cambian, en qué mes y con qué categoría |
+
+Un anticipo cerrado se puede reabrir: se quita la parte que puso el cierre y queda la que escribió el usuario. Por eso se guarda qué puso el cierre y qué escribió el usuario (`closing_amount` aparte de `own_amount`, los dos con `CHECK` de 0 o más). Si después del cierre se borra o cambia de importe uno de sus movimientos y deja de estar a cero, pasa a `open` y se avisa. Borrar un anticipo saca sus movimientos, que vuelven a contar como antes; se dice cuántos y cuánto antes de confirmar.
+
+**Ejemplo a mano.** Cuenta con 2.000 €. El 3 de marzo entran 1.000 € de una entidad; el 10 y el 20 se gastan 400 € y 240 €.
+
+| Fecha | Cuenta | Pendiente | Patrimonio | Ingresos y gastos de marzo |
+| --- | --- | --- | --- | --- |
+| 2 | 2.000 | 0 | 2.000 | 0 y 0 |
+| 3 | 3.000 | 1.000 | 2.000 | 0 y 0 |
+| 10 | 2.600 | 600 | 2.000 | 0 y 0 |
+| 20 | 2.360 | 360 | 2.000 | 0 y 0 |
+
+Si se devuelven 360 €, cuenta 2.000, pendiente 0, patrimonio 2.000. Si en vez de eso el usuario gasta 400 € más (cuenta 1.960, pendiente −40, patrimonio 2.000) y asume la diferencia: pendiente 0, patrimonio 1.960 y 40 € de gasto propio.
+
+**Pantallas.** «Anticipos a justificar», dentro de Movimientos: lista con recibido, gastado y pendiente o debido; detalle con sus movimientos, exportable para justificar el gasto. En Movimientos, con la selección de la página: «Asignar a un anticipo» (uno que ya existe o uno nuevo). La fila lleva una marca con el nombre y enlace. El total de lo filtrado dice cuánto es de anticipos. En el Resumen y en Patrimonio, la línea solo sale si hay pendiente.
+
+Rutas: `GET /advances`, `GET /advances/{id}`, `GET /advances/{id}/export` (V); `POST /advances`, `/advances/{id}`, `/advances/{id}/items`, `/advances/{id}/items/remove`, `/advances/{id}/items/{movement_id}/own`, `/advances/{id}/close`, `/advances/{id}/reopen`, `/advances/{id}/delete` (A).
+
+```python
+# app/core/calc/advances.py  
+def pending(items: Sequence[AdvanceItemRow], on: date) -> Money: ...
+def absorb(items: Sequence[AdvanceItemRow], pending: Money) -> dict[int, Money]: ...  # id -> parte del cierre
+
+# app/advances/splits.py  : lo lee load_counted, sin importar servicios
+def advance_shares(session: Session) -> Mapping[int, AdvanceShare]: ...  # movement_id -> propio, con signo
+```
+
+#### 16.3.11 Disposiciones de los préstamos
+
+**Objetivo:** que cada disposición (el dinero que entrega el banco) se vincule con su abono en la cuenta, desde **Eventos** del préstamo, y deje de contar como ingreso.
+
+**Causa, comprobada en v1.0.2.** `loan_links.py` y `links.py` solo buscan cargos (`withdrawal`) para cuotas y amortizaciones. Un evento `disbursement` cambia la deuda y nada más. Sin categoría, el abono cuenta como ingreso y ahorro.
+
+##### Una disposición como mínimo
+
+La **disposición inicial** se calcula, no se guarda: capital del préstamo menos las disposiciones registradas, en la fecha de la firma. Es el `initial` que ya usa `build_schedule`.
+
+| Préstamo | Lo que se ve en Eventos |
+| --- | --- |
+| Sin disposiciones registradas (los ya creados y los nuevos) | Una fila: «Disposición inicial», fecha de la firma, todo el capital |
+| Con disposiciones que no llegan al capital | La inicial por lo que falta, y las registradas |
+| Con disposiciones que suman el capital | Solo las registradas |
+
+- El capital es mayor que 0, así que siempre sale al menos una. **No cambian la deuda, las cuotas ni los datos guardados.**
+- La fila inicial no se puede borrar ni editar. Explica por qué: cambia al editar el capital, la fecha de la firma o las demás disposiciones.
+
+##### Qué se vincula
+
+Una disposición se vincula con **uno o varios** abonos, hasta 10 (reglas en 16.3.12). Cada abono es una fila de `loan_payment_link` con `kind = 'disbursement'`.
+
+| Campo | Valor |
+| --- | --- |
+| `seq` | 0 en la inicial; el `id` del evento en las demás. No el orden: añadir otra disposición no debe mover los vínculos |
+| `due_on` | Fecha de la disposición |
+| `principal`, `interest`, `fee` | Importe del abono, 0 y 0. Con gastos descontados cambia: 16.3.13 |
+
+**Abono válido:** `contribution`, sin instrumento, importe mayor que 0 y divisa del préstamo. No puede estar en otro vínculo de préstamo, un traspaso, un depósito, una partida prevista ni un anticipo (16.3.10); y al revés, vinculado aquí no puede entrar en ellos. Una categoría puesta a mano, también de ingreso, **no** lo excluye: es el caso que se quiere arreglar.
+
+| | Regla |
+| --- | --- |
+| **Propuesta** | En la cuenta de cargo, a 7 días o menos, con importe igual al de la disposición (margen de 0,01 €). Los gastos descontados se restan del importe buscado (16.3.13). Un solo candidato, que no lo sea de otra disposición de ningún préstamo |
+| **Dudosa** | Hay varios candidatos: se muestran y elige el usuario |
+| **A mano** | «Elegir el abono»: cualquier abono válido de cualquier cuenta que admita la divisa, a 60 días o menos. La suma de los elegidos no puede pasar del importe de la disposición (margen de 0,01 €). Sirve si el dinero llegó a otra cuenta, si el banco descontó gastos o si el préstamo no tiene cuenta de cargo |
+
+- Se busca alrededor de la fecha de cada disposición, **sin la ventana de 12 meses** de «Enlaces de cuotas»: las disposiciones pueden tener años. Conserva los límites de filas y de parejas que ya tiene `find_loan_links`.
+- Nada se vincula sin que el usuario lo acepte.
+- Si los abonos suman menos, se dice cuánto falta. Esa diferencia solo se cuenta como gasto si el usuario la apunta como descontada (16.3.13).
+- Si el banco pagó una disposición en varios abonos, se eligen a mano todos a la vez. Caudal propone únicamente cuando un solo abono coincide.
+
+##### Qué cambia en las cifras
+
+El abono vinculado usa el camino de las cuotas: todo es capital, así que no cuenta en ingresos, ahorro, informes, recurrentes, contrapartes, extraordinarios, estimación ni presupuesto. No pide categoría. La que tuviera se conserva y vuelve a contar al deshacer.
+
+No cambian el saldo de la cuenta, la deuda, el patrimonio, la conciliación ni la previsión de cuotas.
+
+**Ejemplo a mano.** Préstamo de 100.000 €, firmado el 1 de junio; disposición de 30.000 € el 10 de septiembre. Abonos de 70.000 € el 1 de junio y de 30.000 € el 10 de septiembre; nómina de 1.500 € el 13 de septiembre.
+
+| | Ingresos de junio | Ingresos de septiembre | Saldo final (solo estos abonos) |
+| --- | --- | --- | --- |
+| Hoy, sin categoría | 70.000 | 31.500 | 101.500 |
+| Con las dos vinculadas | 0 | 1.500 | 101.500 |
+
+##### Cambios del préstamo
+
+| Acción | Resultado |
+| --- | --- |
+| Cambiar fecha o importe de una disposición vinculada | Se permite si los abonos siguen cumpliendo la regla «A mano»; se actualiza `due_on`. Si no, `E_LOAN_LINK_CONFLICT` |
+| Borrar una disposición vinculada, o cambiarle el tipo de evento | `E_LOAN_LINK_CONFLICT`: antes hay que deshacer |
+| Añadir otra disposición que deja la inicial, ya vinculada, en 0 o por debajo de su abono | `E_LOAN_LINK_CONFLICT`, con un texto que diga que es la inicial |
+| Cambiar la cuenta de cargo | No afecta a estos vínculos |
+| Editar importe, divisa, cuenta o tipo del abono | Bloqueado, como en las cuotas. Borrarlo borra el vínculo |
+| Borrar el préstamo | `E_LOAN_HAS_LINKS`, como hoy |
+
+Al borrar un evento se borran también sus vínculos descartados.
+
+##### Pantallas
+
+**Eventos** del préstamo:
+
+- Lista con la disposición inicial y todos los eventos. Columna nueva, **«Movimiento»**: abono vinculado (fecha, importe y enlace), «Propuesta» con **Aceptar** y **Descartar**, «Varios posibles» con **Elegir**, o «Sin vincular» con **Elegir el abono**. Si está vinculado, **Deshacer**.
+- Encima, si hay propuestas claras: «Vincular las N disposiciones propuestas», con confirmación. Solo las de este préstamo.
+- «Sin vincular» es informativo, no un aviso: el dinero pudo ir directo al vendedor.
+- Al añadir un evento, el tipo se llama «Disposición».
+
+**Otros sitios:**
+
+- **Movimientos:** etiqueta «Disposición de préstamo» con enlace a Eventos. Hoy todo vínculo se llama «Cuota de préstamo»: hay que distinguirlos.
+- **Tras importar** en una cuenta de cargo: «Hay N disposiciones para vincular», con enlace a Eventos del préstamo.
+- **Ficha del préstamo:** el texto que pide poner «Entre cuentas propias» pasa a remitir a Eventos.
+- **«Enlaces de cuotas»** no incluye disposiciones, ni sus contadores tampoco.
+- El invitado no ve nada de esto; el lector ve los vínculos sin botones.
+
+**Nombre.** En español, «Entrega» pasa a «Disposición» en todo lo de préstamos: pantallas, errores, manual y README. En inglés sigue «Disbursement». **No tocar** las «entregas» de títulos de Portfolio Performance, que son otra cosa.
+
+##### Base de datos
+
+En la migración **0024**: el `CHECK` `kind_enum` de `loan_payment_link` admite `disbursement` (rehace la tabla y conserva filas, índices y numeración). El resto de cambios de esa tabla está en 16.3.12. No se crea ningún evento ni vínculo. Al bajar de versión se borran solo los vínculos de disposiciones.
+
+##### Dónde tocar
+
+- `load_splits` descarta los importes positivos (`amount >= 0`): admitirlos solo para `disbursement`.
+- `plan_relink` exige la cuenta de cargo y pasa por `loan_dues`. Las disposiciones, por su propio camino: **no meterlas en `loan_dues`**, porque `unlinked_recent` las contaría como cuotas sin enlazar.
+- `_loans` deja fuera los préstamos sin cuenta de cargo; aquí sí entran.
+- Repasar todos los usos de `LoanPaymentLink`: los que excluyen movimientos ya sirven; los que hablan de cuotas o de conceptos conocidos deben mirar `kind`.
+
+##### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 3.p | El ejemplo da cada cifra exacta; deshacer deja todas como estaban |
+| 3.q | Todo préstamo muestra al menos una disposición. Con uno sin eventos, otro parcial y otro completo, las disposiciones suman el capital, y deuda y cuadro son idénticos a los de antes |
+| 3.r | 20 disposiciones de hace más de tres años se proponen y se vinculan de una vez |
+| 3.s | Dos candidatos, o uno compartido por dos préstamos: nunca se propone solo |
+| 3.t | Cada fila de «Cambios del préstamo» tiene su prueba, y añadir o borrar otra disposición no mueve los vínculos |
+| 3.u | Exclusión en los dos sentidos con traspasos, depósitos, partidas y anticipos |
+| 3.v | La migración sube y baja con vínculos de cuotas ya guardados, sin perder ninguno |
+| 3.w | Sin disposiciones vinculadas, la foto de cifras no cambia |
+
+#### 16.3.12 Amortizaciones y cancelaciones anticipadas
+
+**Objetivo:** registrar una amortización o una cancelación en su fecha real, vincularla con todos sus cargos y hacerlo desde **Eventos** del préstamo.
+
+**Límites de hoy, comprobados ejecutando el cálculo con un préstamo inventado:**
+
+| Caso | Hoy |
+| --- | --- |
+| Amortización a mitad de periodo | `E_LOAN_EVENT_DATE` |
+| Cargo a 14 días de la fecha | No se propone (máximo, 7) |
+| Capital y comisión en dos cargos | No se propone ninguno |
+| Amortizar o cancelar dentro de una carencia | `E_LOAN_EVENT_CONFLICT` |
+
+##### Fecha real
+
+Una amortización puede ir en cualquier fecha posterior a la firma y anterior a la última cuota.
+
+- **En la fecha de una cuota:** todo igual que hoy, por el mismo código. Sin intereses propios.
+- **Entre dos cuotas**, *d(k−1) < t < d(k)*: se aplica **después** de todo lo que ya ocurre en *d(k−1)* (amortización, novación, carencia, tipo y recálculo) y **antes** de calcular la cuota *k*.
+
+| Pieza | Regla |
+| --- | --- |
+| **Intereses hasta la fecha** | *I = q(B × r × días(d(k−1), t))*, sobre **toda** la deuda *B* al empezar el periodo, con el tipo y la base de cálculo de la cuota *k* (la de carencia, si está en ella). En 30/360, días 30E/360. Desde la firma si *k = 1* |
+| **Intereses del periodo** | *P = q((B − X) × r × periodo) + q(X × r × días(d(k−1), t))*. Son los dos tramos: los días con el capital antiguo y los días con el nuevo. En un primer periodo irregular, el periodo se mide como hoy |
+| **Deuda** | Baja en *X* el día *t*, no el de la cuota |
+| **Cuota *k* y siguientes** | Sobre el capital ya reducido, con el periodo completo. El capital de la cuota *k* es el mismo que si *X* se hubiera pagado en *d(k−1)*; sus intereses son *P* menos lo ya cobrado en el periodo |
+| **Reducir cuota** | Se recalcula con las cuotas que quedan, contando la *k* |
+| **Reducir plazo** | La búsqueda actual de *m**, contando la *k*. Mismo aviso si no se puede reducir |
+| **Varias en un periodo** | Por orden de fecha, cada una sobre lo que dejó la anterior. *P* suma un segundo término por cada *X*. *I* cuenta la deuda de cada tramo y resta lo ya cobrado en el periodo. Una por día, como hoy |
+| **Cancelación** | *X* es todo el pendiente. Se paga con ella *I*, siempre en el acto. No hay cuota *k* |
+
+**Cuándo se cobran los intereses.** Se elige en cada amortización **parcial**:
+
+| Opción | Capital que se reduce | Cargo esperado | Intereses de la cuota *k* |
+| --- | --- | --- | --- |
+| **En la cuota siguiente** (de fábrica) | Todo lo aportado: *X = E* | *E + F* | *P*, los dos tramos |
+| **Al momento, descontados de lo aportado** | *X = E − I* | *E + F* | *P − I* |
+| **Al momento, en un cargo aparte** | *X = E* | *E + I + F* | *P − I* |
+
+*E* es el importe que escribe el usuario. En una **cancelación no se elige**: el cargo es *B + I + F*.
+
+- Se guarda *E*, y *X* se calcula, porque *I* puede cambiar si se corrige algo anterior.
+- Es cancelación cuando *E* es todo el pendiente, sea cual sea la opción guardada.
+- Con intereses descontados, *E* tiene que ser mayor que *I*: si no, `E_LOAN_PREPAYMENT_TOO_LITTLE`.
+- *I* nunca pasa de *P*: en febrero, 30E/360 puede contar 32 días. La cuota *k* no puede tener intereses negativos. En una cancelación, el tope es el interés del periodo completo sobre *B*.
+- A igual *X*, las opciones dan el mismo total de intereses y el mismo capital pendiente.
+- La opción solo se ve si la fecha no es la de una cuota.
+- Los intereses de una disposición llegada en el mismo periodo se quedan en la cuota *k*, como hoy.
+
+**Carencia.** Dentro de ella se admite cancelar y «reducir cuota» (se recalcula al terminar). «Reducir plazo» sigue sin admitirse, con un texto que lo explique. Vale también en la fecha de una cuota.
+
+**Límite.** *X* no puede superar lo que se debía al empezar el periodo. Solo afecta a cancelar en el mismo periodo en que llega una disposición: error propio, `E_LOAN_PREPAYMENT_TOO_MUCH`, que diga el máximo.
+
+##### Ejemplo a mano
+
+El préstamo B de 5.13.5: 10.000 €, 6 cuotas mensuales, 12 %, 30/360, francés; firma el 1 de enero de 2025. Tras la cuota 2 (1 de marzo) se deben 6.732,79 €. El **16 de marzo**, 15 días después:
+
+*B* = 6.732,79, así que *I* = 6.732,79 × 1 % × 15/30 = **33,66**.
+
+| Caso | Capital que se reduce | Cargo esperado | Cuota 3 (1 de abril) | Queda tras la 3 | Última |
+| --- | --- | --- | --- | --- | --- |
+| Aporta 2.000, comisión 20, reducir cuota, **cuota siguiente** | 2.000,00 | **2.020,00** | **1.222,92** (57,33 de intereses) | 3.567,20 | Cuota 6: 1.212,94 |
+| Lo mismo, **descontados** | 1.966,34 | **2.020,00** | **1.197,72** (23,83 de intereses) | 3.592,56 | Cuota 6: 1.221,55 |
+| Lo mismo, **cargo aparte** | 2.000,00 | **2.053,66** | **1.189,26** (23,67 de intereses) | 3.567,20 | Cuota 6: 1.212,94 |
+| Aporta 2.000, reducir plazo, cuota siguiente | 2.000,00 | **2.000,00** | **1.735,48** (57,33 de intereses) | 3.054,64 | Cuota 5: 1.373,31 |
+| Cancela, comisión 60 | 6.732,79 | 6.732,79 + 33,66 + 60 = **6.826,45** | No hay | 0 | |
+
+En el primer caso, 57,33 = 4.732,79 × 1 % + 2.000 × 1 % × 15/30 = 47,33 + 10,00. Por tramos: 33,66 de los 15 días con 6.732,79 y 23,67 de los 15 con 4.732,79. En el tercero, 33,66 al momento y 23,67 en la cuota: los mismos 57,33. Cuotas 4 y 5: 1.212,92 en el primero y el tercero; 1.221,55 en el segundo.
+
+La deuda es 6.732,79 el 15 de marzo y 4.732,79 el 16 (4.766,45 con intereses descontados). Son cuentas hechas aparte con estas fórmulas, no salida de Caudal: hay que rehacerlas en la prueba.
+
+##### Varios movimientos por vínculo
+
+Vale para amortizaciones y disposiciones. Una **cuota sigue teniendo un solo cargo**.
+
+- Cada movimiento es una fila de `loan_payment_link`, con su propio reparto. Un movimiento está en un solo vínculo, como hoy. Máximo, 10 por evento.
+- Se eligen **todos a la vez**. Cambiar el conjunto lo sustituye entero en una transacción, y **Deshacer** suelta todos.
+- **Amortización:** los cargos tienen que sumar al menos *X + F*. Si no llegan, no se vincula y se dice cuánto falta. Lo que pase de *X + F* son intereses, como hoy. Si difiere de lo esperado en más de 0,01 €, se marca y se recuerda revisar cuándo cobra los intereses el banco: elegir mal la opción los contaría dos veces.
+- **Reparto entre cargos**, sin preguntar:
+  1. si *F* > 0 y hay un cargo exactamente de *F*, ese es la comisión (el de fecha más próxima y, a igualdad, el de `id` menor);
+  2. los demás, de mayor a menor (a igualdad, por `id`), cubren el capital, después la comisión que falte y al final los intereses.
+
+  Cada fila cumple capital + intereses + comisión = importe del cargo, y las columnas suman *X*, lo que sobra y *F*.
+
+**Ejemplo.** La cancelación de arriba, en tres cargos: 6.732,79, 33,66 y 60,00. El primero es capital; el segundo, intereses; el tercero, comisión. Gasto: 93,66. Capital, que no es gasto: 6.732,79.
+
+##### Qué se propone
+
+| | Regla |
+| --- | --- |
+| **Un cargo** | La de hoy: 7 días, 15 % de margen y al menos *X + F* |
+| **Varios cargos** | Solo si coinciden al céntimo con una forma de partir en dos o tres cargos lo que se espera (capital, intereses cobrados al momento y comisión; por ejemplo, *X + I* y *F*), en la misma cuenta y a 7 días o menos |
+| **Dudosa** | Hay más de una posibilidad, o un cargo sirve para otra amortización o cuota. Elige el usuario |
+| **A mano** | «Elegir los cargos»: cualquier cuenta de la divisa del préstamo, a 60 días o menos, también sin cuenta de cargo |
+
+Se busca alrededor de la fecha de cada evento, sin la ventana de 12 meses, y con los límites de filas y parejas que ya hay.
+
+Exclusiones: las de hoy, más los anticipos (16.3.10). La categoría que tuviera el cargo se conserva y vuelve a contar al deshacer.
+
+##### Pantallas
+
+**Eventos**, con la columna «Movimiento» de 16.3.11:
+
+- Las amortizaciones se vinculan ahí, igual que las disposiciones. Con varios cargos, se listan todos con su parte: capital, intereses y comisión.
+- «Elegir los cargos» es una lista con casillas, la suma de lo marcado y lo que falta o sobra.
+- Al añadir una amortización: fecha libre, botón **«Todo lo pendiente a esa fecha»** (rellena el importe: es la cancelación) y, si la fecha no es de cuota y no es una cancelación, cuándo se cobran los intereses. La vista previa muestra el capital que se reduce, los intereses, la comisión, el cargo esperado y la cuota siguiente con sus dos tramos.
+- Una cancelación se lee «Cancelación anticipada», no «Amortización anticipada».
+- El texto de ayuda deja de pedir la fecha de una cuota para las amortizaciones. Carencias y cambios de plazo la siguen pidiendo.
+
+**«Enlaces de cuotas»** queda solo para cuotas. Las amortizaciones ya vinculadas se ven en Eventos, con sus vínculos intactos. Si hay amortizaciones por vincular, una línea lleva a Eventos. El aviso de los últimos 60 días sigue contando las dos cosas y enlaza donde toca.
+
+**Movimientos:** etiqueta «Amortización de préstamo» o «Cancelación de préstamo».
+
+**Totales** del préstamo y por año, y exportación: los intereses de estos eventos se suman a los intereses (hoy solo se suman los de las cuotas).
+
+**Previsión:** una amortización futura sale por su cargo esperado, en su fecha; los intereses aplazados van en la cuota siguiente.
+
+##### Base de datos (migración 0024)
+
+| Cambio | Detalle |
+| --- | --- |
+| `loan_event.interest_charge` | `next_installment`, `deducted` o `separate`; solo y siempre en `prepayment`. Las filas actuales, `next_installment`: están en fecha de cuota, donde no cambia nada |
+| `loan_payment_link.seq` en `prepayment` | Pasa de número de frontera a `id` del evento, porque puede haber varias en un periodo. Se busca por préstamo, tipo y `due_on` = `on_date`. `loan_event` pasa a AUTOINCREMENT: un `id` no se reutiliza. Un vínculo aplicado sin evento detiene la migración; uno descartado sin evento se borra |
+| `ux_llink_due` | Única solo para `kind = 'installment'` |
+
+`ux_llink_movement` no cambia. Bajar de versión se niega, sin tocar nada, si hay amortizaciones fuera de la fecha de una cuota o vínculos de amortización con varios cargos; los de disposiciones se borran, como dice 16.3.11.
+
+##### Cuidado con
+
+- Una cancelación en el primer periodo deja el cuadro **sin ninguna cuota**. Hoy no puede ocurrir, y hay código que usa `installments[0]` o `installments[-1]`: `wealth/loans.py` (vista y vista previa) y `core/calc/forecast.py`.
+- El ajuste de un primer periodo irregular usa `initial`. Tiene que usar el saldo tras la amortización; sin amortización es el mismo número.
+- `cancelled_on` y `balance_steps`: los pasos deben quedar ordenados por fecha cuando en un periodo hay disposiciones y amortizaciones.
+- Una disposición posterior a una cancelación sigue siendo un conflicto.
+- `loan_dues`, `LoanSource` y la previsión usan `after_seq` como clave de la amortización: pasa a `event_id`.
+- Cambiar o borrar una amortización vinculada, o algo anterior que la mueva: se recalcula el reparto con sus cargos; si *X + F* ya no cabe, `E_LOAN_LINK_CONFLICT`.
+- Al borrar un evento se borran sus vínculos descartados.
+- Pruebas que cambian a propósito en `tests/calc/test_loans.py::test_event_conflicts_and_systems`: la amortización del 2 de marzo pasa a ser válida, y la de dentro de una carencia con «reducir cuota», también. Las demás de esa prueba se quedan como están.
+
+##### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 3.x | El ejemplo da cada cifra exacta, con dos o más casos hechos a mano en alemán, americano, Real/360 y primer periodo irregular |
+| 3.y | **Ningún préstamo existente cambia:** con préstamos al azar sin eventos entre cuotas, el cuadro, la deuda de cada día y los totales son idénticos a los de antes. La foto de cifras tampoco cambia |
+| 3.z | A igual capital reducido, las tres opciones dan el mismo total de intereses y el mismo saldo; el cuadro acaba siempre en 0 y ninguna cuota tiene intereses negativos |
+| 3.aa | Amortizar el día siguiente a una cuota se acerca a hacerlo en la cuota: solo cambia un día de intereses |
+| 3.ab | Los tres cargos del ejemplo se proponen juntos y dan 93,66 de gasto. En cada vínculo, las partes suman el cargo; con hypothesis |
+| 3.ac | La migración conserva los vínculos de amortizaciones ya hechos y su reparto, y se niega a bajar en los casos dichos |
+| 3.ad | Cancelar en el primer periodo, en carencia y con disposiciones anteriores: Préstamos, Eventos, Patrimonio, Previsión y exportación abren sin error |
+| 3.ae | «Enlaces de cuotas» da las mismas cuotas propuestas que antes |
+
+#### 16.3.13 Comisiones y gastos de los préstamos
+
+**Objetivo:** que cada préstamo reúna sus comisiones y gastos, vinculados con sus cargos, y enseñe lo que cuesta en total.
+
+**Hoy, comprobado en el código:** `opening_fee` solo se valida, se guarda y se muestra en la ficha. No entra en ningún cálculo ni se relaciona con ningún movimiento.
+
+##### La lista
+
+Un gasto tiene:
+
+| Dato | Regla |
+| --- | --- |
+| **Concepto** | Comisión de apertura, Tasación, Notaría, Registro, Gestoría, Impuestos, Intermediario u Otro |
+| **Detalle** | Texto opcional, hasta 120 caracteres. Obligatorio en «Otro» |
+| **Fecha** | Cualquiera; puede ser anterior a la firma (la tasación suele serlo) |
+| **Importe** | Mayor que 0, en la divisa del préstamo |
+| **Cómo se pagó** | **Con un cargo aparte** (de fábrica) o **Descontado de una disposición**, indicando cuál |
+
+Hasta 100 por préstamo. No entran las comisiones de amortización ni los intereses: ya tienen su sitio, y se suman en el coste total.
+
+La **comisión de apertura** ya escrita pasa a la lista con la fecha de la firma y «con un cargo aparte». En el alta del préstamo sigue habiendo un campo para ella, que crea el gasto; al editar, se cambia en la lista.
+
+##### Pagado con un cargo aparte
+
+El vínculo es **solo una relación**: no cambia la categoría, el importe ni ninguna cifra. El cargo sigue contando donde contaba.
+
+- Un gasto admite varios movimientos (hasta 10), también abonos: una provisión de fondos de la gestoría y su devolución. Un movimiento está en un solo gasto.
+- Válidos: retiradas y abonos sin instrumento, en la divisa del préstamo. No los vinculados a una cuota, disposición, amortización, depósito, traspaso o anticipo.
+- **Propuesta:** un solo cargo en la cuenta de cargo, a 7 días o menos, con el importe exacto (0,01 €), que no sirva para otro gasto. Si hay varios, elige el usuario.
+- **A mano:** cualquier cuenta de la divisa, a 60 días o menos.
+- Se compara el importe escrito con lo pagado (cargos menos abonos). Si no coincide, se dice la diferencia y se ofrece «Usar lo pagado». No se cambia solo.
+- No bloquea el movimiento. Si después cambia de importe, se ve la diferencia; si se borra, desaparece el vínculo; si pasa a traspaso o a otra cosa que no cuenta, el gasto dice «Este movimiento ya no cuenta como gasto».
+- Un movimiento sin categoría sigue pendiente de categoría.
+
+##### Descontado de una disposición
+
+El banco entrega 99.000 de una disposición de 100.000 porque retiene 1.000. Se debe 100.000, y los 1.000 son un gasto que hoy no aparece.
+
+Al vincular la disposición, con *D* su importe, *A* la suma de los abonos y *W* la suma de sus gastos descontados:
+
+> gasto = mín(*W*, *D − A*)
+
+- Cuenta en **«Comisiones bancarias»**, en la fecha del abono (el mayor, si hay varios).
+- Sin vincular la disposición no cuenta: no hay movimiento al que unirlo. Se avisa en el gasto.
+- Si *D − A > W*: «Faltan N € por explicar», con un botón para añadirlo como gasto descontado. Lo no explicado no se cuenta.
+- Si *D − A < W*: el abono llegó con menos descuento del escrito. Se cuenta solo *D − A* y se marca.
+- Añadir, cambiar o quitar un gasto descontado recalcula el vínculo. Nunca lo rompe.
+- No se puede borrar una disposición que tenga gastos descontados: `E_LOAN_EVENT_HAS_COSTS`. La inicial, si deja de existir por sumar las registradas todo el capital, tampoco: `E_LOAN_LINK_CONFLICT` si está vinculada; si no, los gastos pasan a «con un cargo aparte» y se dice.
+
+**Propuesta de disposiciones (cambia 16.3.11).** El importe buscado es *D − W*, en cualquier disposición. Si en la inicial solo encaja *D* menos una comisión de apertura que está como «con un cargo aparte» y sin vincular, también se propone, y dice antes de aceptar: «El abono llegó sin la comisión de apertura. Al aceptar, pasará a descontada».
+
+**Cómo se guarda.** En la fila del abono en `loan_payment_link`: `fee` = gasto, `principal` = abono + gasto, `interest` = 0. En una disposición se cumple **capital − comisión = abono**; en cargos, sigue siendo la suma. El saldo de la cuenta es el del banco.
+
+##### Ejemplo a mano
+
+Préstamo de 100.000 €, firmado el 1 de junio. Tasación, 300 €, cargo del 15 de mayo. Comisión de apertura, 1.000 €, descontada. Notaría, 600 €, cargo del 10 de junio. Abono de 99.000 € el 1 de junio. Las cuotas, aparte.
+
+| | Mayo | Junio |
+| --- | --- | --- |
+| Ingresos | 0 | 0 |
+| Gastos | 300 | 1.600 (1.000 en Comisiones bancarias y 600 en la categoría de la notaría) |
+| Cambio del patrimonio | −300 | 99.000 − 100.000 − 600 = −1.600 |
+
+Gastos del préstamo: 1.900 €. Hoy, con el abono en «Entre cuentas propias», junio muestra 600 € de gasto y el patrimonio baja 1.600: faltan 1.000 por explicar.
+
+##### Coste del préstamo
+
+En la ficha, una tarjeta:
+
+| Línea | De dónde sale |
+| --- | --- |
+| Intereses | Los del cuadro, también los cobrados al momento en amortizaciones (16.3.12) |
+| Comisiones de amortización | Las de los eventos |
+| Comisiones y gastos | La lista, con el importe pagado si está vinculado y el escrito si no |
+| **Total** | La suma, separando **hasta hoy** y **previsto** |
+
+Nada se cuenta dos veces: un gasto descontado entra por la lista, no por el vínculo. Una línea avisa de que es el coste calculado por Caudal y de que **no es la TAE**.
+
+##### Pantallas
+
+- Pestaña **«Gastos»** en el préstamo: lista con concepto, fecha, importe, cómo se pagó y columna «Movimiento», con las mismas acciones que Eventos (16.3.11). Añadir, editar y borrar.
+- En Eventos, una disposición con descuentos muestra «100.000,00, de los que se descontaron 1.000,00».
+- En Movimientos, etiqueta «Gasto de préstamo» con enlace. La disposición muestra la parte descontada.
+- Exportación del cuadro: una tabla más con los gastos.
+- El lector ve sin botones; el invitado, nada.
+
+##### Base de datos (migración 0024)
+
+| Tabla | Contenido |
+| --- | --- |
+| `loan_cost` | `loan_id` (se borra con el préstamo), `kind`, `detail`, `on_date`, `amount`, `paid` (`charged`, `withheld`), `disbursement_id` (evento; vacío con `withheld` = la inicial; siempre vacío con `charged`) |
+| `loan_cost_movement` | `movement_id` (clave, se borra con el movimiento), `cost_id` (se borra con el gasto) |
+
+`loan.opening_fee` mayor que 0 crea su gasto y la columna se queda siempre vacía. No se elimina: SQLite obligaría a rehacer `loan`, de la que cuelgan borrados en cascada, y el riesgo no compensa. Al bajar de versión, la columna recupera la suma de las comisiones de apertura; se niega, sin tocar nada, si hay otros gastos, porque se perderían.
+
+Las dos tablas entran en la exportación de datos y en el borrado total. El detalle es texto del usuario: ni en registros, ni en auditoría, ni en direcciones, ni en MQTT.
+
+##### Cuidado con
+
+- `_loan_parts` exige que las partes sumen el importe y les da el signo del movimiento. En una disposición la comisión va con signo contrario: es un gasto dentro de un abono. `apply_loan_splits_counted` tiene el mismo supuesto, y `load_splits`, también.
+- Las partes en divisa base: comisión = q4(b × comisión / abono) y capital = b + comisión, para que cuadre.
+- Los descuentos de préstamos **no** entran como recibos repetidos ni como «Posible anual»; son de una vez. Los cargos aparte siguen las reglas de cualquier movimiento.
+
+##### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 3.af | El ejemplo da cada cifra exacta, también en otra divisa y con dos titulares. Con la disposición vinculada, ingresos − gastos explica el cambio de patrimonio |
+| 3.ag | Vincular un gasto pagado aparte no cambia ninguna cifra. Deshacer, tampoco |
+| 3.ah | *W* menor, igual y mayor que *D − A*, y con varios abonos: nunca se cuenta más de lo que falta |
+| 3.ai | Deuda, cuotas y cuadro son idénticos con gastos y sin ellos |
+| 3.aj | El coste total coincide con la suma a mano y no repite ninguna comisión |
+| 3.ak | La migración pasa cada comisión de apertura a la lista, conserva todas las filas que dependen de `loan`, y se niega a bajar en el caso dicho |
+| 3.al | Sin gastos descontados, la foto de cifras no cambia por 16.3.13 |
+
+#### Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 3.a | El ejemplo de 16.3.4 y al menos diez casos más hechos a mano dan la cifra exacta |
+| 3.b | La suma de categorías, sin categoría e imprevistos es el total, siempre |
+| 3.c | Ningún cargo cuenta dos veces: partida y serie, recibo y habitual, cuota y préstamo, paga adelantada |
+| 3.d | Presupuesto y Previsión usan la misma estimación; la diferencia es exactamente el capital de los préstamos y los depósitos que vencen |
+| 3.e | Con los hogares inventados se repite la comparación de métodos del diseño, y el elegido no queda peor que la media simple |
+| 3.f | Un extracto sin cargar no baja el cierre ni parece ahorro |
+| 3.g | Aceptar no cambia meses pasados; nada cambia sin que el usuario lo acepte |
+| 3.h | Un especial visto un solo año no suma hasta que se confirma |
+| 3.i | Cada observación tiene un caso que la activa y otro, justo por debajo, que no |
+| 3.j | La foto solo cambia en lo declarado en 16.3.8 |
+| 3.l | El ejemplo de 16.3.10 da cada cifra exacta, y también en el sentido contrario (paga primero el usuario), con dos cuentas, dos titulares y otra divisa |
+| 3.m | Asignar y sacar un movimiento de un anticipo deja todas las cifras como estaban. Cerrar y reabrir, también |
+| 3.n | Sin ningún anticipo, la foto de cifras no cambia por 16.3.10 |
+| 3.o | Una prueba recorre todos los sitios que suman ingresos, gastos o patrimonio y comprueba que un anticipo saldado no aparece en ninguno |
+| 3.k | El mes y los recurrentes cargan en menos de 1 s en caliente con el hogar de 10 años |
