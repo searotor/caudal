@@ -167,6 +167,9 @@ def test_next_date_is_after_what_the_last_charge_paid() -> None:
     rows = [*every_month("2025-03-01", 3, 5, "-30", LEISURE, "x"), *charges(("2025-06-02", "30"))]
     assert one(rows).next_due(date(2025, 6, 3)) == date(2025, 7, 5)
     assert one(rows[:3]).next_due(date(2025, 6, 3)) == date(2025, 6, 5)
+    # a few days late it is still the next one, and after ten it is not expected any more
+    assert one(rows[:3]).next_due(date(2025, 6, 12)) == date(2025, 6, 5)
+    assert one(rows[:3]).next_due(date(2025, 6, 18)) == date(2025, 7, 5)
 
 
 def test_the_order_of_the_rows_does_not_matter() -> None:

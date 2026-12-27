@@ -45,6 +45,7 @@
 {% endif %}
 
 {{ bp.questions(data.possible, cur, cmap) }}
+{{ bp.answered(data.answered, cur, cmap) }}
 
 {% set e = data.expense.total %}
 <div class="stats">

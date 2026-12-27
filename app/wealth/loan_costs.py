@@ -86,7 +86,7 @@ def loan_cost(
 ) -> dict[str, CostPart]:
     """What a loan costs (SPEC 16.3.13): the interest of its schedule, the fees of its early
     repayments and its `expenses` (date, amount). What was taken out of a disbursement is one of
-    the expenses, so its link is not looked at: nothing is there twice."""
+    the expenses, with what its linked entries really lack: nothing is there twice."""
     listed = list(expenses)
     interest = total_interest(schedule, today)
     fees = sum((e.fee for e in schedule.events if e.on <= today), ZERO)
@@ -203,6 +203,7 @@ class LoanCostsService:
                 )
             )
             kept = _kept(session, loan_id)
+            uncounted = dict(kept)  # of each linked disbursement
             rows = []
             expenses = []
             for cost in stored:
@@ -211,6 +212,10 @@ class LoanCostsService:
                 on, amount = cost.on_date, cost.amount
                 if cost.paid is m.LoanCostPaid.WITHHELD:
                     row.update(state="withheld", disbursement=_withheld(cost, dues, kept))
+                    seq = cost.disbursement_id or 0
+                    if seq in uncounted:
+                        amount = min(amount, uncounted[seq])
+                        uncounted[seq] -= amount
                 elif ids:
                     paid = _paid(loan, [movements[i] for i in ids])
                     row.update(state="linked", paid=money(paid))

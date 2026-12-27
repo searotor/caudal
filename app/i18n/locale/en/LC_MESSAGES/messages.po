@@ -496,6 +496,14 @@ msgid "%(what)s is new: usually %(to)s a month."
 msgstr "%(what)s is new: usually %(to)s a month."
 
 #, python-format
+msgid "%(what)s, in %(month)s: %(amount)s more, every year."
+msgstr "%(what)s, in %(month)s: %(amount)s more, every year."
+
+#, python-format
+msgid "%(what)s, in %(month)s: it does not come back every year."
+msgstr "%(what)s, in %(month)s: it does not come back every year."
+
+#, python-format
 msgid "%(year)s a year, about %(month)s a month"
 msgstr "%(year)s a year, about %(month)s a month"
 
@@ -762,6 +770,9 @@ msgstr "A paired entry of the file is incomplete."
 
 msgid "A parameter for the provider is not valid."
 msgstr "A parameter for the provider is not valid."
+
+msgid "A payer that no longer appears"
+msgstr "A payer that no longer appears"
 
 msgid "A planned item needs a category of its own kind."
 msgstr "A planned item needs a category of its own kind."
@@ -10404,6 +10415,9 @@ msgstr "What you choose or remove here is kept: the automatic matching never cha
 
 msgid "What you get"
 msgstr "What you get"
+
+msgid "What you have said about special months"
+msgstr "What you have said about special months"
 
 msgid "What you have spent, whether that is usual by now and how the month would end."
 msgstr "What you have spent, whether that is usual by now and how the month would end."

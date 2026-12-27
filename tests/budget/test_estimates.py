@@ -3,7 +3,9 @@ forecast say the same (SPEC 16.3.2 to 16.3.4 and 16.3.8). Every name and amount 
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal as D
@@ -15,9 +17,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates, group_text
+from app.budget.service import BudgetService
+from app.cashflow.categories import Categories
 from app.cashflow.keys import cp_key, text_key
 from app.cashflow.service import CashflowService
-from app.core.calc.budget import Estimate, EstimateLine
+from app.core.calc.budget import Analysis, Estimate, EstimateInput, EstimateLine, analyse
 from app.core.calc.cashflow import add_months
 from app.core.types import SYSTEM_ACTOR, Actor, MovementType, Role
 from app.db import models as m
@@ -306,6 +310,71 @@ def test_budget_and_forecast_are_the_same_estimate(world: World) -> None:
                      origin="proposed", valid_from=TODAY.replace(day=1))
     )  # fmt: skip
     assert forecast.scenarios(VIEWER)["unplanned"]["accepted"]
+
+
+def test_a_loan_kept_out_of_the_forecast_is_usual_spending(world: World) -> None:
+    """Its interest of 100 a month, linked, is nowhere else: it repeats like any other charge."""
+    world.store(
+        m.Loan(id=1, name="Invented loan", purpose=m.LoanPurpose.OTHER, currency="EUR",
+               principal=D(12000), signed_on=date(2024, 10, 5), first_payment_on=date(2024, 11, 5),
+               n_payments=60, frequency=m.LoanFrequency.MONTHLY, system=m.LoanSystem.FRENCH,
+               day_count=m.LoanDayCount.D30_360, rate_type=m.LoanRateType.FIXED,
+               initial_rate_pct=D(10), include_in_forecast=False, charge_account_id=1)
+    )  # fmt: skip
+    for k in range(7):
+        due = add_months(date(2024, 11, 5), k)
+        world.store(
+            m.LoanPaymentLink(
+                loan_id=1, kind="installment", seq=k + 1, due_on=due,
+                movement_id=world.add(due, "-250", None, "Invented bank"), status="applied",
+                created_by="test", principal=D(150), interest=D(100), fee=D(0),
+            )
+        )  # fmt: skip
+    interest = line(world.estimates.estimate(VIEWER), world, "expense.loan_interest")
+    assert (interest.receipts, interest.usual) == (100, 0)
+    with world.factory.begin() as session:
+        session.get_one(m.Loan, 1).include_in_forecast = True
+    found = world.estimates.estimate(VIEWER)
+    assert line(found, world, "expense.loan_interest").receipts != 100
+    assert found.principal(JULY) > 0
+
+
+def test_a_name_that_pays_and_is_paid(world: World) -> None:
+    """A yearly insurance of the employer: the salary of the month is not shown as yearly."""
+    for on in ("2023-06-20", "2024-06-20"):
+        world.add(on, "-120", "expense.insurance", "Demo Employer")
+    estimates = world.estimates
+    budget = BudgetService(
+        world.factory, secret=SECRET, estimates=estimates,
+        categories=Categories(world.factory), today=lambda: TODAY,
+    )  # fmt: skip
+    pending = budget.month(VIEWER, TODAY)["pending"]
+    assert {(x["direction"], x["amount"], x["monthly"]) for x in pending} == {
+        ("income", "2000.00", None), ("expense", "120.00", "10.00"),
+    }  # fmt: skip
+
+
+def test_who_asks_at_the_same_time_waits_for_one_calculation(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The estimate, the pace and the series share it."""
+    calls: list[date] = []
+
+    def slow(data: EstimateInput) -> Analysis:
+        calls.append(data.today)
+        time.sleep(0.2)
+        return analyse(data)
+
+    monkeypatch.setattr("app.budget.estimates.analyse", slow)
+    estimates = world.estimates
+    asked: list[Callable[[], object]] = [
+        lambda: estimates.estimate(VIEWER),
+        lambda: estimates.pace(VIEWER, TODAY),
+        lambda: estimates.series(VIEWER),
+    ] * 3
+    with ThreadPoolExecutor(len(asked)) as pool:
+        assert all(x.result() is not None for x in [pool.submit(f) for f in asked])
+    assert calls == [TODAY]
 
 
 def test_the_conservative_and_planned_scenarios_do_not_change(world: World) -> None:

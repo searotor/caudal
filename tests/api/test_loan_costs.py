@@ -264,6 +264,8 @@ def test_each_change_counts_again(h: Harness, account: int) -> None:
     post(h, f"{loan}/costs/{b}", cost_body("taxes", SIGNED, "1100", withheld_from=0))
     assert now() == (1000, None, "1000.00")
     assert {c["disbursement"]["counted"] for c in costs(h, loan).values()} == {"1000.00"}
+    # and the total of the loan has what counts, not the 1500 written
+    assert total(h, loan)["expenses"][0] == "1000.00"
     assert "Counts only in part" in h.call("viewer", "GET", loan).text
     post(h, f"{loan}/costs/{b}/delete")
     assert now() == (400, "600.00", None)

@@ -60,6 +60,9 @@ rules:
           - metavariable-regex:
               metavariable: $X
               regex: ^[-+]?(\d+\.\d*|\.\d+)([eE][-+]?\d+)?$|^\d+[eE][-+]?\d+$
+          # the text of a Decimal in an annotated constant matches the expression too
+          - pattern-not: |
+              "..."
 
   # THREAT_MODEL LCE-I1 / LCE-I4: nothing sensitive goes to logs.
   - id: caudal.no-sensitive-log

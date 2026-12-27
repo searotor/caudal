@@ -6559,6 +6559,8 @@ def detect_recurring(
     *,
     excluded: AbstractSet[tuple[Direction, GroupKey]],
 ) -> list[RecurringProposal]: ...  # orden de 5.8.3; independiente del orden de entrada
+
+
 class MonthlyGroups:  # regla mensual (5.12), agrupando las filas una sola vez
     def __init__(self, rows: Sequence[CountedRow]) -> None: ...
     def at(
@@ -8287,15 +8289,26 @@ Rutas: `GET /counterparties` (V), `POST /counterparties/merge`, `/counterparties
 def assignable_category_ids(session: Session) -> frozenset[int]: ...
 def require_assignable(session: Session, category_id: int) -> m.Category: ...  # CategoryError
 
+
 # app/core/calc/extraordinary.py
 EXTRA_MIN: Final = Decimal("150")
-def suggest_extraordinary(rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo]
-                          ) -> dict[int, Decimal]: ...  # id -> lo habitual del mes
+
+
+def suggest_extraordinary(
+    rows: Sequence[CountedRow], categories: Mapping[int, CategoryInfo]
+) -> dict[int, Decimal]: ...  # id -> lo habitual del mes
+
 
 # app/cashflow/counterparties.py
 def effective_groups(session: Session) -> dict[str, int]: ...  # text_key -> group_id
-def movement_ids_for(session: Session, secret: bytes, *, text_key: str | None,
-                     group_id: int | None, ids: Sequence[int]) -> list[int]: ...
+def movement_ids_for(
+    session: Session,
+    secret: bytes,
+    *,
+    text_key: str | None,
+    group_id: int | None,
+    ids: Sequence[int],
+) -> list[int]: ...
 ```
 
 `CountedRow` gana `extraordinary: bool` (cierto solo con `yes`).
@@ -8350,8 +8363,10 @@ y para el hogar se suma una línea de **Imprevistos**.
 | **Ventana** | Los 12 meses completos anteriores, o los que haya desde el primer mes con datos. Por fecha valor |
 | **Último mes sin cargar** | Si a una cuenta le falta el final del último mes completo, ese mes no entra en lo habitual, en Imprevistos, en los meses especiales de categoría ni en la curva: la ventana empieza a contar desde el anterior. Como mucho, dos meses atrás, y sin dejar menos de 3. No cuenta para esto una cuenta con menos de un movimiento de gasto al mes de media en los 12 últimos. **Le falta el final** si desde su *t(a)* (16.3.4) hasta el último día del mes pasan más días que en el hueco más largo entre dos de sus movimientos contados de los 12 meses anteriores: una cuenta con un cargo al mes no está sin cargar |
 | **Recibos** | Último importe de cada cargo repetido (16.3.3) y partidas previstas activas, en el mes en que tocan. Una partida activa sustituye a la serie detectada de la misma contraparte: nunca se suman las dos |
+| **Partida sin contraparte ni enlace** | Sustituye a la serie de su categoría con la misma periodicidad y el importe más parecido, a un 25 % o menos (`ITEM_CATEGORY_TOL`), y solo a esa: una paga extra anual no quita el sueldo, ni un impuesto anual el alquiler. Si es mensual, no encuentra ninguna y empieza como tarde el mes que viene, su importe sale de lo habitual de su categoría, hasta donde haya: 300 € previstos para comida con 300 € habituales son 300 €, y un gimnasio de 60 € con 200 € de ocio, 60 + 140 |
+| **Cargos anteriores de una partida** | Los que Previsión habría enlazado con sus fechas (5.8.4), también antes de la primera: uno por fecha, el más cercano. No son gasto habitual |
 | **Extraordinarios** | Los marcados `yes` y los que propone `suggest_extraordinary`, salvo los marcados `no`. Salen de su categoría |
-| **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, y más de 150 € (`EXTRA_MIN`), dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste. Con 150 € o menos no se pregunta ni se aparta: queda en lo habitual |
+| **Meses especiales** | Total de la principal en ese mes natural más de un 30 % por encima de la media de los demás meses, y más de 150 € (`EXTRA_MIN`), dos años seguidos: importe = media de los dos. Un solo año: `possible`, **no se suma** hasta que el usuario conteste. De un mes aceptado se descuenta lo que después tenga fecha propia: el cargo que vuelve al año siguiente o una partida para él. La respuesta se puede deshacer. Con 150 € o menos no se pregunta ni se aparta: queda en lo habitual |
 | **Habitual** | (Total de la ventana − recibos ya pagados en ella − extraordinarios − exceso de los meses especiales, también de los posibles) / número de meses |
 | **Imprevistos** | Total de gastos extraordinarios de la ventana / número de meses |
 | **Ingresos excepcionales** | Los marcados `yes`. Aparte, sin repetirlos |
@@ -8386,8 +8401,8 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 - **Hasta dónde hay datos.** Para cada cuenta *a*, *t(a)* es la fecha de su último movimiento o la de «Está al día», la mayor, sin pasar de hoy. La parte de *a* en lo habitual de *c* es la que ha tenido en la ventana.
 - **Lo normal a estas alturas** = recibos con fecha ≤ *t(a)* + Σ parte(c, a) × habitual(c) × F(c, t(a)).
 - **Cierre** = gastado + recibos que faltan + Σ parte(c, a) × habitual(c) × (1 − F(c, t(a))) + especial pendiente. En el total se suma la parte de Imprevistos que queda, de forma lineal.
-- Un recibo ya cobrado no se espera otra vez, aunque su importe cambie. Una paga que no llega deja de sumarse 10 días después de su fecha, y se avisa.
-- **Cuota sin vincular.** Un cargo en la cuenta del préstamo, a 10 días o menos de una cuota sin vincular y a menos de un 1 % de su importe, cuenta como si estuviera vinculado: intereses como gasto y capital aparte. La pantalla lo dice y enlaza con los vínculos.
+- Un recibo ya cobrado no se espera otra vez, aunque su importe cambie. Tampoco una partida cuyo cargo ya ha llegado sin enlazar, si Previsión lo propondría (5.8.4). Una paga que no llega deja de sumarse 10 días después de su fecha, y se avisa.
+- **Cuota sin vincular.** Un cargo en la cuenta del préstamo, a 10 días o menos de una cuota sin vincular y a menos de un 1 % de su importe, cuenta como si estuviera vinculado: intereses como gasto y capital aparte. Vale también para las cuotas antiguas del historial, para los cargos enlazados a la partida que repite el préstamo y para una amortización cobrada en varios cargos (capital, intereses y comisión, o dos de ellos juntos), siempre que esté el del capital. Un préstamo fuera de la previsión no tiene cuotas aquí: sus intereses son un cargo repetido más. Si el usuario elige otro mes para una cuota, su capital va con ella. La pantalla lo dice y enlaza con los vínculos.
 - **Aviso de que se gasta demasiado:** solo si el cierre pasa del presupuesto en más de un 5 % (`WARNING_OVER`). Las observaciones de 16.3.7 siguen con sus propios umbrales.
 - **Por qué una curva y no un reparto por igual:** con compras al azar dan casi lo mismo (error del día 10: 9,9 % las dos), pero si la mitad se hace en los 10 primeros días el reparto por igual falla un 28 % y la curva, un 10 %. Se repite con `python -m tests.budget.closing`.
 - **Cobro adelantado o atrasado:** un pagador o recibo conocido a 10 días o menos de su fecha cuenta en su mes. Fuera de eso, el usuario elige el mes en el movimiento (`budget_month`, que siempre manda). Solo afecta al presupuesto: Ingresos y gastos e Informes siguen por fecha valor.
@@ -8403,7 +8418,7 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 
 #### 16.3.5 Presupuesto del mes
 
-- **Primera vez:** ingresos y gastos propuestos, cada uno con su motivo en una frase, y «Aceptar todo». Se puede cambiar cualquiera antes. Los «Posibles» llevan su pregunta.
+- **Primera vez:** ingresos y gastos propuestos, cada uno con su motivo en una frase, y «Aceptar todo». Se puede cambiar cualquiera antes. Los «Posibles» llevan su pregunta, y lo contestado queda en una lista con «Deshacer».
 - **Durante el mes:** por categoría, gastado, presupuesto, lo normal a estas alturas y cierre. Al abrirla, subcategorías, movimientos y gráfica del mes. Límite opcional por subcategoría.
 - Aviso de cuentas con datos atrasados y botón «Está al día».
 - **Cambios:** Caudal propone, nunca cambia solo. Propone si lo habitual se aleja más de un 15 % y de 20 € de lo aceptado.
@@ -8411,7 +8426,7 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 - **Sustituye a «Previsto frente a real».** `/forecast/actual` y `/forecast/settle` redirigen al mes. Los enlaces ya aplicados siguen contando para no sumar dos veces.
 - En la portada, el cierre previsto y la categoría que más se desvía, si la hay.
 
-Rutas: `GET /budget`, `GET /budget/{month}`, `GET /budget/{month}/category/{id}` (V); `POST /budget/accept`, `/budget/lines`, `/budget/specials/{id}`, `/budget/limits`, `/budget/accounts/{id}/up-to-date`, `/movements/{id}/budget-month` (A).
+Rutas: `GET /budget`, `GET /budget/{month}`, `GET /budget/{month}/category/{id}` (V); `POST /budget/accept`, `/budget/lines`, `/budget/specials/{id}`, `/budget/specials/{id}/undo`, `/budget/limits`, `/budget/accounts/{id}/up-to-date`, `/movements/{id}/budget-month` (A).
 
 #### 16.3.6 Gastos recurrentes
 
@@ -8617,12 +8632,17 @@ Si se devuelven 360 €, cuenta 2.000, pendiente 0, patrimonio 2.000. Si en vez 
 Rutas: `GET /advances`, `GET /advances/{id}`, `GET /advances/{id}/export` (V); `POST /advances`, `/advances/{id}`, `/advances/{id}/items`, `/advances/{id}/items/remove`, `/advances/{id}/items/{movement_id}/own`, `/advances/{id}/close`, `/advances/{id}/reopen`, `/advances/{id}/delete` (A).
 
 ```python
-# app/core/calc/advances.py  
+# app/core/calc/advances.py
 def pending(items: Sequence[AdvanceItemRow], on: date) -> Money: ...
-def absorb(items: Sequence[AdvanceItemRow], pending: Money) -> dict[int, Money]: ...  # id -> parte del cierre
+def absorb(
+    items: Sequence[AdvanceItemRow], pending: Money
+) -> dict[int, Money]: ...  # id -> parte del cierre
+
 
 # app/advances/splits.py  : lo lee load_counted, sin importar servicios
-def advance_shares(session: Session) -> Mapping[int, AdvanceShare]: ...  # movement_id -> propio, con signo
+def advance_shares(
+    session: Session,
+) -> Mapping[int, AdvanceShare]: ...  # movement_id -> propio, con signo
 ```
 
 #### 16.3.11 Disposiciones de los préstamos

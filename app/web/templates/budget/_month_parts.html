@@ -91,6 +91,24 @@
 {%- endif %}
 {%- endmacro -%}
 
+{#- What was answered to those questions, to take it back. -#}
+{%- macro answered(list, currency, cmap) -%}
+{%- if list %}
+<details id="budget-answered"><summary>{{ _("What you have said about special months") }}</summary>
+<ul class="list-plain">
+  {% for q in list %}
+  {% set what = q.name if q.name else category(cmap, q.category_id) | string if q.category_id is not none else _("A payer that no longer appears") %}
+  {% set p = {"month": fp.month_name(q.month_of_year), "amount": amount(q.amount, currency), "what": what} %}
+  <li class="budget-question">
+    <p>{% if q.accepted %}{{ _("%(what)s, in %(month)s: %(amount)s more, every year.") % p }}{% else %}{{ _("%(what)s, in %(month)s: it does not come back every year.") % p }}{% endif %}</p>
+    {% if is_admin %}<div class="row row-actions">{{ ui.action_button("/budget/specials/" ~ q.id ~ "/undo", _("Undo"), "secondary") }}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+</details>
+{%- endif %}
+{%- endmacro -%}
+
 {%- macro notices(data) -%}
 {%- if data.too_short %}{{ ui.alert("info", _("With less than 3 full months of movements only the bills are proposed. Write the other amounts by hand, or leave them empty and just follow what you spend.")) }}
 {%- elif data.provisional %}<p>{{ ui.badge(_("Provisional"), "warn") }} {{ _("There are less than 6 full months of movements: the amounts may change, and small purchases are spread evenly over the month.") }}</p>{% endif -%}

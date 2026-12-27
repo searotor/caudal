@@ -11,6 +11,7 @@
 {{ ui.page_header(_("Your budget for %(month)s, proposed by Caudal") % {"month": bp.month_name(data.month, locale) | string}, _("Worked out from your movements. Change only what you want; the following months are prepared with these amounts.")) }}
 {{ bp.notices(data) }}
 {{ bp.questions(data.possible, cur, cmap) }}
+{{ bp.answered(data.answered, cur, cmap) }}
 
 {% macro why(line) %}
   {%- if line["items"] %}<p class="help">{{ _("Bills of the month:") }}</p>{{ bp.receipts(line["items"], cur) }}{% endif -%}

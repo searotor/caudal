@@ -192,6 +192,15 @@ async def budget_special(request: Request) -> Response:
     return ok()
 
 
+@route("POST", "/budget/specials/{id:int}/undo", A)
+async def budget_special_undo(request: Request) -> Response:
+    number = int(request.path_params["id"])
+    if number > 2**62:
+        raise ApiError(404, "E_NOT_FOUND")
+    await run(sv(request).budget.undo_special, actor_of(request), number)
+    return ok()
+
+
 @route("POST", "/budget/limits", A)
 async def budget_limits(request: Request) -> Response:
     body = parse(LimitBody, await read_body(request))

@@ -196,10 +196,11 @@ def _price_rises(data: ObservationInput) -> list[Observation]:
     ]
 
 
-def _usually_single(found: Sequence[Spend], before: date) -> bool:
-    """In the months before, this payee charged once a month, or nearly always."""
+def _usually_single(charges: Mapping[date, int], before: date) -> bool:
+    """In the months before, this payee charged once a month, or nearly always. `charges` is how
+    many there are in each month."""
     first = add_months(before, -SINGLE_MONTHS)
-    counts = Counter(month_start(x.on) for x in found if first <= x.on < before)
+    counts = {month: n for month, n in charges.items() if first <= month < before}
     if len(counts) < SINGLE_MIN_MONTHS:
         return False
     return sum(n == 1 for n in counts.values()) >= SINGLE_SHARE * len(counts)
@@ -213,13 +214,14 @@ def _double_charges(data: ObservationInput) -> list[Observation]:
     out: list[Observation] = []
     for (payee, currency), found in sorted(payees.items()):
         found.sort(key=lambda x: (x.amount, x.on, x.movement_id))
+        charges = Counter(month_start(x.on) for x in found)
         pairs: dict[Decimal, tuple[Spend, Spend]] = {}  # the last of each amount
         for first, second in pairwise(found):
             if (
                 first.amount == second.amount
                 and (second.on - first.on).days <= DOUBLE_DAYS
                 and second.month == data.month
-                and _usually_single(found, month_start(first.on))
+                and _usually_single(charges, month_start(first.on))
             ):
                 pairs[second.amount] = (first, second)
         for first, second in pairs.values():

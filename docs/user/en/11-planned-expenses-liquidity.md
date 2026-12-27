@@ -91,7 +91,9 @@ The **Projection** tab draws three lines, month by month:
 - **Planned**: adds the planned income and subtracts the planned expenses.
 - **Estimated**: adds to the planned scenario the monthly average of what is not planned, over the last full
   months (up to 12). What a planned item already covers is not counted twice. It needs at least three full
-  months of movements. A one-off or finished item does not hide the history of its category. If there are variable amounts, a range is shown too.
+  months of movements. A one-off or finished item does not hide the history of its category.
+  Give the item its counterparty when you can: without it, Caudal takes it for the most similar repeated charge of its
+  category or, if it is monthly and there is none, for a part of what you already spend there. If there are variable amounts, a range is shown too.
 
 ## Planned against actual
 

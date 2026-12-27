@@ -161,6 +161,7 @@ class BudgetService:
             "totals": {k: _text(v) for k, v in totals.items()},
             "principal": _text(principal) if principal else None,
             "possible": self._questions(found, series),
+            "answered": self._answers(series),
         }
 
     def month(self, actor: Actor, month: date) -> dict[str, Any]:
@@ -260,6 +261,7 @@ class BudgetService:
             "accounts": accounts if month == current else [],
             "changes": changes,
             "possible": self._questions(found, series) if month == current else [],
+            "answered": self._answers(series) if month == current else [],
         }
 
     def category(
@@ -515,6 +517,22 @@ class BudgetService:
             row.amount = _cents(wanted.amount)
             row.state = state
         log_event(_log, logging.INFO, "budget.special", accepted=accept)
+
+    def undo_special(self, actor: Actor, question_id: int) -> None:
+        """Take back what was answered to a «possible»: it is a question again. The plan of the
+        finished months is already saved."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            rows = [
+                x
+                for x in session.scalars(select(m.BudgetSpecial))
+                if self._question_id(x) == question_id
+            ]
+            if not rows:
+                raise BudgetError("E_BUDGET_SPECIAL_NOT_FOUND")
+            for row in rows:
+                session.delete(row)
+        log_event(_log, logging.INFO, "budget.special_undo", n=len(rows))
 
     def mark_up_to_date(self, actor: Actor, account_id: int) -> None:
         require_admin(actor)
@@ -814,13 +832,15 @@ class BudgetService:
         asked = [p for p in found.possible if p.group_key is not None or p.category_id is not None]
         if not asked:
             return []
-        by_key = {s.key[1]: s for s in series}
+        by_key = {(s.direction, s.key[1]): s for s in series}
         names = self._movement_names(
-            [by_key[p.group_key].charges[-1].movement_id for p in asked if p.group_key in by_key]
+            by_key[key].charges[-1].movement_id
+            for p in asked
+            if (key := (p.direction, p.group_key or "")) in by_key
         )
         out = []
         for p in asked:
-            payer = None if p.group_key is None else by_key.get(p.group_key)
+            payer = by_key.get((p.direction, p.group_key or ""))
             if p.group_key is None:
                 what = "category"
             else:
@@ -837,6 +857,37 @@ class BudgetService:
                 }
             )
         return out
+
+    def _answers(self, series: Sequence[RecurringSeries]) -> list[dict[str, Any]]:
+        """What the user answered about each month of the year, the last answer of each."""
+        with self._factory() as session:
+            latest = {
+                (x.category_id, x.group_key, x.direction, x.month_of_year): x
+                for x in session.scalars(
+                    select(m.BudgetSpecial)
+                    .where(m.BudgetSpecial.state != m.BudgetSpecialState.POSSIBLE)
+                    .order_by(m.BudgetSpecial.valid_from, m.BudgetSpecial.id)
+                )
+            }
+        by_key = {(s.direction, s.key[1]): s.charges[-1].movement_id for s in series}
+        payers = {
+            x.id: by_key.get((x.direction.value, x.group_key))
+            for x in latest.values()
+            if x.group_key is not None
+        }
+        names = self._movement_names(i for i in payers.values() if i is not None)
+        return [
+            {
+                "id": self._question_id(x),
+                "category_id": x.category_id,
+                "name": names.get(payers.get(x.id) or 0),
+                "direction": x.direction.value,
+                "month_of_year": x.month_of_year,
+                "amount": _text(x.amount),
+                "accepted": x.state is m.BudgetSpecialState.ACCEPTED,
+            }
+            for x in sorted(latest.values(), key=lambda x: (x.month_of_year, x.id))
+        ]
 
     def _movement_names(self, ids: Iterable[int]) -> dict[int, str]:
         wanted = sorted(set(ids))
@@ -857,12 +908,12 @@ class BudgetService:
     ) -> list[dict[str, Any]]:
         if not receipts:
             return []
-        by_ref = {f"{s.key[0]}:{s.key[1]}:{s.currency}": s for s in series}
-        by_key = {s.key[1]: s for s in series}
+        by_ref = {(s.direction, f"{s.key[0]}:{s.key[1]}:{s.currency}"): s for s in series}
+        by_key = {(s.direction, s.key[1]): s for s in series}
         found: list[RecurringSeries | None] = [
-            by_key.get(r.ref.removeprefix("special:"))
+            by_key.get((r.direction, r.ref.removeprefix("special:")))
             if r.ref.startswith("special:")
-            else by_ref.get(r.ref)
+            else by_ref.get((r.direction, r.ref))
             if r.source == "series"
             else None
             for r in receipts

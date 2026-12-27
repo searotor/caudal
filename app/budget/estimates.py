@@ -5,6 +5,7 @@ It writes nothing. The budget and the forecast read the same estimate.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -20,16 +21,17 @@ from app.core.calc.budget import (
     HISTORY_MONTHS,
     WINDOW_MONTHS,
     AcceptedAmount,
+    Analysis,
     Estimate,
     EstimateInput,
     LoanCharge,
     LoanPaid,
     MonthPace,
-    PaceInput,
     SpecialAnswer,
-    estimate,
-    month_pace,
-    recurring_series,
+    analyse,
+    estimate_of,
+    pace_of,
+    series_of,
 )
 from app.core.calc.cashflow import (
     add_months,
@@ -54,6 +56,7 @@ from app.wealth.splits import BANK_FEES_KEY, LOAN_INTEREST_KEY, load_splits
 MONTHS: Final = 12
 MAX_MONTHS: Final = 121  # the longest horizon of the forecast and the month after it
 _KEPT: Final = 16
+_ANALYSES: Final = 3  # the budget, and the longest horizon and other window of the forecast
 # A single charge of these may be a yearly one (16.3.3), or of a category inside them.
 YEARLY_KEYS: Final = (
     "expense.insurance",
@@ -92,9 +95,12 @@ class BudgetEstimates:
         self._secret = secret
         self._today = today or local_today_factory(factory)
         self._inputs: GenerationCache[date, EstimateInput] = GenerationCache(2)
+        self._analyses: GenerationCache[_Query, Analysis] = GenerationCache(_ANALYSES)
         self._estimates: GenerationCache[_Query, Estimate] = GenerationCache(_KEPT)
         self._paces: GenerationCache[tuple[date, date, int], MonthPace] = GenerationCache(_KEPT)
         self._series: GenerationCache[date, tuple[RecurringSeries, ...]] = GenerationCache(1)
+        # one at a time: who asks for the same meanwhile waits for it. Never with a session open
+        self._building = threading.RLock()
 
     # ------------------------------------------------------------------ public
 
@@ -113,9 +119,10 @@ class BudgetEstimates:
         counts, without what the user said is not recurring."""
         require_viewer(actor)
         today = self._today()
-        return self._series.get(
-            today, lambda: recurring_series(self._input(today, WINDOW_MONTHS, MONTHS))
-        )
+        with self._building:
+            return self._series.get(
+                today, lambda: series_of(self._analysis(today, WINDOW_MONTHS, MONTHS))
+            )
 
     def outlook(self, actor: Actor, *, months: int, window: int = WINDOW_MONTHS) -> Outlook:
         """For the forecast: `months` from the current one, and what is left of those that have
@@ -123,7 +130,8 @@ class BudgetEstimates:
         require_viewer(actor)
         today = self._today()
         found = self._estimate(today, window, months)
-        data = self._input(today, window, months)
+        with self._building:
+            data = self._input(today, window, months)
         current = month_start(today)
         begun = {
             current,
@@ -146,22 +154,31 @@ class BudgetEstimates:
         data = self._inputs.get(today, lambda: self._load(today, today))
         return replace(data, window=window, months=months)
 
-    def _estimate(self, today: date, window: int, months: int) -> Estimate:
-        return self._estimates.get(
-            (today, window, months), lambda: estimate(self._input(today, window, months))
+    def _analysis(self, today: date, window: int, months: int) -> Analysis:
+        """The slow part, shared by the estimate, the pace of each month and the series."""
+        return self._analyses.get(
+            (today, window, months), lambda: analyse(self._input(today, window, months))
         )
+
+    def _estimate(self, today: date, window: int, months: int) -> Estimate:
+        with self._building:
+            return self._estimates.get(
+                (today, window, months), lambda: estimate_of(self._analysis(today, window, months))
+            )
 
     def _pace(self, today: date, month: date, months: int) -> MonthPace:
         def build() -> MonthPace:
             current = month_start(today)
             if month < current:
-                data = replace(self._load(month_end(month), today), months=1)
-            else:
-                ahead = (month.year - current.year) * 12 + month.month - current.month
-                data = self._input(today, WINDOW_MONTHS, max(months, min(ahead + 1, MAX_MONTHS)))
-            return month_pace(PaceInput(data, month, today))
+                a = analyse(replace(self._load(month_end(month), today), months=1))
+                return pace_of(a, estimate_of(a), month, today)
+            ahead = (month.year - current.year) * 12 + month.month - current.month
+            span = max(months, min(ahead + 1, MAX_MONTHS))
+            a = self._analysis(today, WINDOW_MONTHS, span)
+            return pace_of(a, self._estimate(today, WINDOW_MONTHS, span), month, today)
 
-        return self._paces.get((today, month, months), build)
+        with self._building:
+            return self._paces.get((today, month, months), build)
 
     # ------------------------------------------------------------------ reading
 
@@ -208,7 +225,7 @@ class BudgetEstimates:
             loans = forecast_loans(session, today)
             charges = _loan_charges(
                 loans.rows, loans.schedules, counted.base, counted.fx, today,
-                add_months(month, -1), month_end(add_months(month, MAX_MONTHS)),
+                add_months(month, -HISTORY_MONTHS), month_end(add_months(month, MAX_MONTHS)),
             )  # fmt: skip
             keys = {
                 key: ident
@@ -313,7 +330,15 @@ def _loan_charges(
 def _loans_paid(
     session: Session, schedules: list[Schedule], base: str, fx: FxSeries
 ) -> dict[int, LoanPaid]:
-    """What paid each due, and the money the loans brought in, which pays nothing."""
+    """What paid each due, and the money the loans brought in, which pays nothing. Without what
+    paid a loan that the user keeps out of the forecast: nothing else counts its interest."""
+    left_out = set(
+        session.scalars(
+            select(m.Loan.id).where(
+                m.Loan.archived_at.is_(None), m.Loan.include_in_forecast.is_(False)
+            )
+        )
+    )
     dues = {
         x.key: x.due
         for schedule in schedules
@@ -337,7 +362,7 @@ def _loans_paid(
         ref = (loan, kind.value, seq)
         if kind is m.LoanDueKind.DISBURSEMENT:
             out[movement] = LoanPaid(ref, on, on, ZERO)
-        elif movement in splits:
+        elif movement in splits and loan not in left_out:
             # the rate exists: the interest of the same movement was converted with it
             rate = ONE if currency == base else fx.to_base(currency, on)[1]
             with calc_context():

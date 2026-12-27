@@ -506,9 +506,9 @@ class RecurringSeries:
         return out
 
     def next_due(self, today: date) -> date | None:
-        """The first date from `today` on that the last charge has not paid."""
+        """The first date that the last charge has not paid, also one that is a few days late."""
         paid = self.charges[-1].on
-        start = max(today, paid + timedelta(days=SHIFT_DAYS + 1))
+        start = max(today - timedelta(days=SHIFT_DAYS), paid + timedelta(days=SHIFT_DAYS + 1))
         found = self.dues(start, add_months(start, 13))
         return found[0] if found else None
 
@@ -557,14 +557,15 @@ def _consecutive(counts: Mapping[date, int], amounts: Mapping[date, Decimal]) ->
 
 def _yearly_anchors(rows: Sequence[CountedRow]) -> tuple[date, ...]:
     """The dates that come back a year later, each one the older of its last two charges."""
-    last = month_start(rows[-1].on)
-    recent = [r for r in rows if month_start(r.on) > add_months(last, -12)]
-    if len({month_start(r.on) for r in recent}) > YEARLY_MAX_MONTHS:
+    dates = sorted({r.on for r in rows})  # by day: a day may have thousands of charges
+    last = month_start(dates[-1])
+    recent = [on for on in dates if month_start(on) > add_months(last, -12)]
+    if len({month_start(on) for on in recent}) > YEARLY_MAX_MONTHS:
         return ()
     out: list[date] = []
-    for r in recent:
-        year_ago = add_months(r.on, -12)
-        older = [x.on for x in rows if abs((x.on - year_ago).days) <= YEARLY_DAYS]
+    for on in recent:
+        year_ago = add_months(on, -12)
+        older = [x for x in dates if abs((x - year_ago).days) <= YEARLY_DAYS]
         if older:
             out.append(min(older, key=lambda x: (abs((x - year_ago).days), x)))
     return tuple(sorted(set(out)))
@@ -645,7 +646,8 @@ def detect_series(
             periodicity, anchors = "quarterly", (last,)
         elif anchors := _yearly_anchors(before):
             periodicity = "yearly"
-            mine = [r for r in mine if _near_anchor(r.on, anchors)]
+            near = {on for on in {r.on for r in mine} if _near_anchor(on, anchors)}
+            mine = [r for r in mine if r.on in near]
         elif (
             len(before) == 1
             and direction == "expense"

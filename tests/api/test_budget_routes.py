@@ -273,7 +273,20 @@ def test_possible_counts_only_when_confirmed(h: Harness) -> None:
     assert D(line(august["expense"]["lines"], food)["budget"]) == without + D(question["amount"])
     [row] = rows(h, m.BudgetSpecial)
     assert (row.state.value, row.month_of_year, row.group_key) == ("accepted", 8, None)
-    assert not get(h, "/budget")["possible"]
+    review = get(h, "/budget")
+    assert not review["possible"]
+    [said] = review["answered"]
+    assert (said["id"], said["accepted"], said["amount"]) == (
+        question["id"], True, question["amount"],
+    )  # fmt: skip
+    assert get(h, "/budget/2025-06")["answered"] == [said]
+    post(h, path + "/undo", {}, who="viewer", status=403)
+    post(h, "/budget/specials/1/undo", {}, status=404)
+    post(h, path + "/undo", {})
+    assert not rows(h, m.BudgetSpecial)
+    review = get(h, "/budget")
+    assert question in review["possible"]
+    assert not review["answered"]
 
 
 def test_budget_month_of_a_movement(h: Harness) -> None:

@@ -1614,8 +1614,19 @@ antes de la fase 1.
   extraordinario del mes en curso va a la línea de Imprevistos, y el especial pendiente baja con la curva y con lo gastado por
   encima de lo habitual.
 - **Nada se cuenta dos veces.** Una partida se reconoce por su enlace, por su contraparte o porque Previsión propondría enlazarla;
-  si no tiene enlace ni contraparte y es recurrente, cubre su categoría. Un cargo sin enlazar como la cuota (1 %, día parecido)
+  si no tiene enlace ni contraparte, ver el punto siguiente. Un cargo sin enlazar como la cuota (1 %, día parecido)
   es el pago del préstamo.
+- **Una partida sin contraparte ya no cubre toda su categoría** (cambia la regla de 5.8.2, solo en la estimación). Una paga extra
+  anual en «Nómina» borraba el sueldo, y un gimnasio de 60 € borraba 200 € de ocio. Ahora sustituye al cargo repetido que más
+  se le parece y, si es mensual y no hay ninguno, resta su importe de lo habitual de la categoría. Lo que se pierde: si es un
+  gasto nuevo de verdad, el primer año la estimación se queda corta en su importe; con la contraparte puesta no pasa.
+- **Aceptado y además planificado.** De un mes especial aceptado se descuenta lo que después tiene fecha propia. Lo que ya estaba
+  aparte al contestar no se descuenta, salvo que su importe sea casi el mismo.
+- **Un habitual aceptado que luego es un recibo** se cuenta dos veces hasta aceptar la propuesta de cambio, que solo aparece si
+  pasa de 20 €. Se deja así: lo aceptado no lo cambia Caudal.
+- **Un solo análisis por cambio de datos.** La estimación, el ritmo de cada mes y la lista de repetidos lo comparten, y si dos lo
+  piden a la vez calcula uno y el otro espera. Lo que recorre partidas y cargos usa índices por fecha e importe, con un tope de
+  parejas: con 100.000 movimientos inventados el peor caso queda en unos 10 s.
 - **Series.** El mes en curso no crea ni rompe ninguna, y no terminan mientras su cuenta no esté cargada. «Voy a cancelarla»
   sigue contando hasta que deja de cobrarse.
 - **Previsión** toma del ritmo solo lo que queda del mes en curso. Más allá de 12 meses, partidas y préstamos siguen su propio

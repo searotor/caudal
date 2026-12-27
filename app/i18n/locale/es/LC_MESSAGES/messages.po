@@ -498,6 +498,14 @@ msgid "%(what)s is new: usually %(to)s a month."
 msgstr "%(what)s es nuevo: lo habitual son %(to)s al mes."
 
 #, python-format
+msgid "%(what)s, in %(month)s: %(amount)s more, every year."
+msgstr "%(what)s, en %(month)s: %(amount)s más, todos los años."
+
+#, python-format
+msgid "%(what)s, in %(month)s: it does not come back every year."
+msgstr "%(what)s, en %(month)s: no se repite todos los años."
+
+#, python-format
 msgid "%(year)s a year, about %(month)s a month"
 msgstr "%(year)s al año, unos %(month)s al mes"
 
@@ -764,6 +772,9 @@ msgstr "Un apunte emparejado del fichero está incompleto."
 
 msgid "A parameter for the provider is not valid."
 msgstr "Un parámetro para el proveedor no es válido."
+
+msgid "A payer that no longer appears"
+msgstr "Un pagador que ya no aparece"
 
 msgid "A planned item needs a category of its own kind."
 msgstr "Una partida necesita una categoría de su mismo tipo."
@@ -10478,6 +10489,9 @@ msgstr "Lo que elijas o quites aquí se conserva: la búsqueda automática no lo
 
 msgid "What you get"
 msgstr "Qué obtienes"
+
+msgid "What you have said about special months"
+msgstr "Lo que has dicho de los meses especiales"
 
 msgid "What you have spent, whether that is usual by now and how the month would end."
 msgstr "Cuánto llevas, si es normal a estas alturas y cómo acabaría el mes."

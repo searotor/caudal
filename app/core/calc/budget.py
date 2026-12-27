@@ -13,13 +13,15 @@ Import `app.core.calc.budget`.
 
 from __future__ import annotations
 
-from bisect import bisect_right
+import heapq
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from functools import partial
 from itertools import pairwise
 from typing import Final, Literal
 
@@ -31,10 +33,15 @@ from app.core.calc.cashflow import (
     planned_occurrences,
 )
 from app.core.calc.extraordinary import EXTRA_MIN, suggest_extraordinary
-from app.core.calc.forecast import LINK_MAX_DAYS, RECUR_TOLERANCE
+from app.core.calc.forecast import (
+    LINK_FIXED_TOL,
+    LINK_MAX_DAYS,
+    LINK_VARIABLE_TOL,
+    RECUR_TOLERANCE,
+)
 from app.core.calc.model import CategoryInfo, CountedRow, Direction, PlannedItemInfo
 from app.core.calc.numeric import ONE, ZERO, in_calc_context
-from app.core.calc.planned_links import link_relation
+from app.core.calc.planned_links import MATCH_PAIR_BUDGET, link_relation
 from app.core.calc.recurring import (
     SHIFT_DAYS,
     RecurringSeries,
@@ -52,6 +59,8 @@ SPECIAL_OVER: Final = Decimal("1.3")
 EXTRA_PAY_OVER: Final = Decimal("0.3")
 LATE_DAYS: Final = SHIFT_DAYS  # what has not come this long after its date is not expected
 LOAN_AMOUNT_TOL: Final = Decimal("0.01")
+LOAN_PART_MARGIN: Final = Decimal("0.05")
+ITEM_CATEGORY_TOL: Final = Decimal("0.25")  # between a planned item and what it stands for
 WARNING_OVER: Final = Decimal("0.05")  # the screens warn when the closing is over by more
 UNLOADED_MONTHS: Final = 2  # as many as may be left out for not being loaded
 # two years, what they may go back, and the year the oldest expenses are compared with
@@ -125,7 +134,7 @@ class EstimateInput:
     # movement -> planned item and date it is linked to
     item_links: Mapping[int, tuple[int, date]] = field(default_factory=dict)
     repeated_items: AbstractSet[int] = frozenset()  # items that repeat the payment of a loan
-    loans: Sequence[LoanCharge] = ()  # from the month before the first to the one after the last
+    loans: Sequence[LoanCharge] = ()  # those of the history and up to the month after the last
     loans_paid: Mapping[int, LoanPaid] = field(default_factory=dict)  # by movement
     interest_category: int | None = None
     fees_category: int | None = None
@@ -292,7 +301,189 @@ def _sum_by[K](pairs: Iterable[tuple[K, Decimal]]) -> dict[K, Decimal]:
     return out
 
 
-class _Analysis:
+def _amounts_of(p: PlannedItemInfo) -> tuple[Decimal, Decimal]:
+    """The amounts that can be of the item: outside them, `link_relation` always says no."""
+    if not p.fixed and (p.amount_min is not None or p.amount_max is not None):
+        return p.amount_min or ZERO, Decimal("Infinity") if p.amount_max is None else p.amount_max
+    margin = (LINK_FIXED_TOL if p.fixed else LINK_VARIABLE_TOL) * p.amount
+    return p.amount - margin, p.amount + margin
+
+
+def _periodicity_of(p: PlannedItemInfo) -> Literal["monthly", "quarterly", "yearly"]:
+    """That of the series the item may stand for. Every half year is two yearly dates."""
+    per_year = len(p.months) if p.recurrence == "months" else 12 // RECURRENCE_MONTHS[p.recurrence]
+    return "monthly" if per_year == 12 else "quarterly" if per_year == 4 else "yearly"
+
+
+def _dues_backwards(p: PlannedItemInfo, start: date, end: date) -> list[date]:
+    """The dates of an item in [start, end], also those it would have had before it was planned."""
+    if p.recurrence == "none":
+        return planned_occurrences(p, start, end)
+    last = end if p.until is None else min(end, p.until)
+    if p.recurrence == "months":
+        years = max(0, p.first_due.year - start.year + 1)
+        first = add_months(p.first_due, -12 * years)
+        return planned_occurrences(replace(p, first_due=first), start, end)
+    step = RECURRENCE_MONTHS[p.recurrence]
+    out = planned_occurrences(p, start, end)
+    k = -1
+    while (due := add_months(p.first_due, k * step)) >= start:
+        if due <= last:
+            out.append(due)
+        k -= 1
+    return sorted(out)
+
+
+class _RowIndex:
+    """The movements by side, date and amount, to look for the one that pays something. After
+    `MATCH_PAIR_BUDGET` movements looked at, it finds nothing more."""
+
+    def __init__(self, rows: Iterable[CountedRow]) -> None:
+        self.rows: dict[int, CountedRow] = {}
+        self._at: dict[tuple[Direction, date], list[tuple[Decimal, int]]] = defaultdict(list)
+        self._left = MATCH_PAIR_BUDGET
+        for r in rows:
+            if r.value > 0:
+                self.rows[r.movement_id] = r
+                self._at[(r.side, r.on)].append((r.value, r.movement_id))
+        for found in self._at.values():
+            found.sort()
+
+    def find(
+        self, side: Direction, due: date, low: Decimal, high: Decimal, days: int
+    ) -> Iterator[tuple[int, CountedRow]]:
+        """(days away, movement) with an amount in [low, high], nearest to `due` first."""
+        for gap in range(days + 1):
+            for day in {due - timedelta(days=gap), due + timedelta(days=gap)}:
+                same = self._at.get((side, day), ())
+                for value, movement in same[bisect_left(same, (low, -1)) :]:
+                    if value > high or self._left <= 0:
+                        break
+                    self._left -= 1
+                    yield gap, self.rows[movement]
+
+    def of_item(
+        self, p: PlannedItemInfo, due: date, categories: Mapping[int, CategoryInfo]
+    ) -> Iterator[tuple[int, CountedRow]]:
+        """Those the forecast would propose to link with that date of the item (5.8.4)."""
+        tracked = replace(p, tracked_from=date.min)
+        low, high = _amounts_of(p)
+        for gap, r in self.find(p.direction, due, low, high, LINK_MAX_DAYS):
+            charge = replace(r, amount=r.amount_base, currency=p.currency)
+            if link_relation(tracked, due, charge, categories):
+                yield gap, r
+
+
+class _SeriesIndex:
+    """Which series each planned item may be, without going through all of them for each item."""
+
+    def __init__(self, a: Analysis) -> None:
+        self.a = a
+        self.by_key: dict[tuple[Direction, str], list[int]] = defaultdict(list)
+        self.by_movement: dict[int, int] = {}
+        # by side, category and periodicity: (amount, position)
+        self.by_category: dict[tuple[Direction, int, str], list[tuple[Decimal, int]]] = defaultdict(
+            list
+        )
+        self.last: list[CountedRow] = []
+        amounts: dict[Direction, list[tuple[Decimal, int]]] = {"income": [], "expense": []}
+        for n, s in enumerate(a.series):
+            last = a.by_id[s.charges[-1].movement_id]
+            self.last.append(replace(last, amount=last.amount_base))
+            if n in a.replaced:
+                continue
+            for key in {last.cp_key, last.text_key, s.key[1]} - {None}:
+                self.by_key[(s.direction, key or "")].append(n)
+            for c in s.charges:
+                self.by_movement[c.movement_id] = n
+            for category in a._chain(s.category_id):
+                self.by_category[(s.direction, category, s.periodicity)].append(
+                    (abs(last.amount_base), n)
+                )
+            amounts[s.direction].append((abs(last.amount_base), n))
+        for same in self.by_category.values():
+            same.sort()
+        self.amounts = {k: sorted(v) for k, v in amounts.items()}
+        self._dues: dict[int, list[date]] = {}
+        margin = timedelta(days=LINK_MAX_DAYS)
+        self.start = add_months(a.month, -a.data.window) - margin
+        self.end = month_end(add_months(a.month, a.data.months - 1)) + margin
+
+    def of_item(
+        self,
+        p: PlannedItemInfo,
+        dues: Sequence[date],
+        keys: AbstractSet[str],
+        linked: AbstractSet[int],
+        by_category: bool,
+    ) -> list[int]:
+        found = {n for key in keys for n in self.by_key.get((p.direction, key), ())}
+        for movement in linked:
+            n = self.by_movement.get(movement)
+            if n is not None and self.a.series[n].direction == p.direction:
+                found.add(n)
+        if by_category:
+            found |= self._nearest(p)
+        tracked = replace(p, tracked_from=date.min)
+        low, high = _amounts_of(p)
+        same = self.amounts[p.direction]
+        for value, n in same[bisect_left(same, (low, -1)) :]:
+            if value > high:
+                break
+            if n not in found and self._looks_like(tracked, dues, n):
+                found.add(n)
+        return list(found)
+
+    def _nearest(self, p: PlannedItemInfo) -> set[int]:
+        """The series of its category that an item without a payer stands for: the one with the
+        same periodicity and the nearest amount. The others of the category are not of it."""
+        key = (p.direction, p.category_id or 0, _periodicity_of(p))
+        same = self.by_category.get(key, [])
+        margin = ITEM_CATEGORY_TOL * p.amount
+        at = bisect_left(same, (p.amount, -1))
+        above = (x for x in same[at:] if x[1] not in self.a.replaced)
+        below = (same[k] for k in range(at - 1, -1, -1) if same[k][1] not in self.a.replaced)
+        near = [x for x in (next(below, None), next(above, None)) if x is not None]
+        near = [x for x in near if abs(x[0] - p.amount) <= margin]
+        return {min(near, key=lambda x: (abs(x[0] - p.amount), x[1]))[1]} if near else set()
+
+    def _looks_like(self, p: PlannedItemInfo, dues: Sequence[date], n: int) -> bool:
+        """The forecast would propose to link a charge like the last one, on its next date, with
+        the item (5.8.4)."""
+        last = self.last[n]
+        if last.currency != p.currency:
+            last = replace(last, currency=p.currency)
+        # everything but the date, that of the charge itself
+        if not dues or not link_relation(p, last.on, last, self.a.data.categories):
+            return False
+        mine = self._dues.get(n)
+        if mine is None:
+            mine = self._dues[n] = sorted(self.a.series[n].dues(self.start, self.end))
+        margin = timedelta(days=LINK_MAX_DAYS)
+        for due in dues:
+            at = bisect_left(mine, due - margin)
+            if at < len(mine) and mine[at] <= due + margin:
+                return True
+        return False
+
+
+class _Once:
+    """The one-off planned items, by date."""
+
+    def __init__(self, a: Analysis) -> None:
+        self.texts: set[tuple[Direction, str, date]] = set()
+        self.items: dict[Direction, list[tuple[PlannedItemInfo, Decimal, Decimal]]] = {
+            "income": [], "expense": [],
+        }  # fmt: skip
+        for p in sorted(a.data.items, key=lambda p: p.first_due):
+            if p.active and p.recurrence == "none":
+                month = month_start(p.first_due)
+                self.texts |= {(p.direction, key, month) for key in a.item_keys[p.id]}
+                self.items[p.direction].append((replace(p, tracked_from=date.min), *_amounts_of(p)))
+        self.dates = {k: [p.first_due for p, _, _ in v] for k, v in self.items.items()}
+
+
+class Analysis:
     """What the history says, once, for the estimate and for the pace."""
 
     def __init__(self, data: EstimateInput) -> None:
@@ -325,6 +516,7 @@ class _Analysis:
         self._replace_by_loans()
         self.assumed = self._assume_loans()
         self.covered = self._cover_by_items()
+        self.once = _Once(self)
         self.extra_pays, possible_pays = self._extra_pays()
         self.extraordinary: dict[int, CountedRow] = {}  # of the window
         self.usual: dict[Line, Decimal] = {}
@@ -406,11 +598,13 @@ class _Analysis:
 
     def _replace_by_loans(self) -> None:
         """A series that is the payment of a loan, not linked yet: the loan already counts it."""
+        since = add_months(self.month, -1)
+        coming = [x for x in self.data.loans if x.due >= since]
         for n, s in enumerate(self.series):
             if s.direction != "expense":
                 continue
             last = s.charges[-1]
-            for due in self.data.loans:
+            for due in coming:
                 if (
                     day_gap(last.on.day, due.due.day) <= SHIFT_DAYS
                     and s.periodicity != "yearly"
@@ -424,45 +618,61 @@ class _Analysis:
     def _assume_loans(self) -> frozenset[int]:
         """The charges that pay a due and are not linked yet, by account, amount and date. They
         count as if they were linked: the interest is an expense and the principal goes apart.
-        Without this, the payment of the month would be spent in full and still expected."""
+        Without this, the payment of the month would be spent in full and still expected, and
+        those of the months before would be usual spending."""
         data = self.data
         linked = {x.ref for x in data.loans_paid.values()}
-        dues = [x for x in data.loans if x.ref not in linked and x.total > 0]
+        reach = data.today + timedelta(days=LATE_DAYS)
+        dues = [x for x in data.loans if x.ref not in linked and x.total > 0 and x.due <= reach]
         if not dues:
             return frozenset()
-        since = min(x.due for x in dues) - timedelta(days=LATE_DAYS)
-        rows = [
+        index = _RowIndex(
             r
             for r in self.rows
-            if r.on >= since
-            and r.side == "expense"
-            and r.value > 0
+            if r.side == "expense"
             and r.part == "whole"
-            and r.movement_id not in data.item_links
-        ]
-        pairs = sorted(
-            (abs((r.on - x.due).days), abs(r.value - x.total), x.due, n, r.movement_id)
-            for n, x in enumerate(dues)
-            for r in rows
-            if x.account_id in (None, r.account_id)
-            and abs((r.on - x.due).days) <= LATE_DAYS
-            and abs(r.value - x.total) <= LOAN_AMOUNT_TOL * x.total
+            # one linked to the item that repeats the loan pays the loan
+            and data.item_links.get(r.movement_id, (None,))[0] in (None, *data.repeated_items)
         )
-        found: dict[int, LoanCharge] = {}
+
+        def near(x: LoanCharge, amount: Money, margin: Money) -> Iterator[tuple[int, CountedRow]]:
+            for gap, r in index.find("expense", x.due, amount - margin, amount + margin, LATE_DAYS):
+                if x.account_id in (None, r.account_id):
+                    yield gap, r
+
+        pairs = sorted(
+            (gap, abs(r.value - x.total), x.due, n, r.movement_id)
+            for n, x in enumerate(dues)
+            for gap, r in near(x, x.total, LOAN_AMOUNT_TOL * x.total)
+        )
+        # movement -> what it pays, how much of it is principal and the category of the rest
+        found: dict[int, tuple[LoanCharge, Money, int | None]] = {}
+        used: set[int] = set()
+        early = [(n, x) for n, x in enumerate(dues) if x.ref[1] == "prepayment"]
+        for n, x in early:
+            parts, whole = self._in_parts(x, partial(near, x), found)
+            if whole:
+                found |= parts
+                used.add(n)
         for _, _, _, n, movement in pairs:
-            if movement not in found and dues[n] not in found.values():
-                found[movement] = dues[n]
+            if movement not in found and n not in used:
+                found[movement] = (dues[n], dues[n].principal, data.interest_category)
+                used.add(n)
+        for n, x in early:
+            if n not in used:
+                found |= self._in_parts(x, partial(near, x), found)[0]
         if not found:
             return frozenset()
         paid = dict(data.loans_paid)
         out: list[CountedRow] = []
         for r in data.rows:
-            due = found.get(r.movement_id)
-            if due is None:
+            charge = found.get(r.movement_id)
+            if charge is None:
                 out.append(r)
                 continue
+            due, principal, category = charge
             # what differs from the calculation, a few cents, is interest
-            cost = max(ZERO, r.value - due.principal)
+            cost = max(ZERO, r.value - principal)
             paid[r.movement_id] = LoanPaid(due.ref, due.due, r.on, r.value - cost)
             out.append(
                 replace(
@@ -470,21 +680,76 @@ class _Analysis:
                     amount=-cost,
                     amount_base=-cost,
                     value=cost,
-                    category_id=data.interest_category,
+                    category_id=category,
                     part="interest",
                     extraordinary=False,
                 )
             )
         self.data = replace(data, rows=out, loans_paid=paid)
         self.rows = [r for r in self.rows if r.movement_id not in found]
+        for n, s in enumerate(self.series):
+            last = found.get(s.charges[-1].movement_id)
+            if last is not None and n not in self.replaced:
+                self.loan_keys[last[0].ref[0]].add(s.key[1])
+                self.replaced.add(n)
         return frozenset(found)
+
+    def _in_parts(
+        self,
+        x: LoanCharge,
+        near: Callable[[Money, Money], Iterator[tuple[int, CountedRow]]],
+        taken: Mapping[int, object],
+    ) -> tuple[dict[int, tuple[LoanCharge, Money, int | None]], bool]:
+        """An early repayment that the bank charged in several movements, and whether they are all
+        there: the principal, the interest and the fee, or two of them together. Nothing without
+        that of the principal, whose amount is known; only the rest may differ a little."""
+        interest, fees = self.data.interest_category, self.data.fees_category
+        p, i, f = x.principal, x.interest, x.fee
+        ways: tuple[tuple[tuple[Money, Money, int | None], ...], ...] = (
+            ((p, p, interest), (i, ZERO, interest), (f, ZERO, fees)),
+            ((p + i, p, interest), (f, ZERO, fees)),
+            ((p + f, p, fees), (i, ZERO, interest)),
+            ((p, p, interest), (i + f, ZERO, interest)),
+        )
+        best: dict[int, tuple[LoanCharge, Money, int | None]] = {}
+        most = 0
+        for way in ways:
+            found: dict[int, tuple[LoanCharge, Money, int | None]] = {}
+            missing = False
+            for amount, principal, category in way:
+                if amount <= 0:
+                    continue
+                movement = next(
+                    (
+                        r.movement_id
+                        for _, r in near(
+                            amount, LOAN_PART_MARGIN + LOAN_AMOUNT_TOL * (amount - principal)
+                        )
+                        if r.movement_id not in taken and r.movement_id not in found
+                    ),
+                    None,
+                )
+                if movement is not None:
+                    found[movement] = (x, principal, category)
+                elif principal:
+                    break
+                else:
+                    missing = True
+            else:
+                if not missing:
+                    return found, True
+                if len(found) > most:
+                    best, most = found, len(found)
+        return best, False
 
     def _cover_by_items(self) -> set[int]:
         """The movements that the active planned items already count, besides those of a series.
 
         An item is known by the movements linked to it and by its counterparty. One that has
-        neither is known by its category, whose whole history it replaces, as in the forecast
-        (5.8.2)."""
+        neither stands for the series of its category with the same periodicity and the nearest
+        amount, and for the charges of the past that it would have been linked to. A monthly one
+        that finds nothing takes its amount out of the usual spending of its category, where it
+        already was (`from_usual`)."""
         data = self.data
         active = {p.id: p for p in data.items if p.active}
         by_id = self.by_id
@@ -496,57 +761,84 @@ class _Analysis:
                 linked_to[item].add(mid)
         start = add_months(self.month, -data.window)
         end = month_end(add_months(self.month, data.months - 1))
+        index = _SeriesIndex(self)
+        by_key: set[tuple[Direction, str]] = set()  # what covers a movement
+        self.from_usual: list[tuple[PlannedItemInfo, Money]] = []  # what each item takes from it
+        history = _RowIndex(
+            r
+            for r in self.rows
+            if r.movement_id not in self.recurring
+            and r.movement_id not in data.item_links
+            and not r.extraordinary
+        )
+        past: set[int] = set()  # what a date of an item paid before it was linked
+        begun = month_end(add_months(self.month, 1))
+
+        def paid_before(p: PlannedItemInfo) -> int:
+            linked = {due for _, (item, due) in data.item_links.items() if item == p.id}
+            n = 0
+            for due in _dues_backwards(p, start, data.today):
+                if due in linked:
+                    continue
+                for _, r in history.of_item(p, due, data.categories):
+                    if r.movement_id not in past:
+                        past.add(r.movement_id)
+                        n += 1
+                        break
+            return n
+
         for p in active.values():
             keys = self.item_keys[p.id]
             if p.counterparty_key is not None:
                 keys.add(p.counterparty_key)
                 keys.add(data.groups.get(p.counterparty_key, p.counterparty_key))
-            if p.recurrence == "none" or (p.until is not None and p.until < start):
+            if p.recurrence == "none":
+                paid_before(p)
+                continue
+            if p.until is not None and p.until < start:
                 continue
             dues = planned_occurrences(p, start, end)
             comes_back = any(d >= self.month for d in dues)
             by_category = not keys and not linked_to[p.id] and p.category_id is not None
-            for n, s in enumerate(self.series):
-                if s.direction != p.direction or n in self.replaced:
+            waiting = index.of_item(p, dues, keys, linked_to[p.id], by_category)
+            seen = set(waiting)
+            stands = False
+            heapq.heapify(waiting)
+            while waiting:
+                n = heapq.heappop(waiting)
+                if n in self.replaced:
                     continue
-                last = by_id[s.charges[-1].movement_id]
-                if (
-                    linked_to[p.id] & {c.movement_id for c in s.charges}
-                    or keys & {last.cp_key, last.text_key, s.key[1]}
-                    or (by_category and self._inside(s.category_id, p.category_id))
-                    or self._looks_like(p, dues, s, last)
-                ):
+                s = self.series[n]
+                if s.key[1] not in keys:
                     keys.add(s.key[1])
-                    ended = p.until is not None and last.on <= p.until + timedelta(days=LATE_DAYS)
-                    if comes_back or ended:
-                        self.replaced.add(n)
-            for r in self.rows:
-                if r.side == p.direction and (
-                    (keys and not keys.isdisjoint((r.cp_key, r.text_key, self.text_group(r))))
-                    or (by_category and self._inside(r.category_id, p.category_id))
-                ):
-                    covered.add(r.movement_id)
-        return covered
+                    # what follows with the same text is of the item too
+                    for other in index.by_key[(p.direction, s.key[1])]:
+                        if other > n and other not in seen:
+                            seen.add(other)
+                            heapq.heappush(waiting, other)
+                last = by_id[s.charges[-1].movement_id]
+                ended = p.until is not None and last.on <= p.until + timedelta(days=LATE_DAYS)
+                if comes_back or ended:
+                    self.replaced.add(n)
+                    stands = True
+            before = 0 if stands else paid_before(p)
+            monthly = _periodicity_of(p) == "monthly"
+            if by_category and not keys and monthly and comes_back and p.first_due <= begun:
+                self.from_usual.append((p, before * p.amount))
+            by_key |= {(p.direction, key) for key in keys}
+        for r in self.rows:
+            if any((r.side, key) in by_key for key in (r.cp_key, r.text_key, self.text_group(r))):
+                covered.add(r.movement_id)
+        return covered | past
 
-    def _inside(self, category_id: int | None, parent: int | None) -> bool:
+    def _chain(self, category_id: int | None) -> tuple[int, ...]:
+        """A category and the one it is under."""
         if category_id is None:
-            return False
+            return ()
         info = self.data.categories.get(category_id)
-        return category_id == parent or (info is not None and info.parent_id == parent)
-
-    def _looks_like(
-        self, p: PlannedItemInfo, dues: Sequence[date], s: RecurringSeries, last: CountedRow
-    ) -> bool:
-        """The forecast would propose to link a charge like the last one, on its next date, with
-        the item (5.8.4)."""
-        margin = timedelta(days=LINK_MAX_DAYS)
-        in_base = replace(last, currency=p.currency, amount=last.amount_base)
-        tracked = replace(p, tracked_from=date.min)
-        return any(
-            link_relation(tracked, d, replace(in_base, on=on), self.data.categories)
-            for d in dues
-            for on in s.dues(d - margin, d + margin)
-        )
+        if info is None or info.parent_id is None:
+            return (category_id,)
+        return (category_id, info.parent_id)
 
     # -- income
 
@@ -721,7 +1013,27 @@ class _Analysis:
         for line, value in sums.items():
             left = value - sum((v for m, v in excess[line].items() if m in window), ZERO)
             self.usual[line] = max(ZERO, left / Decimal(self.window))
+        self._take_items_out()
         return possible
+
+    def _take_items_out(self) -> None:
+        """A monthly item that no charge explains was already in the usual spending of its
+        category, up to what there is of it: 300 planned for food and 300 usual are 300."""
+        of_category = _sum_by(
+            ((category, r.side), r.value)
+            for r in self.usual_rows
+            for category in self._chain(r.category_id)
+        )
+        for p, before in self.from_usual:
+            line = (self.top(p.category_id), p.direction)
+            there = [(x, p.direction) for x in self._chain(p.category_id)]
+            left = min((of_category.get(x, ZERO) for x in there), default=ZERO)
+            total = min(p.amount * self.window - before, left)
+            if total <= 0 or line not in self.usual:
+                continue
+            for x in there:
+                of_category[x] -= total
+            self.usual[line] = max(ZERO, self.usual[line] - total / Decimal(self.window))
 
     @property
     def contingency(self) -> Money:
@@ -769,39 +1081,92 @@ class _Analysis:
         for k, x in seen.items():
             if k not in self.answers:
                 (asked if x.state == "possible" else added).append(x)
-        category_of = {s.key[1]: s.category_id for s in self.series}
+        category_of = {(s.direction, s.key[1]): s.category_id for s in self.series}
         for k, a in self.answers.items():
             if not a.accepted or (a.direction, a.group_key) in known:
                 continue
             before = seen.get(k)
+            category = (
+                a.category_id
+                if a.group_key is None
+                else category_of.get((a.direction, a.group_key))
+            )
+            left = a.amount - self._counted_since(a, category)
+            if left <= 0:
+                continue
             added.append(
                 PossibleSpecial(
-                    a.category_id if a.group_key is None else category_of.get(a.group_key),
+                    category,
                     a.group_key,
                     a.direction,
                     a.month_of_year,
-                    a.amount,
+                    left,
                     "accepted",
                     None if before is None else before.day,
                 )
             )
         return added, asked
 
+    def _counted_since(self, a: SpecialAnswer, category: int | None) -> Money:
+        """What an accepted month has by itself since the user answered: a yearly charge that has
+        come again, or an item for it. It is not added on top. What was already apart when the
+        user answered was not in the question, unless it is of much the same amount."""
+        top, k = self.top(category), a.month_of_year
+
+        def of_it(amount: Money, since: date) -> bool:
+            return since >= a.valid_from or abs(amount - a.amount) <= RECUR_TOLERANCE * a.amount
+
+        out = ZERO
+        for n, s in enumerate(self.series):
+            if s.periodicity == "monthly" or s.possible or n in self.replaced:
+                continue
+            amount = s.charges[-1].amount_base
+            if (
+                s.direction == a.direction
+                and self.top(s.category_id) == top
+                and any(
+                    x.month == k or (s.periodicity == "quarterly" and (x.month - k) % 3 == 0)
+                    for x in s.anchors
+                )
+                and of_it(amount, s.charges[1].on)
+            ):
+                out += amount
+        end = month_end(add_months(self.month, 11))
+        for p in self.data.items:
+            if not p.active or p.direction != a.direction or p.id in self.data.repeated_items:
+                continue
+            keys = self.item_keys[p.id]
+            if a.group_key is not None and keys:
+                same = a.group_key in keys
+            else:
+                same = p.category_id is None or self.top(p.category_id) == top
+            if (
+                same
+                and (p.recurrence == "none" or _periodicity_of(p) != "monthly")
+                and of_it(p.amount, p.tracked_from)
+                and any(d.month == k for d in planned_occurrences(p, self.month, end))
+            ):
+                out += p.amount
+        return out
+
     def _planned_once(self, s: RecurringSeries, due: date, last: CountedRow) -> bool:
         """The user already planned that charge by itself, as a one-off item."""
-        charge = replace(last, on=due, amount=last.amount_base)
-        for p in self.data.items:
-            if not p.active or p.recurrence != "none" or p.direction != s.direction:
+        once = self.once
+        if (s.direction, s.key[1], month_start(due)) in once.texts:
+            return True
+        margin = timedelta(days=LINK_MAX_DAYS)
+        dates = once.dates[s.direction]
+        near = once.items[s.direction][
+            bisect_left(dates, due - margin) : bisect_right(dates, due + margin)
+        ]
+        value = abs(last.amount_base)
+        charge = None
+        for p, low, high in near:
+            if not low <= value <= high or s.key[1] in self.item_keys[p.id]:
                 continue
-            if s.key[1] in self.item_keys[p.id]:
-                if month_start(p.first_due) == month_start(due):
-                    return True
-            elif link_relation(
-                replace(p, tracked_from=date.min),
-                p.first_due,
-                replace(charge, currency=p.currency),
-                self.data.categories,
-            ):
+            if charge is None or charge.currency != p.currency:
+                charge = replace(last, on=due, amount=last.amount_base, currency=p.currency)
+            if link_relation(p, p.first_due, charge, self.data.categories):
                 return True
         return False
 
@@ -901,12 +1266,18 @@ def is_extra_pay(paid: Money, base: Money) -> bool:
 
 
 @in_calc_context
+def analyse(data: EstimateInput) -> Analysis:
+    """The slow part, once for `estimate_of`, `series_of` and `pace_of`. It is only read."""
+    return Analysis(data)
+
+
 def estimate(data: EstimateInput) -> Estimate:
+    return estimate_of(analyse(data))
+
+
+@in_calc_context
+def estimate_of(a: Analysis) -> Estimate:
     """The months from that of `data.today` on, one by one (SPEC 16.3.2)."""
-    return _estimate(_Analysis(data))
-
-
-def _estimate(a: _Analysis) -> Estimate:
     data = a.data
     months = tuple(add_months(a.month, k) for k in range(data.months))
     receipts = a.receipts(a.month, month_end(months[-1]))
@@ -995,11 +1366,14 @@ def unplanned_month(found: Estimate) -> tuple[Money, Money]:
     return out["income"] / Decimal(len(year)), out["expense"] / Decimal(len(year))
 
 
-@in_calc_context
 def recurring_series(data: EstimateInput) -> tuple[RecurringSeries, ...]:
+    return series_of(analyse(data))
+
+
+@in_calc_context
+def series_of(a: Analysis) -> tuple[RecurringSeries, ...]:
     """What repeats and is still alive, also what a planned item or a loan already counts."""
-    a = _Analysis(data)
-    return tuple(s for s in a.series if s.alive(data.today))
+    return tuple(s for s in a.series if s.alive(a.data.today))
 
 
 # ---------------------------------------------------------------- the pace of a month
@@ -1010,7 +1384,7 @@ class _Curve:
     `d` of a month of `days` days, the mean of its months. Between 0 and 1, and never less than
     the day before, though a refund takes the spending down."""
 
-    def __init__(self, rows: Sequence[CountedRow], a: _Analysis) -> None:
+    def __init__(self, rows: Sequence[CountedRow], a: Analysis) -> None:
         months: dict[date, list[tuple[int, Decimal]]] = defaultdict(list)
         for r in rows:
             month = a.month_of_row(r)
@@ -1056,7 +1430,7 @@ class _Paid:
 
 
 def _match(
-    a: _Analysis, rows: Sequence[CountedRow], receipts: Sequence[Receipt], today: date
+    a: Analysis, rows: Sequence[CountedRow], receipts: Sequence[Receipt], today: date
 ) -> _Paid:
     """Which movement pays each receipt, one to one: by its link, by its text within `LATE_DAYS`
     of the date, nearest first, and last by its text in the same month. A receipt counts in the
@@ -1107,11 +1481,29 @@ def _match(
         for _, _, _, n, movement in sorted(pairs):
             if movement not in used and n not in paid:
                 settle(n, movement, by_id[movement].on)
+    # what the forecast would propose to link with a planned date has paid it
+    items = {p.id: p for p in data.items}
+    index = _RowIndex(
+        r
+        for r in rows
+        if r.movement_id not in used
+        and r.movement_id not in data.loans_paid
+        and r.movement_id not in data.item_links
+    )
+    proposed = sorted(
+        (gap, abs(r.value - x.amount), x.due, n, r.movement_id)
+        for n, x in enumerate(receipts)
+        if x.source == "planned" and n not in paid
+        for gap, r in index.of_item(items[int(x.ref)], x.due, data.categories)
+    )
+    for _, _, _, n, movement in proposed:
+        if movement not in used and n not in paid:
+            settle(n, movement, by_id[movement].on)
     return _Paid(month_of_row, paid, used)
 
 
 def _pays_apart(
-    a: _Analysis, months: Iterable[date]
+    a: Analysis, months: Iterable[date]
 ) -> list[tuple[Receipt, RecurringSeries | None]]:
     """The extra pays and yearly charges known by their payer, with their date."""
     payers = {(s.direction, s.key[1]): s for s in a.series if s.periodicity == "monthly"}
@@ -1137,13 +1529,16 @@ def _pays_apart(
     return out
 
 
-@in_calc_context
 def month_pace(data: PaceInput) -> MonthPace:
+    a = analyse(data.plan)
+    return pace_of(a, estimate_of(a), data.month, data.today)
+
+
+@in_calc_context
+def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
     """What has been spent, what is usual by now and how the month will end (SPEC 16.3.4)."""
-    a = _Analysis(data.plan)
-    data = replace(data, plan=a.data)
-    plan = _estimate(a)
-    month = month_start(data.month)
+    data = PaceInput(a.data, month, today)
+    month = month_start(month)
     if month not in plan.months:
         raise ValueError("month outside the plan")
     end = month_end(month)
@@ -1218,13 +1613,19 @@ def month_pace(data: PaceInput) -> MonthPace:
     pending: list[Receipt] = []
     missing: list[Receipt] = []
     due_here: list[Receipt] = []
+    to_come: dict[Line, Decimal] = defaultdict(lambda: ZERO)
+    dated_of: dict[Line, list[Receipt]] = defaultdict(list)
     for n, x in enumerate(receipts):
         if month_start(x.due) != month:
             continue
         due_here.append(x)
+        line_of_x = (a.top(x.category_id), x.direction)
+        dated_of[line_of_x].append(x)
         if n not in settled:
             late = seen(x.account_id) - x.due > timedelta(days=LATE_DAYS)
             (missing if late else pending).append(x)
+            if not late:
+                to_come[line_of_x] += x.amount
 
     by_line: dict[Line, list[CountedRow]] = defaultdict(list)
     for r in a.usual_rows:
@@ -1263,11 +1664,10 @@ def month_pace(data: PaceInput) -> MonthPace:
         else:
             elapsed = sum((v * curve[day_seen(x)] for x, v in shares.items()), ZERO) / whole
         spent = sum((r.value for r in mine), ZERO)
-        dated = [x for x in due_here if (a.top(x.category_id), x.direction) == key]
+        dated = dated_of.get(key, [])
         free = sum((r.value for r in mine if r.movement_id not in paid.movements), ZERO)
         # of a special month, what the spending over the usual has not used up yet
         left = min(extra * (ONE - elapsed), max(ZERO, extra - max(ZERO, free - usual * elapsed)))
-        to_come = sum((x.amount for x in pending if x in dated), ZERO)
         lines.append(
             PaceLine(
                 key[0],
@@ -1276,7 +1676,7 @@ def month_pace(data: PaceInput) -> MonthPace:
                 ZERO if line is None else line.total,
                 sum((x.amount for x in dated if x.due <= seen(x.account_id)), ZERO)
                 + (usual + extra) * elapsed,
-                spent + to_come + usual * (ONE - elapsed) + left,
+                spent + to_come[key] + usual * (ONE - elapsed) + left,
                 tuple(
                     sum((x.amount for x in dated if x.due.day <= d), ZERO)
                     + (usual + extra) * curve[d]
@@ -1312,9 +1712,13 @@ def month_pace(data: PaceInput) -> MonthPace:
     repaid = sum(
         (
             x.principal
-            for x in data.plan.loans_paid.values()
+            for movement, x in data.plan.loans_paid.items()
             if x.on <= data.today
-            and month_start(x.due if abs((x.on - x.due).days) <= LATE_DAYS else x.on) == month
+            and (
+                chosen.get(movement)
+                or month_start(x.due if abs((x.on - x.due).days) <= LATE_DAYS else x.on)
+            )
+            == month
         ),
         ZERO,
     )
