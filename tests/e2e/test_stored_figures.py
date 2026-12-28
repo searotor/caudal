@@ -50,6 +50,17 @@ def test_a_main_category_counts_its_subcategories_once(
     children = sum((_number(r[2]) for r in rows if "tree-child" in r[0]), Decimal(0))
     assert children > 0  # the month has expenses in subcategories
     assert main == Decimal(stats["expense"]).quantize(Decimal("0.01"))
+
+    # an archived subcategory stays under its main category, with its name
+    path = f"/categories/{rent}/archive"
+    r = server.harness.call("admin", "POST", path, json_body={"archived": True})
+    assert r.status_code == 200, r.text
+    page.reload()
+    page.wait_for_selector("#category-rows .tree-toggle")
+    after = page.evaluate(_ROWS)
+    r = server.harness.call("admin", "POST", path, json_body={"archived": False})
+    assert r.status_code == 200, r.text
+    assert after == rows
     watch.check()
 
 

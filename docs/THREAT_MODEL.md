@@ -1890,8 +1890,8 @@ La 1.1.0 se programó en etapas y cada una tuvo su revisión antes de integrarse
 | --- | --- | --- |
 | Observaciones, contrapartes agrupadas y filtro por importe | Texto libre del usuario; importes en la dirección de una búsqueda propia, como ya pasaba con el texto | LCE-I8 |
 | Presupuesto, recurrentes y observaciones sobre el gasto | Coste de analizar años de movimientos en el proceso web | SUB-D9 |
-| Anticipos a justificar | Nombres de terceros: fuera de registros, auditoría y MQTT | LCE-I8 |
-| Disposiciones, amortizaciones y gastos de préstamos | Vínculos con movimientos: solo los visibles, sin bloquear y sin repetir | §4.13 |
+| Anticipos a justificar | Nombres de terceros: fuera de registros, auditoría y MQTT | SPEC §16.3.10 |
+| Disposiciones, amortizaciones y gastos de préstamos | Vínculos con movimientos: solo los visibles, sin bloquear y sin repetir | SPEC §16.3.11 a §16.3.13 |
 | Carteras propias e informes | Coste de los repartos; ninguna simulación escribe | SUB-D10 |
 | Históricos de precios desde un fichero | Otro fichero subido: mismo lector aislado, mismos límites, sin salida de red nueva | §4.1 |
 | Copia cifrada y restauración | El fichero que sale y el que entra | §4.14 |
@@ -1907,7 +1907,8 @@ queda una copia con permisos `0600`; las migraciones 0023 a 0025 no quitan ni ca
 pérdidas de años anteriores de cada titular, que son un ajuste, y las heredaba el siguiente titular; ahora se borran, y
 una instalación que las tenga no está vacía. S6-B2 (bajo): WEB-I2 prometía más de lo que se cumple con los filtros. S6-B3
 (bajo): `.caudal` entra en `.gitignore` y en `scripts/check_versioned_extensions.py`. S6-B4 (bajo): §8.3 no recogía lo que
-la copia cifrada permite a un administrador. Claude Security sobre los 266 ficheros de aplicación, imagen y add-on
+la copia cifrada permite a un administrador. S6-B1 (bajo, abierto, decide el mantenedor): tres mensajes de commit ya
+publicados llevan el enlace a una sesión de trabajo, sin nombres ni datos; quitarlos obligaría a reescribir `main`. Claude Security sobre los 266 ficheros de aplicación, imagen y add-on
 cambiados desde la 1.0.2: sin hallazgos.
 
 **Riesgos residuales.** Los de §8.3, con R-27 a R-30 nuevos. R-12 se reduce para quien use la copia cifrada: la exportación completa sigue

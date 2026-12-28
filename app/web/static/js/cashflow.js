@@ -153,8 +153,10 @@
       return C.formatAmount(text);
     }
 
-    C.categories()
-      .then(function (list) {
+    // archived ones too: what was spent in them still belongs to their main category
+    C.api("/categories?archived=true")
+      .then(function (answer) {
+        const list = answer.categories || [];
         const byId = {};
         list.forEach(function (c) {
           byId[String(c.id)] = c;
