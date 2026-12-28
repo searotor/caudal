@@ -3,7 +3,7 @@
 Making a copy and restoring one are A+R. What comes before the confirmation of a restoration
 (receiving the file, opening it) changes nothing of the installation and is A. The work runs in
 the background: these routes start it and ``/backup/status.json`` says how it goes; a browser
-without JavaScript gets a page that asks again by itself.
+without JavaScript gets a page that asks again by itself, and tells how it ended if ``sent``.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from app.backup.format import MAX_COPY_BYTES
 from app.backup.service import CHUNK_BYTES, FORM_BYTES, BackupError, contents
 
 RESTORE_WORDS: Final = frozenset({"restaurar", "restore"})
-_AGAIN: Final = {"Refresh": "3"}  # the page of a work in progress, without JavaScript
 _MAX_PIECES: Final = MAX_COPY_BYTES // CHUNK_BYTES + 1
 
 
@@ -42,7 +41,7 @@ def _started(request: Request, page: str) -> Response:
     """202 for the script, which then asks for the state; the page itself for a plain form."""
     if wants_json(request):
         return json_response({"ok": True}, status=202)
-    return see_other(f"{getattr(request.state, 'ingress_path', '')}{page}")
+    return see_other(f"{getattr(request.state, 'ingress_path', '')}{page}?sent=true")
 
 
 # ----------------------------------------------------------------------------- the copy
@@ -50,6 +49,7 @@ def _started(request: Request, page: str) -> Response:
 
 class PageQuery(Model):
     new: bool = False  # the form, though there is a copy ready
+    sent: bool = False
 
 
 @route("GET", "/backup", A)
@@ -60,7 +60,8 @@ async def backup_page(request: Request) -> Response:
     made = await _do(services.backups.copy, actor)
     data = {
         "state": state,
-        "copy": None
+        "sent": query.sent,
+        "made": None
         if made is None or query.new
         else {
             "name": _file_name(request),
@@ -69,8 +70,7 @@ async def backup_page(request: Request) -> Response:
             "movements": made.movements,
         },
     }
-    headers = _AGAIN if state["working"] == "create" else None
-    return respond(request, data, page="backup/index.html", headers=headers)
+    return respond(request, data, page="backup/index.html")
 
 
 def _file_name(request: Request) -> str:
@@ -115,7 +115,8 @@ async def backup_download(request: Request) -> Response:
 
 
 class RestoreQuery(Model):
-    both: bool = False  # the answer already given, after confirming the password again
+    both: bool | None = None  # the answer already given, after confirming the password again
+    sent: bool = False
 
 
 @route("GET", "/backup/restore", A)
@@ -127,6 +128,7 @@ async def restore_page(request: Request) -> Response:
     now = await run(contents, services.factory)
     data = {
         "state": state,
+        "sent": query.sent,
         "contents": now,
         "preview": preview,
         "both": query.both,
@@ -134,8 +136,7 @@ async def restore_page(request: Request) -> Response:
         "chunk_bytes": CHUNK_BYTES,
         "form_bytes": FORM_BYTES,
     }
-    headers = _AGAIN if state["working"] in {"check", "restore"} else None
-    return respond(request, data, page="backup/restore.html", headers=headers)
+    return respond(request, data, page="backup/restore.html")
 
 
 class StartBody(Model):
@@ -201,7 +202,7 @@ async def restore_cancel(request: Request) -> Response:
     await _do(sv(request).backups.cancel, actor_of(request))
     if wants_json(request):
         return json_response({"ok": True})
-    return _started(request, "/backup/restore")
+    return see_other(f"{getattr(request.state, 'ingress_path', '')}/backup/restore")
 
 
 class ConfirmBody(Model):

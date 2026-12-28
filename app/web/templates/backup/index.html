@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "backup/_parts.html" as parts with context %}
+{% set nav_current = "/backup" %}
+{% set busy = data.state.working == "create" %}
+{% block title %}{{ _("Backup") }}{% endblock %}
+{% block head_extra %}{% if busy %}{{ parts.again(3) }}{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/backup.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block content %}
+<div data-page="backup-create" data-working="{{ data.state.working or '' }}">
+{{ ui.page_header(_("Backup and restore")) }}
+{{ parts.tabs("/backup") }}
+{{ parts.working("backup-working", _("Creating the copy"), _("It may take a few minutes if there is a lot of data."), busy) }}
+{% if data.made %}
+<section class="card" id="backup-ready" aria-labelledby="backup-ready-title"{% if busy %} hidden{% endif %}>
+  <h2 id="backup-ready-title" tabindex="-1" data-focus>{{ _("Copy created") }}</h2>
+  <dl class="kv">
+    <dt>{{ _("File") }}</dt><dd>{{ data.made.name }}</dd>
+    <dt>{{ _("Size") }}</dt><dd>{{ ui.num(data.made.bytes / 1000000, 1, 1) }} MB</dd>
+    <dt>{{ _("Contains") }}</dt><dd>{{ parts.holds(data.made.accounts, data.made.movements) }}</dd>
+  </dl>
+  <p>{{ _("Download it and keep it outside this machine. Caudal deletes its own copy within an hour.") }}</p>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{{ base_path }}/backup/download" download="{{ data.made.name }}">{{ _("Download") }}</a>
+    <a class="btn btn-secondary" href="{{ base_path }}/backup?new=true">{{ _("Back") }}</a>
+  </div>
+</section>
+{% else %}
+<section class="card" id="backup-new" aria-labelledby="backup-new-title"{% if busy %} hidden{% endif %}>
+  <h2 id="backup-new-title">{{ _("Encrypted copy") }}</h2>
+  <p>{{ _("Keep all your data, users and settings in a single encrypted file. Use it to move Caudal to another installation or to have a separate copy.") }}</p>
+  {% if mode == "ingress" %}<p class="muted">{{ _("The backups of Home Assistant already include Caudal. If you only want to go back on this same machine, use those.") }}</p>{% endif %}
+  <form method="post" action="{{ base_path }}/backup/create" class="form" id="backup-form" data-json-form data-redirect="none">
+    {{ ui.csrf() }}
+    {{ ui.field("password", _("Password of the copy"), type="password", required=true, autocomplete="new-password", id="backup-password", help=_("At least 12 characters.")) }}
+    {{ ui.field("password_again", _("Repeat the password"), type="password", required=true, autocomplete="new-password", id="backup-password-again") }}
+    <div class="field field-check" hidden data-show-passwords>
+      <input type="checkbox" id="backup-show">
+      <label for="backup-show">{{ _("Show the passwords") }}</label>
+    </div>
+    <div class="alert alert-warning"><strong>{{ _("Write this password down.") }}</strong> {{ _("Caudal does not keep it. If you lose it, nobody will be able to open the copy.") }}</div>
+    {{ ui.checkbox("provider_keys", _("Include the keys of the price providers"), checked=true, id="backup-keys", help=_("Without them, you will have to type them again after restoring.")) }}
+    {% if mode == "ingress" %}
+    <div class="field">
+      <label for="backup-confirmation">{{ _("Type the word «confirm» to continue") }}</label>
+      <input type="text" id="backup-confirmation" name="confirmation" autocomplete="off" required>
+    </div>
+    {% endif %}
+    {{ parts.problem(data.state.error, data.sent) }}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Create the copy") }}</button></div>
+  </form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

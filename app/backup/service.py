@@ -48,6 +48,7 @@ _STATUS: Final = {
     "E_BACKUP_BUSY": 409,
     "E_BACKUP_NOT_EMPTY": 409,
     "E_BACKUP_NEWER": 409,
+    "E_BACKUP_NEWER_FORMAT": 409,
     "E_BACKUP_EXPIRED": 409,
     "E_BACKUP_THROTTLED": 429,
     "E_BACKUP_LARGE": 413,
@@ -147,7 +148,8 @@ class Backups:
         self._failures = 0
         self._next_attempt = 0.0
         self.boot = secrets.token_hex(8)  # another one after each start: the page sees the restart
-        self.outcome: Outcome | None = paths.restored
+        self._outcome: Outcome | None = paths.restored  # of the restoration before this start
+        self._started = clock()
         # Set by the entry point: close the server and start again in this same process.
         self.restart: Callable[[], None] = lambda: None
         scheduler.add_job(self.tidy, "interval", minutes=5, id="caudal-backup-tidy")
@@ -180,11 +182,12 @@ class Backups:
         with self._lock:
             job = self._job if self._job is not None and self._job.owner == _key(by) else None
             error = None if job is None else job.error
+            recent = self._clock() - self._started < KEEP_SECONDS
             return {
                 "boot": self.boot,
                 "working": job.kind if job is not None and job.running else None,
                 "error": None if error is None else {"error": error.code, **error.extra},
-                "outcome": self.outcome,
+                "outcome": self._outcome if recent else None,
             }
 
     def copy(self, by: Actor) -> Created | None:
@@ -403,8 +406,11 @@ class Backups:
                 )
             except fmt.NewerCopyError as exc:
                 log_event(_log, logging.INFO, "BACKUP_NEWER")
-                extra = {} if exc.version is None else {"version": exc.version}
-                raise BackupError("E_BACKUP_NEWER", here=self._version, **extra) from None
+                if exc.version is None:  # not even its index can be read
+                    raise BackupError("E_BACKUP_NEWER_FORMAT", here=self._version) from None
+                raise BackupError(
+                    "E_BACKUP_NEWER", version=exc.version, here=self._version
+                ) from None
             except fmt.CopyError as exc:
                 log_event(_log, logging.WARNING, "BACKUP_NOT_OPENED", reason=exc.reason)
                 with self._lock:

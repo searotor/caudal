@@ -219,7 +219,7 @@ def test_the_name_of_the_option_goes_to_who_has_it_here(tmp_path: Path) -> None:
     target = sup.installation(tmp_path / "target", HA)
     assert sup.check(target, sup.send(target, data)) is None
     assert sup.preview(target)["administrators"] == [
-        {"name": "Bob", "origin": "copy"}, {"name": "Alice", "origin": "you"},
+        {"name": "Bob", "origin": "copy"}, {"name": "Alice", "origin": "you_option"},
     ]  # fmt: skip
     sup.confirm(target)
     target.services.engine.dispose()
@@ -264,7 +264,7 @@ def test_from_standalone_to_home_assistant(tmp_path: Path) -> None:
     source.services.engine.dispose()
     target = sup.installation(tmp_path / "target", HA)
     assert sup.check(target, sup.send(target, data)) is None
-    assert sup.preview(target)["administrators"] == [{"name": "Alice", "origin": "you"}]
+    assert sup.preview(target)["administrators"] == [{"name": "Alice", "origin": "you_option"}]
     sup.confirm(target)
     target.services.engine.dispose()
     app = sup.reopen(tmp_path / "target", HA)

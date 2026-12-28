@@ -42,13 +42,15 @@ _MAX_HASH_LANES: Final = 8
 
 _MAX_USERS: Final = 1000
 
-Origin = Literal["copy", "here", "you"]
+Origin = Literal["copy", "here", "you", "you_option"]
 
 
 @dataclass(frozen=True)
 class Administrator:
     name: str
-    origin: Origin  # a user of the copy, one of this installation, or who is restoring
+    # A user of the copy, one of this installation, or who is restoring (``you_option``: who is also
+    # an administrator in the options of the add-on).
+    origin: Origin
 
 
 @dataclass(frozen=True)
@@ -272,13 +274,11 @@ def _ha_administrators(session: Session, live: Session, target: Target) -> list[
             or (r.bound_admin_name in target.admin_names and r.bound_admin_name not in names)
         )
     ]
-    found += [
-        Administrator(
-            r.display_name or r.ha_username or r.ha_user_id,
-            "you" if r.id == target.user_pk else "here",
-        )
-        for r in staying
-    ]
+    for r in staying:
+        origin: Origin = "here"
+        if r.id == target.user_pk:
+            origin = "you_option" if r.bound_admin_name in target.admin_names else "you"
+        found.append(Administrator(r.display_name or r.ha_username or r.ha_user_id, origin))
     return found
 
 
