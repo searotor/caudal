@@ -10,6 +10,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ import pytest
 
 from app.auth.modes import Mode
 from app.backup import format as fmt
-from app.backup import schema
+from app.backup import restore, schema
 from app.backup.database import session_on
 from tests.api.conftest import Harness
 from tests.backup import support as sup
@@ -163,11 +164,6 @@ ROWS: dict[str, tuple[str, ...]] = {
     ),
     "another revision": ("UPDATE alembic_version SET version_num = '0024'",),
     "two revisions": ("INSERT INTO alembic_version VALUES ('0024')",),
-    "no administrator": ("UPDATE app_user SET role = 'viewer'",),
-    "disabled administrator": ("UPDATE app_user SET disabled = 1",),
-    "expired administrator": (
-        "UPDATE app_user SET initial_password_expires_at = '2020-01-01T00:00:00.000Z'",
-    ),
     "costly password": (
         "UPDATE app_user SET password_hash = '$argon2id$v=19$m=4194304,t=3,p=4$"
         "c29tZXNhbHRzb21lc2FsdA$c29tZWhhc2hzb21laGFzaHNvbWVoYXNoc29tZWhhc2g' WHERE id = 2",
@@ -184,6 +180,47 @@ def test_rows_that_caudal_never_writes(name: str, world: World, tmp_path: Path) 
             conn.execute(statement)
 
     assert outcome(world, seal(spoilt(world, tmp_path, change))) == "E_BACKUP_OPEN"
+
+
+def _in(**time: int) -> str:
+    at = datetime.now(UTC) + timedelta(**time)
+    return at.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+NOBODY: dict[str, str] = {
+    "no administrator": "role = 'viewer'",
+    "disabled administrator": "disabled = 1",
+    "expired administrator": "initial_password_expires_at = '2020-01-01T00:00:00.000Z'",
+    "about to expire": f"initial_password_expires_at = '{_in(minutes=50)}'",
+}
+
+
+@pytest.mark.parametrize("name", NOBODY)
+def test_nobody_could_administer(name: str, world: World, tmp_path: Path) -> None:
+    """A copy made well, with its password: the reason is told, and it is no wrong password."""
+    data = spoilt(world, tmp_path, lambda c: c.execute(f"UPDATE app_user SET {NOBODY[name]}"))  # noqa: S608
+    assert outcome(world, seal(data)) == "E_BACKUP_NO_ADMIN"
+    assert world.target.services.backups._failures == 0
+
+
+def test_the_password_of_the_administrator_expires_before_confirming(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    change = f"UPDATE app_user SET initial_password_expires_at = '{_in(minutes=90)}'"  # noqa: S608
+    data = seal(spoilt(world, tmp_path, lambda c: c.execute(change)))
+    rested(world)
+    assert sup.check(world.target, sup.send(world.target, data)) is None
+    restarts: list[int] = []
+    monkeypatch.setattr(world.target.services.backups, "restart", lambda: restarts.append(1))
+    monkeypatch.setattr(restore, "ENOUGH_TO_SIGN_IN", timedelta(minutes=91))  # time goes by
+    body = {"word": "restaurar", "both": False, **sup.CONFIRM}
+    assert sup.post(world.target, "/backup/restore/confirm", body).status_code == 202
+    error = sup.status(world.target)["error"]
+    assert error is not None
+    assert error["error"] == "E_BACKUP_NO_ADMIN"
+    assert restarts == []
+    assert not (world.root / "restore").exists()
+    assert list((world.root / "tmp").iterdir()) == []
 
 
 def test_not_a_database_or_a_damaged_one(world: World) -> None:

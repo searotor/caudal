@@ -29,7 +29,7 @@ from app.auth.throttle import delay_for
 from app.backup import format as fmt
 from app.backup.create import Created, Slot, SpaceError, create, need_space
 from app.backup.place import Outcome
-from app.backup.restore import Opened, Preview, Target, leave_ready, open_copy
+from app.backup.restore import NoAdministratorError, Opened, Preview, Target, leave_ready, open_copy
 from app.core.roles import require_admin
 from app.core.types import Actor
 from app.db import models as m
@@ -230,6 +230,9 @@ class Backups:
                 error = BackupError(exc.code)
             except SpaceError:
                 error = BackupError("E_BACKUP_SPACE")
+            except NoAdministratorError:
+                log_event(_log, logging.WARNING, "BACKUP_NOT_OPENED", reason="no_administrator")
+                error = BackupError("E_BACKUP_NO_ADMIN")
             except Exception as exc:  # noqa: BLE001 - the page needs an answer, whatever it was
                 full = isinstance(exc, OSError) and exc.errno in {errno.ENOSPC, errno.EDQUOT}
                 error = BackupError("E_BACKUP_SPACE" if full else "E_INTERNAL")
@@ -442,12 +445,15 @@ class Backups:
         def work() -> None:
             try:
                 self._require_empty()
-                leave_ready(opened, self._tmp, self._target(user_pk), both_in_use=both_in_use)
+                target = self._target(user_pk)
+                leave_ready(opened, self._tmp, target, both_in_use=both_in_use, by=by)
             except BaseException:
                 with self._lock:
                     self._drop_upload()  # it may be half changed: it has to be sent again
                 raise
-            log_event(_log, logging.INFO, "RESTORE_READY")
+            log_event(
+                _log, logging.INFO, "RESTORE_READY", actor_kind=by.kind, actor_id=int(by.id or 0)
+            )
             self.restart()
 
         with self._lock:

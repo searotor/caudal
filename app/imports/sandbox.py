@@ -182,7 +182,7 @@ def _reject_constant(_: str) -> Any:
 # --------------------------------------------------------------------------- child
 
 
-def _apply_rlimits(limits: Limits) -> None:
+def apply_rlimits(limits: Limits) -> None:
     import resource
 
     def attempt(which: int, soft: int, hard: int | None = None) -> None:
@@ -231,7 +231,7 @@ def _child_main(conn: Connection, params: dict[str, Any], hook: Reader | None = 
             def read(data: bytes, options: FileOptions, limits: Limits) -> Workbook:
                 return read_workbook(data, file_type, options, limits)
 
-        _apply_rlimits(limits)
+        apply_rlimits(limits)
         data = _read_file(Path(params["path"]), limits)
         payload = {"ok": encode_workbook(read(data, options, limits))}
     except BaseException as exc:  # noqa: BLE001  (everything is reported as a coded error)
@@ -265,7 +265,7 @@ def _grid_child_main(
         scrub_environ()
         limits = Limits(**params["limits"])
         job = GridJob(**params["job"])
-        _apply_rlimits(limits)
+        apply_rlimits(limits)
         payload = {"ok": (hook or interpret_job)(job).model_dump_json()}
     except BaseException as exc:  # noqa: BLE001  (everything is reported as a coded error)
         payload = {"err": _error_payload(exc)}
@@ -387,29 +387,35 @@ class ReaderSandbox:
     def _run_child(
         self, target: Callable[..., None], params: dict[str, Any], hook: Any, limits: Limits
     ) -> bytes:
-        ctx = multiprocessing.get_context("spawn")
-        receiver, sender = ctx.Pipe(duplex=False)
-        proc = ctx.Process(target=target, args=(sender, params, hook), daemon=True)
-        try:
-            proc.start()
+        return run_child(target, (params, hook), limits.wall_clock_seconds)
+
+
+def run_child(target: Callable[..., None], args: tuple[Any, ...], seconds: float) -> bytes:
+    """What ``target(connection, *args)`` answers from a process of its own, which is killed when
+    it takes longer than ``seconds``."""
+    ctx = multiprocessing.get_context("spawn")
+    receiver, sender = ctx.Pipe(duplex=False)
+    proc = ctx.Process(target=target, args=(sender, *args), daemon=True)
+    try:
+        proc.start()
+        sender.close()
+        deadline = time.monotonic() + seconds
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ReaderKilled(E_FILE_READER_KILLED, "timeout")
+            if receiver.poll(min(0.1, remaining)):
+                try:
+                    return bytes(receiver.recv_bytes(MAX_RESULT_BYTES))
+                except (EOFError, OSError):
+                    proc.join(2)
+                    raise ReaderKilled(E_FILE_READER_KILLED, f"exit:{proc.exitcode}") from None
+    finally:
+        if proc.is_alive():
+            proc.kill()
+        proc.join(5)
+        receiver.close()
+        with contextlib.suppress(OSError):
             sender.close()
-            deadline = time.monotonic() + limits.wall_clock_seconds
-            while True:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise ReaderKilled(E_FILE_READER_KILLED, "timeout")
-                if receiver.poll(min(0.1, remaining)):
-                    try:
-                        return bytes(receiver.recv_bytes(MAX_RESULT_BYTES))
-                    except (EOFError, OSError):
-                        proc.join(2)
-                        raise ReaderKilled(E_FILE_READER_KILLED, f"exit:{proc.exitcode}") from None
-        finally:
-            if proc.is_alive():
-                proc.kill()
-            proc.join(5)
-            receiver.close()
-            with contextlib.suppress(OSError):
-                sender.close()
-            with contextlib.suppress(ValueError):
-                proc.close()
+        with contextlib.suppress(ValueError):
+            proc.close()

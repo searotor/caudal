@@ -11,7 +11,21 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Final
 
-from sqlalchemy import create_engine, delete, event, or_, select, update
+from sqlalchemy import (
+    LargeBinary,
+    cast,
+    column,
+    create_engine,
+    delete,
+    event,
+    func,
+    literal,
+    or_,
+    select,
+    table,
+    update,
+)
+from sqlalchemy.dialects import sqlite
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
 
@@ -31,11 +45,21 @@ _LEFT_OUT: Final = (
     "allowed_hosts",
 )
 _LEFT_OUT_PREFIXES: Final = ("credential_notices.", "key_check.", "key_check2.")
-_MAX_VALUE: Final = 64 * 2**20  # of one value; what the application stores is far smaller
+_MAX_VALUE: Final = 16 * 2**20  # of one value; what the application stores is far smaller
+_MAX_HEAP: Final = 256 * 2**20  # of SQLite in the process that looks at a received copy
+# The tables that are read whole: the bytes of the longest value of each one, and its rows.
+_SHORT: Final = {"app_user": (1024, 1000), "ha_user": (1024, 1000), "setting": (2**20, 5000)}
+_MAX_SETTINGS: Final = 16 * 2**20  # of all the settings together
 _MAX_SQL: Final = 1_000_000
 _MAX_SECONDS: Final = 1800.0
 _SQLITE_MAGIC: Final = b"SQLite format 3\x00"
 _REVISION: Final = re.compile(r"[0-9A-Za-z_]{1,32}")
+
+
+def limit_heap() -> None:
+    """The most memory that SQLite takes in this whole process, from here on."""
+    with closing(sqlite3.connect(":memory:")) as conn:
+        conn.execute(f"PRAGMA hard_heap_limit={_MAX_HEAP:d}")
 
 
 def _open_untrusted(path: Path) -> sqlite3.Connection:
@@ -67,16 +91,38 @@ def inspect(path: Path, revision: str) -> None:
         with closing(_open_untrusted(path)) as conn:
             if not same_schema(conn, revision):
                 raise CopyError("database_schema")
-            if conn.execute("SELECT version_num FROM alembic_version").fetchall() != [(revision,)]:
+            # cut short: a value can be as long as the file
+            found = conn.execute("SELECT substr(version_num, 1, 40) FROM alembic_version")
+            if found.fetchmany(2) != [(revision,)]:
                 raise CopyError("database_revision")
+            _require_short(conn)
             if conn.execute("PRAGMA encoding").fetchone() != ("UTF-8",):
                 raise CopyError("database_encoding")
             if conn.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
                 raise CopyError("database_integrity")
             if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
                 raise CopyError("database_references")
-    except (sqlite3.Error, UnicodeDecodeError, OverflowError):
+    except (sqlite3.Error, UnicodeDecodeError, OverflowError, MemoryError):
         raise CopyError("database_unreadable") from None
+
+
+def _require_short(conn: sqlite3.Connection) -> None:
+    """The values of the tables that are read whole are as short as the ones we write."""
+    for name, (longest, rows) in _SHORT.items():
+        names = [str(r[0]) for r in conn.execute("SELECT name FROM pragma_table_info(?)", (name,))]
+        source = table(name, *(column(n) for n in names))
+        long = or_(*(func.length(cast(c, LargeBinary)) > longest for c in source.c))
+        for query in (
+            select(literal(1)).select_from(source).where(long).limit(1),
+            select(literal(1)).select_from(source).limit(1).offset(rows),
+        ):
+            options = {"literal_binds": True}
+            text = str(query.compile(dialect=sqlite.dialect(), compile_kwargs=options))
+            if conn.execute(text).fetchone() is not None:
+                raise CopyError("database_long_values")
+    (total,) = conn.execute("SELECT sum(length(CAST(value AS BLOB))) FROM setting").fetchone()
+    if (total or 0) > _MAX_SETTINGS:
+        raise CopyError("database_long_values")
 
 
 def revision_of(path: Path) -> str:
