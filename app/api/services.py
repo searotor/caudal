@@ -48,6 +48,7 @@ from app.db.datadir import (
     check_permissions,
     prepare_data_dir,
     record_key_checks,
+    repair_key_files,
 )
 from app.db.engine import (
     create_db_engine,
@@ -237,6 +238,7 @@ def build_services(
     except BaseException:
         engine.dispose()
         raise
+    repair_key_files(paths)
     check_permissions(paths)
     factory = make_session_factory(engine)
     record_key_checks(factory, paths)

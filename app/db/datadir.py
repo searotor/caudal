@@ -232,6 +232,39 @@ def prepare_data_dir(root: Path, *, accept_new_keys: bool = False) -> DataPaths:
     return paths
 
 
+def make_private(fd: int) -> bool:
+    """Take back the access of others to a file of ours (moving or restoring data can widen it).
+
+    Returns whether anything was changed. Raises ``PermissionError`` when it is not a regular file
+    that is ours alone: a file of someone else, or one with a second name, is not trusted.
+    """
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode):
+        raise PermissionError
+    if not info.st_mode & 0o077:
+        return False
+    if info.st_uid != os.geteuid() or info.st_nlink != 1:
+        raise PermissionError
+    os.fchmod(fd, FILE_MODE)
+    return True
+
+
+def repair_key_files(paths: DataPaths) -> None:
+    """Make the key files private again at start; what cannot be repaired is only reported."""
+    for path in (paths.secret_key, paths.pepper_key, paths.root / "provider_keys.json"):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        except OSError:
+            continue  # missing, a link or unreadable: whoever reads it says so
+        try:
+            if make_private(fd):
+                log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", file=path.name)
+        except OSError:
+            continue  # check_permissions warns
+        finally:
+            os.close(fd)
+
+
 def check_permissions(paths: DataPaths) -> list[str]:
     """Return codes of laxer-than-required permissions and log each one (codes only)."""
     problems: list[str] = []

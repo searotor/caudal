@@ -14,7 +14,6 @@ import json
 import logging
 import os
 import re
-import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +23,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.types import Actor
 from app.db.audit import AuditAction, write_audit
+from app.db.datadir import make_private
 from app.logging import log_event
 from app.prices.registry import PROVIDERS
 from app.prices.settings import require_admin
@@ -93,7 +93,11 @@ class FileProviderKeyStore:
         except OSError:
             raise KeyStoreError("E_KEYS_INVALID") from None
         with os.fdopen(fd, "rb") as handle:
-            self._make_private(fd)
+            try:
+                if make_private(fd):
+                    log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", file=FILE_NAME)
+            except OSError:
+                raise KeyStoreError("E_KEYS_MODE") from None
             raw = handle.read(MAX_FILE_BYTES + 1)
         if len(raw) > MAX_FILE_BYTES:
             raise KeyStoreError("E_KEYS_INVALID")
@@ -108,25 +112,6 @@ class FileProviderKeyStore:
         if any(p not in _KEYED for p in data.keys):
             raise KeyStoreError("E_KEYS_INVALID")
         return data
-
-    @staticmethod
-    def _make_private(fd: int) -> None:
-        """Take back the access of others to our own file (a copy or a restore can widen it).
-
-        Refusing it for good would leave the user with no way out: the add-on has no shell.
-        """
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode):
-            raise KeyStoreError("E_KEYS_INVALID")
-        if not info.st_mode & 0o077:
-            return
-        if info.st_uid != os.geteuid() or info.st_nlink != 1:
-            raise KeyStoreError("E_KEYS_MODE")
-        try:
-            os.fchmod(fd, FILE_MODE)
-        except OSError:
-            raise KeyStoreError("E_KEYS_MODE") from None
-        log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED")
 
     def _save(self, data: _File) -> None:
         text = json.dumps(
