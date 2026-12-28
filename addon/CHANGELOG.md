@@ -12,6 +12,8 @@
   revisa «Por reasignar» y tus reglas.
 - La estimación de Previsión y la proyección del ahorro pueden dar otra cifra: ahora cuentan cada categoría por meses y la
   cuota entera de los préstamos. Tus saldos y movimientos no cambian.
+- Corregido: la cuota de un préstamo con una carencia posterior a la firma se vuelve a calcular al terminar la carencia. En
+  esos préstamos cambian la cuota, la deuda pendiente y tu patrimonio neto; en los demás, nada.
 - El add-on deja de estar marcado como experimental.
 - Corregido: en Ingresos y gastos, las categorías con subcategorías salían con el doble en la tabla del mes.
 - Corregido: «Proveedores de precios» no se abría si el fichero de claves tenía permisos de más.
@@ -29,6 +31,8 @@
   check «To be reassigned» and your rules.
 - The estimate of the forecast and the projection of your savings may give another figure: they now count each category by
   month and the whole payment of the loans. Your balances and movements do not change.
+- Fixed: the payment of a loan with a grace period after the signing is worked out again when that period ends. In those
+  loans the payment, the outstanding debt and your net worth change; in the others, nothing does.
 - The add-on is no longer marked as experimental.
 - Fixed: in Income and expenses, categories with subcategories showed twice their amount in the table of the month.
 - Fixed: «Price providers» did not open if the file of the keys had too many permissions.

@@ -28,8 +28,8 @@ The per-holder sensors (`Net worth of <holder>`) are off by default: you switch 
 
 | Sensor | What it shows | Unit | Default |
 | --- | --- | --- | --- |
-| Total net worth | Household wealth. | Base currency | On |
-| Net worth of *holder* | Each holder's share of the wealth, by their percentage. | Base currency | Off |
+| Total net worth | Financial wealth of the household: what is in the accounts, with the money of pending advances too. | Base currency | On |
+| Net worth of *holder* | Each holder's share of the financial wealth, by their percentage, without the money of others in pending advances. | Base currency | Off |
 | Return of the year (TWR) | Time-weighted return from 1 January to today; "unknown" if it cannot be calculated. | % | On |
 | Gain of the year | Change in wealth minus net contributions. | Base currency | On |
 | Liquidity | Current liquidity (see [Forecast of income and expenses](11-planned-expenses-liquidity.md)). | Base currency | On |
@@ -42,6 +42,9 @@ The per-holder sensors (`Net worth of <holder>`) are off by default: you switch 
 | Net worth with assets and debts | Financial net worth plus assets minus debts (see [Assets](19-assets-net-worth.md)). | Base currency | Disabled |
 | Total outstanding debt | Outstanding principal of all loans. | Base currency | Disabled |
 | Days to the next rate review | The smallest among the loans; a single figure, never per loan. | Days | Disabled |
+
+While an [advance to justify](25-budget.md) is pending, the holders do not add up to "Total net worth": the difference
+is what is pending.
 
 ### Price alert
 

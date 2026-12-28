@@ -8609,7 +8609,7 @@ Así el patrimonio no se mueve por un anticipo, ni el día que entra el dinero n
 | Previsión | Parte de la liquidez **menos** el dinero ajeno. Lo que le deben al usuario no se suma hasta que llega |
 | Pendientes de categoría, reglas y sugerencias | Con parte propia 0 no se pide categoría, no se le aplican reglas y el modelo no aprende de él. La categoría que tuviera se conserva y vuelve a contar si sale del anticipo |
 | Rentabilidad de inversiones | No cambia |
-| MQTT | El patrimonio publicado ya lo descuenta. Ni nombres ni entidades |
+| MQTT | «Patrimonio neto (con bienes y deudas)» y el patrimonio de cada titular lo descuentan. «Patrimonio total» es el patrimonio financiero y no lo descuenta (DECISIONS). Ni nombres ni entidades |
 | Invitado | No lo ve |
 
 **No se puede asignar** (con `E_ADVANCE_MOVEMENT`, que dice por qué): un traspaso entre cuentas propias, una operación de valores, una cuota de préstamo enlazada, la apertura o el cierre de un depósito, un movimiento de otra divisa, uno enlazado a una partida o uno que ya está en otro anticipo. Y al revés: un movimiento de un anticipo no se puede emparejar como traspaso, enlazar a un préstamo ni a una partida hasta sacarlo. Lo mismo que hoy hacen los enlaces de préstamos.

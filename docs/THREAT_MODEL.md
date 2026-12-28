@@ -1900,8 +1900,8 @@ La 1.1.0 se programó en etapas y cada una tuvo su revisión antes de integrarse
 Assistant, la CSP y las cookies. No hay dependencias nuevas de terceros en el navegador.
 
 **Actualización desde la 1.0.2.** Ensayada con la imagen del add-on y dos bases inventadas (3 y 18 MB): antes de migrar
-queda una copia con permisos `0600`; las migraciones 0023 a 0025 no quitan ni cambian movimientos, saldos, préstamos ni
-reglas; y con esa copia la 1.0.2 vuelve a funcionar con las mismas cifras.
+queda una copia con permisos `0600`; las migraciones 0023 a 0025 no quitan ni cambian movimientos, saldos ni reglas; la
+0024 pasa la comisión de apertura de cada préstamo a su lista de gastos, sin perderla; y con esa copia la 1.0.2 vuelve a funcionar con las mismas cifras.
 
 **Revisión de cierre (agente `seguridad`).** Ningún hallazgo crítico ni alto. S6-M1 (medio): el borrado total dejaba las
 pérdidas de años anteriores de cada titular, que son un ajuste, y las heredaba el siguiente titular; ahora se borran, y

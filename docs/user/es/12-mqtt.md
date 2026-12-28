@@ -28,8 +28,8 @@ Los sensores por titular (`Patrimonio de <titular>`) están desactivados por def
 
 | Sensor | Qué muestra | Unidad | Por defecto |
 | --- | --- | --- | --- |
-| Patrimonio total | Patrimonio del hogar. | Divisa base | Activado |
-| Patrimonio de *titular* | Parte del patrimonio de cada titular, según su porcentaje. | Divisa base | Desactivado |
+| Patrimonio total | Patrimonio financiero del hogar: lo que hay en las cuentas, también el dinero de anticipos pendientes. | Divisa base | Activado |
+| Patrimonio de *titular* | Parte del patrimonio financiero de cada titular, según su porcentaje, sin el dinero de otros de los anticipos pendientes. | Divisa base | Desactivado |
 | Rentabilidad del año (TWR) | Rentabilidad ponderada por tiempo de 1 de enero a hoy; «desconocido» si no se puede calcular. | % | Activado |
 | Ganancia del año | Variación del patrimonio menos las aportaciones netas. | Divisa base | Activado |
 | Liquidez | Liquidez actual (ver [Previsión de ingresos y gastos](11-planned-expenses-liquidity.md)). | Divisa base | Activado |
@@ -42,6 +42,9 @@ Los sensores por titular (`Patrimonio de <titular>`) están desactivados por def
 | Patrimonio neto (con bienes y deudas) | Patrimonio financiero más bienes menos deudas (ver [Bienes](19-assets-net-worth.md)). | Divisa base | Desactivado |
 | Deuda pendiente total | Capital pendiente de todos los préstamos. | Divisa base | Desactivado |
 | Días hasta la próxima revisión | El menor entre los préstamos; un solo número, nunca por préstamo. | Días | Desactivado |
+
+Mientras haya un [anticipo a justificar](25-budget.md) pendiente, la suma de los titulares no coincide con «Patrimonio
+total»: la diferencia es lo pendiente.
 
 ### Alerta de precio
 
