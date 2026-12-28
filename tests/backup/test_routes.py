@@ -152,6 +152,20 @@ def test_one_copy_that_lasts_an_hour(h: Harness, mode: Mode) -> None:
 
 
 @BOTH
+def test_discard_deletes_the_copy_and_what_was_received(
+    h: Harness, mode: Mode, copies: dict[Mode, bytes]
+) -> None:
+    """What the total deletion of the data calls."""
+    sup.make_copy(h)
+    token = sup.send(h, copies[mode])
+    assert sup.check(h, token) is None
+    assert len(tmp_files(h)) > 2
+    h.services.backups.discard()
+    assert tmp_files(h) == []
+    assert h.call("admin", "GET", "/backup/download").status_code == 404
+
+
+@BOTH
 def test_no_room_or_a_failure_leave_nothing(
     h: Harness, mode: Mode, monkeypatch: pytest.MonkeyPatch
 ) -> None:

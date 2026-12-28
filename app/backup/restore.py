@@ -11,14 +11,13 @@ from typing import Any, Final, Literal
 
 from argon2 import Type, extract_parameters
 from argon2.exceptions import InvalidHashError
-from pydantic import ValidationError
 from sqlalchemy import func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.auth.modes import AddonOptions, Mode
 from app.backup import format as fmt
-from app.backup import place
+from app.backup import place, provider_keys
 from app.backup.create import Slot, need_space
 from app.backup.database import inspect as inspect_database
 from app.backup.database import leave_out, session_on
@@ -30,7 +29,6 @@ from app.db.datadir import DataPaths
 from app.db.engine import DatabaseStartupError, create_db_engine, head_revision, upgrade_to_head
 from app.imports.tmpfiles import TmpFiles
 from app.imports.types import TmpFile
-from app.prices.keys import _File as ProviderKeysFile
 
 _INSTALL_ID: Final = re.compile(rb"[0-9a-f]{16}")
 _VERSION: Final = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:(\.dev|rc)([0-9]+))?")
@@ -164,13 +162,10 @@ def _check_small_files(opened: Opened, tmp: TmpFiles) -> None:
         tmp.path(opened.files["install_id"]).read_bytes()
     ):
         raise fmt.CopyError("install_id")
-    if "provider_keys.json" in opened.files:
-        try:
-            ProviderKeysFile.model_validate_json(
-                tmp.path(opened.files["provider_keys.json"]).read_bytes()
-            )
-        except ValidationError:
-            raise fmt.CopyError("provider_keys") from None
+    if "provider_keys.json" in opened.files and not provider_keys.usable(
+        tmp.path(opened.files["provider_keys.json"]).read_bytes()
+    ):
+        raise fmt.CopyError("provider_keys")
 
 
 def _look(opened: Opened, tmp: TmpFiles, target: Target, index: fmt.Index) -> Preview:

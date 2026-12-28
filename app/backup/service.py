@@ -279,7 +279,7 @@ class Backups:
                     detail={"bytes": made.file.size},
                     actor=by,
                 )
-            log_event(_log, logging.INFO, "BACKUP_CREATED")
+            log_event(_log, logging.INFO, "BACKUP_CREATED", keys_left_out=made.keys_left_out)
 
         def safe_work() -> None:
             try:

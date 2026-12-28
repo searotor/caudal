@@ -3,8 +3,9 @@
 {% import "backup/_parts.html" as parts with context %}
 {% set nav_current = "/backup" %}
 {% set busy = data.state.working == "create" %}
-{% block title %}{{ _("Backup") }}{% endblock %}
-{% block head_extra %}{% if busy %}{{ parts.again(3) }}{% endif %}{% endblock %}
+{% block title %}{{ _("Backup and restore") }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">
+{% if busy %}{{ parts.again(3) }}{% endif %}{% endblock %}
 {% block scripts %}<script src="{{ base_path }}/static/js/backup.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
 {% block content %}
 <div data-page="backup-create" data-working="{{ data.state.working or '' }}">
@@ -19,7 +20,8 @@
     <dt>{{ _("Size") }}</dt><dd>{{ ui.num(data.made.bytes / 1000000, 1, 1) }} MB</dd>
     <dt>{{ _("Contains") }}</dt><dd>{{ parts.holds(data.made.accounts, data.made.movements) }}</dd>
   </dl>
-  <p>{{ _("Download it and keep it outside this machine. Caudal deletes its own copy within an hour.") }}</p>
+  {% if data.made.keys_left_out %}<p class="alert alert-warning mt" role="alert">{{ _("The keys of the price providers are not in the copy, because their file is damaged. You will have to type them again after restoring.") }}</p>{% endif %}
+  <p class="mt">{{ _("Download it and keep it outside this machine. Caudal deletes its own copy within an hour.") }}</p>
   <div class="form-actions">
     <a class="btn btn-primary" href="{{ base_path }}/backup/download" download="{{ data.made.name }}">{{ _("Download") }}</a>
     <a class="btn btn-secondary" href="{{ base_path }}/backup?new=true">{{ _("Back") }}</a>

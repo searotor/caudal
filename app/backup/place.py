@@ -121,6 +121,18 @@ def _digest(path: Path) -> _File:
     return _File(size=size, sha256=digest.hexdigest())
 
 
+def _private(path: Path) -> None:
+    """Only for us, also a file that stays and that somebody had opened to others."""
+    try:
+        fd = os.open(path.absolute(), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return
+    try:
+        os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 def _ours(folder: Path) -> bool:
     try:
         info = os.lstat(folder)
@@ -223,6 +235,8 @@ def _forward(root: Path, waiting: Path, manifest: _Manifest, before: set[str]) -
             current.replace(old)
         if name in manifest.files:
             new.replace(current)
+    for name in (DATABASE, SECRET, PEPPER, PROVIDER_KEYS):
+        _private(root / name)
     for folder in (waiting / "old", waiting / "new", root):
         _sync_dir(folder)
 

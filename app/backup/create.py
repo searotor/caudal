@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import shutil
 import sqlite3
@@ -14,6 +15,7 @@ from typing import Final
 from sqlalchemy import func, select
 
 from app.backup import format as fmt
+from app.backup import provider_keys as keys_file
 from app.backup.database import inspect, leave_out, revision_of, session_on
 from app.db import models as m
 from app.db.datadir import DataPaths
@@ -33,6 +35,7 @@ class Created:
     file: TmpFile
     accounts: int
     movements: int
+    keys_left_out: bool  # the ones of the providers were asked for, but their file is damaged
 
 
 def need_space(folder: Path, size: int) -> None:
@@ -92,27 +95,32 @@ def create(
         sources = {
             fmt.SECRET: paths.secret_key,
             fmt.PEPPER: paths.pepper_key,
-            fmt.PROVIDER_KEYS: paths.root / fmt.PROVIDER_KEYS,
             fmt.INSTALL_ID: paths.root / fmt.INSTALL_ID,
         }
         small = {
             name: source.read_bytes()
             for name, source in sources.items()
-            if source.is_file()
-            and not source.is_symlink()
-            and (provider_keys or name != fmt.PROVIDER_KEYS)
+            if source.is_file() and not source.is_symlink()
         }
+        keys_left_out = False
+        if provider_keys:
+            with contextlib.suppress(FileNotFoundError):  # no key has ever been typed
+                raw = keys_file.read(paths.root)
+                keys_left_out = raw is None
+                if raw is not None:
+                    small[fmt.PROVIDER_KEYS] = raw
+        names = [name for name in fmt.NAMES if name in small]  # in the order of the format
         index = fmt.Index(
             version=version,
             revision=revision,
             files=(
-                *(_entry(name, iter((data,))) for name, data in small.items()),
+                *(_entry(name, iter((small[name],))) for name in names),
                 _entry(fmt.DATABASE, pieces(path)),
             ),
         )
         header = fmt.Header.new()
         with slot():
             key = fmt.derive_key(password, header)
-        content = fmt.content(index, [*((data,) for data in small.values()), pieces(path)])
+        content = fmt.content(index, [*((small[name],) for name in names), pieces(path)])
         file = tmp.write(fmt.seal(key, header, content), fmt.MAX_COPY_BYTES)
-    return Created(file, accounts, movements)
+    return Created(file, accounts, movements, keys_left_out)

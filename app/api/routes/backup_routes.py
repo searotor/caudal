@@ -68,6 +68,7 @@ async def backup_page(request: Request) -> Response:
             "bytes": made.file.size,
             "accounts": made.accounts,
             "movements": made.movements,
+            "keys_left_out": made.keys_left_out,
         },
     }
     return respond(request, data, page="backup/index.html")

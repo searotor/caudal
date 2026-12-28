@@ -73,6 +73,8 @@ SCREENS = (
     "/users",
     "/audit",
     "/export",
+    "/backup",
+    "/backup/restore",
 )
 RUN = "(options) => axe.run(document, options)"
 

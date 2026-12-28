@@ -47,8 +47,8 @@
       <dt>{{ _("Movements") }}</dt><dd>{{ ui.num(seen.movements) }}{% if seen.first %}{{ _(", from %(first)s to %(last)s") % {"first": ui.fdate(seen.first) | striptags, "last": ui.fdate(seen.last) | striptags} }}{% endif %}</dd>
       {% if not seen.keeps_users %}<dt>{{ _("Users") }}</dt><dd>{{ ui.num(seen.users) }}</dd>{% endif %}
     </dl>
-    {% if seen.older %}<p class="muted">{{ _("It is from an earlier version. Caudal will bring it up to date when restoring it.") }}</p>{% endif %}
-    <h3>{{ _("What changes here") }}</h3>
+    {% if seen.older %}<p class="muted mt">{{ _("It is from an earlier version. Caudal will bring it up to date when restoring it.") }}</p>{% endif %}
+    <h3 class="mt">{{ _("What changes here") }}</h3>
     <ul>
       <li>{{ _("All the data and settings of the copy come in.") }}</li>
       <li>{% if seen.keeps_users %}{{ _("The copy comes from Home Assistant and has no users with a password: the users of this installation stay.") }}{% else %}{{ _("The users of this installation are replaced by those of the copy.") }}{% endif %}</li>
@@ -69,7 +69,7 @@
       </div>
     </fieldset>
     {% endif %}
-    <div class="form-actions">
+    <div class="form-actions mt">
       <button type="button" class="btn btn-primary" id="restore-next" hidden>{{ _("Continue") }}</button>
       <button type="submit" class="btn btn-secondary" form="restore-cancel">{{ _("Cancel") }}</button>
     </div>
@@ -82,7 +82,7 @@
       <input type="text" id="restore-word" name="word" required autocomplete="off" autocapitalize="characters" data-word="{{ word }}">
     </div>
     {{ parts.problem(data.state.error, data.sent) }}
-    <div class="form-actions">
+    <div class="form-actions mt">
       <button type="submit" class="btn btn-primary" id="restore-do">{{ _("Restore") }}</button>
       <button type="button" class="btn btn-secondary" id="restore-back" hidden>{{ _("Back") }}</button>
     </div>

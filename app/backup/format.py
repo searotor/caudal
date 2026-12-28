@@ -40,7 +40,7 @@ HEADER_BYTES: Final = _HEADER.size
 _LENGTH: Final = struct.Struct(">I")
 
 DATABASE: Final = "caudal.db"
-SECRET: Final = "secret.key"  # noqa: S105  # nosec B105 - a file name
+SECRET: Final = "secret.key"  # noqa: S105 - a file name
 PEPPER: Final = "pepper.key"
 PROVIDER_KEYS: Final = "provider_keys.json"
 INSTALL_ID: Final = "install_id"
@@ -48,11 +48,12 @@ INSTALL_ID: Final = "install_id"
 NAMES: Final = (SECRET, PEPPER, PROVIDER_KEYS, INSTALL_ID, DATABASE)
 _REQUIRED: Final = frozenset({SECRET, PEPPER, DATABASE})
 MAX_DATABASE_BYTES: Final = 4 * 2**30
+MAX_PROVIDER_KEYS_BYTES: Final = 64 * 1024
 _SIZES: Final[Mapping[str, tuple[int, int]]] = {
     SECRET: (32, 32),
     PEPPER: (32, 32),
     INSTALL_ID: (16, 16),
-    PROVIDER_KEYS: (1, 64 * 1024),
+    PROVIDER_KEYS: (1, MAX_PROVIDER_KEYS_BYTES),
     DATABASE: (512, MAX_DATABASE_BYTES),
 }
 MAX_INDEX_BYTES: Final = 16 * 1024
