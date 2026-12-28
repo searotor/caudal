@@ -64,6 +64,8 @@ class AuditAction(StrEnum):
     RECONCILIATION_OPENING = "reconciliation.opening"
     RECONCILIATION_ACCEPT = "reconciliation.accept"
     DATA_WIPE = "data.wipe"
+    BACKUP_CREATE = "backup.create"
+    BACKUP_RESTORE = "backup.restore"
     INSTITUTION_CREATE = "institution.create"
     INSTITUTION_UPDATE = "institution.update"
     INSTITUTION_DELETE = "institution.delete"

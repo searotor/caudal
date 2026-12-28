@@ -9,13 +9,14 @@ import logging
 import os
 import secrets
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from sqlalchemy import Connection, delete, select
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.backup.place import Outcome, PlaceError, place_pending
 from app.core.types import SYSTEM_ACTOR
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
@@ -47,6 +48,7 @@ class DataPaths:
     secret_key: Path
     pepper_key: Path
     tmp: Path
+    restored: Outcome | None = None  # what this start did with a copy that was waiting
 
 
 def data_paths(root: Path) -> DataPaths:
@@ -213,6 +215,11 @@ def prepare_data_dir(root: Path, *, accept_new_keys: bool = False) -> DataPaths:
         raise DataDirError("E_DATA_SYMLINK")
     paths.tmp.mkdir(mode=DIR_MODE, exist_ok=True)
     paths.tmp.chmod(DIR_MODE)
+    # First of all: a restoration cut half way is completed before anyone looks at the files.
+    try:
+        paths = replace(paths, restored=place_pending(root))
+    except PlaceError as exc:
+        raise DataDirError(exc.code) from None
     _refuse_a_lost_database(paths)
     # The database is created before the keys: keys without a database always mean it was lost.
     engine = create_db_engine(paths.db)

@@ -1,0 +1,144 @@
+"""The database inside a copy: looking at it without trusting it, and leaving out what is not for
+another installation (stage 5, 5.2 and 5.5). Everything here works on a file of ``<data>/tmp``."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+import time
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from pathlib import Path
+from typing import Any, Final
+
+from sqlalchemy import create_engine, delete, event, or_, select, update
+from sqlalchemy.engine import URL
+from sqlalchemy.orm import Session
+
+from app.backup.format import CopyError
+from app.backup.schema import same_schema
+from app.db import models as m
+from app.imports.grid_service import drop_grid
+
+# What belongs to this machine, to its keys or to what is going on in it now. The check values of
+# the keys are written again at the first start.
+_LEFT_OUT: Final = (
+    "setup_token_sha256",
+    "setup_token_expires_at",
+    "admin_promotion_notices",
+    "premigration_clean_start",
+    "wipe_copies_pending",
+    "allowed_hosts",
+)
+_LEFT_OUT_PREFIXES: Final = ("credential_notices.", "key_check.", "key_check2.")
+_MAX_VALUE: Final = 64 * 2**20  # of one value; what the application stores is far smaller
+_MAX_SQL: Final = 1_000_000
+_MAX_SECONDS: Final = 1800.0
+_SQLITE_MAGIC: Final = b"SQLite format 3\x00"
+_REVISION: Final = re.compile(r"[0-9A-Za-z_]{1,32}")
+
+
+def _open_untrusted(path: Path) -> sqlite3.Connection:
+    """Read only, and nothing that the file says is run: no views, no triggers, no functions
+    named by its schema, no extensions (off unless they are asked for)."""
+    uri = f"{path.absolute().as_uri()}?mode=ro&immutable=1"
+    conn = sqlite3.connect(uri, uri=True, cached_statements=0)
+    conn.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
+    conn.setconfig(sqlite3.SQLITE_DBCONFIG_TRUSTED_SCHEMA, False)
+    conn.setconfig(sqlite3.SQLITE_DBCONFIG_ENABLE_VIEW, False)
+    conn.setconfig(sqlite3.SQLITE_DBCONFIG_ENABLE_TRIGGER, False)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _MAX_VALUE)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, _MAX_SQL)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
+    deadline = time.monotonic() + _MAX_SECONDS
+    conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 100_000)
+    conn.execute("PRAGMA cell_size_check=ON")
+    return conn
+
+
+def inspect(path: Path, revision: str) -> None:
+    """Refuse a database that is not exactly one that Caudal could have written at ``revision``.
+
+    The schema goes first: until it is known to be ours, no table is read."""
+    with path.open("rb") as handle:
+        if handle.read(len(_SQLITE_MAGIC)) != _SQLITE_MAGIC:
+            raise CopyError("database_header")
+    try:
+        with closing(_open_untrusted(path)) as conn:
+            if not same_schema(conn, revision):
+                raise CopyError("database_schema")
+            if conn.execute("SELECT version_num FROM alembic_version").fetchall() != [(revision,)]:
+                raise CopyError("database_revision")
+            if conn.execute("PRAGMA encoding").fetchone() != ("UTF-8",):
+                raise CopyError("database_encoding")
+            if conn.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
+                raise CopyError("database_integrity")
+            if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise CopyError("database_references")
+    except (sqlite3.Error, UnicodeDecodeError, OverflowError):
+        raise CopyError("database_unreadable") from None
+
+
+def revision_of(path: Path) -> str:
+    """The revision a database says it has, for a copy made by this very application."""
+    with closing(_open_untrusted(path)) as conn:
+        (value,) = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+    if not isinstance(value, str) or not _REVISION.fullmatch(value):
+        raise CopyError("database_revision")
+    return value
+
+
+def _pragmas(connection: Any, _record: Any) -> None:
+    cursor = connection.cursor()
+    try:
+        cursor.execute("PRAGMA trusted_schema=OFF")
+        cursor.execute("PRAGMA journal_mode=DELETE")  # a single file, with nothing beside it
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA secure_delete=ON")  # what is left out does not stay in free pages
+    finally:
+        cursor.close()
+
+
+@contextmanager
+def session_on(path: Path) -> Iterator[Session]:
+    """A transaction on a copy. Not the engine of the application: that one leaves a WAL beside
+    the file and tells the caches that the data of the installation changed."""
+    engine = create_engine(URL.create("sqlite", database=str(path)), hide_parameters=True)
+    event.listen(engine, "connect", _pragmas)
+    try:
+        with Session(engine, expire_on_commit=False) as session, session.begin():
+            yield session
+    finally:
+        engine.dispose()
+
+
+def leave_out(session: Session) -> None:
+    """Remove the open sessions, the notices and delays of signing in, the previews that were not
+    imported and the notes about this machine. The database is at the current revision."""
+    session.execute(delete(m.UserSession))
+    session.execute(
+        update(m.AppUser).values(
+            failed_logins=0, next_attempt_at=None, slow_failures=0, last_failed_at=None
+        )
+    )
+    session.execute(
+        delete(m.Setting).where(
+            or_(
+                m.Setting.key.in_(_LEFT_OUT),
+                *(m.Setting.key.startswith(p, autoescape=True) for p in _LEFT_OUT_PREFIXES),
+            )
+        )
+    )
+    previews = list(
+        session.scalars(
+            select(m.ImportBatch.id).where(m.ImportBatch.status == m.BatchStatus.PREVIEW)
+        )
+    )
+    for batch_id in previews:  # as `Importer.expire_previews` leaves them
+        session.execute(delete(m.ImportRow).where(m.ImportRow.batch_id == batch_id))
+        drop_grid(session, batch_id)
+        session.execute(
+            update(m.ImportBatch)
+            .where(m.ImportBatch.id == batch_id)
+            .values(status=m.BatchStatus.EXPIRED, state="{}")
+        )

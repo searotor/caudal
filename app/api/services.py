@@ -30,6 +30,7 @@ from app.auth.setup import SetupToken
 from app.auth.throttle import LoginThrottle
 from app.auth.tls import TlsFiles, prepare_tls
 from app.auth.users import UserService
+from app.backup.service import Backups
 from app.budget.estimates import BudgetEstimates
 from app.budget.observations import Observations
 from app.budget.recurring import RecurringService
@@ -149,6 +150,7 @@ class Services:
     maintenance: Maintenance
     today: Callable[[], date]
     hasher: Argon2PasswordHasher
+    backups: Backups
     tls_files: TlsFiles | None = None
     mqtt: MqttService | None = None
     sessions: SessionStore | None = None
@@ -337,6 +339,16 @@ def build_services(
         maintenance=None,  # type: ignore[arg-type]
         today=today or local_today_factory(factory),
         hasher=hasher,
+        backups=Backups(
+            factory,
+            paths,
+            tmp,
+            hasher.slot,
+            mode=config.mode,
+            version=config.version,
+            options=config.addon_options,
+            scheduler=scheduler,
+        ),
         tls_files=tls_files,
     )
     services.change_hooks.append(services.summary.invalidate)
