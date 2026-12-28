@@ -158,6 +158,7 @@ are warnings: Caudal still starts. These are the startup codes:
 | `E_RESTORE_INTEGRITY` | The snapshot to restore fails the integrity check. Nothing is restored. | Restore an earlier backup ([Backup and restore](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | The snapshot cannot be opened as a database. | Restore an earlier backup. |
 | `E_RESTORE_PLACE` | The files of a copy restored from the screen could not be moved. Nothing is lost: they are in `/data/restore`. | Check the free space and the permissions of `/data`, do not delete `/data/restore` and start again: it goes on where it was. |
+| `E_UNHANDLED` | Unexpected failure at start. | Start again. If it goes on, open an issue with the lines of the log, which do not carry your data. |
 | `RESTORE_UNDONE` | The restored installation did not start and the previous one is back. | Your data is as before. Look at the code of the line above (`STARTUP_REFUSED`). |
 | `RESTORE_DISCARDED` | The restoration was not made: part of the copy was missing (`incomplete`) or someone added data before the restart (`not_empty`). Nothing has been changed. | Restore the copy again in an empty installation. |
 | `E_RESTORE_FAILED` | The snapshot could not be copied into `/data`. | Check the free space and the permissions of `/data`, then start again. |
@@ -167,7 +168,7 @@ are warnings: Caudal still starts. These are the startup codes:
 | `W_PERM_DB_SHM` | Warning: the `caudal.db-shm` file is readable by other users. | Set mode `0600`. |
 | `W_PERM_SECRET_KEY` | Warning: `secret.key` is readable by other users. | Set mode `0600`. |
 | `W_PERM_PEPPER_KEY` | Warning: `pepper.key` is readable by other users. | Set mode `0600`. |
-| `W_KEYS_MODE_FIXED` | Warning: other users could read a key file (`secret.key`, `pepper.key` or `provider_keys.json`; the log says which); Caudal has made it private again (`0600`). | Nothing. If someone else can get into that machine or its copies, change the key of the provider. |
+| `W_KEYS_MODE_FIXED` | Warning: other users could read a key file (`secret.key`, `pepper.key` or `provider_keys.json`; the log says which one: `secret`, `pepper` or `providers`); Caudal has made it private again (`0600`). | Nothing. If someone else can get into that machine or its copies, change the key of the provider. |
 | `W_PERM_TMP` | Warning: the `tmp` folder is readable by other users. | Set mode `0700`. |
 | `W_PERM_TMP_FILE` | Warning: a file in `tmp` is readable by other users. | Set mode `0600`, or remove the file. |
 | `E_WIPE_COPIES` | The total deletion removed the data but not a copy in `pre-migration/` or `snapshot/`, or could not empty the database journal. | Restart Caudal (in Home Assistant, the add-on): it tries again at every start and once a day, only with what was there before the deletion. In Docker, if it goes on, check that those folders are not links. |

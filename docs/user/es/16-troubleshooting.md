@@ -159,6 +159,7 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `E_RESTORE_INTEGRITY` | La instantánea que se iba a restaurar no pasa la comprobación de integridad. No se restaura nada. | Restaura una copia anterior ([Copias de seguridad](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | La instantánea no se puede abrir como base de datos. | Restaura una copia anterior. |
 | `E_RESTORE_PLACE` | No se pudieron mover los ficheros de una copia restaurada desde la pantalla. No se pierde nada: están en `/data/restore`. | Revisa el espacio libre y los permisos de `/data`, no borres `/data/restore` y vuelve a arrancar: sigue donde se quedó. |
+| `E_UNHANDLED` | Fallo no previsto al arrancar. | Vuelve a arrancar. Si se repite, abre una incidencia con las líneas del registro, que no llevan tus datos. |
 | `RESTORE_UNDONE` | La instalación restaurada no arrancó y ha vuelto la que había. | Tus datos están como antes. Mira el código de la línea anterior (`STARTUP_REFUSED`). |
 | `RESTORE_DISCARDED` | No se hizo la restauración: faltaba parte de la copia (`incomplete`) o alguien añadió datos antes del reinicio (`not_empty`). No se ha cambiado nada. | Vuelve a restaurar la copia en una instalación vacía. |
 | `E_RESTORE_FAILED` | No se pudo copiar la instantánea a `/data`. | Revisa el espacio libre y los permisos de `/data`, y vuelve a arrancar. |
@@ -168,7 +169,7 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `W_PERM_DB_SHM` | Aviso: el fichero `caudal.db-shm` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_SECRET_KEY` | Aviso: `secret.key` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_PEPPER_KEY` | Aviso: `pepper.key` es legible por otros usuarios. | Pon permisos `0600`. |
-| `W_KEYS_MODE_FIXED` | Aviso: otros usuarios podían leer un fichero de claves (`secret.key`, `pepper.key` o `provider_keys.json`; el registro dice cuál); Caudal lo ha vuelto a hacer privado (`0600`). | Nada. Si otra persona puede entrar en ese equipo o en sus copias, cambia la clave en el proveedor. |
+| `W_KEYS_MODE_FIXED` | Aviso: otros usuarios podían leer un fichero de claves (`secret.key`, `pepper.key` o `provider_keys.json`; el registro dice cuál: `secret`, `pepper` o `providers`); Caudal lo ha vuelto a hacer privado (`0600`). | Nada. Si otra persona puede entrar en ese equipo o en sus copias, cambia la clave en el proveedor. |
 | `W_PERM_TMP` | Aviso: la carpeta `tmp` es legible por otros usuarios. | Pon permisos `0700`. |
 | `W_PERM_TMP_FILE` | Aviso: un fichero de `tmp` es legible por otros usuarios. | Pon permisos `0600`, o borra el fichero. |
 | `E_WIPE_COPIES` | El borrado total eliminó los datos, pero no una copia de `pre-migration/` o `snapshot/`, o no pudo vaciar el diario de la base de datos. | Reinicia Caudal (en Home Assistant, el add-on): lo reintenta en cada arranque y una vez al día, solo con lo que había antes del borrado. En Docker, si sigue, revisa que esas carpetas no sean enlaces. |

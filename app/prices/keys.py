@@ -95,7 +95,7 @@ class FileProviderKeyStore:
         with os.fdopen(fd, "rb") as handle:
             try:
                 if make_private(fd):
-                    log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", file=FILE_NAME)
+                    log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", which="providers")
             except OSError:
                 raise KeyStoreError("E_KEYS_MODE") from None
             raw = handle.read(MAX_FILE_BYTES + 1)

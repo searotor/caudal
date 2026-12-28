@@ -19,8 +19,7 @@ from app.db.engine import create_db_engine, upgrade_to_head
 
 @pytest.fixture(autouse=True)
 def restore_umask() -> Iterator[None]:
-    old = os.umask(0o022)
-    os.umask(old)
+    old = os.umask(0o022)  # whatever ran before in this process
     yield
     os.umask(old)
 

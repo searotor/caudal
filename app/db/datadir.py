@@ -258,14 +258,18 @@ def make_private(fd: int) -> bool:
 
 def repair_key_files(paths: DataPaths) -> None:
     """Make the key files private again at start; what cannot be repaired is only reported."""
-    for path in (paths.secret_key, paths.pepper_key, paths.root / "provider_keys.json"):
+    for which, path in (
+        ("secret", paths.secret_key),
+        ("pepper", paths.pepper_key),
+        ("providers", paths.root / "provider_keys.json"),
+    ):
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         except OSError:
             continue  # missing, a link or unreadable: whoever reads it says so
         try:
             if make_private(fd):
-                log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", file=path.name)
+                log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", which=which)
         except OSError:
             continue  # check_permissions warns
         finally:
