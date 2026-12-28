@@ -353,8 +353,8 @@ async def settings_wipe(request: Request) -> Response:
     await read_body(request)
     services, actor = sv(request), actor_of(request)
 
-    def work() -> None:
-        require_admin(actor)
+    def delete_all() -> bool:
+        """True if a copy of the deleted data may remain."""
         with services.factory.begin() as session:
             conn = session.connection()
             # an account another one settles in cannot be deleted before it
@@ -366,38 +366,39 @@ async def settings_wipe(request: Request) -> Response:
                 conn.execute(statement)
             write_audit(conn, AuditAction.DATA_WIPE, actor=actor)
         wiped_at = time.time_ns()
-        wal_left = False
+        left = False
         try:
             # the deleted rows do not stay in the -wal either; a busy database keeps them
-            wal_left = not truncate_wal(services.factory)
+            left = not truncate_wal(services.factory)
         except (OSError, sqlite3.Error, SQLAlchemyError) as exc:
             log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
-            wal_left = True
+            left = True
         failed = remove_copies(services.paths.db)  # no copy of the deleted data stays in /data
-        if failed or wal_left:  # the data is deleted; say that a copy may remain, keep trying
+        if failed or left:  # the data is deleted; say that a copy may remain, keep trying
             seen = left_behind(services.paths.db, failed)
             try:
                 note_pending_removal(services.factory, failed, wiped_at, seen)
             except SQLAlchemyError as exc:
                 log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
+            left = True
+        try:  # an encrypted copy, or one waiting to be restored: after the data, never before
+            services.backups.discard()
+        except OSError as exc:
+            log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
+            left = True
+        return left
+
+    def work() -> None:
+        require_admin(actor)
+        try:
+            with services.backups.reserved():  # a copy that began now would keep the data
+                left = delete_all()
+        except BackupError as exc:
+            raise ApiError(exc.status, exc.code) from None
+        if left:
             services.data_changed()  # an error answer does not run the hook of the route
             raise ApiError(409, "E_WIPE_COPIES")
 
-    def discard_copies() -> None:
-        """An encrypted copy, or one waiting to be restored: after the data, never before."""
-        try:
-            services.backups.discard()
-        except BackupError as exc:
-            raise ApiError(exc.status, exc.code) from None
-
     require_admin(actor)
-    if services.backups.working():  # a copy of what is being deleted would stay
-        raise ApiError(409, "E_BACKUP_BUSY")
-    try:
-        await run(work)
-    except ApiError as exc:
-        if exc.code == "E_WIPE_COPIES":  # the data is deleted
-            await run(discard_copies)
-        raise
-    await run(discard_copies)
+    await run(work)
     return ok()

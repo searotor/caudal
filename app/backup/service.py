@@ -13,7 +13,8 @@ import os
 import secrets
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from contextvars import copy_context
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -166,17 +167,24 @@ class Backups:
             if self._upload is not None and now - self._upload.at >= KEEP_SECONDS:
                 self._drop_upload()
 
-    def discard(self) -> None:
-        """Delete every copy made or received here (the total deletion of data)."""
+    @contextmanager
+    def reserved(self) -> Iterator[None]:
+        """Nothing is made, received or restored meanwhile (the total deletion of data)."""
         with self._lock:
             if self._running():
                 raise BackupError("E_BACKUP_BUSY")
+            job = self._job = _Job("wipe", "")
+        try:
+            yield
+        finally:
+            with self._lock:
+                job.running = False
+
+    def discard(self) -> None:
+        """Delete every copy made or received here; with the turn ``reserved``."""
+        with self._lock:
             self._drop_copy()
             self._drop_upload()
-
-    def working(self) -> bool:
-        with self._lock:
-            return self._running()
 
     def state(self, by: Actor) -> dict[str, Any]:
         """For the page that waits: codes and flags only."""
@@ -314,6 +322,9 @@ class Backups:
     def start(self, by: Actor, size: int) -> str:
         """Announce a file of ``size`` bytes; what was being received before is forgotten."""
         require_admin(by)
+        with self._lock:
+            if self._running():  # before looking at data that may be being deleted
+                raise BackupError("E_BACKUP_BUSY")
         self._require_empty()
         if size > fmt.MAX_COPY_BYTES:
             raise BackupError("E_BACKUP_LARGE")
@@ -344,11 +355,13 @@ class Backups:
         require_admin(by)
         self.tidy()
         with self._lock:
+            if self._running():
+                raise BackupError("E_BACKUP_BUSY")
             upload = self._mine(by, token)
             if number == upload.number - 1:
                 return upload.received
             expected = min(CHUNK_BYTES, upload.size - upload.received)
-            if self._running() or number != upload.number or not data or len(data) != expected:
+            if number != upload.number or not data or len(data) != expected:
                 raise BackupError("E_BACKUP_CHUNK")
             if number == 0 and data[: len(fmt.MAGIC)] != fmt.MAGIC:
                 self._drop_upload()  # something else: no need to receive the rest
