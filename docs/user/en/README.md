@@ -74,14 +74,14 @@ Caudal does **not** connect to any bank, broker or aggregator, has no telemetry,
 prices of the providers you enable and the European Central Bank exchange rates. It is not an adviser: it does not
 recommend investments or predict returns. Its projections are simulations with assumptions that you choose.
 
-This manual describes Caudal 1.0, the first public version.
+This manual describes Caudal 1.1.
 
 ## How it is made, and disclaimer
 
 Caudal has been written entirely with artificial intelligence (Claude Code, by Anthropic), directed by the maintainer,
 who tested it on their own installation and devices but did not review the code. It is provided "as is", without warranty of any kind; you use it at your own risk, and its figures
-are not financial, investment, tax or legal advice. See [How Caudal is made](../../../README.md#how-caudal-is-made)
-and the [Disclaimer](../../../README.md#disclaimer).
+are not financial, investment, tax or legal advice. See [How Caudal is made](../../../README.en.md#how-caudal-is-made)
+and the [Disclaimer](../../../README.en.md#disclaimer).
 
 Also:
 

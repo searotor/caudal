@@ -110,13 +110,13 @@ del control de Caudal.
 ## Soporte y mantenimiento
 
 - Caudal lo mantiene una sola persona en su tiempo libre, y se ha desarrollado con IA (ver [Cómo está hecho
-  Caudal](../../../README.es.md#cómo-está-hecho-caudal)). No hay soporte garantizado, ni plazos para corregir fallos o
+  Caudal](../../../README.md#cómo-está-hecho-caudal)). No hay soporte garantizado, ni plazos para corregir fallos o
   vulnerabilidades.
 - **No se puede garantizar que Caudal siga arrancando y funcionando tras las actualizaciones de Home Assistant**, de
   su Supervisor o de las imágenes base de Python y del sistema. Un cambio en ellas puede impedir que el add-on se
   construya o arranque. Antes de actualizar Home Assistant, haz una copia de seguridad.
 - El autor no asume ninguna responsabilidad por fallos de seguridad, errores de funcionamiento, pérdidas o
-  filtraciones de datos (ver el [descargo de responsabilidad](../../../README.es.md#descargo-de-responsabilidad)).
+  filtraciones de datos (ver el [descargo de responsabilidad](../../../README.md#descargo-de-responsabilidad)).
 
 ## Lo que Caudal no protege
 

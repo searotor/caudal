@@ -75,15 +75,15 @@ Caudal **no** se conecta a ningún banco, bróker ni agregador, no tiene telemet
 precios de los proveedores que actives y los tipos de cambio del BCE. Tampoco es un asesor: no recomienda
 inversiones ni predice rentabilidades. Sus proyecciones son simulaciones con supuestos que tú eliges.
 
-Este manual describe Caudal 1.0, la primera versión pública.
+Este manual describe Caudal 1.1.
 
 ## Cómo está hecho y descargo de responsabilidad
 
 Caudal se ha escrito enteramente con inteligencia artificial (Claude Code, de Anthropic), dirigido por el
 mantenedor, que lo ha probado en su instalación y sus dispositivos pero no ha revisado el código. Se ofrece «tal cual», sin garantía de ningún tipo; lo usas bajo tu propia responsabilidad, y sus cifras
 no son asesoramiento financiero, de inversión, fiscal ni jurídico. Ver [Cómo está hecho
-Caudal](../../../README.es.md#cómo-está-hecho-caudal) y el [Descargo de
-responsabilidad](../../../README.es.md#descargo-de-responsabilidad).
+Caudal](../../../README.md#cómo-está-hecho-caudal) y el [Descargo de
+responsabilidad](../../../README.md#descargo-de-responsabilidad).
 
 Además:
 

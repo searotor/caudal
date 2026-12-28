@@ -59,4 +59,4 @@ The rules in `CLAUDE.md` were set before any code was written and have been appl
 ## Limits of this process
 
 Everything above was done or checked by an AI, except the maintainer's usage tests. No person has audited the code.
-See the [disclaimer](../README.md#disclaimer).
+See the [disclaimer](../README.en.md#disclaimer).

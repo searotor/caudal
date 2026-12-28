@@ -28,7 +28,7 @@ def test_the_files_it_points_to_exist() -> None:
 
 
 def test_both_languages_and_the_warnings() -> None:
-    assert TEXT.index("## English") < TEXT.index("## Español")
+    assert TEXT.index("## Español") < TEXT.index("## English")
     for said in ("made entirely with artificial intelligence", "enteramente con inteligencia"):
         assert said in TEXT
     assert "Nothing is published" not in TEXT

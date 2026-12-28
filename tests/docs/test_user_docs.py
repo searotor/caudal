@@ -8,7 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 USER_DOCS = ROOT / "docs" / "user"
 LANGS = ("es", "en")
-ROOT_DOCS = (ROOT / "README.md", ROOT / "README.es.md", ROOT / "CONTRIBUTING.md")
+ROOT_DOCS = tuple(
+    ROOT / name for name in ("README.md", "README.en.md", "README.es.md", "CONTRIBUTING.md")
+)
 ERROR_TEMPLATE = ROOT / "app" / "web" / "templates" / "_error_texts.html"
 TROUBLESHOOTING = "16-troubleshooting.md"
 
