@@ -7362,6 +7362,11 @@ Autenticación y modo:
 | GET | `/audit` | Consulta de la auditoría | A |
 | GET | `/export` | Página de exportación con el aviso previo de que el fichero contiene todos los datos financieros sin protección | A |
 | POST | `/export/data` · `/export/profiles` | Exportación completa (CSV + JSON) y de perfiles (YAML), con nombre de fichero fijo generado por el servidor, límite de frecuencia y `audit_log` (`export.data`); nunca incluye claves de API, `secret.key`, `pepper.key` ni hashes de contraseñas (THREAT_MODEL LCE-I3) | A+R |
+| GET | `/backup` · `/backup/status.json` · `/backup/download` | Copia cifrada: pantalla, estado del trabajo en marcha (códigos y marcas, sin cifras) y descarga de la última copia, que se borra al cabo de una hora | A |
+| POST | `/backup/create` | Crea la copia cifrada en segundo plano (`docs/BACKUP.md`); `audit_log` (`backup.create`) | A+R |
+| GET | `/backup/restore` | Restauración en tres pasos: fichero, revisar y confirmar | A |
+| POST | `/backup/restore/start` · `/chunk` · `/check` · `/upload` · `/cancel` | Recibe el fichero en trozos de 8 MiB (o entero, hasta 16 MiB, sin JavaScript) y lo comprueba en `/data/tmp`. No cambia nada de la instalación. 409 `E_BACKUP_NOT_EMPTY` si ya hay datos | A |
+| POST | `/backup/restore/confirm` | Con la palabra RESTAURAR (o RESTORE) deja la copia lista y reinicia; el cambio se hace al arrancar; `audit_log` (`backup.restore`, en la base restaurada) | A+R |
 
 Reglas comunes:
 - Identificadores numéricos validados. Los parámetros de consulta solo llevan ids, fechas y

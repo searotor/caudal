@@ -9,6 +9,10 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ### Added
 
+- Encrypted copy of everything (data, users, settings and keys) in a single file with a password, from System > Backup and
+  restore, and its restoration in an empty installation, also from Home Assistant to Docker and back. Everything is checked
+  before changing anything, the change survives a power cut, and the previous installation comes back if the restored one
+  does not start.
 - Category picker with search: the ones you use most, main categories and their subcategories, by keyboard, mouse or touch.
 - Movements: a box to select the whole page, and the total of everything filtered (money in, money out and net, per
   currency, with transfers between own accounts told apart).

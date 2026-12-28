@@ -158,6 +158,9 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `E_SNAPSHOT_INTEGRITY` | La nueva instantánea no pasa la comprobación de integridad. No se usa; se conserva la anterior. | Revisa la base de datos viva: si está dañada, al arrancar aparece `E_DB_INTEGRITY`. Después repite la copia. |
 | `E_RESTORE_INTEGRITY` | La instantánea que se iba a restaurar no pasa la comprobación de integridad. No se restaura nada. | Restaura una copia anterior ([Copias de seguridad](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | La instantánea no se puede abrir como base de datos. | Restaura una copia anterior. |
+| `E_RESTORE_PLACE` | No se pudieron mover los ficheros de una copia restaurada desde la pantalla. No se pierde nada: están en `/data/restore`. | Revisa el espacio libre y los permisos de `/data`, no borres `/data/restore` y vuelve a arrancar: sigue donde se quedó. |
+| `RESTORE_UNDONE` | La instalación restaurada no arrancó y ha vuelto la que había. | Tus datos están como antes. Mira el código de la línea anterior (`STARTUP_REFUSED`). |
+| `RESTORE_DISCARDED` | No se hizo la restauración: faltaba parte de la copia (`incomplete`) o alguien añadió datos antes del reinicio (`not_empty`). No se ha cambiado nada. | Vuelve a restaurar la copia en una instalación vacía. |
 | `E_RESTORE_FAILED` | No se pudo copiar la instantánea a `/data`. | Revisa el espacio libre y los permisos de `/data`, y vuelve a arrancar. |
 | `I_RESTORED` | Información, no un error: `dbtool.py restore` puso la instantánea en su sitio. | Nada. Comprueba las cifras en **Resumen**. |
 | `W_PERM_DB` | Aviso: `caudal.db` es legible por otros usuarios. | Pon permisos `0600`. |
@@ -340,6 +343,16 @@ repórtalo.
 | `E_TAX_COUNTRY` | Elige antes tu país en los ajustes generales. |
 | `E_TAX_BRACKETS` | Pon de 1 a 8 tramos: el primero desde 0 y cada uno mayor que el anterior. |
 | `E_TAX_RULES_MAX` | Ya hay 200 reglas de retención. Borra antes una que no necesites. |
+| `E_BACKUP_OPEN` | No se ha podido abrir la copia: la contraseña no es correcta o el fichero está dañado. No se ha cambiado nada. |
+| `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | La copia es de una versión posterior. Actualiza Caudal y vuelve a intentarlo. |
+| `E_BACKUP_NOT_EMPTY` | Aquí ya hay datos. Restaura en una instalación vacía o borra antes los datos en Ajustes. |
+| `E_BACKUP_SPACE` | No hay espacio libre suficiente. Hace falta dos veces el tamaño de la base de datos, y cuatro si la copia es de una versión anterior. |
+| `E_BACKUP_DATABASE` | No se ha podido hacer la copia: la base de datos está dañada o no es como la crea Caudal. Restaura una copia anterior. |
+| `E_BACKUP_BUSY` | Ya hay otra copia o restauración en marcha. Espera a que termine. |
+| `E_BACKUP_EXPIRED`, `E_BACKUP_CHUNK` | El fichero no llegó completo o ha pasado una hora. Vuelve a elegirlo. |
+| `E_BACKUP_THROTTLED` | Demasiados intentos seguidos. Espera los segundos que dice la pantalla. |
+| `E_BACKUP_LARGE` | La copia es demasiado grande. |
+| `E_BACKUP_PASSWORD_MATCH` | Las dos contraseñas no coinciden. |
 | `E_WIPE_COPIES` | Los datos se han borrado, pero todavía no se ha podido eliminar una copia de la base de datos. Reinicia Caudal (en Home Assistant, reinicia el add-on): lo reintenta en cada arranque y una vez al día. |
 | `E_TAX_RULE_NOT_FOUND` | Esa regla ya no existe. Recarga la página. |
 | `E_NOTHING_TO_ADJUST` | La cuenta ya está conciliada; no hay nada que ajustar. |

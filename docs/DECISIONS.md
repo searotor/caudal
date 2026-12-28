@@ -1670,3 +1670,22 @@ antes de la fase 1.
   venta, la del orden de cada cuenta; en el resultado, la posición de mayor peso sea ganancia o pérdida.
 - **Una aportación mayor que la cartera no se propone.** Deja de ser «la próxima aportación»: no se da la cifra y se enseñan los
   traspasos.
+
+## 2026-12-28 — Etapa 5 de la 1.1: copia cifrada y restauración
+
+- **Formato propio y pequeño** (`docs/BACKUP.md`), con las primitivas que ya trae `cryptography`: ni ZIP ni TAR, que
+  tienen nombres, rutas y tamaños que comprobar. Sin dependencias nuevas.
+- **El cambio se hace al arrancar**, no con la aplicación en marcha. Un renombrado decide y un diario permite seguir. La
+  aplicación se reinicia con `exec` en el mismo proceso, porque el Supervisor no vuelve a arrancar un add-on que termina.
+- **Si la instalación restaurada no arranca, vuelve la anterior.** Los ficheros viejos se borran cuando la nueva ya
+  atiende peticiones, y con ellos las copias previas a migrar.
+- **El esquema se compara con el que crean las migraciones** en esa revisión, por elementos y sin mirar el orden de las
+  restricciones, que cambia entre una base nueva y una actualizada.
+- **«Vacía»** es sin cuentas, movimientos, instrumentos, bienes ni préstamos. Entidades, titulares y ajustes se
+  sustituyen.
+- **Home Assistant:** siguen administrando los de la opción que ya habían entrado y quien restaura. **De Home Assistant a
+  Docker** se quedan los usuarios de Docker y su `pepper.key`.
+- **No viajan** las sesiones, los contadores de intentos, los avisos, las importaciones a medias, los host permitidos ni
+  `tls/`.
+- **Un fichero de claves de proveedores dañado no impide la copia:** queda fuera y la pantalla lo dice.
+- **Un solo mensaje** para contraseña incorrecta y fichero dañado; el motivo solo va al registro.

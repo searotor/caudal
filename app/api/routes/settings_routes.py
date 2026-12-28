@@ -25,6 +25,7 @@ from app.api.render import respond
 from app.api.routes.common import actor_of, me, ok, run, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.backup.service import BackupError
 from app.core.roles import require_admin
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
@@ -461,5 +462,10 @@ async def settings_wipe(request: Request) -> Response:
             services.data_changed()  # an error answer does not run the hook of the route
             raise ApiError(409, "E_WIPE_COPIES")
 
+    require_admin(actor)
+    try:
+        await run(services.backups.discard)  # an encrypted copy, or one waiting to be restored
+    except BackupError as exc:
+        raise ApiError(exc.status, exc.code) from None
     await run(work)
     return ok()

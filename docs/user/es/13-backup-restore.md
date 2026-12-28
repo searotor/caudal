@@ -1,10 +1,50 @@
 # Copias de seguridad y restauración
 
-Tus datos viven en una sola carpeta, `/data`. Una copia de esa carpeta es una copia completa de Caudal. En
-la versión 1.0, la restauración es **la de esa copia**: restaurar desde el fichero de exportación no está
-disponible.
+Hay dos formas de guardar una copia de Caudal:
 
-> **Aviso: una copia contiene tus datos y tus claves sin cifrar.** La base de datos (`caudal.db`) y las claves
+- **La copia cifrada desde la pantalla**, en un solo fichero con contraseña. Sirve para pasar a otra instalación o
+  para tener una copia aparte. Está en **Sistema > Copia y restauración**.
+- **La copia de la carpeta `/data`**, donde viven todos tus datos: la hace Home Assistant, o tú en Docker. Sirve para
+  volver atrás en el mismo equipo.
+
+Restaurar desde el fichero de exportación no está disponible.
+
+## Copia cifrada desde la pantalla
+
+Solo la hacen y la restauran los administradores.
+
+### Hacer la copia
+
+1. Abre **Sistema > Copia y restauración**.
+2. Escribe dos veces una contraseña de 12 caracteres como mínimo. **Apúntala**: Caudal no la guarda y sin ella nadie
+   puede abrir la copia.
+3. Deja marcadas las claves de los proveedores de precios si quieres que vayan dentro. Si su fichero está dañado, la
+   copia se hace sin ellas y la pantalla lo dice.
+4. Pulsa **Crear copia** y después **Descargar**. Guárdala fuera de ese equipo. Caudal borra su copia dentro de una hora.
+
+Lleva todos los datos, usuarios y ajustes. No lleva las sesiones abiertas, las importaciones a medio revisar, los
+nombres de host permitidos, los certificados de `tls/` ni las opciones del add-on.
+
+### Restaurarla
+
+Solo se puede en una instalación **vacía**: sin cuentas, movimientos, carteras, bienes ni préstamos.
+
+1. En la instalación nueva, abre **Sistema > Copia y restauración > Restaurar una copia**.
+2. Elige el fichero, escribe la contraseña de la copia y pulsa **Comprobar la copia**. Todavía no se cambia nada.
+3. Revisa lo que hay dentro y quién administrará Caudal. En Home Assistant, di si seguirás usando la instalación de la
+   que viene: si usas las dos, esta tendrá sus propios sensores.
+4. Escribe `RESTAURAR` y confirma. Caudal cambia todo de una vez y se reinicia.
+5. Entra de nuevo, con un usuario de la copia, y comprueba las cifras en **Resumen**.
+
+Una copia de una versión anterior se pone al día sola. Una de una versión posterior no se abre: actualiza antes Caudal.
+Si se va la luz a medias, al arrancar termina el cambio. Si la instalación restaurada no arranca, vuelve la que había.
+
+Una copia de Home Assistant llevada a Docker no tiene usuarios con contraseña: se quedan los de Docker. Al revés, quien
+restaura en Home Assistant sigue siendo administrador.
+
+## Copia de la carpeta `/data`
+
+> **Aviso: esta copia contiene tus datos y tus claves sin cifrar.** La base de datos (`caudal.db`) y las claves
 > (`pepper.key`, `secret.key`, `provider_keys.json` y la clave del certificado en `tls/`) se guardan tal cual, sin
 > cifrar. Quien tenga una copia puede leer tus cifras y, con `pepper.key`, probar contraseñas sin conexión. Por
 > tanto:

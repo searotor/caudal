@@ -1,9 +1,52 @@
 # Backup and restore
 
-Your data lives in a single folder, `/data`. A copy of that folder is a complete copy of Caudal. In version
-1.0, restoring means **restoring that copy**: restoring from the export file is not available.
+There are two ways to keep a copy of Caudal:
 
-> **Warning: a backup holds your data and your keys in unencrypted form.** The database (`caudal.db`) and the
+- **The encrypted copy from the screen**, a single file with a password. Use it to move to another installation or to
+  have a separate copy. It is in **System > Backup and restore**.
+- **The copy of the `/data` folder**, where all your data lives: Home Assistant makes it, or you do in Docker. Use it to
+  go back on the same machine.
+
+Restoring from the export file is not available.
+
+## Encrypted copy from the screen
+
+Only administrators can make it and restore it.
+
+### Making the copy
+
+1. Open **System > Backup and restore**.
+2. Type twice a password of at least 12 characters. **Write it down**: Caudal does not keep it and nobody can open the
+   copy without it.
+3. Leave the keys of the price providers ticked if you want them inside. If their file is damaged, the copy is made
+   without them and the screen says so.
+4. Press **Create the copy** and then **Download**. Keep it outside that machine. Caudal deletes its own copy within an
+   hour.
+
+It has all the data, users and settings. It does not have the open sessions, the imports still being reviewed, the
+allowed host names, the certificates of `tls/` or the options of the add-on.
+
+### Restoring it
+
+Only in an **empty** installation: without accounts, movements, portfolios, assets or loans.
+
+1. In the new installation, open **System > Backup and restore > Restore a copy**.
+2. Choose the file, type the password of the copy and press **Check the copy**. Nothing changes yet.
+3. Review what it has and who will administer Caudal. In Home Assistant, say whether you will go on using the
+   installation it comes from: if you use both, this one will have its own sensors.
+4. Type `RESTORE` and confirm. Caudal changes everything at once and restarts.
+5. Sign in again, with a user of the copy, and check the figures in **Summary**.
+
+A copy from an earlier version is brought up to date by itself. One from a later version does not open: update Caudal
+first. If the power goes off halfway, the change is finished at the next start. If the restored installation does not
+start, the one that was there comes back.
+
+A copy from Home Assistant taken to Docker has no users with a password: the ones of Docker stay. The other way round,
+whoever restores in Home Assistant goes on being an administrator.
+
+## Copy of the `/data` folder
+
+> **Warning: this backup holds your data and your keys in unencrypted form.** The database (`caudal.db`) and the
 > keys (`pepper.key`, `secret.key`, `provider_keys.json` and the certificate key in `tls/`) are stored as they
 > are, without encryption. Whoever has a copy can read your figures, and with `pepper.key` can try password
 > guesses offline. So:

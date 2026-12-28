@@ -136,6 +136,15 @@ def test_a_copy_asks_for_a_good_password(h: Harness, mode: Mode) -> None:
 
 
 @BOTH
+def test_the_total_deletion_of_the_data_takes_the_copy_with_it(h: Harness, mode: Mode) -> None:
+    sup.make_copy(h)
+    assert tmp_files(h) != []
+    assert sup.post(h, "/settings/wipe", dict(sup.CONFIRM)).status_code == 200
+    assert tmp_files(h) == []
+    assert h.call("admin", "GET", "/backup/download").status_code == 404
+
+
+@BOTH
 def test_one_copy_that_lasts_an_hour(h: Harness, mode: Mode) -> None:
     first = sup.make_copy(h)
     r = h.call("admin", "GET", "/backup/download")

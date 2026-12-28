@@ -157,6 +157,9 @@ are warnings: Caudal still starts. These are the startup codes:
 | `E_SNAPSHOT_INTEGRITY` | The new snapshot fails the integrity check. It is not used; the previous snapshot is kept. | Check the live database: if it is damaged, the start shows `E_DB_INTEGRITY`. Then repeat the copy. |
 | `E_RESTORE_INTEGRITY` | The snapshot to restore fails the integrity check. Nothing is restored. | Restore an earlier backup ([Backup and restore](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | The snapshot cannot be opened as a database. | Restore an earlier backup. |
+| `E_RESTORE_PLACE` | The files of a copy restored from the screen could not be moved. Nothing is lost: they are in `/data/restore`. | Check the free space and the permissions of `/data`, do not delete `/data/restore` and start again: it goes on where it was. |
+| `RESTORE_UNDONE` | The restored installation did not start and the previous one is back. | Your data is as before. Look at the code of the line above (`STARTUP_REFUSED`). |
+| `RESTORE_DISCARDED` | The restoration was not made: part of the copy was missing (`incomplete`) or someone added data before the restart (`not_empty`). Nothing has been changed. | Restore the copy again in an empty installation. |
 | `E_RESTORE_FAILED` | The snapshot could not be copied into `/data`. | Check the free space and the permissions of `/data`, then start again. |
 | `I_RESTORED` | Information, not an error: `dbtool.py restore` put the snapshot in place. | Nothing. Check the figures on **Summary**. |
 | `W_PERM_DB` | Warning: `caudal.db` is readable by other users. | Set mode `0600`. |
@@ -338,6 +341,16 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_TAX_COUNTRY` | Choose your country in the general settings first. |
 | `E_TAX_BRACKETS` | Give from 1 to 8 brackets: the first one from 0 and each one higher than the previous one. |
 | `E_TAX_RULES_MAX` | There are already 200 withholding rules. Delete one you do not need first. |
+| `E_BACKUP_OPEN` | The copy could not be opened: the password is not right or the file is damaged. Nothing has been changed. |
+| `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | The copy is from a later version. Update Caudal and try again. |
+| `E_BACKUP_NOT_EMPTY` | There is already data here. Restore in an empty installation, or first delete the data in Settings. |
+| `E_BACKUP_SPACE` | There is not enough free space. Twice the size of the database is needed, and four times if the copy is from an earlier version. |
+| `E_BACKUP_DATABASE` | The copy could not be made: the database is damaged or is not as Caudal creates it. Restore an earlier backup. |
+| `E_BACKUP_BUSY` | Another copy or restoration is in progress. Wait for it to finish. |
+| `E_BACKUP_EXPIRED`, `E_BACKUP_CHUNK` | The file did not arrive complete, or an hour has gone by. Choose it again. |
+| `E_BACKUP_THROTTLED` | Too many attempts in a row. Wait the seconds that the screen says. |
+| `E_BACKUP_LARGE` | The copy is too large. |
+| `E_BACKUP_PASSWORD_MATCH` | The two passwords do not match. |
 | `E_WIPE_COPIES` | The data was deleted, but a copy of the database could not be removed yet. Restart Caudal (in Home Assistant, restart the add-on): it tries again at every start and once a day. |
 | `E_TAX_RULE_NOT_FOUND` | That rule no longer exists. Reload the page. |
 | `E_NOTHING_TO_ADJUST` | The account already reconciles; there is nothing to adjust. |

@@ -58,7 +58,7 @@
 {%- set data_items = data_items + [("/import", _("Import")), ("/profiles", _("Profiles")), ("/profiles/catalog", _("Profile catalog")), ("/welcome", _("First steps"))] -%}
 {%- endif -%}
 {%- set admin_items = [("/institutions", _("Institutions")), ("/holders", _("Holders")), ("/settings", _("Settings")), ("/settings/providers", _("Price providers")),
-  (("/users", _("Users")) if mode == "standalone" else ("/ha-users", _("Home Assistant users"))), ("/audit", _("Audit log")), ("/export", _("Export"))] -%}
+  (("/users", _("Users")) if mode == "standalone" else ("/ha-users", _("Home Assistant users"))), ("/audit", _("Audit log")), ("/export", _("Export")), ("/backup", _("Backup and restore"))] -%}
 {%- set me_items = [("/me/sessions", _("My sessions")), ("/me/password", _("Change password"))] -%}
 {#- One current entry: the longest address of the menu that holds the page ("/loans/links" over "/loans"). -#}
 {%- set best = namespace(href="") -%}

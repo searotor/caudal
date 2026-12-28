@@ -518,6 +518,30 @@ Son los datos más sensibles de la aplicación (§1).
 | INC-T7 | Reglas de retención por país o cuenta manipuladas o sin límite: cifras fiscales falsas o coste | B/M | Solo `admin` con CSRF; país `^[A-Z]{2}$`, porcentajes 0 a 100, importes acotados, tramos y reglas con tope (`BRACKETS_MAX`, `RULES_MAX` = 200); auditadas. Las reglas van en la exportación de datos (texto protegido con `csv_safe`) | `tests/api/test_taxes_interest.py`, `tests/api/test_rc3_round1.py` | 1.0 |
 | INC-T8 | Cifras tecleadas «según el banco» que sustituyen posiciones sin rastro | B/M | Instantánea de posiciones manual aparte (no toca el libro), una por cuenta y día, solo `admin` con CSRF, auditada con ids y recuentos | `tests/api/test_rc3_round1.py` | 1.0 |
 
+### 4.14 Copia cifrada y restauración desde la pantalla (1.1, etapa 5)
+
+Dos fronteras: el fichero sale de la máquina del usuario (lo puede tener cualquiera) y el fichero que entra puede estar
+preparado por alguien que conoce el formato y la contraseña. Tras restaurar, su contenido manda en la instalación.
+
+| Id | Amenaza | P/I | Mitigación | Verificación |
+| --- | --- | --- | --- | --- |
+| BAK-I1 | Quien consigue el fichero lee los datos o las claves | M/A | AES-256-GCM con clave de Argon2id (64 MiB, 3 pasadas), sal nueva en cada copia, contraseña de 12 caracteres con la política de Caudal. Solo la cabecera va en claro. | `test_format.py` |
+| BAK-T1 | Cambiar, cortar, mover, repetir o añadir bloques | M/A | Nonce con número de bloque y marca del último; cabecera autenticada; SHA-256 por fichero. Nada se usa sin autenticar. | `test_format.py`, `test_hostile.py` |
+| BAK-D1 | Cabecera con un coste que agota la memoria, índice o base de datos enormes | M/M | Parámetros acotados antes de derivar, índice de 16 KiB, base de 4 GiB, trozos de 8 MiB, espacio libre comprobado, una tarea a la vez. | `test_format.py`, `test_routes.py` |
+| BAK-E1 | Base válida con disparador, vista, tabla o índice de más, o regla cambiada | M/A | Esquema idéntico al que crean las migraciones en esa revisión, comprobado antes que nada; apertura de solo lectura, defensiva, con esquema no fiable y sin vistas ni disparadores. | `test_hostile.py` |
+| BAK-E2 | Contenido que deja sin administrador, o hash de contraseña con un coste enorme | M/A | Se exige un administrador que pueda entrar; coste de cada hash acotado; en Home Assistant siguen los administradores de la opción y quien restaura. | `test_hostile.py`, `test_roundtrip.py` |
+| BAK-E3 | Un usuario sin permiso crea, descarga o restaura | M/A | Solo administradores; crear y confirmar exigen contraseña reciente o confirmación escrita; CSRF; lo recibido es de quien lo envió. | `test_routes.py` |
+| BAK-T2 | Restaurar encima de datos | M/A | Se comprueba al empezar, al confirmar y en el arranque. | `test_routes.py` |
+| BAK-T3 | Un corte deja una mezcla | M/A | Diario con renombrados; el arranque sigue o vuelve atrás. | `test_cut.py`, `test_process.py` |
+| BAK-S1 | Probar contraseñas contra una copia subida | B/M | Espera creciente tras cada fallo y el mismo límite de Argon2id que el inicio de sesión. Quien tiene el fichero prueba fuera de Caudal: lo frena Argon2id. | `test_routes.py` |
+| BAK-I2 | Contraseña, claves o motivo del fallo en registros, auditoría o temporales | M/A | Un solo mensaje para contraseña y daño; el motivo, palabra cerrada, solo al registro; temporales borrados al acabar o en una hora. | `test_routes.py` |
+| BAK-I3 | Ficheros restaurados legibles por otros | M/A | `0600` en la base y las claves, también en las que se quedan. | `test_key_files.py` |
+
+**Lo que queda.** Con la contraseña y el fichero, una copia preparada puede traer cifras falsas, otros usuarios o claves
+conocidas por quien la hizo: es lo que significa restaurarla. La pantalla enseña antes quién administrará. Durante la
+comprobación, la base de datos sin cifrar está en `/data/tmp`, como la viva en `/data`. Los nombres de host de la copia no
+se usan.
+
 ## 5. Configuración de CI de seguridad (especificación; el workflow se escribe en la fase 1)
 
 ### 5.1 Cuándo se ejecuta cada herramienta

@@ -48,6 +48,8 @@ INTERNAL: dict[str, str] = {
     "E_CHANGE_HOOK": "log code of the change hook",
     "E_DAILY_JOB": "log code of the scheduler",
     "E_HOUSEKEEPING": "log code of the scheduler",
+    "E_BACKUP_JOB": "log code of a background job",
+    "E_RESTORE_PLACE": "start-up change of the files of a restoration",
     "E_BULK_JOB": "log code of a background job",
     "E_ERROR_PAGE": "log code of the HTML error page",
     "E_UNHANDLED": "log code of an unhandled exception (the client sees E_INTERNAL)",

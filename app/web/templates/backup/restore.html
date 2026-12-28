@@ -18,7 +18,7 @@
 {% elif data.state.outcome %}{{ ui.alert("error", _("The copy could not be restored. This installation is as it was.")) }}{% endif %}
 <section class="card" id="restore-done" aria-labelledby="restore-done-title" hidden>
   <h2 id="restore-done-title" tabindex="-1">{{ _("Copy restored") }}</h2>
-  {% if seen %}<p>{{ _("Here are your %(contents)s.") % {"contents": parts.holds(seen.accounts, seen.movements)} }}{% if mode == "standalone" %} {% if seen.keeps_users %}{{ _("Sign in again.") }}{% else %}{{ _("Sign in again, with a user of the copy.") }}{% endif %}{% endif %}</p>{% endif %}
+  {% if seen %}<p>{% if seen.accounts == 1 %}{{ _("Here you have %(contents)s.") % {"contents": parts.holds(seen.accounts, seen.movements)} }}{% else %}{{ _("Here are your %(contents)s.") % {"contents": parts.holds(seen.accounts, seen.movements)} }}{% endif %}{% if mode == "standalone" %} {% if seen.keeps_users %}{{ _("Sign in again.") }}{% else %}{{ _("Sign in again, with a user of the copy.") }}{% endif %}{% endif %}</p>{% endif %}
   <div class="form-actions"><a class="btn btn-primary" href="{{ base_path }}/">{{ _("Open Caudal") }}</a></div>
 </section>
 {% if not data.contents.empty and not work %}
