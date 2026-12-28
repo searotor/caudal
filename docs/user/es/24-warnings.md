@@ -2,7 +2,7 @@
 
 Caudal avisa cuando un dato falta, no cuadra o necesita que lo mires. Este capítulo reúne los avisos de la
 interfaz, con su texto exacto, y explica dónde sale cada uno, qué significa y qué puedes hacer. Describe la versión
-`1.0.2`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
+`1.1.0`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
 
 Un aviso no cambia tus datos: Caudal te lo muestra y decides tú. Hay tres clases:
 
@@ -48,6 +48,7 @@ Cada aviso enlaza con la pantalla donde se resuelve. Si trata de instrumentos, p
 | «Ha pasado una revisión de tipo sin el valor del índice; se mantiene el tipo anterior.» | Resumen, lista y ficha del préstamo | La fecha de la revisión ya pasó y no has escrito el índice ni el tipo nuevo. Las cuotas y la deuda se calculan con el anterior. | **Hay que actuar.** Anota la revisión. Ver [Revisiones de tipo](20-loans.md#revisiones-de-tipo). |
 | «La deuda de un bien supera su valor.» | Resumen, recuadro **Avisos** | Los préstamos enlazados a un bien suman más que su valor estimado. Puede ser real o venir de una valoración antigua. | **Revisar.** Comprueba la valoración del bien y sus préstamos enlazados. |
 | «N cuotas de préstamo de los últimos 60 días sin enlazar con su cargo.» | Resumen, recuadro **Avisos** | Hay cuotas vencidas sin el cargo del banco que las paga. Sin enlace, el capital amortizado cuenta como gasto. | **Revisar.** Enlázalas en **Patrimonio > Enlaces de cuotas**. Ver [Enlazar las cuotas](20-loans.md#enlazar-las-cuotas). |
+| «N anticipos que estaban cerrados ya no suman cero.» | Resumen, recuadro **Avisos** | Se borró o se corrigió un movimiento de un anticipo cerrado, que vuelve a estar abierto. | **Hay que actuar.** Revísalo y ciérralo. Ver [Anticipos](25-budget.md#anticipos-a-justificar). |
 | «N puntos de índice pendientes de revisión.» | Resumen, recuadro **Avisos** | Un dato descargado de un índice varía más de un 25 % y no se usa. | **Hay que actuar.** Acéptalo o recházalo en **Patrimonio > Índices**. |
 
 ## Resumen: el recuadro «Pendiente»
@@ -63,6 +64,20 @@ Es la lista de tareas. Cada línea enlaza con la pantalla donde se resuelve.
 | «N vencimientos de depósito por confirmar» | Resumen, recuadro **Pendiente** | Ha llegado un ingreso que parece el vencimiento de un depósito. | **Hay que actuar.** Confírmalo en **Patrimonio > Depósitos**. Ver [El vencimiento](21-deposits.md#el-vencimiento). |
 | «N carteras sin comprobar con el banco últimamente» | Resumen, recuadro **Pendiente** | Han pasado más de 3 meses, o el plazo que hayas puesto, desde la última comprobación, o nunca la has hecho. | **Revisar.** Pulsa **Comprobar** en la cuenta. El plazo se cambia en **Ajustes > Tolerancias de conciliación**; con 0 no avisa. |
 | «Todavía no es fiable:»<br>«Los meses marcados con * pueden cambiar:» | Resumen, ahorro del mes y gráfico de los últimos 6 meses | Ese mes tiene movimientos sin categoría o posibles traspasos sin decidir, y el ahorro puede cambiar. | **Revisar.** Pulsa el enlace que lo acompaña: abre solo los movimientos de ese mes. |
+
+## Presupuesto, anticipos y carteras
+
+| Aviso | Dónde sale | Qué significa | Qué hacer |
+| --- | --- | --- | --- |
+| «A este ritmo el mes acabaría por encima del presupuesto.» | **Presupuesto del mes** | Con lo gastado y lo que falta por llegar, el mes se pasaría. | **Informativo.** Mira qué categorías llevan **Por encima del presupuesto**. |
+| «N movimiento parece la cuota de un préstamo y aún no está vinculado. El presupuesto ya lo cuenta como tal: solo los intereses son gasto.» | **Presupuesto del mes** | Hay un cargo que parece una cuota sin enlazar. | **Revisar.** Pulsa **Enlazar**. |
+| «Se esperaba y no ha llegado, así que ya no se cuenta:» | **Presupuesto del mes** | Un recibo previsto no ha aparecido. | **Revisar.** Comprueba que has importado el extracto. |
+| «El último mes no entra en lo habitual porque a una cuenta le falta su final. Importa su extracto para contarlo.» | **Presupuesto del mes** | Una cuenta solo tiene datos hasta mitad de mes. | **Revisar.** Importa el extracto. |
+| «Hay demasiados movimientos del mismo importe para compararlos todos con tus partidas y préstamos: algo puede contarse dos veces. Vincúlalos a mano.» | **Presupuesto del mes** | Caudal no puede emparejarlos todos solo. | **Revisar.** Enlázalos en **Enlaces con tus movimientos**. |
+| «Provisional» | **Presupuesto del mes** | Hay menos de 6 meses completos de movimientos. | **Informativo.** Las cifras se afinan con más meses. |
+| «Ibas a cancelar … y se ha vuelto a cobrar: … el ….» | **Gastos recurrentes** | Llegó un cargo que habías marcado para cancelar. | **Hay que actuar.** Reclama a la empresa o cambia tu respuesta. |
+| «Precio antiguo» | Cartera, **Dinero para aportar** | El precio usado no es reciente. | **Revisar.** Descarga los precios antes de dar la orden. |
+| «Fuera del margen» | Cartera, **Reparto** | Una posición se separa de su objetivo más que el margen. | **Informativo.** Caudal no recomienda nada: la decisión es tuya. |
 
 ## Precios, tipos de cambio y carteras
 

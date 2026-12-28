@@ -295,6 +295,12 @@ Cuando la reversión se acepta, pasa lo siguiente con las correspondencias de es
 - Los pares descartados de este lote se borran.
 - Las líneas que este fichero hubiera absorbido no se vuelven a crear.
 
+Antes de revertir, ten en cuenta que se pierden las [observaciones](08-income-expenses.md#observaciones) escritas en los
+movimientos de la importación. Caudal te dice antes cuántas son.
+
+Para cargar precios antiguos de un instrumento desde un fichero no se usa esta pantalla, sino la del propio
+instrumento (ver [Precios](07-prices.md#precios-antiguos-desde-un-fichero)).
+
 ## Un extracto más antiguo después de uno reciente
 
 Si el perfil crea el saldo inicial desde la primera fila y la cuenta ya tiene movimientos, ese saldo

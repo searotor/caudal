@@ -11,7 +11,7 @@ all the steps; a `viewer` can read the screens but cannot change anything.
 3. Review the transfers and internal charges that are proposed.
 4. Categorise the movements without a category.
 5. Reconcile against the positions file, if the institution provides one.
-6. Review the summary, the portfolio, income and expenses, and net worth.
+6. Review the summary, the budget, the portfolios, income and expenses and net worth.
 7. Export the lists you need, and make a backup.
 
 Prices need no action from you: if a provider is active, Caudal downloads them every day at the time you set in
@@ -117,6 +117,12 @@ It also shows the **savings of the previous month**, the **savings of the curren
 chart of the last 6 months. The **cushion after planned expenses** (your liquid money minus the planned expenses of
 the horizon) is in **Budget > Reports > Savings rate**.
 
+### Budget
+
+In **Budget > Month budget** you see what you have spent and how the month would end. Before you look, check under
+**Data by account** that no statement is missing. While there, review **Recurring expenses** and **Advances to
+justify** (see [Budget](25-budget.md)).
+
 ### Portfolios
 
 **Portfolios** groups the instruments by account, with units, price, value and total. Review:
@@ -125,6 +131,9 @@ the horizon) is in **Budget > Reports > Savings rate**.
 - **Prices to review**: a price that moves more than 25 % from the previous one is not used until you accept or
   dismiss it.
 - **Download all prices**, if you have just imported a new instrument and do not want to wait.
+
+In **My portfolios** you can put positions together and give them targets, and in **Reports** see where the gain
+comes from, the costs or the falls (see [Portfolios and reports](26-portfolios-reports.md)).
 
 The page of each portfolio also shows **Invested**, **Market value** and **Unrealised gain**. In **Accounts**,
 those of each institution are split into cash accounts and securities accounts, with their subtotals.
@@ -169,6 +178,9 @@ For a complete copy of your data, **System > Export** downloads a zip with one C
 and the profiles as YAML. That export contains all your data without protection: keep it with the same care as a backup
 (see [Backup and restore](13-backup-restore.md)). Only an `admin` can make it, with a confirmation.
 
+That export cannot be used to restore. For that, use **System > Backup and restore**, which makes an encrypted copy
+with a password.
+
 ## What Caudal does not do in the routine
 
 - It does not download statements from your bank or connect to it: you download each file and upload it yourself.
@@ -177,7 +189,7 @@ and the profiles as YAML. That export contains all your data without protection:
 
 ## Suggested rhythm
 
-- **Every month**: steps 1 to 6, and a backup when you finish.
+- **Every month**: steps 1 to 6, and a backup when you finish. Look at the budget in the middle of the month too.
 - **After a big change** (an import from years back, a new profile, a loan or a deposit): review **Possible transfers**
   and the reconciliation of the affected accounts.
 - **Every quarter**: review the category rules, the price providers and the MQTT sensors if you use them.

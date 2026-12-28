@@ -24,8 +24,8 @@ Ejemplo inventado: «Seguro del hogar», gasto fijo de 420,00 EUR, primera fecha
 «Vivienda > Seguros».
 
 Cada partida se compara con lo real solo a partir del día en que se creó (**comparada desde**). Las partidas que
-vienen de la antigua lista de gastos previstos se comparan desde el día de la actualización: no tienen pasado en
-**Previsto frente a real**, aunque su primera fecha sea anterior.
+vienen de la antigua lista de gastos previstos se comparan desde el día de la actualización: antes no tienen con qué
+compararse, aunque su primera fecha sea anterior.
 
 ### Lo que Caudal ya añade solo
 
@@ -45,10 +45,10 @@ la previsión no lo cuente otra vez, tiene que saber qué movimiento es:
 
 - Si se parece en importe y está a 7 días o menos, Caudal lo propone y la **Proyección** te lo recuerda con el enlace
   **Enlazar**.
-- Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, **Previsto frente a real** o **Calendario**, y elige el
+- Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, en la página del [presupuesto del mes](25-budget.md) o en **Calendario**, y elige el
   movimiento. Caudal muestra los que están a 62 días o menos de la fecha, primero los de importe más parecido.
 - Si te equivocas, vuelve a pulsar **Ya cobrado** o **Ya pagado** en esa fecha y elige **Deshacer**. También puedes hacerlo en
-  **Previsto frente a real**, pestaña **Aplicadas**, que incluye las fechas de los próximos 62 días. La pareja deshecha
+  **Enlaces con tus movimientos**, en la página del presupuesto, pestaña **Aplicadas**, que incluye las fechas de los próximos 62 días. La pareja deshecha
   queda en **Descartadas**: la Proyección no te la vuelve a recordar hasta que pulses **Volver a proponer**.
 
 Lo mismo vale para una cuota de préstamo pagada antes de tiempo: al enlazarla con su movimiento en los
@@ -95,16 +95,24 @@ La pestaña **Proyección** dibuja tres líneas, mes a mes:
 
 - **Conservador**: solo resta los gastos previstos, como si no entrara nada.
 - **Previsto**: suma los ingresos previstos y resta los gastos previstos.
-- **Estimado**: al escenario previsto le añade la media mensual de lo que no está previsto, de los últimos
-  meses completos (hasta 12). Lo que ya cubre una partida no se cuenta dos veces. Hacen falta al menos tres
-  meses completos de movimientos. Una partida puntual o ya terminada no oculta el historial de su categoría.
-  Si la partida cambia algo que ya se repite, dilo en **A qué sustituye**. Si no lo dices, Caudal entiende que es el cargo repetido de su categoría con
-  un importe casi igual (hasta un 10 % de diferencia) o, si es mensual y no hay ninguno, una parte de lo que ya gastas
-  en ella. Una partida que empieza más adelante no cambia nada hasta su primer mes. Si hay importes variables, se muestra además una banda.
+- **Estimado**: al escenario previsto le añade los ingresos y gastos habituales que no están previstos. Salen de la
+  estimación del presupuesto, calculada por categoría y mes: tiene en cuenta la época del año, los cargos que se
+  repiten y la cuota completa de los préstamos, sin contar dos veces lo que ya cubre una partida. Hacen falta al menos
+  tres meses completos de movimientos; con menos de 6, las cifras son provisionales. Si hay importes variables, se
+  muestra además una banda.
 
-## Previsto frente a real
+Debajo de la gráfica, **Ingresos y gastos habituales no previstos** dice la media mensual que se ha sumado y si sale
+de un [presupuesto](25-budget.md) que has aceptado o de la propuesta de Caudal.
 
-Elige un mes para ver, por partida, lo previsto, lo real y la desviación (lo real menos lo previsto). Cada fecha se
+Si una partida cambia algo que ya se repite, dilo en **A qué sustituye**. Si no lo dices, una partida sin contraparte
+sustituye al cargo de su categoría que más se le parece, no a toda la categoría. Una partida que empieza más adelante
+no cambia nada hasta su primer mes. Una partida puntual o ya terminada no oculta el historial de su categoría.
+
+## Lo previsto y lo real
+
+La antigua pantalla **Previsto frente a real** ya no existe: sus direcciones llevan al
+[presupuesto del mes](25-budget.md). Allí, **Partidas previstas del mes** enseña, por partida, lo previsto, lo real y
+la desviación (lo real menos lo previsto), y **Enlaces con tus movimientos** reúne las propuestas. Cada fecha se
 compara con **un solo movimiento**, el que enlazas, no con todo lo que gastas en su categoría: una partida «Gastos
 familiares» de 1.700,00 al mes no se compara con la suma de tus compras. Lo que está **Pendiente** no tiene desviación
 hasta que lo enlazas o pasa su fecha sin movimiento (**Vencida**), y los totales tampoco la cuentan.

@@ -289,6 +289,12 @@ When the revert is accepted, this is what happens to the matches of this batch:
 - The dismissed pairs of this batch are deleted.
 - The lines that this file had absorbed are not created again.
 
+Before you revert, bear in mind that the [notes](08-income-expenses.md#notes) written on the movements of the import
+are lost. Caudal tells you beforehand how many there are.
+
+Past prices of an instrument from a file are not loaded from this screen but from the instrument itself (see
+[Prices](07-prices.md#past-prices-from-a-file)).
+
 ## An older statement after a recent one
 
 If the profile creates the opening balance from the first row and the account already has movements,

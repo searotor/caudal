@@ -28,6 +28,11 @@ confirmation.
   with access to that folder has access to your data: protect the machine and your copies.
 - Passwords are stored with argon2id, with an extra key (`pepper.key`) that is not rotated; passwords are never
   stored in clear or written to logs.
+- The [encrypted copy](13-backup-restore.md#encrypted-copy-from-the-screen) holds all your data and, if you want, the
+  keys of the providers, protected with your password. Caudal deletes its own copy within an hour; the one you download
+  is yours to keep.
+- [Counterparties](08-income-expenses.md#reports) are compared on your machine. The amounts you type to simulate money
+  to add or to take out are not saved and are not kept in the history of the browser.
 - The provider API keys are stored in a separate file, never in the database or in exports, and are never shown
   again.
 - The files you upload are temporary: they are kept with restricted permissions and deleted when finished.

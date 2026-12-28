@@ -23,8 +23,8 @@ Invented example: "Home insurance", fixed expense of 420.00 EUR, first date 15/0
 "Housing > Insurance".
 
 Each item is compared with actual figures only from the day it was created (**compared from**). Items that come
-from the old list of planned expenses are compared from the day of the update: they have no past in **Planned
-against actual**, even if their first date is earlier.
+from the old list of planned expenses are compared from the day of the update: before it they have nothing to be
+compared with, even if their first date is earlier.
 
 ### What Caudal already adds by itself
 
@@ -44,10 +44,10 @@ balance. For the forecast not to count it again, it needs to know which movement
 
 - If the amount is similar and it is within 7 days, Caudal proposes it and the **Projection** reminds you with **Link
   them**.
-- If not, press **Already received** or **Already paid** in **Planned items**, **Planned against actual** or
+- If not, press **Already received** or **Already paid** in **Planned items**, on the page of the [month budget](25-budget.md) or in
   **Calendar**, and choose the movement. Caudal shows those within 62 days of the date, the closest amounts first.
 - If you make a mistake, press **Already received** or **Already paid** again on that date and choose **Undo**. You can also do
-  it in **Planned against actual**, **Applied** tab, which includes the dates of the next 62 days. The pair you undo stays in
+  it in **Links with your movements**, on the budget page, **Applied** tab, which includes the dates of the next 62 days. The pair you undo stays in
   **Dismissed**: the Projection does not remind you of it until you press **Propose it again**.
 
 The same goes for a loan payment made ahead of time: once you link it with its movement in the
@@ -93,19 +93,27 @@ The **Projection** tab draws three lines, month by month:
 
 - **Conservative**: only subtracts the planned expenses, as if nothing came in.
 - **Planned**: adds the planned income and subtracts the planned expenses.
-- **Estimated**: adds to the planned scenario the monthly average of what is not planned, over the last full
-  months (up to 12). What a planned item already covers is not counted twice. It needs at least three full
-  months of movements. A one-off or finished item does not hide the history of its category.
-  If the item changes something that already repeats, say so in **What it replaces**. If you do not, Caudal takes it for the repeated charge of its category with
-  almost the same amount (up to 10% apart) or, if it is monthly and there is none, for a part of what you already spend
-  there. An item that starts later changes nothing until its first month. If there are variable amounts, a range is shown too.
+- **Estimated**: adds to the planned scenario the usual income and expenses that are not planned. They come from the
+  estimate of the budget, worked out by category and month: it takes into account the season of the year, the charges
+  that repeat and the whole payment of the loans, without counting twice what a planned item covers. It needs at least
+  three full months of movements; with less than 6 the figures are provisional. If there are variable amounts, a range
+  is shown too.
 
-## Planned against actual
+Under the chart, **Usual income and expenses that are not planned** says the monthly average that was added and whether
+it comes from a [budget](25-budget.md) you accepted or from Caudal's proposal.
 
-Choose a month to see, for each item, the planned amount, the actual one and the deviation (actual minus
-planned). Each date is compared with **one movement**, the one you link, not with everything you spend in its category: an
-item "Household expenses" of 1,700.00 a month is not compared with the sum of your purchases. What is **Pending** has no
-deviation until you link it or its date passes without a movement (**Overdue**), and the totals leave it out too.
+If an item changes something that already repeats, say so in **What it replaces**. If you do not, an item without a
+counterparty replaces the charge of its category that is most like it, not the whole category. An item that starts later
+changes nothing until its first month. A one-off or finished item does not hide the history of its category.
+
+## Planned and actual
+
+The former **Planned against actual** screen is gone: its addresses lead to the [month budget](25-budget.md). There,
+**Planned items of the month** shows, for each item, the planned amount, the actual one and the deviation (actual minus
+planned), and **Links with your movements** holds the proposals. Each date is compared with **one movement**, the one
+you link, not with everything you spend in its category: an item "Household expenses" of 1,700.00 a month is not
+compared with the sum of your purchases. What is **Pending** has no deviation until you link it or its date passes
+without a movement (**Overdue**), and the totals leave it out too.
 
 Caudal proposes to
 link each planned date with a movement that fits by date, amount, currency and, if you gave them, account,

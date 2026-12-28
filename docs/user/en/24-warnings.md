@@ -2,7 +2,7 @@
 
 Caudal warns you when a piece of data is missing, does not match or needs a look. This chapter gathers the warnings
 of the interface, with their exact text, and explains where each one appears, what it means and what you can do. It
-describes version `1.0.2`. "N" and "…" stand for a number, a name or a date.
+describes version `1.1.0`. "N" and "…" stand for a number, a name or a date.
 
 A warning does not change your data: Caudal shows it and you decide. There are three kinds:
 
@@ -48,6 +48,7 @@ Each warning links to the screen where it is solved. If it is about particular i
 | "A rate review has passed without its index value; the previous rate is kept." | Summary, list and page of the loan | The review date has passed and you have not recorded the index or the new rate. Payments and debt use the previous one. | **Action needed.** Record the review. See [Rate reviews](20-loans.md#rate-reviews). |
 | "The debt on an asset is higher than its value." | Summary, **Warnings** box | The loans linked to an asset add up to more than its estimated value. It may be real or come from an old valuation. | **Check.** Check the valuation of the asset and its linked loans. |
 | "N loan payments of the last 60 days are not linked to their charges." | Summary, **Warnings** box | Some payments fell due without the bank charge that pays them. Without the link, the principal counts as an expense. | **Check.** Link them in **Wealth > Payment links**. See [Linking payments](20-loans.md#linking-payments). |
+| "N advances that were closed no longer add up to zero." | Summary, **Warnings** box | A movement of a closed advance was deleted or corrected, and the advance is open again. | **Action needed.** Check it and close it. See [Advances](25-budget.md#advances-to-justify). |
 | "N index points are waiting for review." | Summary, **Warnings** box | A downloaded point of an index moves more than 25 % and is not used. | **Action needed.** Accept or reject it in **Wealth > Indices**. |
 
 ## Summary: the "Pending" box
@@ -63,6 +64,20 @@ This is the to-do list. Each line links to the page where it is solved.
 | "N deposit maturities to confirm" | Summary, **Pending** box | An entry has arrived that looks like the maturity of a deposit. | **Action needed.** Confirm it in **Wealth > Deposits**. See [The maturity](21-deposits.md#the-maturity). |
 | "N portfolios not checked with the bank lately" | Summary, **Pending** box | More than 3 months, or the period you set, have passed since the last check, or you never made one. | **Check.** Press **Check** in the account. The period is in **Settings > Reconciliation tolerances**; 0 turns the reminder off. |
 | "Not reliable yet:"<br>"Months marked with * may change:" | Summary, savings of the month and chart of the last 6 months | That month has movements without category or undecided transfers, and its savings may change. | **Check.** Use the link next to it: it opens only the movements of that month. |
+
+## Budget, advances and portfolios
+
+| Warning | Where | What it means | What to do |
+| --- | --- | --- | --- |
+| "At this pace the month would end above the budget." | **Month budget** | With what is spent and what is still to come, the month would go over. | **For information.** See which categories are marked **Above the budget**. |
+| "N movement looks like the payment of a loan and is not linked yet. The budget already counts it as one: only the interest is an expense." | **Month budget** | A charge looks like a payment that is not linked. | **Check.** Select **Link them**. |
+| "Expected and not arrived, so it is no longer counted:" | **Month budget** | A planned bill has not shown up. | **Check.** Make sure you imported the statement. |
+| "The last month is left out of the usual amounts, because an account is not loaded to its end. Import its statement to count it." | **Month budget** | An account only has data up to the middle of a month. | **Check.** Import the statement. |
+| "There are too many movements with the same amount to check all of them against your planned items and loans: something may be counted twice. Link them by hand." | **Month budget** | Caudal cannot pair them all by itself. | **Check.** Link them in **Links with your movements**. |
+| "Provisional" | **Month budget** | There are less than 6 full months of movements. | **For information.** The figures improve with more months. |
+| "You were going to cancel …, and it has been charged again: … on …." | **Recurring expenses** | A charge you meant to cancel has arrived. | **Action needed.** Claim it from the company or change your answer. |
+| "Old price" | Portfolio, **Money to add** | The price used is not recent. | **Check.** Download the prices before you give the order. |
+| "Outside the margin" | Portfolio, **Share-out** | A position is further from its target than the margin. | **For information.** Caudal recommends nothing: you decide. |
 
 ## Prices, exchange rates and portfolios
 

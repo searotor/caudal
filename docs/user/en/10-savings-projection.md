@@ -39,10 +39,10 @@ decide. Starting from the wealth at the close of the last complete month:
 - Each month, wealth grows at the equivalent monthly return (the annual rate spread over months,
   compounded) and the monthly saving is added.
 - The **monthly saving** comes from the estimated scenario of the
-  [forecast](11-planned-expenses-liquidity.md): the monthly average of what your planned items leave over in the
-  next 12 months (income minus expenses), plus the monthly average of what is not planned over the last **3 or 12**
-  complete months (you choose it on the screen). Without active planned items it is the average saving of those
-  months. If there is not enough history for the chosen window, there is no projection.
+  [forecast](11-planned-expenses-liquidity.md): the monthly average of what your planned items leave over in the next
+  12 months (income minus expenses), plus the monthly average of what is usual and not planned, which comes from the
+  estimate of the [budget](25-budget.md), with the whole payment of the loans. On the screen you choose a window of
+  **3 or 12 months** for that average. If there is not enough history for the chosen window, there is no projection.
 - The **assumed annual return** is 3.00% by default, between −20% and 20%.
 - The **horizon** goes from 12 to 600 months (120 by default).
 - The chart always draws the same series with a 0% return next to it, so you can see how much the return
