@@ -117,8 +117,8 @@ está en **Presupuesto > Informes > Tasa de ahorro**.
 
 ### Presupuesto
 
-En **Presupuesto > Presupuesto del mes** ves cuánto llevas y cómo acabaría el mes. Antes de mirarlo, comprueba en
-**Datos por cuenta** que no falta ningún extracto. De paso, revisa **Gastos recurrentes** y **Anticipos a justificar**
+En **Presupuesto > Presupuesto del mes** ves cuánto ahorrarás este mes y qué categorías se pasan. Antes de mirarlo,
+importa tus extractos: si a una cuenta le faltan datos, lo dice al final. De paso, revisa **Gastos recurrentes** y **Anticipos a justificar**
 (ver [Presupuesto](25-budget.md)).
 
 ### Carteras

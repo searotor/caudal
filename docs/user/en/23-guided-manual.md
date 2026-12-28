@@ -595,7 +595,8 @@ In **Budget > Forecast**, **Planned items** tab, press **Add a planned item** to
 any expense you know is coming. **Proposals** lists the ones Caudal has found to repeat. Planned items show how much
 liquidity you will have; they do not move money.
 
-For the current month, open **Month budget**: Caudal proposes the amounts the first time and you select **Accept all**
+For the current month, open **Month budget**: Caudal proposes the amounts the first time and you select **Save from this
+month on**
 (see [Budget](25-budget.md)).
 
 ![Forecast menu, Planned items tab and Add a planned item button](img/guided-manual/25-partida.png)

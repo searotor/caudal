@@ -60,8 +60,8 @@ def screens(app: Application, today: date) -> dict[str, Any]:
     out = {}
     for url in figures.screens(app.services, today):
         if not url.startswith(figures._NOT_FIGURES):
-            # "planned against actual" is now part of the month of the budget
-            moved = f"/budget/{today:%Y-%m}" if url == "/forecast/actual" else url
+            # "planned against actual" has a page of its own again
+            moved = "/forecast/links" if url == "/forecast/actual" else url
             answer = app.get(moved, "application/json")
             assert answer.status_code == 200, (url, answer.text)
             out[url] = json.loads(figures._CLOCK.sub('"<clock>"', answer.text))

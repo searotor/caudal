@@ -45,11 +45,9 @@ la previsión no lo cuente otra vez, tiene que saber qué movimiento es:
 
 - Si se parece en importe y está a 7 días o menos, Caudal lo propone y la **Proyección** te lo recuerda con el enlace
   **Enlazar**.
-- Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, en la página del [presupuesto del mes](25-budget.md) o en **Calendario**, y elige el
-  movimiento. Caudal muestra los que están a 62 días o menos de la fecha, primero los de importe más parecido.
+- Si no, pulsa **Ya cobrado** o **Ya pagado** en **Partidas**, en **Previsto y real** o en **Calendario**, y elige el movimiento. Caudal muestra los que están a 62 días o menos de la fecha, primero los de importe más parecido.
 - Si te equivocas, vuelve a pulsar **Ya cobrado** o **Ya pagado** en esa fecha y elige **Deshacer**. También puedes hacerlo en
-  **Enlaces con tus movimientos**, en la página del presupuesto, pestaña **Aplicadas**, que incluye las fechas de los próximos 62 días. La pareja deshecha
-  queda en **Descartadas**: la Proyección no te la vuelve a recordar hasta que pulses **Volver a proponer**.
+  **Previsto y real**, en **Aplicadas**, que incluye las fechas de los próximos 62 días. La pareja deshecha queda en **Descartadas**: la Proyección no te la vuelve a recordar hasta que pulses **Volver a proponer**.
 
 Lo mismo vale para una cuota de préstamo pagada antes de tiempo: al enlazarla con su movimiento en los
 [enlaces de cuotas](20-loans.md), deja de estar prevista.
@@ -110,9 +108,8 @@ no cambia nada hasta su primer mes. Una partida puntual o ya terminada no oculta
 
 ## Lo previsto y lo real
 
-La antigua pantalla **Previsto frente a real** ya no existe: sus direcciones llevan al
-[presupuesto del mes](25-budget.md). Allí, **Partidas previstas del mes** enseña, por partida, lo previsto, lo real y
-la desviación (lo real menos lo previsto), y **Enlaces con tus movimientos** reúne las propuestas. Cada fecha se
+La pestaña **Previsto y real** dice qué movimiento pagó cada partida prevista, para que la previsión no la cuente dos
+veces. La tabla del mes enseña, por partida, lo previsto, lo real y la desviación (lo real menos lo previsto), y **Enlaces con tus movimientos** reúne las propuestas. Cada fecha se
 compara con **un solo movimiento**, el que enlazas, no con todo lo que gastas en su categoría: una partida «Gastos
 familiares» de 1.700,00 al mes no se compara con la suma de tus compras. Lo que está **Pendiente** no tiene desviación
 hasta que lo enlazas o pasa su fecha sin movimiento (**Vencida**), y los totales tampoco la cuentan.

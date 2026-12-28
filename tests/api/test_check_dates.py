@@ -115,11 +115,11 @@ def test_a_date_settled_far_ahead_is_listed_and_can_be_undone(ingress: Harness) 
     movement = _move(h, account, today - timedelta(days=1), "2000.00")
     key = {"item_id": item, "due": due.isoformat(), "movement_id": movement}
     assert post(h, "admin", "/forecast/settle", key).status_code == 200
-    applied = f"/budget/{today:%Y-%m}?section=applied"
+    applied = "/forecast/links?section=applied"
     [row] = _get(h, applied)["links"]["rows"]
     assert row["due"] == due.isoformat()
     # the page of the date itself undoes it
-    query = f"/budget/{today:%Y-%m}?item_id={item}&due={due}"
+    query = f"/forecast/links?item_id={item}&due={due}"
     assert _get(h, query)["settle"]["link_id"] == row["id"]
     undo = f"/forecast/links/{row['id']}/undo"
     assert f'{undo}"' in h.call("admin", "GET", query, headers=HTML).text
@@ -128,6 +128,6 @@ def test_a_date_settled_far_ahead_is_listed_and_can_be_undone(ingress: Harness) 
     assert again["linked"] is again["link_id"] is None
     assert [x["id"] for x in again["movements"]] == [movement]
     assert _get(h, applied)["links"]["counts"]["applied"] == 0
-    dismissed = f"/budget/{today:%Y-%m}?section=dismissed"
+    dismissed = "/forecast/links?section=dismissed"
     assert _get(h, dismissed)["links"]["counts"]["dismissed"] == 1
     assert "no se vuelven a proponer" in h.call("admin", "GET", dismissed, headers=HTML).text

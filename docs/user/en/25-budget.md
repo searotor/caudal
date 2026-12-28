@@ -1,90 +1,115 @@
 # Automatic budget
 
-The month budget answers three questions: how much you have spent, whether that is usual by now and how the month
-would end. Caudal proposes it from your movements. You accept it or change it. Caudal never changes by itself an
-amount you accepted: it only proposes the change.
+The budget of the month answers two questions: how much you will save this month and where the money goes. Caudal
+proposes an amount for each category from your movements. You accept it or change it. Caudal never changes on its own an
+amount you have accepted.
 
-This chapter also covers **recurring expenses** and **advances to justify** (money of someone else that goes
-through your accounts). All three are in the **Budget** menu.
+This chapter also covers **recurring expenses** and **advances to justify** (someone else's money that goes through
+your accounts). All three are in the **Budget** menu.
 
 ## The first time
 
-Before you start, import your statements and [give a category](09-categories-rules.md) to what you can. With less
-than 3 full months of movements Caudal only proposes the bills. With less than 6, the amounts are marked
-**Provisional**. You need to be an administrator to accept.
+Before you start, import your statements and [set a category](09-categories-rules.md) on what you can. With less than 3
+full months of movements, Caudal only proposes the bills. With less than 6, the amounts carry the **Provisional** mark.
+You have to be an administrator to save.
 
-1. Open **Budget** and select **Month budget**.
-2. Read the proposal. In each category, **Proposed** is the sum of the **Bills of the month** (charges or income
-   that repeat, with their date) and of the **Usual amount besides bills**.
-3. Change only what you want, in the field **Usual amount besides bills**. You can leave it empty, so that category
-   has no budget and you just follow what you spend.
-4. Look at **Unexpected expenses each month**: expenses far above the usual are set apart and averaged there, so
-   that one of them does not inflate its category.
-5. Check the **Total of the month** and select **Accept all**.
-6. Select **See how the month is going**.
+1. Open **Budget** and choose **Month budget**. You will see **Your budget is ready**, with what you would save each
+   month.
+2. Change only what you want. Each amount is **all** you want to spend in that category in a normal month, bills
+   included.
+3. If you have a goal, write it in **I want to save** and select **Spread the cut**. Caudal lowers the **Day to day**
+   categories in proportion and leaves the fixed expenses alone. **Back to the usual** undoes it.
+4. Select **Save from this month on**.
 
-Invented example: «Food» has no bills and its usual amount is 300.00 EUR. Caudal shows **Proposed: 300.00 EUR**.
-If there were also a bill of 30.00 EUR, it would show 330.00 EUR.
+The next months are prepared with these amounts. To come back to this screen, select **Adjust amounts** on the page of
+the month.
 
-The following months are prepared with these amounts. The **principal of loans** is shown apart: it is not an
-expense, only the interest and the fees are.
-
-![First budget proposal](img/budget/01-propuesta.png)
+![First proposal of the budget](img/budget/01-propuesta.png)
 
 ## How the month is going
 
-Open **Month budget**. At the top there are four figures:
+Open **Month budget**. Savings come first: **At this pace you will save …**, and whether that is more or less than your
+budget worked out. The bar shares your income among **Spent**, **Still to spend** and **Savings**.
 
-- **Spent**: what you have spent so far.
-- **Budget**: what is planned for the whole month.
-- **Usual by now**: what you would normally have spent at this point of the month.
-- **Expected at the end of the month**: where the month would end at this pace.
-
-Below, under **Expenses**, each category has a bar. The **bar** is what is spent, the **solid mark** is what is
-usual by now and the **dashed mark** is the budget. A category that goes over is marked **Above the budget**. Under
-the bar, a sentence says it in figures. Invented example: «Spent 200.00 EUR of 300.00 EUR. By now it is usual to
-have spent 180.00 EUR. The month would end at about 320.00 EUR»: it would go over by 20.00 EUR.
-
-Under **Income** you see what you received against what was expected, and under **Still to come** the bills that
-have not arrived yet. If one was expected and has not arrived, Caudal says so and stops counting it.
-
-Use **Previous month** and **Next month** to move. A finished month keeps its budget as it was.
+Below it, **Savings of each month** compares the last months. Those that hang below the line are months in which you
+spent more than you earned.
 
 ![The current month](img/budget/02-mes.png)
 
-### See the detail of a category
+### The day-to-day glasses
 
-1. Under **Expenses**, select the name of the category.
-2. You see its **day by day of the month**, its **Subcategories**, its movements (**See all the movements**) and what
-   is **Still to come**.
-3. To change its amount: type in **Usual amount besides bills** and select **Save amount**. It applies from that
-   month; past months do not change.
-4. To cap a subcategory: type it in its **Monthly limit** and select **Save limit**. Empty removes the limit.
-5. Select **Back to the month**.
+Each **Day to day** category is a glass. The more you spend, the fuller it gets:
 
-To budget a category that is not in the list, at the end of the current month use **Set the usual amount of a
-category**: choose the category, type the amount and select **Save amount**.
+- The **dashed line** is what you usually have spent by this day of the month.
+- **Heading … over** says that, at this pace, the month would end above the amount.
+- When the glass spills, you have already spent more than you wanted: **Over by …**.
+- **… more than usual** points out a dear month for a reason Caudal knows, such as an insurance or the Christmases of
+  other years.
 
-### What Caudal asks or proposes
+Invented example: you have set 300.00 EUR for «Food» and have spent 200.00 EUR by the 18th. The glass is two thirds
+full. If you usually end at 320.00 EUR, it will say «Heading 20.00 EUR over».
 
-- **Your usual amounts have changed**: if what is usual for a category is now different, select **Update to …** or do
-  nothing. Nothing changes until you accept it.
-- **Does it come back every year?**: if a month had far more spending or income than usual, answer **Yes, every
-  year** or **No**. What was seen only one year is not counted until you say it comes back. You can select **Undo**.
-- **Movements set apart as unexpected**: if one is in fact normal, select **Return it to its category**.
-- **Data by account**: each account is compared only up to its last data, so that a statement not imported yet does
-  not look like saving. If an account has nothing newer, select **It is up to date**.
-- **Observations**: at most five, such as a category that grows, a price that rises, two equal charges, many small
-  purchases or the bank fees of the year. **See the movements** shows where it comes from; **Do not show again**
-  removes it.
+**Unexpected expenses** is one more glass: the same amount every month for expenses far above the usual, which are set
+apart from their category so that they do not inflate it. Caudal proposes the average of the last 12 months. What you do
+not use stays as savings.
 
-If a loan payment is not linked yet, a notice with **Link them** appears at the top. The budget already counts it as
-a payment, but you had better link it (see [Loans](20-loans.md)).
+**Fixed expenses** holds the categories that are almost all bills, with what is paid and what is still to come. The
+**principal of the loans** is told apart: it is not an expense, only the interest and the fees are.
 
-### A movement that counts for another month
+### Changing an amount
 
-A bill paid on the 30th may belong to the next month. Caudal uses the value date, or the month it recognises. To
-change it:
+1. Choose the category.
+2. Move the slider, write the amount or pick one of the suggestions, such as **Usual** or **10 % less**. Caudal tells you
+   at once how much more or less you would save, and how many of the last months went over that amount.
+3. Select **Save from this month on** to use it in the next months too, or **Only this month**.
+
+Past months do not change. The same panel has the **Latest expenses** and what is **Still to come**.
+
+![Changing the amount of a category](img/budget/06-importe.png)
+
+### Dear months
+
+When a month also has something that does not come every month, Caudal adds it in that month alone and says so at the top,
+with the categories. Invented example: 40.00 EUR a month in «Insurance» and a premium of 380.00 EUR in November. November
+will have 420.00 EUR and December will go back to 40.00 EUR. If you disagree, change the amount with **Only this month**.
+
+### When the budget is more than your income
+
+Caudal says it at the top, in red: **With this budget you will spend … of your net worth**. It is not an error: some
+months are like that. It means that the difference comes out of what you had already saved.
+
+### An expense of a single month: a trip
+
+1. Select **Add an item**.
+2. Write the **Name**, the amount and the **Month**, and select **Add**.
+3. When the expenses arrive, open the item, mark its own in **Expenses of this item** and select **Save**. They no longer
+   count in their category of the budget, so that they are not counted twice. In the reports they stay where they were.
+
+**Remove the item** deletes it, and its expenses go back to their category.
+
+![An item of a single month](img/budget/07-partida.png)
+
+### Other months
+
+**Previous month** and **Next month** change the month. A month that is over keeps its budget as it was. You can already
+prepare the amounts of the next ones.
+
+### When a statement is missing
+
+Each account is compared only up to its latest data, so that a statement not imported yet does not look like savings.
+When one lacks days, the end of the page says which. Select **Import** or, if it has nothing newer, **It is up to date**.
+
+### The detail of a category
+
+1. Choose the category and, in the panel, **See everything: movements, subcategories and limits**.
+2. You will see the **Day by day of the month**, its **Subcategories** and its **Movements**.
+3. To put a cap on a subcategory, write it in its **Monthly limit** and select **Save limit**. Empty removes the limit.
+4. If an expense set apart as unexpected is a normal one, select **Return it to its category**.
+
+### A movement that counts in another month
+
+A bill paid on the 30th may belong to the next month. Caudal uses the value date, or the month it recognises. To change
+it:
 
 1. In **Movements**, select **Edit** on the movement.
 2. In **Counts for the budget of**, choose the month.
@@ -92,18 +117,26 @@ change it:
 
 It only changes the budget, not the reports or the balances.
 
-### Planned items and movements
+### Where the rest is
 
-The month page includes the **Planned items of the month** and the **Links with your movements**. They take the
-place of the former **Planned against actual** screen (see
-[Forecast](11-planned-expenses-liquidity.md#planned-and-actual)).
+- **What comes back every year, and the questions**: in [Recurring expenses](#recurring-expenses).
+- **Which movement paid each planned item**: in **Forecast**, tab **Planned and actual** (see
+  [Forecast](11-planned-expenses-liquidity.md#planned-and-actual)).
+- **Categories that grow and small purchases**: in **Reports**, tab **Breakdown**.
+- **Payments of a loan not linked**: in **Loans**.
+- The **Summary** has the card **Budget of this month**, with the link **See the budget**.
 
-The **Summary** has the card **Budget of this month**, with the link **See the budget**.
+### If you come from 1.1.0
+
+The amount of a category used to be besides the bills. Now it includes them. When you update, Caudal converts what you
+accepted so that none of those categories changes its total. Invented example: 800.00 EUR of rent and 40.00 EUR besides
+become 840.00 EUR. The months that are over do not change.
 
 ## Recurring expenses
 
 It lists everything that is charged again and again, with or without a category, ordered by what it costs a year.
-A monthly charge is recognised after three months; a yearly one after two years.
+A monthly charge is recognised after three months; a yearly one after two years. The
+bills of a company go together even if the bank changes their number every month.
 
 1. Open **Budget** and select **Recurring expenses**.
 2. Look at each row: **How often**, **Last charge**, cost **A year** and **Next charge**. If the price has changed,
@@ -117,6 +150,9 @@ A monthly charge is recognised after three months; a yearly one after two years.
 Invented example: a fee of 12.00 EUR a month is 144.00 EUR a year.
 
 Caudal cancels nothing: you do that with the company. The buttons **CSV**, **XLSX** and **ODS** download the list.
+
+**Does it come back every year?** If a month had much more spending or income than usual, answer **Yes, every year** or
+**No**. What was seen in one year only is not counted until you say that it comes back. You can select **Undo**.
 
 ![Recurring expenses](img/budget/03-recurrentes.png)
 
@@ -169,8 +205,10 @@ and Caudal tells you how much before you confirm.
 
 - **The proposal has hardly any amounts**: months of data or categories are missing. Import more statements and give
   categories.
-- **The month looks like saving and it is not**: look at **Data by account**: a statement is still to be imported.
+- **The month looks like saving and it is not**: look at the end of the page to see whether an account lacks data, and
+  import its statement.
 - **A category looks inflated**: look for a one-off expense and mark it as
   [extraordinary](08-income-expenses.md#extraordinary-movements), or put it in an advance if it was not yours.
-- **A bill counts twice**: link it to its planned item or its loan in **Links with your movements**.
+- **A bill counts twice**: link it to its planned item in **Forecast**, tab **Planned and actual**, or to its loan.
+- **A fixed expense shows in Day to day**: Caudal decides from your bills; with more months of movements it moves by itself.
 - **A closed advance is open again**: one of its movements was deleted or corrected and it no longer adds up to zero.

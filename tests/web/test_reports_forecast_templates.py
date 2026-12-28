@@ -338,25 +338,14 @@ LINK_ROWS = {
 @pytest.mark.parametrize("admin", [True, False])
 @pytest.mark.parametrize("section", sorted(LINK_ROWS))
 def test_actual_and_links(section: str, admin: bool) -> None:
-    """The planned items and their links, in the month of the budget."""
-    total = {"spent": "1.00", "budget": "2.00", "normal": "1.00", "closing": "2.00"}
-    bar = {"spent": "50.00", "normal": "50.00", "budget": "100.00"}
-    side = {"lines": [], "total": {**total, "over": False, "bar": bar}}
+    """The planned items of a month and their links."""
     planned = {
         "lines": [{**OCCURRENCE, "planned": "800.00", "actual": "0.00", "diff": "-800.00",
                    "status": "overdue", "link_id": None, "movement_id": None}],
         "pending": 0, "error_pct": "2.07", "warnings": [],
     }  # fmt: skip
     data = {
-        "currency": "EUR", "month": "2025-03", "current": True, "past": False, "future": False,
-        "saved": False, "prev": "2025-02", "next": "2025-04", "accepted": True,
-        "too_short": False, "provisional": False, "unloaded_months": 0,
-        "truncated": False,
-        "income": side, "expense": side, "apart": [], "principal": None, "pending": [],
-        "missing": [], "accounts": [], "changes": [], "possible": [], "answered": [],
-        "observations": [], "loans_unlinked": 0,
-        "contingency": {"category_id": None, "direction": "expense", "over": False, "bar": bar,
-                        **total},
+        "month": "2025-03", "prev": "2025-02", "next": "2025-04",
         "settle": None, "planned": planned,
         "lookups": {**LOOKUPS, "archived_categories": []},
         "links": {
@@ -366,11 +355,11 @@ def test_actual_and_links(section: str, admin: bool) -> None:
             "rows": [LINK_ROWS[section]], "warnings": ["W_LINK_TRUNCATED"],
         },
     }  # fmt: skip
-    html = render("budget/month.html", admin=admin, data=data)
+    html = render("forecast/links.html", admin=admin, data=data)
     check(html)
     assert "page=2" in html
     assert ('method="post"' in html.split('id="links"')[1]) is admin
-    assert ("/base/budget?item_id=" in html) is admin
+    assert ("/base/forecast/links?item_id=" in html) is admin
     assert "style=" not in html
 
 

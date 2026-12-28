@@ -4,7 +4,7 @@ no counterparty keys (the savings estimate does not need them)."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -35,6 +35,8 @@ from app.db.repository import (
     load_fx_series,
 )
 from app.wealth.splits import load_splits
+
+TextKey = Callable[[bytes, str | None, str | None], str | None]
 
 
 @dataclass(frozen=True)
@@ -117,9 +119,11 @@ def load_counted(
     ids: Sequence[int] | None = None,
     limit: int | None = None,
     text_keys: bool = False,
+    text_key_of: TextKey = text_key,
 ) -> Counted:
     """Categorizable movements that are not `internal`, converted to the base currency.
-    ``text_keys`` also fills ``CountedRow.text_key`` (the forecast)."""
+    ``text_keys`` also fills ``CountedRow.text_key`` (the forecast), with ``text_key_of``: another
+    than `text_key` only while what was stored by an older version is converted."""
     base = base_currency(session)
     fx = load_fx_series(session, base)
     categories = SqlLedgerRepository._load_categories(session)
@@ -166,7 +170,7 @@ def load_counted(
         if secret is None or not text_keys:
             return None
         if (party, concept) not in stripped:
-            stripped[(party, concept)] = text_key(secret, party, concept)
+            stripped[(party, concept)] = text_key_of(secret, party, concept)
         return stripped[(party, concept)]
 
     splits = load_splits(session)  # a linked loan payment counts only interest and fees

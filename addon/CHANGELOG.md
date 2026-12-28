@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.1
+
+- Presupuesto del mes nuevo: primero, cuánto ahorrarás; un vaso por categoría, que se derrama si te pasas; y los gastos fijos
+  aparte. Toca una categoría para cambiar su importe.
+- El importe de cada categoría incluye ahora sus recibos. Caudal convierte lo que ya aceptaste sin cambiar ningún total.
+- «Ajustar importes», con una meta de ahorro; importes para un solo mes; y partidas de un mes, como un viaje.
+- Las preguntas sobre lo que se repite cada año están en Gastos recurrentes; los enlaces, en Previsión > Previsto y real.
+- Corregido: recibos mensuales que salían como posibles gastos anuales porque el banco cambia su número cada mes.
+- Actualiza sin desinstalar, porque desinstalar borra tus datos. Haz antes una copia.
+
+*In English*
+
+- A new month budget: first, how much you will save; one glass for each category, which spills if you go over; and the fixed
+  expenses apart. Choose a category to change its amount.
+- The amount of each category now includes its bills. Caudal converts what you had accepted and changes no total.
+- «Adjust amounts», with a savings goal; amounts for a single month; and items of one month, such as a trip.
+- The questions about what comes back every year are in Recurring expenses; the links, in Forecast > Planned and actual.
+- Fixed: monthly bills shown as possible yearly expenses because the bank changes their number every month.
+- Update without uninstalling, because uninstalling deletes your data. Make a backup first.
+
 ## 1.1.0
 
 - Presupuesto del mes propuesto a partir de tus movimientos, gastos que se repiten y observaciones sobre tu gasto.

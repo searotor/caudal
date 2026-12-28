@@ -1,0 +1,102 @@
+{#- One line of the month: its amount, what it does to the savings and where it went. In the panel
+    of the month and in a page of its own (SPEC 16.3.14). -#}
+{%- import "_macros.html" as ui with context -%}
+{%- import "budget/_month_parts.html" as bp with context -%}
+{%- import "budget/_drawing.html" as bd with context -%}
+{%- set cur = data.currency -%}
+{%- set cmap = {} -%}{%- for c in data.lookups.categories + data.lookups.archived_categories -%}{%- set _c = cmap.update({c.id: c}) -%}{%- endfor -%}
+{%- set own_page = own_page | default(false) -%}
+{%- set item = data.get("item") -%}
+{%- set one = data.kind == "one_off" -%}
+{%- set line = data.line or {"kind": "one_off", "name": "", "budget": "300", "spent": "0.00", "state": "ok", "gap": "0.00", "more": none, "fixed": false} -%}
+{%- set line = dict(line, kind=data.kind, direction=data.direction | default("expense"), category_id=data.category_id | default(none), name=item.name if item else "") -%}
+{%- set edits = is_admin and not data.past -%}
+{%- set word = bp.month_word(data.month) | string -%}
+{%- set year_ago = data.get("year_ago") -%}
+{%- if one %}{% set action = "/budget/one-offs/" ~ item.id if item else "/budget/one-offs" %}
+{%- elif data.kind == "contingency" %}{% set action = "/budget/unexpected" %}
+{%- else %}{% set action = "/budget/" ~ data.month ~ "/amount" ~ ("/alone" if data.future else "") %}{% endif -%}
+<div class="budget-sheet" data-budget-panel data-kind="{{ data.kind }}" data-when="{{ 'past' if data.past else 'future' if data.future else 'current' }}" data-symbol="{{ ui.symbol(cur) }}"
+  data-direction="{{ line.direction }}" data-plan="{{ data.result.plan }}" data-pace="{{ data.result.pace }}" data-was="{{ line.budget if item or not one else '0' }}" data-spent="{{ line.spent }}">
+  <header><h2 class="budget-name" id="panel-title">{{ bd.icon_of(line, cmap) }}<span>{% if one and not item %}{{ _("Add an item") }}{% else %}{{ bd.name_of(line, cmap) }}{% endif %}</span></h2>
+    {% if not own_page %}<button type="button" class="budget-close" data-close-panel aria-label="{{ _('Close') }}">×</button>{% endif %}</header>
+  {% if one and not item %}<p class="muted">{{ _("For an expense that Caudal cannot foresee, such as a trip.") }}</p>{% endif %}
+  <form method="post" action="{{ base_path }}{{ action }}" class="budget-form" id="budget-amount-form" data-json-form data-redirect="{{ '/budget/' ~ data.month if own_page or one else 'reload' }}">
+    {{ ui.csrf() }}
+    {% if data.kind == "category" %}
+    {% if data.category_id is not none %}<input type="hidden" name="category_id" value="{{ data.category_id }}">{% endif %}
+    <input type="hidden" name="direction" value="{{ data.direction }}">
+    {% endif %}
+    {% if edits %}
+      {% if one %}{{ ui.field("name", _("Name"), value=item.name if item else "", required=true, id="panel-name", attrs={"maxlength": "60", "autocomplete": "off"}) }}{% endif %}
+      {{ bd.chooser(item.amount if item else line.budget, data.slider_max, cur) }}
+      {% if not one %}
+      {% set base = year_ago if year_ago else data.usual %}
+      {% set less = ((base | float * 0.9 / 5) | round | int) * 5 %}
+      <div class="budget-chips">
+        {% if year_ago %}<button type="button" data-set="{{ year_ago }}">{{ _("Last year: %(amount)s") % {"amount": ui.whole(year_ago, cur) | string} }}</button>
+        {% elif data.kind == "contingency" %}<button type="button" data-set="{{ data.usual }}">{{ _("Your average: %(amount)s") % {"amount": ui.whole(data.usual, cur) | string} }}</button>
+        {% elif not line.more %}<button type="button" data-set="{{ data.usual }}">{{ _("Usual: %(amount)s") % {"amount": ui.whole(data.usual, cur) | string} }}</button>{% endif %}
+        {% if not line.fixed and less > 0 and data.direction == "expense" %}<button type="button" data-set="{{ less }}">{{ _("10 %% less: %(amount)s") % {"amount": ui.whole(less, cur) | string} }}</button>{% endif %}
+        {% if line.more %}<button type="button" data-set="{{ data.normal }}">{{ _("Normal month: %(amount)s") % {"amount": ui.whole(data.normal, cur) | string} }}</button>{% endif %}
+      </div>
+      {% else %}
+      <div class="field"><label for="panel-month">{{ _("Month") }}</label>
+        <select id="panel-month" name="month" data-panel-month>
+          {% if data.month not in data.months %}<option value="{{ data.month }}" selected>{{ month_label(data.month, locale, true) }}</option>{% endif %}
+          {% for x in data.months %}<option value="{{ x }}"{% if x == data.month %} selected{% endif %}>{{ month_label(x, locale, true) }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+    {% endif %}
+    {% if data.past or not is_admin %}{% set seen = data.drawing.line %}<p class="budget-amount">{{ bd.figures(seen, data) }}</p><p class="budget-state is-{{ seen.state }}">{{ bd.state(seen, data) }}</p>{% endif %}
+    {% if edits %}<p class="budget-effect" data-effect aria-live="polite"><b></b><span></span></p>{% endif %}
+    {% if line.more and not data.past %}
+    <p class="help">{{ _("A normal month is %(normal)s. This month Caudal expects %(amount)s more, and only in this one.") % {"normal": ui.whole(line.more.normal, cur) | string, "amount": ui.whole(line.more.amount, cur) | string} }}
+      {% if line.more.seasonal %}{{ _("Other years this month cost more.") }}{% endif %}</p>
+    {% if line.more.receipts %}{{ bp.receipts(line.more.receipts, cur) }}{% endif %}
+    {% endif %}
+    {% if data.kind == "contingency" %}<p class="help">{{ _("The same amount every month. Caudal proposes the average of your unexpected expenses of the last 12 months. What you do not use stays as savings.") }}</p>{% endif %}
+    {% if one and edits %}
+    <p class="help">{{ _("It counts only in its month.") }} {% if data.future %}{{ _("When the expenses arrive you can mark them here.") }}{% elif data.movements %}{{ _("Mark the expenses of this item: in the budget they no longer count in their category.") }}{% endif %}</p>
+    {% endif %}
+    {% if one and data.movements %}
+    <fieldset class="budget-picks"><legend>{{ _("Expenses of this item") }}</legend>
+      {% for mv in data.movements if mv.chosen or edits %}
+      <label class="budget-pick" for="pick-{{ mv.id }}"><input type="checkbox" id="pick-{{ mv.id }}" name="movements[]" value="{{ mv.id }}"{% if mv.chosen %} checked{% endif %}{% if not edits %} disabled{% endif %}>
+        <span>{{ (mv.description or mv.counterparty or "") | free_text }}<small class="muted">{{ ui.fdate(mv.date) }} · {{ bp.category(cmap, mv.category_id) }}</small></span><span class="num">{{ ui.whole(mv.value, cur) }}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    {% if not one and data.history %}
+    {% set H = data.drawing %}
+    <div class="budget-history" data-history data-top="{{ H.top }}" data-area="{{ H.height }}">
+      {% for h in data.history %}
+      <div><svg width="100%" height="{{ H.height }}" aria-hidden="true" focusable="false"><svg y="{{ H.height }}" overflow="visible"><rect data-value="{{ h.value }}" width="100%" y="-{{ H.bars[loop.index0] }}" height="{{ H.bars[loop.index0] }}" rx="3"/></svg></svg>
+        <span>{{ month_label(h.month, locale)[:3] }}</span><b>{{ ui.whole(h.value, "") | trim }}</b></div>
+      {% endfor %}
+      <svg class="budget-history-line" width="100%" height="{{ H.height }}" aria-hidden="true" focusable="false"><line x1="0" x2="100%" y1="0" y2="0" data-line/></svg>
+    </div>
+    {% if data.direction == "expense" %}<p class="help">{{ _("Line: the amount you choose. In green, the months in which you would have saved with it.") if edits else _("Line: the amount of the month.") }}</p>{% endif %}
+    {% endif %}
+    {% if data.get("missing") %}<div class="budget-list"><h3>{{ _("Expected and not arrived, so it is no longer counted:") }}</h3>{{ bp.receipts(data.missing, cur) }}</div>{% endif %}
+    {% if data.get("pending") %}<div class="budget-list"><h3>{{ _("Still to come") }}</h3>{{ bp.receipts(data.pending, cur) }}</div>{% endif %}
+    {% if not one and not own_page %}
+    {% if data.movements %}<div class="budget-list"><h3>{{ _("Latest expenses") if data.direction == "expense" else _("Latest income") }}</h3><ul class="list-plain">
+      {% for mv in (data.movements | reverse | list)[:4] %}<li><span>{{ ui.fdate(mv.date) }} · {{ (mv.description or mv.counterparty or "") | free_text }}</span><span class="num">{{ ui.whole(mv.value, cur) }}</span></li>{% endfor %}
+    </ul></div>{% endif %}
+    <p><a href="{{ base_path }}{{ bd.address(line, data) }}">{{ _("See everything: movements, subcategories and limits") if data.kind == "category" else _("See all the movements set apart") }}</a></p>
+    {% endif %}
+    {{ ui.error_box() }}
+    {% if edits %}
+    <div class="budget-actions">
+      {% if one %}<button type="submit" class="btn btn-primary">{{ _("Save") if item else _("Add") }}</button>
+      {% elif data.kind == "contingency" %}<button type="submit" class="btn btn-primary">{{ _("Save from this month on") }}</button>
+      {% elif data.future %}<button type="submit" class="btn btn-primary">{{ _("Save for %(month)s") % {"month": word} }}</button>
+      {% else %}<button type="submit" class="btn btn-primary">{{ _("Save from this month on") }}</button>
+      <button type="submit" class="btn btn-secondary" formaction="{{ base_path }}/budget/{{ data.month }}/amount/alone">{{ _("Only this month") }}</button>{% endif %}
+    </div>
+    {% endif %}
+  </form>
+  {% if one and item and is_admin %}{{ ui.action_button("/budget/one-offs/" ~ item.id ~ "/delete", _("Remove the item"), "danger", confirm_text=_("Remove this item? Its expenses count again in their category."), redirect="/budget/" ~ data.month) }}{% endif %}
+  {% if data.get("questions") %}<div class="budget-list"><h3>{{ _("Seen only one year. It is not counted until you say that it comes back.") }}</h3>{{ bp.question_items(data.questions, cur, cmap) }}</div>{% endif %}
+</div>

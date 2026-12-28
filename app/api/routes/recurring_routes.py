@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 from starlette.requests import Request
@@ -12,7 +12,9 @@ from app.api.access import A, V
 from app.api.body import Model, parse, parse_query, read_body
 from app.api.render import respond
 from app.api.routes.common import actor_of, me, ok, parse_month, run, run_export, sv
+from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.budget.observations import CHARGES
 from app.budget.recurring import GroupKindName, Reply
 
 _Kind = Literal["growth", "overrun", "price_rise", "double_charge", "small_purchases", "bank_fees"]
@@ -40,9 +42,22 @@ class ExportQuery(Model):
 
 @route("GET", "/budget/recurring", V)
 async def recurring_page(request: Request) -> Response:
-    report = sv(request).recurring.report
-    data = await run(report, actor_of(request), me(request).locale)
-    return respond(request, data, page="budget/recurring.html")
+    """What repeats, with the questions about what was seen only one year and the observations
+    about what is charged (SPEC 16.3.14)."""
+    services, actor, locale = sv(request), actor_of(request), me(request).locale
+
+    def load() -> dict[str, Any]:
+        data = services.recurring.report(actor, locale)
+        questions = services.budget.questions(actor)
+        data["possible"], data["answered"] = questions["possible"], questions["answered"]
+        data["base_currency"] = questions["currency"]
+        data["observations"] = services.observations.top(
+            actor, services.budget.current_month(), kinds=CHARGES
+        )
+        data["lookups"] = reference_names(services, actor, locale, with_categories=True)
+        return data
+
+    return respond(request, await run(load), page="budget/recurring.html")
 
 
 @route("GET", "/budget/recurring/export", V)

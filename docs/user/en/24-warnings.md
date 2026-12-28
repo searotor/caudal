@@ -2,7 +2,7 @@
 
 Caudal warns you when a piece of data is missing, does not match or needs a look. This chapter gathers the warnings
 of the interface, with their exact text, and explains where each one appears, what it means and what you can do. It
-describes version `1.1.0`. "N" and "…" stand for a number, a name or a date.
+describes version `1.1.1`. "N" and "…" stand for a number, a name or a date.
 
 A warning does not change your data: Caudal shows it and you decide. There are three kinds:
 
@@ -69,12 +69,15 @@ This is the to-do list. Each line links to the page where it is solved.
 
 | Warning | Where | What it means | What to do |
 | --- | --- | --- | --- |
-| "At this pace the month would end above the budget." | **Month budget** | With what is spent and what is still to come, the month would go over. | **For information.** See which categories are marked **Above the budget**. |
-| "N movement looks like the payment of a loan and is not linked yet. The budget already counts it as one: only the interest is an expense." | **Month budget** | A charge looks like a payment that is not linked. | **Check.** Select **Link them**. |
-| "Expected and not arrived, so it is no longer counted:" | **Month budget** | A planned bill has not shown up. | **Check.** Make sure you imported the statement. |
-| "The last month is left out of the usual amounts, because an account is not loaded to its end. Import its statement to count it." | **Month budget** | An account only has data up to the middle of a month. | **Check.** Import the statement. |
-| "There are too many movements with the same amount to check all of them against your planned items and loans: something may be counted twice. Link them by hand." | **Month budget** | Caudal cannot pair them all by itself. | **Check.** Link them in **Links with your movements**. |
-| "Provisional" | **Month budget** | There are less than 6 full months of movements. | **For information.** The figures improve with more months. |
+| "With this budget you will spend … of your net worth" or "This month you will spend … of your net worth" | **Month budget** | The expenses of the month are more than your income: the difference comes out of what you had already saved. | **For information.** It may be a dear month. If it is not, lower some amount. |
+| "Over by …" | **Month budget**, a category | You have already spent more than its amount. | **For information.** Choose the category to see its expenses or change the amount. |
+| "Heading … over" | **Month budget**, a category | At this pace, the category would end the month above its amount. | **For information.** There is still time to slow down. |
+| "…: without data since …." | **Month budget**, at the end | An account lacks days, and the month is compared only up to there. | **Check.** Import its statement or select **It is up to date**. |
+| "N movement looks like the payment of a loan and is not linked yet. The budget already counts it as one: only the interest is an expense." | **Loans** | A charge looks like a payment that is not linked. | **Check.** Select **Link them**. |
+| "Expected and not arrived, so it is no longer counted:" | **Month budget**, when you choose the category | A planned bill has not shown up. | **Check.** Make sure you imported the statement. |
+| "The last month is left out of the usual amounts, because an account is not loaded to its end. Import its statement to count it." | **Adjust amounts** | An account only has data up to the middle of a month. | **Check.** Import the statement. |
+| "There are too many movements with the same amount to check all of them against your planned items and loans: something may be counted twice. Link them by hand." | **Adjust amounts** | Caudal cannot pair them all by itself. | **Check.** Link them in **Forecast > Planned and actual**. |
+| "Provisional" | **Adjust amounts** | There are less than 6 full months of movements. | **For information.** The figures improve with more months. |
 | "You were going to cancel …, and it has been charged again: … on …." | **Recurring expenses** | A charge you meant to cancel has arrived. | **Action needed.** Claim it from the company or change your answer. |
 | "Old price" | Portfolio, **Money to add** | The price used is not recent. | **Check.** Download the prices before you give the order. |
 | "Outside the margin" | Portfolio, **Share-out** | A position is further from its target than the margin. | **For information.** Caudal recommends nothing: you decide. |

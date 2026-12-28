@@ -599,7 +599,7 @@ impuestos o cualquier gasto que sabes que llegará. En **Propuestas** aparecen l
 se repiten. Las partidas te enseñan qué margen de liquidez tendrás, no mueven dinero.
 
 Para el mes en curso, abre **Presupuesto del mes**: Caudal te propone los importes la primera vez y tú pulsas
-**Aceptar todo** (ver [Presupuesto](25-budget.md)).
+**Guardar desde este mes** (ver [Presupuesto](25-budget.md)).
 
 ![Menú Previsión, pestaña Partidas y botón Añadir partida](img/guided-manual/25-partida.png)
 

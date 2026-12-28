@@ -7307,8 +7307,9 @@ Autenticación y modo:
 | POST | `/forecast/items` · `/forecast/items/{id}` · `/forecast/items/{id}/delete` | Alta, edición (incluido activar o desactivar) y borrado de una partida (`PlannedItemInput`). Cambiar `direction` con enlaces `applied`: 409 `E_ITEM_HAS_LINKS` (5.8.4) | A |
 | GET | `/forecast/proposals` | Propuestas de partidas recurrentes (5.8.3). Consulta: `section` ∈ {`proposals`, `dismissed`}. Cada propuesta lleva su `rule` y su `currency` (5.8.3). Con `HX-Request`, solo la tabla | V |
 | POST | `/forecast/proposals/accept` · `/forecast/proposals/dismiss` · `/forecast/proposals/{dismissal_id}/restore` | Aceptar (grupo `direction`, `group_kind`, `group_key`; `rule` **obligatorio**, con el patrón `^(monthly:\|yearly:\|months:[0-9]{1,2},[0-9]{1,2})$` y el valor de la `rule` de la propuesta mostrada —si falta o no cumple el patrón, 400—; y los campos de `PlannedItemInput`; si el grupo ya no se propone o su regla actual es otra, 409 `E_PROPOSAL_STALE`), descartar (idempotente) y volver a proponer | A |
-| GET | `/forecast/actual` | Desde la 1.1, redirige (303) a `/budget/{month}`, que lleva lo previsto frente a lo real, la desviación y los enlaces (16.3.5) | V |
-| GET | `/forecast/settle` | Desde la 1.1, redirige (303) al mes con «Ya cobrado / Ya pagado» abierto (`item_id`, `due`) | A |
+| GET | `/forecast/links` | «Previsto y real» (1.1.1): partidas del mes, desviación y enlaces (16.3.14) | V |
+| GET | `/forecast/actual` | Redirige (303) a `/forecast/links` | V |
+| GET | `/forecast/settle` | Redirige (303) a `/forecast/links` con «Ya cobrado / Ya pagado» abierto (`item_id`, `due`) | A |
 | POST | `/forecast/settle` | Enlazar la fecha con el movimiento elegido (`{item_id, due, movement_id}`; 409 `E_LINK_NOT_ELIGIBLE`, `E_LINK_STALE`) | A |
 | POST | `/forecast/items/{id}/deactivate` · `/forecast/loan-duplicates/distinct` · `/forecast/loan-duplicates/restore` | Resolver el aviso de partida que repite una cuota: desactivarla, o recordar (u olvidar) que son gastos distintos (`{loan_id, item_id}`) | A |
 | POST | `/forecast/links/apply` · `/forecast/links/dismiss` · `/forecast/links/{id}/undo` · `/forecast/links/{id}/restore` | Aplicar enlaces (lista de `{item_id, due, movement_id}`, ≤ 500, o `all=1` para las propuestas sin ambigüedad de la ventana), descartar un par, deshacer (deja descartado) y volver a proponer. 409 `E_LINK_STALE` o `E_LINK_NOT_ELIGIBLE` | A |
@@ -8341,7 +8342,7 @@ def movement_ids_for(
 
 | Tabla o columna | Contenido |
 | --- | --- |
-| `budget_line` | `category_id` (vacía en Imprevistos y en lo habitual sin categoría), `direction`, `kind` (`usual`, `contingency`, `limit`), `amount` en divisa base, `origin` (`proposed`, `edited`), `valid_from` (día 1). Única por categoría, sentido, clase y `valid_from`: un cambio crea otra fila y no reescribe el pasado |
+| `budget_line` | `category_id` (vacía en Imprevistos y en lo habitual sin categoría), `direction`, `kind` (`usual`, `contingency`, `limit`; desde la 1.1.1, `total` y `month`, 16.3.14), `amount` en divisa base, `origin` (`proposed`, `edited`), `valid_from` (día 1). Única por categoría, sentido, clase y `valid_from`: un cambio crea otra fila y no reescribe el pasado |
 | `budget_special` | `category_id` o `group_key` de un pagador, `direction`, `month_of_year` (1 a 12), `amount`, `state` (`possible`, `accepted`, `declined`), `valid_from` |
 | `budget_month`, `budget_month_line` | Plan guardado de un mes acabado: recibos, habitual, especial y total por línea. `kind` de la línea: `category` (sin categoría, la de lo no clasificado), `contingency` o `loan_principal` |
 | `recurring_answer` | `direction`, `group_kind` (`group`, un grupo de contrapartes; `text`, un texto suelto), `group_key` (HMAC), `currency`, `answer` (`keep`, `cancel`, `not_recurring`), `amount` al responder, `answered_on` |
@@ -8426,6 +8427,8 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 | Cierre | 970 + 60 + 300 × 15/30 | 1.180 € |
 
 #### 16.3.5 Presupuesto del mes
+
+La 1.1.1 rehace estas pantallas y cambia qué es el importe de una categoría: ver 16.3.14.
 
 - **Primera vez:** ingresos y gastos propuestos, cada uno con su motivo en una frase, y «Aceptar todo». Se puede cambiar cualquiera antes. Los «Posibles» llevan su pregunta, y lo contestado queda en una lista con «Deshacer».
 - **Durante el mes:** por categoría, gastado, presupuesto, lo normal a estas alturas y cierre. Al abrirla, subcategorías, movimientos y gráfica del mes. Límite opcional por subcategoría.
@@ -9030,6 +9033,59 @@ Las dos tablas entran en la exportación de datos y en el borrado total. El deta
 | 3.aj | El coste total coincide con la suma a mano y no repite ninguna comisión |
 | 3.ak | La migración pasa cada comisión de apertura a la lista, conserva todas las filas que dependen de `loan`, y se niega a bajar en el caso dicho |
 | 3.al | Sin gastos descontados, la foto de cifras no cambia por 16.3.13 |
+
+#### 16.3.14 El presupuesto por importe total (1.1.1)
+
+Cambia 16.3.5: donde difieran, vale esto. La estimación de 16.3.2 y el ritmo de 16.3.4 no cambian.
+
+**Importe.** Lo que el usuario acepta de una categoría es **todo** lo de un mes normal, recibos incluidos.
+
+> presupuesto(c, m) = importe(c) + lo que ese mes tiene de más
+> lo que tiene de más = recibos(c, m) − recibos de un mes normal(c, m) + especial(c, m)
+
+| Pieza | Regla |
+| --- | --- |
+| Recibos de un mes normal | Los de las series mensuales o variables, las partidas mensuales y las cuotas de los préstamos |
+| **«Solo este mes»** | Un importe para un mes concreto (`month`). Sustituye al presupuesto de ese mes entero, también a lo que tiene de más |
+| Importe por debajo de los recibos | Se acepta. El presupuesto es el importe; lo que se **espera** gastar nunca baja de lo que tiene fecha, y eso usan el cierre y Previsión |
+| Categoría sin aceptar | Sigue a la propuesta, como antes |
+| **Imprevistos** | Cantidad fija al mes, sin acumular |
+| **Partida de un mes** | Nombre, mes e importe (`budget_one_off`), 500 como mucho. Los gastos que el usuario marca salen de su categoría **solo en el presupuesto**, también si son de otro mes. Mientras dura el mes se espera el mayor entre su importe y lo gastado; al acabar, lo gastado |
+
+**Una sola cifra de ahorro.** Si el presupuesto supera los ingresos esperados, titular, barra y gráfica usan el presupuesto. Si no, el ritmo. Nunca se enseñan las dos.
+
+**Pantallas**
+
+| Pantalla | Contenido |
+| --- | --- |
+| Mes | Ahorro, reparto de los ingresos, ahorro de los últimos meses, vasos del día a día y gastos fijos |
+| Vaso | Lleno = gastado / presupuesto. Se derrama si pasa del 100 %. La línea discontinua es lo normal a estas alturas; no se dibuja por debajo del 42 %, donde cruzaría el texto. Un solo color: el aviso va en una etiqueta de texto |
+| Gastos fijos | Las categorías en las que los recibos de un mes normal son al menos el 70 % de lo propuesto, según el mes en curso. Es la misma lista en todos los meses |
+| Panel | Control, cantidad, propuestas, últimos meses y su efecto en el ahorro. Su altura no cambia al mover el control |
+| Ajustar importes | Un mes normal. «Repartir el recorte» baja solo el día a día, en proporción |
+
+**Lo que sale del mes.** Preguntas y especiales, a Gastos recurrentes. Partidas y enlaces, a `/forecast/links`, pestaña «Previsto y real». Observaciones: `price_rise` y `double_charge` a Gastos recurrentes; las demás, al Desglose de Informes. Cuotas sin vincular, a Préstamos. `/forecast/actual` y `/forecast/settle` redirigen a `/forecast/links`.
+
+**El número del recibo.** `text_key` no usa lo que sigue a «Nº recibo», «Núm. factura», «Receipt no.» y parecidos hasta la siguiente etiqueta (referencia, mandato, concepto…), si tiene cifras. Un banco que escribe letras distintas en ese número cada mes hacía que cada recibo pareciera único y saliera como posible anual. Si antes del número no hay nada que nombre a la empresa, solo se quitan las palabras con cifras y la primera.
+
+**Conversión (`app/budget/upgrade.py`).** Una vez, en el primer arranque; `setting.budget_version` dice por dónde va.
+
+1. En la misma transacción: las claves viejas de uniones, descartes, partidas y respuestas pasan a la nueva, y cada mes desde el actual guarda como `month` el total que tenía. «No es recurrente» y los «No» de los recibos que ahora son uno solo se borran: se dijeron de cargos que parecían sueltos.
+2. Los `month` se escriben como `total` más sus cambios. El que no se pueda escribir así, al céntimo, se queda.
+
+Si algo falla, se anota `E_BUDGET_UPGRADE` y Caudal arranca; se vuelve a intentar en el siguiente arranque. Los meses acabados se guardan antes, con su plan.
+
+**Migración 0026.** `budget_line.kind` admite `total` y `month`. Tablas `budget_one_off` (`id`, `name` de 1 a 60, `month`, `amount`, `created_at`) y `budget_one_off_movement` (`movement_id`, clave, se borra con el movimiento; `one_off_id`, se borra con la partida). Al bajar de versión se borran las dos tablas y las filas de las clases nuevas.
+
+Rutas: `GET /budget`, `/budget/{month}`, `/budget/{month}/category/{id}`, `/budget/{month}/unexpected`, `/budget/one-offs/{id}`, `/budget/adjust`, `/forecast/links` (V); `GET /budget/one-offs/new` y `POST /budget/lines`, `/budget/{month}/amount`, `/budget/{month}/amount/alone`, `/budget/unexpected`, `/budget/one-offs`, `/budget/one-offs/{id}`, `/budget/one-offs/{id}/delete` (A). Desaparece `POST /budget/accept`.
+
+| Nº | Criterio |
+| --- | --- |
+| 3.am | Convertir un presupuesto de la 1.1.0 no cambia ni un céntimo lo que tiene cada categoría aceptada en el mes actual y los 11 siguientes, tampoco si el arranque se corta a medias |
+| 3.an | Recibos con letras distintas cada mes salen como un cargo mensual, también después de contestar «No» a todos |
+| 3.aq | Lo que se espera nunca baja de lo que tiene fecha, con cualquier importe |
+| 3.ao | Un gasto en una partida de un mes cuenta una vez, y los informes no cambian |
+| 3.ap | El panel mide lo mismo con cualquier posición del control, y ningún texto se corta de 360 a 1.920 px |
 
 #### Criterios
 

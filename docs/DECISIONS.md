@@ -1700,3 +1700,20 @@ antes de la fase 1.
   aplicación dentro de los 1536 MB del ejemplo de compose.
 - **La auditoría dice quién restauró.** Si los usuarios que llegan son otros, su número es el de la instalación sustituida y la
   entrada lo dice (`actor_of=previous_installation`): buscar a alguien con el mismo nombre señalaría a otra persona.
+
+## 2026-12-28 — 1.1.1: presupuesto por importe total y recibos con letras
+
+- **El importe de una categoría incluye sus recibos.** La 1.1.0 pedía lo que quedaba aparte de ellos, y nadie piensa así su
+  gasto. Lo que un mes tiene de más (un seguro, un mes caro) se suma solo, y solo ese mes.
+- **Primero el ahorro, no «te queda».** Enseñar lo que queda por gastar invita a gastarlo.
+- **Vasos dibujados con SVG, sin estilos en línea.** La política de contenidos no cambia: la plantilla escribe atributos y el
+  servidor hace las cuentas (`app/budget/drawing.py`, puro).
+- **Presupuesto y lo que se espera son dos cosas.** El usuario puede poner menos que sus recibos; el cierre y Previsión siguen
+  contando con ellos.
+- **La conversión va en el arranque y no en la migración**, porque necesita el cálculo. Guarda primero los totales mes a mes en
+  la misma transacción que las claves: un corte a medias deja las mismas cifras. Si falla, Caudal arranca y lo intenta otra vez.
+- **`text_key` cambia.** Es la única forma de que dos recibos con otro número sean el mismo cargo. Lo guardado con la clave
+  vieja se traslada; «No es recurrente» no, porque se dijo de un cargo que parecía único.
+- **No se adivina la empresa** si el texto empieza por el número del recibo: juntar dos empresas distintas es peor que preguntar
+  de más.
+- **Una partida de un mes no cambia los informes.** Sacar un gasto de su categoría vale solo para el presupuesto.

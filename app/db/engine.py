@@ -125,6 +125,7 @@ BOOKKEEPING_SETTINGS: tuple[str, ...] = (
     "premigration_clean_start",
     "wipe_copies_pending",
     "daily_values_version",  # app/db/value_cache.py: how the cached rows were computed
+    "budget_version",  # app/budget/upgrade.py: how the keys of texts and the budget are kept
     "key_check.",  # old check names, deleted at start (app/db/datadir.py)
     "key_check2.",  # app/db/datadir.py: a check value of each key, never the key
 )

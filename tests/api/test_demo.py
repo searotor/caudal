@@ -101,7 +101,7 @@ def _fill(path: str, ids: dict[str, int]) -> str:
 SKIP_GET = {"/healthz", "/setup", "/login", "/reauth", "/me/password", "/export"}
 # The 308 of the phase 8a moves: the client would follow them out of the Ingress prefix.
 SKIP_GET |= {"/planned-expenses", "/planned-expenses/{id:int}", "/liquidity"}
-# The 303 to the month of the budget does the same (followed in test_budget_routes.py).
+# The 303 to the links does the same (followed in test_budget_routes.py).
 SKIP_GET |= {"/forecast/actual"}
 # The file of a copy that has to be made first (tests/backup/test_routes.py).
 SKIP_GET |= {"/backup/download"}

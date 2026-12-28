@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "budget/_month_parts.html" as bp with context %}
+{% import "budget/_drawing.html" as bd with context %}
+{% set nav_current = "/budget" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/budget.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Month budget") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
+{% set count = namespace(n=0) %}
+
+{% macro row(line, group) %}
+{%- set i = count.n %}{% set count.n = count.n + 1 -%}
+{%- set name = bd.name_of(line, cmap) | string -%}
+<div class="budget-adjust" data-row data-group="{{ group }}" data-usual="{{ line.usual }}">
+  {% set idle = group == "rest" %}
+  <input type="hidden" name="lines.{{ i }}.direction" value="{{ line.direction }}"{% if idle %} disabled{% endif %}>
+  <input type="hidden" name="lines.{{ i }}.kind" value="{{ line.kind }}"{% if idle %} disabled{% endif %}>
+  {% if line.category_id is not none %}<input type="hidden" name="lines.{{ i }}.category_id" value="{{ line.category_id }}"{% if idle %} disabled{% endif %}>{% endif %}
+  <input type="hidden" name="lines.{{ i }}.amount" value="{{ line.amount }}" data-exact{% if idle %} disabled{% endif %}>
+  <label class="budget-name" for="line-{{ i }}">{{ bd.icon_of(line, cmap) }}<span>{{ name }}<small>{% if line.kind == "contingency" %}{{ _("The same each month, average: %(amount)s") % {"amount": ui.whole(line.usual, cur) | string} }}{% else %}{{ _("Usual: %(amount)s") % {"amount": ui.whole(line.usual, cur) | string} }}{% endif %}</small></span></label>
+  <input type="range" class="budget-slider" data-slider min="0" max="{{ line.max }}" step="5" value="{{ line.amount }}" aria-label="{{ _('%(name)s, slider') % {'name': name} }}"{% if not is_admin %} disabled{% endif %}>
+  <span class="budget-number"><input type="text" id="line-{{ i }}" data-amount data-grouped inputmode="decimal" autocomplete="off" maxlength="16" value="{{ ui.plain(line.amount) }}"{% if not is_admin %} disabled{% endif %}><span aria-hidden="true">{{ ui.symbol(cur) }}</span></span>
+</div>
+{% endmacro %}
+
+<div data-page="budget-adjust" data-adjust data-symbol="{{ ui.symbol(cur) }}">
+{{ bd.defs() }}
+{{ ui.page_header(_("Your budget is ready") if data.first else _("Amounts of a normal month")) }}
+{{ bp.notices(data) }}
+{% if data.first and not data.too_short %}<p class="alert alert-info">{{ ngettext("Caudal has put in each category what you usually spend, from your last %(n)s month. Save it as it is or move what you want.", "Caudal has put in each category what you usually spend, from your last %(n)s months. Save it as it is or move what you want.", data.history_months) % {"n": data.history_months} }}</p>{% endif %}
+<form method="post" action="{{ base_path }}/budget/lines" id="budget-lines-form" data-json-form data-redirect="/budget">
+{{ ui.csrf() }}
+<section class="card budget-total" aria-labelledby="budget-total-title">
+  <h2 class="budget-headline" id="budget-total-title" data-total></h2>
+  <p class="budget-sub" data-total-line></p>
+  {{ bd.flow({"spent": "0", "rest": "0", "rest_at": "0", "last": "0", "last_at": "0", "negative": false, "limit": none}, height=34) }}
+  {% if is_admin %}
+  <div class="budget-goal"><label for="budget-goal">{{ _("I want to save") }}</label>
+    <span class="budget-number"><input type="text" id="budget-goal" data-goal data-grouped inputmode="decimal" autocomplete="off" maxlength="16"><span aria-hidden="true">{{ ui.symbol(cur) }}</span></span>
+    <button type="button" class="btn btn-secondary" data-spread>{{ _("Spread the cut") }}</button></div>
+  {% endif %}
+</section>
+
+<div class="budget-section"><h2>{{ _("Day to day") }}</h2>{% if is_admin %}<button type="button" class="btn btn-secondary" data-usual-all>{{ _("Back to the usual") }}</button>{% endif %}</div>
+<div class="card" id="budget-daily-lines">{% for line in data.daily %}{{ row(line, "daily") }}{% endfor %}{{ row(data.contingency, "daily") }}</div>
+{% if data.fixed %}
+<div class="budget-section"><h2>{{ _("Fixed expenses") }}</h2><p class="muted">{{ _("Caudal takes them from your bills.") }}</p></div>
+<div class="card" id="budget-fixed-lines">{% for line in data.fixed %}{{ row(line, "fixed") }}{% endfor %}</div>
+{% endif %}
+{% if data.income %}
+<details class="card" id="budget-income-lines"><summary>{{ _("Expected income: %(amount)s") % {"amount": ui.whole(data.totals.income, cur) | string} }}</summary>{% for line in data.income %}{{ row(line, "income") }}{% endfor %}</details>
+{% endif %}
+{% if data.rest %}
+<details class="card" id="budget-rest-lines"{% if data.too_short %} open{% endif %}><summary>{{ _("Other categories, without an amount") }}</summary>{% for line in data.rest %}{{ row(line, "rest") }}{% endfor %}</details>
+{% endif %}
+{{ ui.error_box() }}
+<div class="form-actions">
+  {% if is_admin %}<button type="submit" class="btn btn-primary">{{ _("Save from this month on") }}</button>{% endif %}
+  <a class="btn btn-secondary" href="{{ base_path }}/budget/{{ data.month }}">{{ _("Not now") if data.first else _("Cancel") }}</a>
+</div>
+</form>
+</div>
+{{ bd.texts() }}
+{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/budget.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

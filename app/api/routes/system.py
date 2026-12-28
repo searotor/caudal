@@ -251,6 +251,8 @@ _EXPORT_TABLES: tuple[type[m.Base], ...] = (
     m.AdvanceItem,
     m.BudgetLine,
     m.BudgetSpecial,
+    m.BudgetOneOff,
+    m.BudgetOneOffMovement,
     m.BudgetMonth,
     m.BudgetMonthLine,
     m.RecurringAnswer,

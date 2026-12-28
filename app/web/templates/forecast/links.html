@@ -1,0 +1,21 @@
+{% extends "forecast/_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "forecast/_parts.html" as fp with context %}
+{% import "forecast/_links.html" as fl with context %}
+{% block title %}{{ _("Planned and actual") }}{% endblock %}
+{% block content %}
+{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+<div data-page="forecast-links">
+{% call ui.page_header(_("Planned and actual"), _("Which movement paid each planned item, so that the forecast does not count it twice.")) %}
+  {% if data.prev %}<a class="btn btn-secondary" href="{{ base_path }}/forecast/links?month={{ data.prev }}" rel="prev">{{ _("Previous month") }}</a>{% endif %}
+  {% if data.next %}<a class="btn btn-secondary" href="{{ base_path }}/forecast/links?month={{ data.next }}" rel="next">{{ _("Next month") }}</a>{% endif %}
+{% endcall %}
+{{ fp.tabs("/forecast/links") }}
+{% if data.settle %}{{ fl.settle(data, amap) }}{% endif %}
+{% set P = data.planned %}{% set C = data.links.counts %}
+{% if not (P and (P.lines or P.warnings)) and not (data.links.rows or C.proposals or C.ambiguous or C.applied or C.dismissed) and not data.settle %}
+{{ ui.empty(_("There are no planned items in these dates, nor movements that look like one.")) }}
+{% endif %}
+{{ fl.planned(data, amap) }}
+</div>
+{% endblock %}

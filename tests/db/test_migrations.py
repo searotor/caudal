@@ -8,6 +8,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import IntegrityError
 
 from app.db.engine import alembic_config, check_database, create_db_engine, upgrade_to_head
 from app.db.models import Base
@@ -449,5 +450,48 @@ def test_0009_moves_planned_expenses_and_the_downgrade_is_lossy_as_documented(
     with engine.connect() as c:
         assert c.execute(select_old).all() == before
     assert not {"planned_item", "planned_link", "forecast_dismissal"} & _tables(engine)
+    command.upgrade(cfg, "head")
+    engine.dispose()
+
+
+def test_0026_keeps_the_budget_and_its_downgrade_drops_only_what_is_new(tmp_path: Path) -> None:
+    engine = create_db_engine(tmp_path / "g.db")
+    cfg = alembic_config(engine)
+    command.upgrade(cfg, "0025")
+    insert = text(
+        "INSERT INTO budget_line (id, category_id, direction, kind, amount, origin, valid_from,"
+        " created_at) VALUES (:id, NULL, 'expense', :kind, :amount, 'edited', '2025-06-01',"
+        " '2025-06-01T00:00:00.000Z')"
+    )
+    old = [
+        {"id": 3, "kind": "usual", "amount": "250.0100"},
+        {"id": 7, "kind": "contingency", "amount": "35.0000"},
+    ]
+    with engine.begin() as c:
+        c.execute(insert, old)
+    select = text("SELECT id, kind, amount, origin, valid_from FROM budget_line ORDER BY id")
+    with engine.connect() as c:
+        before = c.execute(select).all()
+        columns = c.execute(text("PRAGMA table_info(budget_line)")).all()
+
+    command.upgrade(cfg, "0026")
+    with engine.connect() as c:
+        assert c.execute(select).all() == before
+        assert c.execute(text("PRAGMA table_info(budget_line)")).all() == columns
+        assert list(c.execute(text("PRAGMA foreign_key_check"))) == []
+    with engine.begin() as c:
+        c.execute(insert, [{"id": 10, "kind": "total", "amount": "300.0000"},
+                           {"id": 11, "kind": "month", "amount": "320.0000"}])  # fmt: skip
+        c.execute(text("INSERT INTO setting (key, value) VALUES ('budget_version', '2')"))
+    with pytest.raises(IntegrityError), engine.begin() as c:  # one amount from each month
+        c.execute(insert, [{"id": 12, "kind": "total", "amount": "1.0000"}])
+
+    command.downgrade(cfg, "0025")
+    with engine.connect() as c:
+        assert c.execute(select).all() == before
+        assert "budget_one_off" not in _tables(engine)
+        assert c.scalar(text("SELECT count(*) FROM setting WHERE key = 'budget_version'")) == 0
+    with pytest.raises(IntegrityError), engine.begin() as c:
+        c.execute(insert, [{"id": 10, "kind": "total", "amount": "300.0000"}])
     command.upgrade(cfg, "head")
     engine.dispose()

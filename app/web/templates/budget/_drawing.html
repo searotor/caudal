@@ -1,0 +1,169 @@
+{#- The drawings of the budget (SPEC 16.3.14): glasses, bars and icons. The numbers come from
+    `app/budget/drawing.py` and are attributes of an SVG, never a style. Import with context. -#}
+{%- import "_macros.html" as ui with context -%}
+{%- import "budget/_month_parts.html" as bp with context -%}
+
+{%- macro icon(name) -%}
+<svg class="budget-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+{%- if name == "expense.food" -%}<path d="M3 4h2l2.4 11h10l2-8H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="16" cy="19" r="1.4"/>
+{%- elif name == "expense.housing" -%}<path d="M3 11 12 4l9 7M6 9v11h12V9M10 20v-6h4v6"/>
+{%- elif name == "expense.transport" -%}<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/>
+{%- elif name == "expense.shopping" -%}<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>
+{%- elif name == "expense.leisure" -%}<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>
+{%- elif name == "expense.health" -%}<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>
+{%- elif name == "expense.insurance" -%}<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>
+{%- elif name == "expense.education" -%}<path d="M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v6"/>
+{%- elif name == "expense.gifts_donations" -%}<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-5-2-4 1 0 2 2 2 4zM12 7c5 0 5-5 2-4-1 0-2 2-2 4z"/>
+{%- elif name == "expense.taxes" -%}<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>
+{%- elif name == "expense.bank_fees" -%}<path d="M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>
+{%- elif name == "expense.loan_interest" -%}<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>
+{%- elif name == "contingency" -%}<path d="M12 3v2M3 13a9 8 0 0 1 18 0zM12 13v6a2 2 0 0 0 4 0"/>
+{%- elif name == "one_off" -%}<path d="M6 21V4h11l-2 4 2 4H6"/>
+{%- elif name == "income" -%}<path d="M12 4v13M7 12l5 5 5-5M4 20h16"/>
+{%- else -%}<path d="M12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/>
+{%- endif -%}</svg>
+{%- endmacro -%}
+
+{%- macro icon_of(line, cmap) -%}
+{%- if line.kind in ("contingency", "one_off") -%}{{ icon(line.kind) }}
+{%- elif line.direction == "income" -%}{{ icon("income") }}
+{%- else -%}{{ icon(cmap[line.category_id].system_key if line.category_id in cmap else "other") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro name_of(line, cmap) -%}
+{%- if line.kind == "contingency" -%}{{ _("Unexpected expenses") }}
+{%- elif line.kind == "one_off" -%}{{ line.name | free_text }}
+{%- else -%}{{ bp.category(cmap, line.category_id) }}{%- endif -%}
+{%- endmacro -%}
+
+{#- Once in a page: the stripes and the light on the water. -#}
+{%- macro defs() -%}
+<svg class="budget-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    {% for name in ("rest", "out", "now", "now-out") %}
+    <pattern id="budget-{{ name }}" class="stripes stripes-{{ name }}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="under" width="12" height="12"/><rect class="line" width="6" height="12"/></pattern>
+    {% endfor %}
+    <filter id="budget-wet" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="4" specularConstant="1.1" specularExponent="38" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feOffset in="b" dx="-1" dy="-1.6" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="arithmetic" k2="1" k3="-1" result="e"/>
+      <feFlood class="budget-edge" result="c"/>
+      <feComposite in="c" in2="e" operator="in" result="e2"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="e2"/><feMergeNode in="s2"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+{%- endmacro -%}
+
+{#- How a line is going, in three or four words. -#}
+{%- macro state(line, data) -%}
+{%- set cur = data.currency -%}
+{%- if line.state == "over" -%}{{ _("Over by %(amount)s") % {"amount": ui.whole(line.gap, cur) | string} }}
+{%- elif line.state == "fast" -%}{{ _("Heading %(amount)s over") % {"amount": ui.whole(line.gap, cur) | string} }}
+{%- elif data.future -%}
+  {%- if line.more -%}{{ _("%(amount)s more than usual") % {"amount": ui.whole(line.more.amount, cur) | string} }}
+  {%- elif line.kind == "one_off" or line.alone | default(false) -%}{{ _("Only this month") }}
+  {%- else -%}{{ _("As in a normal month") }}{%- endif -%}
+{%- elif line.state == "free" -%}{{ _("Without an amount") }}
+{%- elif data.past -%}
+  {%- if ui.whole(line.gap, cur) == ui.whole("0", cur) -%}{{ _("Just as planned") }}{%- else -%}{{ _("Within it, %(amount)s left") % {"amount": ui.whole(line.gap, cur) | string} }}{%- endif -%}
+{%- elif line.kind == "one_off" -%}{{ _("Only this month") }}
+{%- elif line.fixed and line.gap in ("0", "0.00") -%}{{ _("Paid") }}
+{%- else -%}{{ _("Going well") }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro address(line, data) -%}
+{%- if line.kind == "contingency" -%}/budget/{{ data.month }}/unexpected
+{%- elif line.kind == "one_off" -%}/budget/one-offs/{{ line.id }}
+{%- else -%}/budget/{{ data.month }}/category/{{ line.category_id or 0 }}{% if line.direction == "income" %}?direction=income{% endif %}{%- endif -%}
+{%- endmacro -%}
+
+{#- It opens in the panel; without it, or in another tab, in its own page. -#}
+{%- macro opens(path) -%}
+href="{{ base_path }}{{ path }}" hx-get="{{ base_path }}{{ path }}" hx-target="#budget-panel" hx-swap="innerHTML"
+{%- endmacro -%}
+
+{%- macro figures(line, data) -%}
+{%- if data.future -%}<strong>{{ ui.whole(line.budget, data.currency) }}</strong>
+{%- elif line.state == "free" -%}<strong>{{ ui.whole(line.spent, data.currency) }}</strong>
+{%- else -%}<strong>{{ ui.whole(line.spent, data.currency) }}</strong> <small>{{ _("of %(amount)s") % {"amount": ui.whole(line.budget, data.currency) | string} }}</small>{%- endif -%}
+{%- endmacro -%}
+
+{%- macro tile(line, data, cmap) -%}
+{%- set g = line.glass -%}
+<li><a class="budget-tile is-{{ line.state }}{{ ' is-spilled' if g.excess is not none }}" {{ opens(address(line, data)) }}{% if g.excess is not none %} data-excess="{{ g.excess }}"{% endif %}>
+  <span class="budget-water" aria-hidden="true"><svg width="100%" height="100%" focusable="false">
+    {% if g.level != "0" %}<rect class="water" x="0" y="{{ g.air }}%" width="100%" height="{{ g.level }}%"/>{% endif %}
+    {% if g.wave %}<svg class="wave" x="0" y="{{ g.air }}%" width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none"><path class="water" d="M0 1V-3c12-5 25-5 50 0s38 4 50 0v4z"/>{% if g.level | float > 42 %}<path class="ripple" d="M0-3c12-5 25-5 50 0s38 4 50 0"/>{% endif %}</svg>{% endif %}
+    {% if g.mark is not none and not data.future %}<line class="mark" x1="0" x2="100%" y1="{{ g.mark }}%" y2="{{ g.mark }}%"/>{% endif %}
+  </svg></span>
+  <span class="budget-name">{{ icon_of(line, cmap) }}<span>{{ name_of(line, cmap) }}</span></span>
+  <span class="budget-amount">{{ figures(line, data) }}</span>
+  <span class="budget-state">{{ state(line, data) }}</span>
+</a></li>
+{%- endmacro -%}
+
+{%- macro hbar(b) -%}
+<svg class="budget-bar" width="100%" height="16" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="16" rx="8"/>
+  {%- if b.pending != "0" %}<rect width="{{ b.pending }}%" height="16" rx="8" fill="url(#budget-rest)"/>{% endif %}
+  {%- if b.spent != "0" %}<rect class="spent" width="{{ b.spent }}%" height="16" rx="8"/>{% endif %}</svg>
+{%- endmacro -%}
+
+{%- macro row(line, data, cmap) -%}
+<li><a class="budget-row is-{{ line.state }}" {{ opens(address(line, data)) }}>
+  <span class="budget-name">{{ icon_of(line, cmap) }}<span>{{ name_of(line, cmap) }}</span></span>
+  {% if data.future %}<span class="budget-bar"></span>{% else %}{{ hbar(line.bar) }}{% endif %}
+  <span class="budget-figure">{{ figures(line, data) }}</span>
+  <span class="budget-state">{% if data.current and line.pending and line.state != "over" %}{{ _("%(amount)s to come, on %(date)s") % {"amount": ui.whole(line.pending.amount, data.currency) | string, "date": ui.fdate(line.pending.due) | striptags} }}{% else %}{{ state(line, data) }}{% endif %}</span>
+</a></li>
+{%- endmacro -%}
+
+{#- Income against spending. `f` is `drawing.flow`; without it the script draws it. -#}
+{%- macro flow(f, label="", limit="", height=52) -%}
+<svg class="budget-flow{{ ' is-negative' if f.negative }}" width="100%" height="{{ height }}" role="img" aria-label="{{ label }}">
+  <rect class="spent" data-part="spent" x="0" y="0" width="{{ f.spent }}%" height="{{ height }}"/>
+  <rect data-part="rest" x="{{ f.rest_at }}%" y="0" width="{{ f.rest }}%" height="{{ height }}" fill="url(#budget-rest)"/>
+  <rect class="saved" data-part="saved" x="{{ f.last_at }}%" y="0" width="{{ '0' if f.negative else f.last }}%" height="{{ height }}"/>
+  <rect data-part="out" x="{{ f.last_at }}%" y="0" width="{{ f.last if f.negative else '0' }}%" height="{{ height }}" fill="url(#budget-out)"/>
+  <g class="limit"{% if f.limit is none %} hidden{% endif %}><line x1="{{ f.limit or 0 }}%" x2="{{ f.limit or 0 }}%" y1="-24" y2="{{ height + 6 }}"/>
+    <text x="{{ f.limit or 0 }}%" y="-10" dx="{{ '-7' if (f.limit or '100') | float >= 45 else '7' }}" text-anchor="{{ 'end' if (f.limit or '100') | float >= 45 else 'start' }}">{{ limit }}</text></g>
+</svg>
+{%- endmacro -%}
+
+{#- An amount that is typed, moved or chosen. What is sent is the exact one until it is changed. -#}
+{%- macro chooser(value, top, currency, name="amount") -%}
+<div class="budget-chooser">
+  <button type="button" data-step="-10" aria-label="{{ _('10 less') }}">−</button>
+  <label for="panel-amount"><input type="text" id="panel-amount" data-amount data-grouped data-error-field="{{ name }}" inputmode="decimal" autocomplete="off" maxlength="16" value="{{ ui.plain(value) }}" aria-label="{{ _('Amount') }}"><span aria-hidden="true">{{ ui.symbol(currency) }}</span></label>
+  <button type="button" data-step="10" aria-label="{{ _('10 more') }}">+</button>
+</div>
+<input type="hidden" name="{{ name }}" value="{{ value }}" data-exact>
+<input type="range" class="budget-slider" data-slider min="0" max="{{ top }}" step="5" value="{{ value }}" aria-label="{{ _('Amount, slider') }}">
+{%- endmacro -%}
+
+{#- The texts that the script writes. -#}
+{%- macro texts() -%}
+<script type="application/json" id="budget-i18n" nonce="{{ nonce }}">{{ {
+  "more": _("You would save %(amount)s more") % {"amount": "{amount}"},
+  "more_month": _("You would save %(amount)s more a month") % {"amount": "{amount}"},
+  "less": _("You would save %(amount)s less") % {"amount": "{amount}"},
+  "less_month": _("You would save %(amount)s less a month") % {"amount": "{amount}"},
+  "out": _("%(amount)s out of your net worth") % {"amount": "{amount}"},
+  "plan_over": _("Your budget would exceed your income."),
+  "spent_over": _("Your expenses would exceed your income."),
+  "year": _("In a year, %(year)s. This month: %(amount)s") % {"year": "{year}", "amount": "{amount}"},
+  "month_saving": _("Savings of the month: %(amount)s") % {"amount": "{amount}"},
+  "move": _("Move the amount to see what changes."),
+  "none_over": _("None of these months went over %(amount)s") % {"amount": "{amount}"},
+  "one_over": _("1 of these months went over %(amount)s") % {"amount": "{amount}"},
+  "some_over": _("%(n)s of these months went over %(amount)s") % {"n": "{n}", "amount": "{amount}"},
+  "total_saves": _("You would save %(amount)s a month") % {"amount": "{amount}"},
+  "total_short": _("You would be %(amount)s short each month") % {"amount": "{amount}"},
+  "total_saves_line": _("Income of %(income)s less %(expense)s of budget. In a year, %(year)s.") % {"income": "{income}", "expense": "{expense}", "year": "{year}"},
+  "total_short_line": _("Your budget, %(expense)s, is more than your income, %(income)s. In a year, %(year)s out of your net worth.") % {"income": "{income}", "expense": "{expense}", "year": "{year}"},
+  "income_is": _("Your income: %(amount)s") % {"amount": "{amount}"},
+  "goal_impossible": _("With your fixed expenses you cannot save that much.")
+} | tojson }}</script>
+{%- endmacro -%}

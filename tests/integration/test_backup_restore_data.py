@@ -243,7 +243,8 @@ def test_an_rc1_database_is_migrated_forward_after_the_restore(
     archive = tmp_path / "addon.tar.gz"
     world.supervisor_backup(source.data, archive)
     restored = world.supervisor_restore(archive, tmp_path / "restored")
-    # `setting` gains the day of the first clean start on the new schema (the copy expires)
+    # `setting` gains the day of the first clean start on the new schema (the copy expires) and
+    # the version of the budget, already converted
     migrated = frozenset(
         {"alembic_version", "deposit", "withholding_rule", "interest_link", "setting"}
         | {"declared_position"}  # 0021 adds a column
@@ -264,7 +265,7 @@ def test_an_rc1_database_is_migrated_forward_after_the_restore(
         "user_session": new["user_session"][0],
         "daily_account_value": new["daily_account_value"][0],
         "daily_flow": new["daily_flow"][0],
-        "setting": old["setting"][0] + 1,
+        "setting": old["setting"][0] + 2,
         "category": old["category"][0] + 7,
     }
 
@@ -285,7 +286,8 @@ def test_updating_rc1_in_place_keeps_everything_and_a_copy_of_the_old_database(
     to_revision(source.data, "0019")  # the data directory 1.0.0rc1 leaves
     old = world.digest(source.data / "caudal.db")
     assert [name for name, (count, _) in old.items() if not count] == []
-    # `setting` gains the day of the first clean start on the new schema (the copy expires)
+    # `setting` gains the day of the first clean start on the new schema (the copy expires) and
+    # the version of the budget, already converted
     migrated = frozenset(
         {"alembic_version", "deposit", "withholding_rule", "interest_link", "setting"}
         | {"declared_position"}  # 0021 adds a column
@@ -300,7 +302,7 @@ def test_updating_rc1_in_place_keeps_everything_and_a_copy_of_the_old_database(
     changed = {"alembic_version", "declared_position", "deposit", "setting", "movement"}
     changed |= {"category", "loan", "loan_event", "instrument"}
     untouched = set(old) - TOUCHED_BY_USE - changed
-    assert new["setting"][0] == old["setting"][0] + 1
+    assert new["setting"][0] == old["setting"][0] + 2
     assert {t: new[t] for t in untouched} == {t: old[t] for t in untouched}
     assert new["deposit"][0] == old["deposit"][0]
     assert new["movement"][0] == old["movement"][0]

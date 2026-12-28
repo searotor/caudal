@@ -20,6 +20,7 @@ from app.api.routes.common import actor_of, me, path_id, run, run_export, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.api.serialize import to_jsonable
+from app.budget.observations import SPENDING
 from app.core.calc.reports import CompareMode
 from app.reports.service import (
     CounterpartyQuery,
@@ -167,6 +168,10 @@ async def reports_page(request: Request) -> Response:
         "export_query": pairs,
         "today": services.today(),
     }
+    if query.tab == "breakdown":  # the first one that is seen
+        current = services.budget.current_month()
+        found = await run(services.observations.top, actor, current, kinds=SPENDING)
+        context["observations"] = to_jsonable(found)
     if query.tab == "savings_rate":
         notes = await run(
             services.reports.savings_notes, actor, _series_query(query), locale=locale

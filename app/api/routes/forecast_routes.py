@@ -6,7 +6,7 @@ dictionary; the pages also get the option lists of the forms (`lookups`).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Literal
 from urllib.parse import urlencode
 
@@ -31,9 +31,12 @@ from app.api.routes.common import (
 )
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.core.calc.cashflow import add_months, month_start
 from app.core.calc.planned_links import OccurrenceRef
+from app.forecast.actual import ACTUAL_MONTHS_BACK, SETTLE_MAX_DAYS
 from app.forecast.service import Group, LinkKey, PlannedItemInput
 
+LINKS_DEFAULT_DAYS = 90
 _GROUP_KEY = r"^([0-9a-f]{64}|[0-9]{1,20})$"
 
 
@@ -232,19 +235,55 @@ class ApplyBody(Model):
     to: date | None = None
 
 
-def _to_the_month(request: Request, month: str | None) -> RedirectResponse:
-    """The month of the budget took the place of these pages: same filters, new address."""
-    shown = parse_month(month) if month else sv(request).today()
-    kept = [(k, v) for k, v in request.query_params.multi_items() if k != "month"]
-    query = f"?{urlencode(kept)}" if kept else ""
+class LinksQuery(ActualQuery):
+    # «Already received / paid»: the planned date to choose a movement for
+    item_id: int | None = Field(default=None, ge=1, le=2**62)
+    due: date | None = None
+
+
+@route("GET", "/forecast/links", V)
+async def forecast_links_page(request: Request) -> Response:
+    """The planned items of a month against their movements, and the links between them."""
+    query = parse_query(LinksQuery, request)
+
+    def load() -> dict[str, Any]:
+        service, actor, today = sv(request).forecast, actor_of(request), sv(request).today()
+        current = month_start(today)
+        month = parse_month(query.month) if query.month else current
+        oldest = add_months(current, -ACTUAL_MONTHS_BACK)
+        start = query.from_ or today - timedelta(days=LINKS_DEFAULT_DAYS)
+        # up to the furthest date that «Already received» can link: a link is never out of sight
+        end = query.to or today + timedelta(days=SETTLE_MAX_DAYS)
+        return _lookups(
+            request,
+            {
+                "month": f"{month:%Y-%m}",
+                "prev": f"{add_months(month, -1):%Y-%m}" if oldest < month <= current else None,
+                "next": f"{add_months(month, 1):%Y-%m}" if oldest <= month < current else None,
+                "planned": service.actual(actor, month) if oldest <= month <= current else None,
+                "links": service.links(actor, start, end, query.section, query.page),
+                "settle": service.settle_options(query.item_id, query.due, actor)
+                if query.item_id is not None and query.due is not None
+                else None,
+            },
+        )
+
+    return respond(request, await run(load), page="forecast/links.html")
+
+
+def _to_links(request: Request) -> RedirectResponse:
+    """The page that took the place of these ones, with the same filters."""
+    query = urlencode(request.query_params.multi_items())
     base = getattr(request.state, "ingress_path", "")
-    return see_other(f"{base}/budget/{shown:%Y-%m}{query}")
+    return see_other(f"{base}/forecast/links{'?' + query if query else ''}")
 
 
 @route("GET", "/forecast/actual", V)
 async def forecast_actual(request: Request) -> Response:
     query = parse_query(ActualQuery, request)
-    return await run(_to_the_month, request, query.month)
+    if query.month:
+        parse_month(query.month)
+    return _to_links(request)
 
 
 @route("POST", "/forecast/links/apply", A)
@@ -268,7 +307,7 @@ class SettleQuery(Model):
 @route("GET", "/forecast/settle", A)
 async def forecast_settle_page(request: Request) -> Response:
     parse_query(SettleQuery, request)
-    return await run(_to_the_month, request, None)
+    return _to_links(request)
 
 
 @route("POST", "/forecast/settle", A)

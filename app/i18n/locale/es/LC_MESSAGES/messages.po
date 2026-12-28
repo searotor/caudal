@@ -16,6 +16,10 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
+msgid "%(account)s: without data since %(date)s."
+msgstr "%(account)s: sin datos desde el %(date)s."
+
+#, python-format
 msgid "%(amount)s are still left. What happens with them?"
 msgstr "Quedan %(amount)s. ¿Qué pasa con ellos?"
 
@@ -28,12 +32,40 @@ msgid "%(amount)s left to explain."
 msgstr "Faltan %(amount)s por explicar."
 
 #, python-format
+msgid "%(amount)s less than the %(plan)s of your budget."
+msgstr "%(amount)s menos de los %(plan)s de tu presupuesto."
+
+#, python-format
+msgid ""
+"%(amount)s more spending than in a normal month, from what your bills and other years say: "
+"%(names)s. You can change it."
+msgstr ""
+"%(amount)s más de gasto que un mes normal, según tus recibos y otros años: %(names)s. Puedes "
+"cambiarlo."
+
+#, python-format
+msgid "%(amount)s more than the %(plan)s of your budget."
+msgstr "%(amount)s más de los %(plan)s de tu presupuesto."
+
+#, python-format
+msgid "%(amount)s more than usual"
+msgstr "%(amount)s más de lo habitual"
+
+#, python-format
 msgid "%(amount)s of others, taken off"
 msgstr "%(amount)s de otros, restados"
 
 #, python-format
+msgid "%(amount)s out of your net worth"
+msgstr "Gastarías %(amount)s de patrimonio"
+
+#, python-format
 msgid "%(amount)s owed to you, added"
 msgstr "%(amount)s que te deben, sumados"
+
+#, python-format
+msgid "%(amount)s to come, on %(date)s"
+msgstr "Falta %(amount)s, el %(date)s"
 
 #, python-format
 msgid "%(category)s strays the most: %(amount)s above its budget."
@@ -162,6 +194,12 @@ msgid "%(n)s early repayment of «%(loan)s» to link."
 msgid_plural "%(n)s early repayments of «%(loan)s» to link."
 msgstr[0] "Hay %(n)s amortización de «%(loan)s» para vincular."
 msgstr[1] "Hay %(n)s amortizaciones de «%(loan)s» para vincular."
+
+#, python-format
+msgid "%(n)s expense without category (%(amount)s)."
+msgid_plural "%(n)s expenses without category (%(amount)s)."
+msgstr[0] "%(n)s gasto sin categoría (%(amount)s)."
+msgstr[1] "%(n)s gastos sin categoría (%(amount)s)."
 
 #, python-format
 msgid "%(n)s figure typed by hand differs from Caudal's and was left as typed."
@@ -304,6 +342,10 @@ msgid "%(n)s of them has a suggestion."
 msgid_plural "%(n)s of them have a suggestion."
 msgstr[0] "%(n)s de ellos tiene sugerencia."
 msgstr[1] "%(n)s de ellos tienen sugerencia."
+
+#, python-format
+msgid "%(n)s of these months went over %(amount)s"
+msgstr "%(n)s de estos meses pasaron de %(amount)s"
 
 #, python-format
 msgid "%(n)s opening movements"
@@ -532,6 +574,10 @@ msgstr ""
 "cuente."
 
 #, python-format
+msgid "%(name)s, slider"
+msgstr "%(name)s, control deslizante"
+
+#, python-format
 msgid "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
 msgstr "%(name)s: de %(before)s a %(after)s desde el %(date)s, %(year)s más al año."
 
@@ -550,10 +596,6 @@ msgstr "%(scope)s, a %(date)s."
 #, python-format
 msgid "%(target)s has been made an administrator by %(by)s."
 msgstr "%(by)s ha convertido a %(target)s en administrador."
-
-#, python-format
-msgid "%(what)s is new: usually %(to)s a month."
-msgstr "%(what)s es nuevo: lo habitual son %(to)s al mes."
 
 #, python-format
 msgid "%(what)s, in %(month)s: %(amount)s more, every year."
@@ -616,6 +658,10 @@ msgstr "0 o vacío = no se estima ninguna."
 msgid "1 month"
 msgstr "1 mes"
 
+#, python-format
+msgid "1 of these months went over %(amount)s"
+msgstr "1 de estos meses pasó de %(amount)s"
+
 msgid "1 unit"
 msgstr "1 unidad"
 
@@ -630,6 +676,16 @@ msgstr "1. Condiciones"
 
 msgid "1. Sample file"
 msgstr "1. Fichero de muestra"
+
+#, python-format
+msgid "10 %% less: %(amount)s"
+msgstr "Un 10 %% menos: %(amount)s"
+
+msgid "10 less"
+msgstr "10 menos"
+
+msgid "10 more"
+msgstr "10 más"
 
 msgid "10 units"
 msgstr "10 unidades"
@@ -844,6 +900,10 @@ msgstr "Una valoración nueva sustituye a la estimación desde su fecha."
 msgid "A new version was added as not verified. Keys that differ:"
 msgstr "Se añadió una versión nueva sin verificar. Claves que difieren:"
 
+#, python-format
+msgid "A normal month is %(normal)s. This month Caudal expects %(amount)s more, and only in this one."
+msgstr "Un mes normal son %(normal)s. Caudal espera %(amount)s más este mes, y solo en este."
+
 msgid "A number has too many decimals."
 msgstr "Un número tiene demasiados decimales."
 
@@ -957,9 +1017,6 @@ msgstr "Una simulación, no una previsión: prolonga tu ahorro reciente con la r
 msgid "A single percentage that you choose. It is an estimate to compare options, not your tax return."
 msgstr "Un único porcentaje que eliges tú. Es una estimación para comparar opciones, no tu declaración."
 
-msgid "A subcategory is over its limit"
-msgstr "Una subcategoría supera su límite"
-
 msgid ""
 "A term deposit taken from a current or savings account: the withdrawal that opens it and the "
 "entry that brings it back. While it lasts its money still counts in your net worth, the balance "
@@ -1069,9 +1126,6 @@ msgstr "ARM: tope total sobre el tipo inicial (%)"
 msgid "About the download the profile reads"
 msgstr "Sobre la descarga que lee el perfil"
 
-msgid "Above the budget"
-msgstr "Por encima del presupuesto"
-
 msgid "Above the limit"
 msgstr "Por encima del límite"
 
@@ -1089,9 +1143,6 @@ msgstr "Número absoluto de unidades."
 
 msgid "Accept"
 msgstr "Aceptar"
-
-msgid "Accept all"
-msgstr "Aceptar todo"
 
 msgid "Accept all proposals without ambiguity"
 msgstr "Aceptar todas las propuestas sin ambigüedad"
@@ -1271,6 +1322,9 @@ msgstr "Añadir un gasto"
 msgid "Add an instrument you do not hold yet"
 msgstr "Añadir un instrumento que aún no tienes"
 
+msgid "Add an item"
+msgstr "Añadir partida"
+
 msgid "Add an official series"
 msgstr "Añadir una serie oficial"
 
@@ -1318,6 +1372,9 @@ msgstr "Añadido sin verificar. Verifícalo antes de usarlo."
 
 msgid "Adding at least this much brings every position within its margin:"
 msgstr "Aportando al menos esto, todas las posiciones quedan dentro de su margen:"
+
+msgid "Adjust amounts"
+msgstr "Ajustar importes"
 
 msgid "Adjustment"
 msgstr "Ajuste"
@@ -1508,14 +1565,17 @@ msgstr "Tipo de importe"
 msgid "Amount typed"
 msgstr "Importe escrito"
 
+msgid "Amount, slider"
+msgstr "Importe, control deslizante"
+
+msgid "Amounts of a normal month"
+msgstr "Importes de un mes normal"
+
 msgid "Amounts of assets take at most two decimals."
 msgstr "Los importes de los bienes admiten como mucho dos decimales."
 
 msgid "Amounts of loans take at most two decimals."
 msgstr "Los importes de los préstamos admiten como mucho dos decimales."
-
-msgid "An administrator has to accept the budget."
-msgstr "Un administrador tiene que aceptar el presupuesto."
 
 msgid "An administrator has to create the accounts and import the movements."
 msgstr "Un administrador tiene que crear las cuentas e importar los movimientos."
@@ -1802,6 +1862,9 @@ msgid ""
 "selection."
 msgstr "Las flechas, Inicio, Fin, Re Pág y Av Pág mueven la celda activa; con Mayús amplían la selección."
 
+msgid "As in a normal month"
+msgstr "Como un mes normal"
+
 msgid "Asset"
 msgstr "Bien"
 
@@ -1882,8 +1945,13 @@ msgstr "Al momento, descontados de lo aportado"
 msgid "At the end of the horizon (%(m)s): %(a)s with the assumed return, %(b)s with zero return."
 msgstr "Al final del horizonte (%(m)s): %(a)s con la rentabilidad supuesta, %(b)s con rentabilidad cero."
 
-msgid "At this pace the month would end above the budget."
-msgstr "A este ritmo el mes acabaría por encima del presupuesto."
+#, python-format
+msgid "At this pace you will save %(amount)s"
+msgstr "A este ritmo ahorrarás %(amount)s"
+
+#, python-format
+msgid "At this pace you will save %(amount)s this month."
+msgstr "A este ritmo ahorrarás %(amount)s este mes."
 
 msgid "Audit log"
 msgstr "Registro de auditoría"
@@ -1980,6 +2048,9 @@ msgstr "Volver al inicio"
 msgid "Back to the targets"
 msgstr "Volver a los objetivos"
 
+msgid "Back to the usual"
+msgstr "Volver a lo habitual"
+
 msgid "Back to users"
 msgstr "Volver a usuarios"
 
@@ -2007,9 +2078,6 @@ msgid "Banks, brokers and managers where you hold accounts. Any name works; Caud
 msgstr ""
 "Bancos, brokers y gestoras donde tienes cuentas. Vale cualquier nombre; Caudal no incluye ninguna"
 " lista predefinida."
-
-msgid "Bar: what is spent. Solid mark: what is usual by now. Dashed mark: the budget."
-msgstr "Barra: lo gastado. Marca continua: lo habitual a estas alturas. Marca discontinua: el presupuesto."
 
 msgid "Bars"
 msgstr "Barras"
@@ -2044,9 +2112,6 @@ msgstr "Entre tus cuentas"
 
 msgid "Bill"
 msgstr "Recibo"
-
-msgid "Bills of the month:"
-msgstr "Recibos del mes:"
 
 msgid "Boat"
 msgstr "Embarcación"
@@ -2088,16 +2153,15 @@ msgstr "Navegadores donde has iniciado sesión. Cierra los que no reconozcas."
 msgid "Budget"
 msgstr "Presupuesto"
 
+msgid "Budget not spent yet"
+msgstr "Presupuesto sin gastar"
+
 #, python-format
 msgid "Budget of %(month)s"
 msgstr "Presupuesto de %(month)s"
 
 msgid "Budget of this month"
 msgstr "Presupuesto de este mes"
-
-#, python-format
-msgid "Budgeted: %(budget)s."
-msgstr "Presupuestado: %(budget)s."
 
 msgid "Built from your answers. You can edit it; it is validated when you test or save."
 msgstr "Construido con tus respuestas. Puedes editarlo; se valida al probarlo o guardarlo."
@@ -2371,6 +2435,20 @@ msgstr ""
 "Caudal no tiene administradores: un administrador de Home Assistant debe escribir al menos un "
 "nombre de usuario en la opción admins del add-on"
 
+#, python-format
+msgid ""
+"Caudal has put in each category what you usually spend, from your last %(n)s month. Save it as it"
+" is or move what you want."
+msgid_plural ""
+"Caudal has put in each category what you usually spend, from your last %(n)s months. Save it as "
+"it is or move what you want."
+msgstr[0] ""
+"Caudal ha puesto en cada categoría lo que sueles gastar, según tu último mes. Guárdalo así o "
+"mueve lo que quieras."
+msgstr[1] ""
+"Caudal ha puesto en cada categoría lo que sueles gastar, según tus últimos %(n)s meses. Guárdalo "
+"así o mueve lo que quieras."
+
 msgid "Caudal is restarting. Do not close this page."
 msgstr "Caudal se está reiniciando. No cierres esta página."
 
@@ -2396,6 +2474,9 @@ msgstr ""
 
 msgid "Caudal only works it out: you place the orders with your institution, at the price of that moment."
 msgstr "Caudal solo lo calcula: las órdenes las pones tú en tu entidad, al precio de ese momento."
+
+msgid "Caudal takes them from your bills."
+msgstr "Caudal los toma de tus recibos."
 
 #, python-format
 msgid ""
@@ -2470,9 +2551,6 @@ msgstr "Cambiar contraseña"
 
 msgid "Change the answer"
 msgstr "Cambiar"
-
-msgid "Change the usual amount"
-msgstr "Cambiar el importe habitual"
 
 msgid "Change the withholding"
 msgstr "Cambiar la retención"
@@ -2563,8 +2641,14 @@ msgstr "Elegir"
 msgid "Choose a category"
 msgstr "Elige una categoría"
 
+msgid "Choose a category to change it."
+msgstr "Toca una categoría para cambiarla."
+
 msgid "Choose a category to see it month by month."
 msgstr "Elige una categoría para verla mes a mes."
+
+msgid "Choose a category to see it."
+msgstr "Toca una categoría para verla."
 
 msgid "Choose a file first."
 msgstr "Elige primero un fichero."
@@ -2650,8 +2734,8 @@ msgstr "Elegir..."
 msgid "Chosen months"
 msgstr "Meses concretos"
 
-msgid "Classify the movements without category"
-msgstr "Clasificar los movimientos sin categoría"
+msgid "Classify"
+msgstr "Clasificar"
 
 msgid "Clear filters"
 msgstr "Quitar filtros"
@@ -3077,11 +3161,11 @@ msgstr "Valor actual"
 msgid "Cushion after planned expenses"
 msgstr "Colchón tras los gastos previstos"
 
+msgid "Dashed line: what you usually have spent by today."
+msgstr "Línea discontinua: lo que sueles llevar hoy."
+
 msgid "Data and model"
 msgstr "Datos y modelo"
-
-msgid "Data by account"
-msgstr "Datos por cuenta"
 
 msgid "Data tools"
 msgstr "Datos"
@@ -3125,6 +3209,9 @@ msgstr "Base de cálculo"
 
 msgid "Day count of the interest-only payments"
 msgstr "Base de cálculo de las cuotas solo de intereses"
+
+msgid "Day to day"
+msgstr "Día a día"
 
 msgid "Days"
 msgstr "Días"
@@ -3619,13 +3706,6 @@ msgid "ETF"
 msgstr "ETF"
 
 msgid ""
-"Each account is compared with what is usual up to its last data: a statement not imported yet "
-"does not look like saving. If an account has nothing newer, say that it is up to date."
-msgstr ""
-"Cada cuenta se compara con lo habitual hasta su último dato: un extracto sin importar no parece "
-"ahorro. Si una cuenta no tiene nada más reciente, di que está al día."
-
-msgid ""
 "Each account of the file becomes a new account. An account with the same name at the same "
 "institution stops the import."
 msgstr ""
@@ -3931,24 +4011,21 @@ msgstr "Importe esperado"
 msgid "Expected and not arrived, so it is no longer counted:"
 msgstr "Se esperaba y no ha llegado, así que ya no se cuenta:"
 
-msgid "Expected at the end of the month"
-msgstr "Cierre previsto"
-
 msgid "Expected charge"
 msgstr "Cargo esperado"
 
 msgid "Expected entry"
 msgstr "Abono previsto"
 
+#, python-format
+msgid "Expected income: %(amount)s"
+msgstr "Ingresos previstos: %(amount)s"
+
 msgid "Expected withholding"
 msgstr "Retención esperada"
 
 msgid "Expected:"
 msgstr "Esperada:"
-
-#, python-format
-msgid "Expected: %(budget)s."
-msgstr "Esperado: %(budget)s."
 
 msgid "Expense"
 msgstr "Gasto"
@@ -3968,12 +4045,8 @@ msgstr "Gastos por categoría"
 msgid "Expenses by category, with what was planned"
 msgstr "Gastos por categoría, con lo previsto"
 
-msgid ""
-"Expenses far above the usual are set apart and averaged here, so that one of them does not "
-"inflate its category."
-msgstr ""
-"Los gastos muy por encima de lo habitual se apartan y se promedian aquí, para que uno solo no "
-"infle su categoría."
+msgid "Expenses of this item"
+msgstr "Gastos de esta partida"
 
 msgid "Expenses taken out"
 msgstr "Gastos descontados"
@@ -4186,6 +4259,9 @@ msgstr "Gastos fijos y variables"
 msgid "Fixed and variable expenses per month"
 msgstr "Gastos fijos y variables por mes"
 
+msgid "Fixed expenses"
+msgstr "Gastos fijos"
+
 #, python-format
 msgid "Fixed expenses of %(month)s"
 msgstr "Gastos fijos de %(month)s"
@@ -4216,6 +4292,9 @@ msgstr "Flujo de ingresos a gastos. La tabla de abajo tiene las mismas cifras."
 
 msgid "For a vehicle, its first registration. If empty, the acquisition date is used."
 msgstr "En un vehículo, la primera matriculación. Si se deja vacío, se usa la fecha de adquisición."
+
+msgid "For an expense that Caudal cannot foresee, such as a trip."
+msgstr "Para un gasto que Caudal no puede prever, como un viaje."
 
 msgid ""
 "For each account, import every statement the institution lets you download, from the oldest to "
@@ -4339,9 +4418,6 @@ msgstr "Del instrumento"
 msgid "From the sale date the asset is worth nothing. Selling does not repay its loans."
 msgstr "Desde la fecha de venta el bien no vale nada. Vender no cancela sus préstamos."
 
-msgid "From this month on. Past months do not change."
-msgstr "Desde este mes. Los meses pasados no cambian."
-
 msgid "From this screen"
 msgstr "Desde esta pantalla"
 
@@ -4448,6 +4524,9 @@ msgstr "Ir a un mes"
 msgid "Go to the rules"
 msgstr "Ir a las reglas"
 
+msgid "Going well"
+msgstr "Vas bien"
+
 msgid "Good"
 msgstr "Buena"
 
@@ -4489,6 +4568,10 @@ msgstr "Cabecera"
 
 msgid "Header rows"
 msgstr "Filas de cabecera"
+
+#, python-format
+msgid "Heading %(amount)s over"
+msgstr "Te pasarías en %(amount)s"
 
 msgid "Heat map"
 msgstr "Mapa de calor"
@@ -4574,9 +4657,6 @@ msgstr "Hogar"
 
 msgid "How Caudal estimates the value between valuations."
 msgstr "Cómo estima Caudal el valor entre valoraciones."
-
-msgid "How it goes"
-msgstr "Cómo va"
 
 msgid "How it was paid"
 msgstr "Cómo se pagó"
@@ -4672,6 +4752,9 @@ msgstr "Entiendo que Caudal contactará con %(p)s para descargar su tabla de ín
 
 msgid "I understand that Caudal will contact the European Central Bank; it receives no data about me."
 msgstr "Entiendo que Caudal contactará con el Banco Central Europeo; no recibe ningún dato sobre mí."
+
+msgid "I want to save"
+msgstr "Quiero ahorrar"
 
 msgid "I will give them back"
 msgstr "Los devolveré"
@@ -4807,8 +4890,24 @@ msgid "In %(month)s you received %(amount)s more than usual from %(what)s."
 msgstr "En %(month)s cobraste %(amount)s más de lo habitual de %(what)s."
 
 #, python-format
+msgid "In %(month)s you saved %(amount)s"
+msgstr "En %(month)s ahorraste %(amount)s"
+
+#, python-format
 msgid "In %(month)s you spent %(amount)s more than usual on %(what)s."
 msgstr "En %(month)s gastaste %(amount)s más de lo habitual en %(what)s."
+
+#, python-format
+msgid "In %(month)s you spent %(amount)s of your net worth"
+msgstr "En %(month)s gastaste %(amount)s de tu patrimonio"
+
+#, python-format
+msgid "In %(month)s you would save %(amount)s"
+msgstr "En %(month)s ahorrarías %(amount)s"
+
+#, python-format
+msgid "In %(month)s you would spend %(amount)s of your net worth"
+msgstr "En %(month)s gastarías %(amount)s de tu patrimonio"
 
 msgid "In 10 years"
 msgstr "En 10 años"
@@ -4836,6 +4935,10 @@ msgstr ""
 
 msgid "In a transfer of securities, units have to leave one account and arrive at the other."
 msgstr "En un traspaso de valores, las participaciones tienen que salir de una cuenta y llegar a la otra."
+
+#, python-format
+msgid "In a year, %(year)s. This month: %(amount)s"
+msgstr "Al año, %(year)s. Ahorro del mes: %(amount)s"
 
 msgid "In deposit"
 msgstr "En depósito"
@@ -4911,6 +5014,14 @@ msgstr "Incluido en Caudal"
 msgid "Income"
 msgstr "Ingresos"
 
+#, python-format
+msgid "Income %(income)s, spent %(spent)s, still to spend %(left)s, out of your net worth %(amount)s"
+msgstr "Ingresos %(income)s, gastado %(spent)s, por gastar %(left)s, del patrimonio %(amount)s"
+
+#, python-format
+msgid "Income %(income)s, spent %(spent)s, still to spend %(left)s, saved %(amount)s"
+msgstr "Ingresos %(income)s, gastado %(spent)s, por gastar %(left)s, ahorro %(amount)s"
+
 msgid "Income (positive)"
 msgstr "Ingresos (positivos)"
 
@@ -4936,6 +5047,10 @@ msgstr "Ingresos por categoría"
 msgid "Income minus expenses of each month"
 msgstr "Ingresos menos gastos de cada mes"
 
+#, python-format
+msgid "Income of %(income)s less %(expense)s of budget. In a year, %(year)s."
+msgstr "Ingresos de %(income)s menos %(expense)s de presupuesto. Al año, %(year)s."
+
 msgid "Income of the period"
 msgstr "Ingresos del periodo"
 
@@ -4950,6 +5065,10 @@ msgstr "Ingresos, gastos y ahorro"
 
 msgid "Income, expenses and savings by month"
 msgstr "Ingresos, gastos y ahorro por mes"
+
+#, python-format
+msgid "Income: %(amount)s"
+msgstr "Ingresos: %(amount)s"
 
 msgid "Incoming leg"
 msgstr "Entrada"
@@ -5217,6 +5336,9 @@ msgstr "Cuesta %(total)s al año."
 msgid "It counts in your income and expenses"
 msgstr "Cuenta en tus ingresos y gastos"
 
+msgid "It counts only in its month."
+msgstr "Solo cuenta en su mes."
+
 #, python-format
 msgid "It counts what is recorded as equity: %(amount)s."
 msgstr "Cuenta lo registrado como renta variable: %(amount)s."
@@ -5245,6 +5367,9 @@ msgstr "No ha caído"
 
 msgid "It has not recovered yet."
 msgstr "Todavía no se ha recuperado."
+
+msgid "It has not started yet."
+msgstr "Aún no ha empezado."
 
 msgid "It has section rows."
 msgstr "Tiene filas de sección."
@@ -5441,6 +5566,12 @@ msgstr "Julio"
 msgid "June"
 msgstr "Junio"
 
+msgid "Just as planned"
+msgstr "Justo lo previsto"
+
+msgid "Just as planned."
+msgstr "Justo lo previsto."
+
 msgid ""
 "Keep all your data, users and settings in a single encrypted file. Use it to move Caudal to "
 "another installation or to have a separate copy."
@@ -5558,6 +5689,16 @@ msgstr "Último precio"
 msgid "Last sign-in"
 msgstr "Último inicio de sesión"
 
+#, python-format
+msgid "Last year: %(amount)s"
+msgstr "El año pasado: %(amount)s"
+
+msgid "Latest expenses"
+msgstr "Últimos gastos"
+
+msgid "Latest income"
+msgstr "Últimos ingresos"
+
 msgid "Latest movements"
 msgstr "Últimos movimientos"
 
@@ -5616,6 +5757,12 @@ msgstr "Dejar que decidan de nuevo las reglas"
 
 msgid "Level"
 msgstr "Nivel"
+
+msgid "Line: the amount of the month."
+msgstr "Línea: el importe del mes."
+
+msgid "Line: the amount you choose. In green, the months in which you would have saved with it."
+msgstr "Línea: el importe que eliges. En verde, los meses en que habrías ahorrado con él."
 
 msgid "Link"
 msgstr "Enlace"
@@ -5697,12 +5844,9 @@ msgstr "Gasto de préstamo"
 msgid "Loan payment"
 msgstr "Cuota de préstamo"
 
-msgid "Loan principal (not an expense)"
-msgstr "Capital de préstamos (no es gasto)"
-
 #, python-format
-msgid "Loan principal (not an expense): %(paid)s paid of %(planned)s planned."
-msgstr "Capital de préstamos (no es gasto): %(paid)s pagados de %(planned)s previstos."
+msgid "Loan principal, which is not an expense: %(amount)s"
+msgstr "Capital de préstamos, que no es gasto: %(amount)s"
 
 msgid "Loan sections"
 msgstr "Secciones del préstamo"
@@ -5848,6 +5992,9 @@ msgstr "Marcar el movimiento %(id)s como extraordinario"
 
 msgid "Mark several below to undo them together."
 msgstr "Marca varios abajo para deshacerlos juntos."
+
+msgid "Mark the expenses of this item: in the budget they no longer count in their category."
+msgstr "Marca los gastos que son de esta partida: dejan de contar en su categoría del presupuesto."
 
 msgid "Mark the selected ones as deposits"
 msgstr "Marcar los seleccionados como depósitos"
@@ -6074,6 +6221,9 @@ msgstr ""
 "Más del 1 % de las filas ya se habían importado antes. Comprueba que no estás importando dos "
 "veces el mismo fichero antes de confirmar."
 
+msgid "More than your income"
+msgstr "Más que tus ingresos"
+
 msgid "Mortgage"
 msgstr "Hipoteca"
 
@@ -6089,6 +6239,9 @@ msgstr "Pasarlos a «%(name)s»"
 
 msgid "Move it to «Other» (created if missing)"
 msgstr "Pasarlos a «Otros» (se crea si falta)"
+
+msgid "Move the amount to see what changes."
+msgstr "Mueve el importe para ver el cambio."
 
 msgid "Move the opening balance to the start of this statement"
 msgstr "Mover el saldo de apertura al inicio de este extracto"
@@ -6110,9 +6263,6 @@ msgstr "Movimientos importados"
 
 msgid "Movements of the advance"
 msgstr "Movimientos del anticipo"
-
-msgid "Movements set apart as unexpected"
-msgstr "Movimientos apartados como imprevistos"
 
 msgid "Movements to reassign"
 msgstr "Movimientos por reasignar"
@@ -6484,8 +6634,16 @@ msgstr "Ninguno"
 msgid "None - cash"
 msgstr "Ninguno: efectivo"
 
+#, python-format
+msgid "None of these months went over %(amount)s"
+msgstr "Ninguno de estos meses pasó de %(amount)s"
+
 msgid "None, or the file says which"
 msgstr "Ninguna, o la dice el fichero"
+
+#, python-format
+msgid "Normal month: %(amount)s"
+msgstr "Mes normal: %(amount)s"
 
 msgid "Not answered"
 msgstr "Sin contestar"
@@ -6542,6 +6700,9 @@ msgstr "No mensual"
 msgid "Not needed"
 msgstr "No hace falta"
 
+msgid "Not now"
+msgstr "Ahora no"
+
 msgid "Not put forward: the cost is above the maximum of the portfolio."
 msgstr "No se propone: el coste pasa del máximo de la cartera."
 
@@ -6581,9 +6742,6 @@ msgstr "Nada"
 
 msgid "Nothing can be imported while a row has errors. Fix the file and upload it again."
 msgstr "No se puede importar nada mientras haya filas con errores. Corrige el fichero y vuelve a subirlo."
-
-msgid "Nothing changes until you accept it."
-msgstr "Nada cambia hasta que lo aceptes."
 
 msgid "Nothing changes yet."
 msgstr "Todavía no se cambia nada."
@@ -6694,6 +6852,9 @@ msgstr "Observaciones"
 msgid "October"
 msgstr "Octubre"
 
+msgid "Of it, out of your net worth"
+msgstr "De ello, del patrimonio"
+
 #, python-format
 msgid ""
 "Of the %(common)s days you already have, %(apart)s have a price more than 2 %% away from the one "
@@ -6774,6 +6935,13 @@ msgstr ""
 "gasto puesta a mano, ya está en una pareja, es un ajuste de conciliación o su cuenta no lleva "
 "efectivo propio."
 
+msgid ""
+"One of those expenses is already in another item, or it no longer counts as an expense. Reload "
+"the page and choose again."
+msgstr ""
+"Uno de esos gastos ya está en otra partida o ha dejado de contar como gasto. Recarga la página y "
+"vuelve a elegir."
+
 msgid "Only an administrator can save a comparison."
 msgstr "Solo un administrador puede guardar una comparación."
 
@@ -6848,6 +7016,9 @@ msgstr "Solo se muestran las retiradas más recientes. Afina la búsqueda para v
 #, python-format
 msgid "Only the ones furthest above their target. Left out: %(n)s."
 msgstr "Solo las que más se pasan de su objetivo. Quedan fuera: %(n)s."
+
+msgid "Only this month"
+msgstr "Solo este mes"
 
 msgid "Only to propose the maturity entry better. The interest always comes from the real entry."
 msgstr ""
@@ -7008,8 +7179,14 @@ msgstr "Otros (12 meses)"
 msgid "Other assets"
 msgstr "Otros bienes"
 
+msgid "Other categories, without an amount"
+msgstr "Otras categorías, sin importe"
+
 msgid "Other code"
 msgstr "Otro código"
+
+msgid "Other years this month cost more."
+msgstr "Otros años este mes costó más."
 
 msgid "Others"
 msgstr "Otras"
@@ -7044,6 +7221,10 @@ msgstr "Pendiente por préstamo"
 
 msgid "Outstanding principal after each payment"
 msgstr "Capital pendiente tras cada cuota"
+
+#, python-format
+msgid "Over by %(amount)s"
+msgstr "Pasado en %(amount)s"
 
 msgid "Over the limit"
 msgstr "Por encima del límite"
@@ -7082,6 +7263,9 @@ msgstr "Página %(p)s de %(n)s"
 
 msgid "Pagination"
 msgstr "Paginación"
+
+msgid "Paid"
+msgstr "Pagado"
 
 #, python-format
 msgid "Paid: %(paid)s (%(difference)s)."
@@ -7193,6 +7377,9 @@ msgstr "Texto sin comodines. No importan las mayúsculas, pero sí las tildes."
 msgid "Planned"
 msgstr "Previsto"
 
+msgid "Planned and actual"
+msgstr "Previsto y real"
+
 msgid "Planned and actual amounts of the month"
 msgstr "Importes previstos y reales del mes"
 
@@ -7214,8 +7401,9 @@ msgstr "Ingresos y gastos previstos"
 msgid "Planned items"
 msgstr "Partidas"
 
-msgid "Planned items of the month"
-msgstr "Partidas previstas del mes"
+#, python-format
+msgid "Planned items of %(month)s"
+msgstr "Partidas previstas de %(month)s"
 
 msgid "Planned items of this category"
 msgstr "Partidas previstas de esta categoría"
@@ -7528,10 +7716,6 @@ msgstr "Carteras propuestas"
 msgid "Proposed transfers"
 msgstr "Traspasos propuestos"
 
-#, python-format
-msgid "Proposed: %(amount)s"
-msgstr "Propuesto: %(amount)s"
-
 msgid "Provider"
 msgstr "Proveedor"
 
@@ -7641,14 +7825,6 @@ msgstr "Reconstruir a partir de los pasos"
 msgid "Received"
 msgstr "Cobrado"
 
-#, python-format
-msgid "Received %(spent)s of %(budget)s expected."
-msgstr "Ingresado %(spent)s de %(budget)s esperados."
-
-#, python-format
-msgid "Received %(spent)s of %(budget)s expected. The month would end at about %(closing)s."
-msgstr "Ingresado %(spent)s de %(budget)s esperados. El mes acabaría en unos %(closing)s."
-
 msgid "Received:"
 msgstr "Cobrado:"
 
@@ -7689,6 +7865,9 @@ msgstr "Recuperación"
 
 msgid "Recurring expenses"
 msgstr "Gastos recurrentes"
+
+msgid "Recurring expenses and questions"
+msgstr "Gastos recurrentes y preguntas"
 
 msgid "Redo"
 msgstr "Rehacer"
@@ -7762,6 +7941,12 @@ msgstr "Quitar la marca"
 #, python-format
 msgid "Remove the extraordinary mark of movement %(id)s"
 msgstr "Quitar la marca de extraordinario del movimiento %(id)s"
+
+msgid "Remove the item"
+msgstr "Quitar la partida"
+
+msgid "Remove this item? Its expenses count again in their category."
+msgstr "¿Quitar esta partida? Sus gastos vuelven a contar en su categoría."
 
 msgid "Removed with their row"
 msgstr "Eliminadas con su fila"
@@ -8066,9 +8251,6 @@ msgstr "Fichero de muestra"
 msgid "Save"
 msgstr "Guardar"
 
-msgid "Save amount"
-msgstr "Guardar importe"
-
 msgid "Save assets"
 msgstr "Guardar los bienes"
 
@@ -8080,6 +8262,13 @@ msgstr "Guardar los ajustes de depósitos"
 
 msgid "Save fee"
 msgstr "Guardar comisión"
+
+#, python-format
+msgid "Save for %(month)s"
+msgstr "Guardar para %(month)s"
+
+msgid "Save from this month on"
+msgstr "Guardar desde este mes"
 
 msgid "Save key"
 msgstr "Guardar clave"
@@ -8175,6 +8364,9 @@ msgstr "Ahorro y patrimonio neto"
 msgid "Savings come from the movements; returns are the rest of the change in value."
 msgstr "El ahorro sale de los movimientos; la rentabilidad es el resto de la variación del valor."
 
+msgid "Savings of each month"
+msgstr "Ahorro de cada mes"
+
 msgid "Savings of the current month"
 msgstr "Ahorro del mes en curso"
 
@@ -8183,6 +8375,10 @@ msgstr "Ahorro de los últimos 6 meses"
 
 msgid "Savings of the last full month"
 msgstr "Ahorro del último mes completo"
+
+#, python-format
+msgid "Savings of the month: %(amount)s"
+msgstr "Ahorro del mes: %(amount)s"
 
 msgid "Savings of the previous month"
 msgstr "Ahorro del mes anterior"
@@ -8277,14 +8473,17 @@ msgstr "Ver todos los movimientos"
 msgid "See all the movements of this account"
 msgstr "Ver todos los movimientos de esta cuenta"
 
+msgid "See all the movements set apart"
+msgstr "Ver todos los movimientos apartados"
+
 msgid "See detail"
 msgstr "Ver detalle"
 
+msgid "See everything: movements, subcategories and limits"
+msgstr "Ver todo: movimientos, subcategorías y límites"
+
 msgid "See expenses and between your accounts"
 msgstr "Ver las de gastos y entre tus cuentas"
-
-msgid "See how the month is going"
-msgstr "Ver cómo va el mes"
 
 msgid "See income and between your accounts"
 msgstr "Ver las de ingresos y entre tus cuentas"
@@ -8391,9 +8590,6 @@ msgstr "Apartado:"
 
 msgid "Set the suggested category on every movement with a high confidence suggestion?"
 msgstr "¿Poner la categoría sugerida en todos los movimientos con una sugerencia de confianza alta?"
-
-msgid "Set the usual amount of a category"
-msgstr "Poner el importe habitual de una categoría"
 
 msgid "Set up categories and rules for income and expenses, and apply them to the history."
 msgstr "Configura las categorías y reglas de ingresos y gastos, y aplícalas al historial."
@@ -8671,27 +8867,14 @@ msgstr "Tabla española de antigüedad de vehículos"
 msgid "Spent"
 msgstr "Gastado"
 
-#, python-format
-msgid "Spent %(spent)s of %(budget)s budgeted."
-msgstr "Gastado %(spent)s de %(budget)s presupuestados."
-
-#, python-format
-msgid ""
-"Spent %(spent)s of %(budget)s. By now it is usual to have spent %(normal)s. The month would end "
-"at about %(closing)s."
-msgstr ""
-"Gastado %(spent)s de %(budget)s. A estas alturas lo habitual es llevar %(normal)s. El mes "
-"acabaría en unos %(closing)s."
-
-#, python-format
-msgid "Spent %(spent)s, with no budget."
-msgstr "Gastado %(spent)s, sin presupuesto."
-
 msgid "Split"
 msgstr "Desdoblamiento"
 
 msgid "Spread over the index (%)"
 msgstr "Diferencial sobre el índice (%)"
+
+msgid "Spread the cut"
+msgstr "Repartir el recorte"
 
 msgid "Stacked bars of savings, returns and other per month"
 msgstr "Barras apiladas de ahorro, rentabilidad y otros por mes"
@@ -8758,6 +8941,9 @@ msgstr "Siguen directamente en categorías que ahora tienen subcategorías: %(wh
 
 msgid "Still to come"
 msgstr "Pendiente de llegar"
+
+msgid "Still to spend"
+msgstr "Falta por gastar"
 
 msgid "Still wrong"
 msgstr "Siguen"
@@ -9553,6 +9739,14 @@ msgstr "La rentabilidad esperada no es válida."
 msgid "The expense does not exist."
 msgstr "El gasto no existe."
 
+#, python-format
+msgid ""
+"The expenses, %(expense)s, are more than your income, %(income)s. The difference comes out of "
+"what you had already saved."
+msgstr ""
+"Los gastos, %(expense)s, superan tus ingresos, %(income)s. La diferencia sale de lo que ya tenías"
+" ahorrado."
+
 msgid "The export contains all your financial data without protection. Keep the file somewhere safe."
 msgstr ""
 "La exportación contiene todos tus datos financieros sin protección. Guarda el fichero en un lugar"
@@ -9922,6 +10116,9 @@ msgstr "El dinero del que dispones ahora y cómo puede evolucionar con lo que es
 msgid "The month is not valid."
 msgstr "El mes no es válido."
 
+msgid "The month is over."
+msgstr "Mes terminado."
+
 msgid "The month is over: its budget is kept as it was."
 msgstr "El mes ha acabado: su presupuesto se conserva como estaba."
 
@@ -9936,10 +10133,6 @@ msgid ""
 msgstr ""
 "El mes que más pesa en la media de los últimos 12 meses es %(month)s, con una tasa de ahorro del "
 "%(rate)s."
-
-#, python-format
-msgid "The month would end at about %(closing)s of %(budget)s budgeted."
-msgstr "El mes acabaría en unos %(closing)s de %(budget)s presupuestados."
 
 msgid "The more intense the colour, the larger the amount."
 msgstr "Cuanto más intenso el color, mayor el importe."
@@ -10203,13 +10396,6 @@ msgstr "El texto del perfil no es YAML válido."
 msgid "The projection window is not valid."
 msgstr "La ventana de la proyección no es válida."
 
-msgid ""
-"The proposal has changed since you opened this page. Reload it, check the amounts and accept "
-"again."
-msgstr ""
-"La propuesta ha cambiado desde que abriste esta página. Recárgala, revisa los importes y vuelve a"
-" aceptar."
-
 msgid "The provider address is not allowed."
 msgstr "La dirección del proveedor no está permitida."
 
@@ -10349,8 +10535,19 @@ msgstr "El texto de la regla parece un número personal y no se puede guardar."
 msgid "The rule text must be lower case, without extra spaces."
 msgstr "El texto de la regla debe estar en minúsculas y sin espacios de más."
 
+msgid ""
+"The same amount every month. Caudal proposes the average of your unexpected expenses of the last "
+"12 months. What you do not use stays as savings."
+msgstr ""
+"Es una cantidad fija al mes. Caudal propone la media de tus gastos extraordinarios de los últimos"
+" 12 meses. Lo que no uses se queda como ahorro."
+
 msgid "The same as the loan"
 msgstr "La misma del préstamo"
+
+#, python-format
+msgid "The same each month, average: %(amount)s"
+msgstr "Fijo al mes, media: %(amount)s"
 
 msgid "The same fall today"
 msgstr "La misma caída hoy"
@@ -10630,6 +10827,9 @@ msgstr "No hay movimientos que elegir alrededor de esa fecha."
 msgid "There are no movements to summarize yet."
 msgstr "Todavía no hay movimientos que resumir."
 
+msgid "There are no planned items in these dates, nor movements that look like one."
+msgstr "No hay partidas previstas en estas fechas ni movimientos que se parezcan a una."
+
 msgid "There are no positions in what you are looking at."
 msgstr "No hay posiciones en lo que estás mirando."
 
@@ -10665,6 +10865,9 @@ msgstr "Hay demasiados textos distintos para compararlos: no se propone nada."
 
 msgid "There are too many index series."
 msgstr "Hay demasiadas series de índice."
+
+msgid "There are too many items of a single month. Remove one that you no longer need."
+msgstr "Hay demasiadas partidas de un solo mes. Quita una que ya no necesites."
 
 msgid "There are too many loans."
 msgstr "Hay demasiados préstamos."
@@ -11045,8 +11248,8 @@ msgid "This month"
 msgstr "Este mes"
 
 #, python-format
-msgid "This month of the year usually has %(amount)s more."
-msgstr "Este mes del año suele tener %(amount)s más."
+msgid "This month you will spend %(amount)s of your net worth"
+msgstr "Este mes gastarás %(amount)s de tu patrimonio"
 
 msgid "This movement belongs to an applied match. See Possible transfers, Applied."
 msgstr "Este movimiento pertenece a una correspondencia aplicada. Consulta Posibles traspasos, Aplicadas."
@@ -11320,9 +11523,6 @@ msgstr "Patrimonio total"
 msgid "Total of the investments"
 msgstr "Total de las inversiones"
 
-msgid "Total of the month"
-msgstr "Total del mes"
-
 msgid "Total of the payments"
 msgstr "Total de las cuotas"
 
@@ -11349,9 +11549,6 @@ msgstr "Totales por divisa, tipo e instrumento"
 
 msgid "Totals of all the movements listed, on every page"
 msgstr "Totales de todos los movimientos de la lista, en todas las páginas"
-
-msgid "Totals of the proposal, before your changes."
-msgstr "Totales de la propuesta, antes de tus cambios."
 
 msgid "Tracks its own cash"
 msgstr "Lleva su propio efectivo"
@@ -11545,9 +11742,6 @@ msgstr "Error inesperado. Inténtalo de nuevo."
 msgid "Unexpected expenses"
 msgstr "Imprevistos"
 
-msgid "Unexpected expenses each month"
-msgstr "Imprevistos cada mes"
-
 msgid "Units"
 msgstr "Unidades"
 
@@ -11633,10 +11827,6 @@ msgstr "Actualizar índices"
 
 msgid "Update the projection"
 msgstr "Actualizar la proyección"
-
-#, python-format
-msgid "Update to %(amount)s"
-msgstr "Actualizar a %(amount)s"
 
 #, python-format
 msgid "Updated: %(n)s"
@@ -11732,19 +11922,6 @@ msgstr "Nombre de usuario"
 msgid "Users"
 msgstr "Usuarios"
 
-msgid "Usual amount besides bills"
-msgstr "Importe habitual aparte de los recibos"
-
-#, python-format
-msgid "Usual amount besides bills, %(category)s"
-msgstr "Importe habitual aparte de los recibos, %(category)s"
-
-#, python-format
-msgid "Usual amount: the average of the last %(n)s month, without bills or unexpected expenses."
-msgid_plural "Usual amount: the average of the last %(n)s months, without bills or unexpected expenses."
-msgstr[0] "Importe habitual: la media del último %(n)s mes, sin recibos ni imprevistos."
-msgstr[1] "Importe habitual: la media de los últimos %(n)s meses, sin recibos ni imprevistos."
-
 msgid "Usual by now"
 msgstr "Habitual a estas alturas"
 
@@ -11756,6 +11933,10 @@ msgstr "Mes habitual"
 
 msgid "Usual percentages"
 msgstr "Porcentajes habituales"
+
+#, python-format
+msgid "Usual: %(amount)s"
+msgstr "Lo habitual: %(amount)s"
 
 msgid "Valuation"
 msgstr "Valoración"
@@ -11970,15 +12151,15 @@ msgstr ""
 "Lo que sigue directamente en una categoría que ahora tiene subcategorías. Nada cambia hasta que "
 "elijas una subcategoría."
 
-#, python-format
-msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
-msgstr "Lo habitual en %(what)s ha pasado de %(from)s a %(to)s."
-
 msgid "What it replaces (optional)"
 msgstr "A qué sustituye (opcional)"
 
 msgid "What should happen to what it has?"
 msgstr "¿Qué hacemos con lo que tiene?"
+
+#, python-format
+msgid "What strays the most: %(names)s."
+msgstr "Lo que más se desvía: %(names)s."
 
 msgid "What the file contains"
 msgstr "Qué contiene el fichero"
@@ -11997,9 +12178,6 @@ msgstr "Qué obtienes"
 
 msgid "What you have said about special months"
 msgstr "Lo que has dicho de los meses especiales"
-
-msgid "What you have spent, whether that is usual by now and how the month would end."
-msgstr "Cuánto llevas, si es normal a estas alturas y cómo acabaría el mes."
 
 msgid "What you hold"
 msgstr "Lo que tienes"
@@ -12058,6 +12236,9 @@ msgstr "Cuando"
 msgid "When the bank charges the interest since the last payment."
 msgstr "Cuándo cobra el banco los intereses desde la última cuota."
 
+msgid "When the expenses arrive you can mark them here."
+msgstr "Cuando lleguen los gastos, podrás marcarlos aquí."
+
 msgid "When the last check of a portfolio is older than this, its page and the Summary say so."
 msgstr "Cuando la última comprobación de una cartera es más antigua, lo indican su página y el Resumen."
 
@@ -12110,6 +12291,9 @@ msgstr ""
 
 msgid "Which document the download covers"
 msgstr "Qué documento cubre la descarga"
+
+msgid "Which movement paid each planned item, so that the forecast does not count it twice."
+msgstr "Qué movimiento pagó cada partida prevista, para que la previsión no la cuente dos veces."
 
 msgid "Which movements without category"
 msgstr "Qué movimientos sin categoría"
@@ -12172,6 +12356,9 @@ msgstr "Con un solo tramo desde 0, ese porcentaje se aplica a todos los pagos."
 msgid "With switches between funds"
 msgstr "Con traspasos entre fondos"
 
+msgid "With the amounts of a normal month."
+msgstr "Con los importes de un mes normal."
+
 #, python-format
 msgid "With the same money on the same dates, the reference would be worth %(amount)s less."
 msgstr "Con el mismo dinero en las mismas fechas, la referencia valdría %(amount)s menos."
@@ -12194,12 +12381,19 @@ msgstr "Con el mismo dinero en las mismas fechas, la referencia valdría lo mism
 msgid "With these conditions the payment would not cover the interest."
 msgstr "Con estas condiciones la cuota no cubriría los intereses."
 
+#, python-format
+msgid "With this budget you will spend %(amount)s of your net worth"
+msgstr "Con este presupuesto gastarás %(amount)s de tu patrimonio"
+
 msgid ""
 "With this copy nobody could administer Caudal: it has no active administrator, or their initial "
 "password has expired or is about to. Nothing has been changed."
 msgstr ""
 "Con esta copia nadie podría administrar Caudal: no tiene un administrador activo, o su contraseña"
 " inicial ha caducado o está a punto. No se ha cambiado nada."
+
+msgid "With your fixed expenses you cannot save that much."
+msgstr "Con tus gastos fijos no puedes ahorrar tanto."
 
 msgid "Withdrawal"
 msgstr "Reintegro"
@@ -12235,6 +12429,10 @@ msgstr "Reglas de retención"
 msgid "Withholding state"
 msgstr "Estado de la retención"
 
+#, python-format
+msgid "Within it, %(amount)s left"
+msgstr "Dentro, sobraron %(amount)s"
+
 msgid "Within the limit"
 msgstr "Dentro del límite"
 
@@ -12247,6 +12445,9 @@ msgstr "Sin JavaScript, el fichero puede tener %(size)s MB como máximo."
 
 msgid "Without an account"
 msgstr "Sin cuenta"
+
+msgid "Without an amount"
+msgstr "Sin importe"
 
 msgid "Without extraordinary movements"
 msgstr "Sin extraordinarios"
@@ -12276,13 +12477,6 @@ msgstr ""
 "Se calcula con el importe del préstamo, la fecha de la firma y las demás disposiciones: cambia "
 "con ellos."
 
-msgid ""
-"Worked out from your movements. Change only what you want; the following months are prepared with"
-" these amounts."
-msgstr ""
-"Calculado con tus movimientos. Cambia solo lo que quieras; los meses siguientes se preparan con "
-"estos importes."
-
 #, python-format
 msgid "Worked out with prices from %(from)s to %(to)s."
 msgstr "Calculado con precios del %(from)s al %(to)s."
@@ -12295,6 +12489,9 @@ msgstr "En curso..."
 
 msgid "Worst fall"
 msgstr "Peor caída"
+
+msgid "Write a name of up to 60 characters."
+msgstr "Escribe un nombre de hasta 60 caracteres."
 
 msgid "Write either instruments whose weights add up to 100, or a yearly rate."
 msgstr "Escribe instrumentos con pesos que sumen 100, o bien un tipo anual."
@@ -12428,6 +12625,14 @@ msgstr ""
 msgid "You have paid %(total)s in bank fees this year."
 msgstr "Llevas %(total)s en comisiones este año."
 
+#, python-format
+msgid ""
+"You have planned to spend %(planned)s, %(more)s more than your income. So far you have spent "
+"%(spent)s."
+msgstr ""
+"Has previsto gastar %(planned)s, %(more)s más de lo que ingresas. De momento llevas gastados "
+"%(spent)s."
+
 msgid ""
 "You have too many movements with the same dates and amounts as the rows of this file, so Caudal "
 "does not look for possible duplicates here. Check yourself whether the file overlaps another "
@@ -12444,6 +12649,30 @@ msgstr "Primero debes cambiar tu contraseña."
 msgid "You were going to cancel %(name)s, and it has been charged again: %(amount)s on %(date)s."
 msgstr "Ibas a cancelar %(name)s y se ha vuelto a cobrar: %(amount)s el %(date)s."
 
+#, python-format
+msgid "You would be %(amount)s short each month"
+msgstr "Te faltarían %(amount)s al mes"
+
+#, python-format
+msgid "You would save %(amount)s a month"
+msgstr "Ahorrarías %(amount)s al mes"
+
+#, python-format
+msgid "You would save %(amount)s less"
+msgstr "Ahorrarías %(amount)s menos"
+
+#, python-format
+msgid "You would save %(amount)s less a month"
+msgstr "Ahorrarías %(amount)s menos al mes"
+
+#, python-format
+msgid "You would save %(amount)s more"
+msgstr "Ahorrarías %(amount)s más"
+
+#, python-format
+msgid "You would save %(amount)s more a month"
+msgstr "Ahorrarías %(amount)s más al mes"
+
 msgid "Your API key"
 msgstr "Tu clave de API"
 
@@ -12451,8 +12680,20 @@ msgid "Your answer"
 msgstr "Tu respuesta"
 
 #, python-format
-msgid "Your budget for %(month)s, proposed by Caudal"
-msgstr "Tu presupuesto de %(month)s, propuesto por Caudal"
+msgid "Your average: %(amount)s"
+msgstr "Tu media: %(amount)s"
+
+msgid "Your budget is ready"
+msgstr "Tu presupuesto ya está preparado"
+
+msgid "Your budget would exceed your income."
+msgstr "Tu presupuesto superaría tus ingresos."
+
+#, python-format
+msgid ""
+"Your budget, %(expense)s, is more than your income, %(income)s. In a year, %(year)s out of your "
+"net worth."
+msgstr "Tu presupuesto, %(expense)s, supera tus ingresos, %(income)s. Al año, %(year)s de tu patrimonio."
 
 msgid "Your data belongs to you: download it whenever you want."
 msgstr "Tus datos son tuyos: descárgalos cuando quieras."
@@ -12462,8 +12703,15 @@ msgstr ""
 "Tus datos no se han perdido. Otras páginas pueden seguir abriéndose: desde Importar puedes "
 "revertir la última importación."
 
+msgid "Your expenses would exceed your income."
+msgstr "Tus gastos superarían tus ingresos."
+
 msgid "Your groups"
 msgstr "Tus grupos"
+
+#, python-format
+msgid "Your income: %(amount)s"
+msgstr "Tus ingresos: %(amount)s"
 
 #, python-format
 msgid ""
@@ -12494,9 +12742,6 @@ msgstr "Tus perfiles"
 
 msgid "Your session has expired. Sign in again."
 msgstr "Tu sesión ha caducado. Inicia sesión de nuevo."
-
-msgid "Your usual amounts have changed"
-msgstr "Tus importes habituales han cambiado"
 
 msgid "Yours"
 msgstr "Propios"
@@ -12566,9 +12811,6 @@ msgstr "contiene"
 
 msgid "cost of what you still hold"
 msgstr "coste de lo que sigues teniendo"
-
-msgid "data up to"
-msgstr "datos hasta"
 
 msgid "date"
 msgstr "fecha"
@@ -12874,6 +13116,10 @@ msgid "number %(n)s"
 msgstr "número %(n)s"
 
 #, python-format
+msgid "of %(amount)s"
+msgstr "de %(amount)s"
+
+#, python-format
 msgid "of it, dividends %(amount)s"
 msgstr "de ello, dividendos %(amount)s"
 
@@ -13103,6 +13349,9 @@ msgstr ""
 #~ msgid "%(amount)s are missing to reach the disbursement."
 #~ msgstr "Faltan %(amount)s para llegar al importe de la disposición."
 
+#~ msgid "%(amount)s would come out of your net worth"
+#~ msgstr ""
+
 #~ msgid "%(n)s movement of last month has no category."
 #~ msgid_plural "%(n)s movements of last month have no category."
 #~ msgstr[0] "%(n)s movimiento del mes pasado no tiene categoría."
@@ -13123,6 +13372,9 @@ msgstr ""
 #~ msgstr[0] "%(n)s compra o venta de este fichero toma el efectivo de esta cuenta de liquidación:"
 #~ msgstr[1] "%(n)s compras y ventas de este fichero toman el efectivo de esta cuenta de liquidación:"
 
+#~ msgid "%(what)s is new: usually %(to)s a month."
+#~ msgstr "%(what)s es nuevo: lo habitual son %(to)s al mes."
+
 #~ msgid ""
 #~ "A Home Assistant user appears here the first "
 #~ "time they open Caudal. Users who have never "
@@ -13141,6 +13393,9 @@ msgstr ""
 #~ msgid "A positive number; the decimal separator can be a dot or a comma."
 #~ msgstr "Un número positivo; el separador decimal puede ser un punto o una coma."
 
+#~ msgid "A subcategory is over its limit"
+#~ msgstr "Una subcategoría supera su límite"
+
 #~ msgid ""
 #~ "A value is not valid. Check the name, the "
 #~ "amounts (two decimals at most in a simulation) "
@@ -13149,6 +13404,12 @@ msgstr ""
 #~ "Hay un dato no válido. Revisa el nombre, los"
 #~ " importes (dos decimales como mucho en una "
 #~ "simulación) y los porcentajes."
+
+#~ msgid "Above the budget"
+#~ msgstr "Por encima del presupuesto"
+
+#~ msgid "Accept all"
+#~ msgstr "Aceptar todo"
 
 #~ msgid "Account %(n)s"
 #~ msgstr "Cuenta %(n)s"
@@ -13168,6 +13429,9 @@ msgstr ""
 #~ "> Configuración, borra este nombre de admins, guarda"
 #~ " y reinicia el complemento."
 
+#~ msgid "An administrator has to accept the budget."
+#~ msgstr "Un administrador tiene que aceptar el presupuesto."
+
 #~ msgid "An exchange rate is missing for this adjustment."
 #~ msgstr "Falta un tipo de cambio para este ajuste."
 
@@ -13177,11 +13441,25 @@ msgstr ""
 #~ msgid "At most 731 days."
 #~ msgstr "Como máximo 731 días."
 
+#~ msgid "At this pace the month would end above the budget."
+#~ msgstr "A este ritmo el mes acabaría por encima del presupuesto."
+
 #~ msgid "Average deviation of the forecast"
 #~ msgstr "Desviación media de la previsión"
 
 #~ msgid "Backup"
 #~ msgstr ""
+
+#~ msgid "Bar: what is spent. Solid mark: what is usual by now. Dashed mark: the budget."
+#~ msgstr ""
+#~ "Barra: lo gastado. Marca continua: lo habitual a "
+#~ "estas alturas. Marca discontinua: el presupuesto."
+
+#~ msgid "Bills of the month:"
+#~ msgstr "Recibos del mes:"
+
+#~ msgid "Budgeted: %(budget)s."
+#~ msgstr "Presupuestado: %(budget)s."
 
 #~ msgid ""
 #~ "Buying or selling an asset moves money but is"
@@ -13192,11 +13470,20 @@ msgstr ""
 #~ " es ingreso ni gasto: da a ese movimiento "
 #~ "la categoría «Bienes propios» (interna)."
 
+#~ msgid "Change the usual amount"
+#~ msgstr "Cambiar el importe habitual"
+
 #~ msgid "Choose the account where you would buy the instrument you do not hold yet."
 #~ msgstr "Elige la cuenta en la que comprarías el instrumento que aún no tienes."
 
+#~ msgid "Classify the movements without category"
+#~ msgstr "Clasificar los movimientos sin categoría"
+
 #~ msgid "Coverage of planned expenses"
 #~ msgstr "Cobertura de los gastos previstos"
+
+#~ msgid "Data by account"
+#~ msgstr "Datos por cuenta"
 
 #~ msgid "Download finished."
 #~ msgstr "Descarga terminada."
@@ -13233,6 +13520,18 @@ msgstr ""
 #~ "largo y peticiones suficientes."
 
 #~ msgid ""
+#~ "Each account is compared with what is usual up"
+#~ " to its last data: a statement not imported "
+#~ "yet does not look like saving. If an account"
+#~ " has nothing newer, say that it is up to"
+#~ " date."
+#~ msgstr ""
+#~ "Cada cuenta se compara con lo habitual hasta "
+#~ "su último dato: un extracto sin importar no "
+#~ "parece ahorro. Si una cuenta no tiene nada más"
+#~ " reciente, di que está al día."
+
+#~ msgid ""
 #~ "Early repayments, interest-only periods and changes "
 #~ "of term. Their date must be the date of "
 #~ "a payment (or the signing date for an "
@@ -13248,11 +13547,32 @@ msgstr ""
 #~ msgid "Every euro that came in or went out, on its own date, in the reference you choose."
 #~ msgstr "Cada euro que entró o salió, en su misma fecha, puesto en la referencia que elijas."
 
+#~ msgid "Expected at the end of the month"
+#~ msgstr "Cierre previsto"
+
+#~ msgid "Expected: %(budget)s."
+#~ msgstr "Esperado: %(budget)s."
+
+#~ msgid ""
+#~ "Expenses far above the usual are set apart and"
+#~ " averaged here, so that one of them does "
+#~ "not inflate its category."
+#~ msgstr ""
+#~ "Los gastos muy por encima de lo habitual se"
+#~ " apartan y se promedian aquí, para que uno "
+#~ "solo no infle su categoría."
+
 #~ msgid "Found in the accounts, and on deposits known or estimated with the percentage of the settings."
 #~ msgstr ""
 #~ "La localizada en las cuentas y, en los "
 #~ "depósitos, la conocida o estimada con el porcentaje"
 #~ " de los ajustes."
+
+#~ msgid "From this month on. Past months do not change."
+#~ msgstr "Desde este mes. Los meses pasados no cambian."
+
+#~ msgid "How it goes"
+#~ msgstr "Cómo va"
 
 #~ msgid "How to show the portfolio"
 #~ msgstr "Cómo mostrar la cartera"
@@ -13285,6 +13605,9 @@ msgstr ""
 #~ "En Movimientos, propone una categoría para los "
 #~ "movimientos que no la tienen. Nada cambia hasta "
 #~ "que la aceptas. Tus reglas van primero."
+
+#~ msgid "In a year, %(amount)s."
+#~ msgstr ""
 
 #~ msgid ""
 #~ "It keeps counting in the net worth, and it "
@@ -13323,6 +13646,12 @@ msgstr ""
 #~ msgid "Liquidity minus planned expenses of the horizon"
 #~ msgstr "Liquidez menos los gastos previstos del horizonte"
 
+#~ msgid "Loan principal (not an expense)"
+#~ msgstr "Capital de préstamos (no es gasto)"
+
+#~ msgid "Loan principal (not an expense): %(paid)s paid of %(planned)s planned."
+#~ msgstr "Capital de préstamos (no es gasto): %(paid)s pagados de %(planned)s previstos."
+
 #~ msgid "Monthly average of the last %(n)s full month, without what the planned items already cover."
 #~ msgid_plural "Monthly average of the last %(n)s full months, without what the planned items already cover."
 #~ msgstr[0] "Media mensual del último %(n)s mes completo, sin lo que ya cubren las partidas previstas."
@@ -13333,6 +13662,9 @@ msgstr ""
 #~ msgid "Movements of the charge account"
 #~ msgstr "Movimientos de la cuenta de cargo"
 
+#~ msgid "Movements set apart as unexpected"
+#~ msgstr "Movimientos apartados como imprevistos"
+
 #~ msgid "Net interest, after the withholding the bank already took."
 #~ msgstr "Intereses netos, después de la retención que ya aplicó el banco."
 
@@ -13341,6 +13673,9 @@ msgstr ""
 
 #~ msgid "Not enough history"
 #~ msgstr "Sin historial suficiente"
+
+#~ msgid "Nothing changes until you accept it."
+#~ msgstr "Nada cambia hasta que lo aceptes."
 
 #~ msgid ""
 #~ "One movement has to go out and the other "
@@ -13381,8 +13716,20 @@ msgstr ""
 #~ msgid "Planned against actual"
 #~ msgstr "Previsto frente a real"
 
+#~ msgid "Planned items of the month"
+#~ msgstr "Partidas previstas del mes"
+
 #~ msgid "Portfolio"
 #~ msgstr "Cartera"
+
+#~ msgid "Proposed: %(amount)s"
+#~ msgstr "Propuesto: %(amount)s"
+
+#~ msgid "Received %(spent)s of %(budget)s expected."
+#~ msgstr "Ingresado %(spent)s de %(budget)s esperados."
+
+#~ msgid "Received %(spent)s of %(budget)s expected. The month would end at about %(closing)s."
+#~ msgstr "Ingresado %(spent)s de %(budget)s esperados. El mes acabaría en unos %(closing)s."
 
 #~ msgid ""
 #~ "Receiving a loan moves money but is not "
@@ -13407,6 +13754,12 @@ msgstr ""
 
 #~ msgid "Review the uncategorised movements"
 #~ msgstr "Revisar los movimientos sin categoría"
+
+#~ msgid "Save amount"
+#~ msgstr "Guardar importe"
+
+#~ msgid "See how the month is going"
+#~ msgstr "Ver cómo va el mes"
 
 #~ msgid "See the portfolio"
 #~ msgstr "Ver la cartera"
@@ -13440,8 +13793,26 @@ msgstr ""
 #~ msgid "Set in the add-on options"
 #~ msgstr "Definido en las opciones del add-on"
 
+#~ msgid "Set the usual amount of a category"
+#~ msgstr "Poner el importe habitual de una categoría"
+
 #~ msgid "Some fields are not valid. Check the highlighted values."
 #~ msgstr "Algunos campos no son válidos. Revisa los valores resaltados."
+
+#~ msgid "Spent %(spent)s of %(budget)s budgeted."
+#~ msgstr "Gastado %(spent)s de %(budget)s presupuestados."
+
+#~ msgid ""
+#~ "Spent %(spent)s of %(budget)s. By now it is "
+#~ "usual to have spent %(normal)s. The month would "
+#~ "end at about %(closing)s."
+#~ msgstr ""
+#~ "Gastado %(spent)s de %(budget)s. A estas alturas lo"
+#~ " habitual es llevar %(normal)s. El mes acabaría "
+#~ "en unos %(closing)s."
+
+#~ msgid "Spent %(spent)s, with no budget."
+#~ msgstr "Gastado %(spent)s, sin presupuesto."
 
 #~ msgid "Sum %(sum)s; difference %(diff)s (%(pct)s %%)."
 #~ msgstr ""
@@ -13556,8 +13927,20 @@ msgstr ""
 #~ "ingresos y el patrimonio usan siempre el ingreso "
 #~ "real."
 
+#~ msgid "The month would end at about %(closing)s of %(budget)s budgeted."
+#~ msgstr "El mes acabaría en unos %(closing)s de %(budget)s presupuestados."
+
 #~ msgid "The others"
 #~ msgstr "Los demás"
+
+#~ msgid ""
+#~ "The proposal has changed since you opened this "
+#~ "page. Reload it, check the amounts and accept "
+#~ "again."
+#~ msgstr ""
+#~ "La propuesta ha cambiado desde que abriste esta "
+#~ "página. Recárgala, revisa los importes y vuelve a"
+#~ " aceptar."
 
 #~ msgid "The stored keys could not be read."
 #~ msgstr "No se pudieron leer las claves guardadas."
@@ -13577,6 +13960,12 @@ msgstr ""
 #~ "un banco suele ser una página web, y un "
 #~ "perfil hecho con el fichero convertido a .xlsx "
 #~ "no lo lee. Crea un perfil desde este fichero."
+
+#~ msgid "This month of the year usually has %(amount)s more."
+#~ msgstr "Este mes del año suele tener %(amount)s más."
+
+#~ msgid "This month you will spend %(amount)s of your savings."
+#~ msgstr ""
 
 #~ msgid ""
 #~ "This movement belongs to an applied match: its "
@@ -13603,14 +13992,43 @@ msgstr ""
 #~ msgid "To change it, undo the link in Planned against actual, Applied."
 #~ msgstr "Para cambiarlo, deshaz el enlace en Previsto frente a real, Aplicadas."
 
+#~ msgid "Total of the month"
+#~ msgstr "Total del mes"
+
 #~ msgid "Totals of the month"
 #~ msgstr "Totales del mes"
+
+#~ msgid "Totals of the proposal, before your changes."
+#~ msgstr "Totales de la propuesta, antes de tus cambios."
 
 #~ msgid "Uncategorised"
 #~ msgstr "Sin categorizar"
 
+#~ msgid "Unexpected expenses each month"
+#~ msgstr "Imprevistos cada mes"
+
+#~ msgid "Update to %(amount)s"
+#~ msgstr "Actualizar a %(amount)s"
+
+#~ msgid "Usual amount besides bills"
+#~ msgstr "Importe habitual aparte de los recibos"
+
+#~ msgid "Usual amount besides bills, %(category)s"
+#~ msgstr "Importe habitual aparte de los recibos, %(category)s"
+
+#~ msgid "Usual amount: the average of the last %(n)s month, without bills or unexpected expenses."
+#~ msgid_plural "Usual amount: the average of the last %(n)s months, without bills or unexpected expenses."
+#~ msgstr[0] "Importe habitual: la media del último %(n)s mes, sin recibos ni imprevistos."
+#~ msgstr[1] "Importe habitual: la media de los últimos %(n)s meses, sin recibos ni imprevistos."
+
 #~ msgid "Value date of the movement, if the file has one. Optional."
 #~ msgstr "Fecha valor del movimiento, si el fichero la trae. Opcional."
+
+#~ msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
+#~ msgstr "Lo habitual en %(what)s ha pasado de %(from)s a %(to)s."
+
+#~ msgid "What you have spent, whether that is usual by now and how the month would end."
+#~ msgstr "Cuánto llevas, si es normal a estas alturas y cómo acabaría el mes."
 
 #~ msgid "What you planned for the month and what really came in and went out."
 #~ msgstr "Lo que habías previsto para el mes y lo que de verdad entró y salió."
@@ -13627,6 +14045,9 @@ msgstr ""
 #~ msgid "With the same money on the same dates, the reference would be worth today:"
 #~ msgstr "Con el mismo dinero en las mismas fechas, la referencia valdría hoy:"
 
+#~ msgid "With this budget you will spend %(amount)s of your savings."
+#~ msgstr ""
+
 #~ msgid "Withheld on deposits"
 #~ msgstr "Retenido en depósitos"
 
@@ -13636,8 +14057,32 @@ msgstr ""
 #~ msgid "Withholding on interest when the gross is not given: %(pct)s %%."
 #~ msgstr "Retención sobre los intereses cuando no se indica el bruto: %(pct)s %%."
 
+#~ msgid ""
+#~ "Worked out from your movements. Change only what "
+#~ "you want; the following months are prepared with "
+#~ "these amounts."
+#~ msgstr ""
+#~ "Calculado con tus movimientos. Cambia solo lo que"
+#~ " quieras; los meses siguientes se preparan con "
+#~ "estos importes."
+
 #~ msgid "Yearly return"
 #~ msgstr "Rentabilidad anual"
+
+#~ msgid "Your budget for %(month)s, proposed by Caudal"
+#~ msgstr "Tu presupuesto de %(month)s, propuesto por Caudal"
+
+#~ msgid "Your budget would be more than your income."
+#~ msgstr ""
+
+#~ msgid "Your expenses would be more than your income."
+#~ msgstr ""
+
+#~ msgid "Your usual amounts have changed"
+#~ msgstr "Tus importes habituales han cambiado"
+
+#~ msgid "data up to"
+#~ msgstr "datos hasta"
 
 #~ msgid "no category"
 #~ msgstr "sin categoría"

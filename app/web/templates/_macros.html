@@ -68,6 +68,8 @@
         (["1m","6m","ytd","1y","5y","all"]) that adds buttons which reload the chart with ?range=.
     ui.chart_inline(id, kind, label, data_id)    data from the JSON data block whose id is data_id
 
+    ui.whole(value, currency)    plain text without decimals, with the symbol of the currency: "1.250 €"
+
   LABELS (translated names of closed value lists; unknown values print as they are)
     ui.role_name(role)  ui.movement_type(type)  ui.account_type(type)  ui.asset_class(cls)
     ui.recurrence(value)  ui.pricing_name(value)  ui.instrument_kind(kind)
@@ -128,6 +130,15 @@
 <span class="num{{ ' neg' if negative else '' }}{{ ' pos' if (signed and not negative and not zero) else '' }}{{ ' num-long' if (t | length) >= 10 else '' }}">{{ "+" if (signed and not negative and not zero) else "" }}{{ t }}{% if currency %}&nbsp;{{ currency }}{% endif %}</span>
 {%- endif -%}
 {%- endmacro -%}
+
+{#- An amount to read at a glance, as plain text: no decimals and the symbol of the currency. -#}
+{%- macro symbol(currency) -%}{{ {"EUR": "€", "USD": "$", "GBP": "£"}.get(currency, currency) }}{%- endmacro -%}
+{%- macro whole(value, currency) -%}
+{{ (_fix(value, 0) | trim).replace("-", "−") }}{{ "\u00a0" }}{{ symbol(currency) }}
+{%- endmacro -%}
+
+{#- A number without decimals nor thousands, for a field. -#}
+{%- macro plain(value) -%}{{ (_fix(value, 0) | trim).replace(_sep, "") }}{%- endmacro -%}
 
 {%- macro num(value, min_dec=0, max_dec=6) -%}
 {%- if value is none or value == "" -%}<span class="muted">-</span>

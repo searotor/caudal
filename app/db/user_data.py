@@ -25,6 +25,8 @@ WIPE_ORDER: Final = (
     m.BudgetMonthLine,
     m.BudgetMonth,
     m.BudgetSpecial,
+    m.BudgetOneOffMovement,
+    m.BudgetOneOff,
     m.BudgetLine,
     m.RecurringAnswer,
     m.ObservationDismissal,

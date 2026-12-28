@@ -131,8 +131,11 @@
 {% set budget = data.get("budget") %}
 {% if budget %}
 {% call ui.card(_("Budget of this month"), id="budget-month") %}
-<p>{{ _("The month would end at about %(closing)s of %(budget)s budgeted.") % {"closing": ui.money(budget.closing, cur) | striptags, "budget": ui.money(budget.budget, cur) | striptags} }}
-  {% if budget.over %}{{ ui.badge(_("Above the budget"), "bad") }}{% endif %}</p>
+{% set negative = budget.saving.startswith("-") %}
+<p>{% if negative and budget.by_plan %}{{ _("With this budget you will spend %(amount)s of your net worth") % {"amount": ui.money(budget.saving[1:], cur) | striptags} }}
+  {%- elif negative %}{{ _("This month you will spend %(amount)s of your net worth") % {"amount": ui.money(budget.saving[1:], cur) | striptags} }}
+  {%- else %}{{ _("At this pace you will save %(amount)s this month.") % {"amount": ui.money(budget.saving, cur) | striptags} }}{% endif %}
+  {% if negative %}{{ ui.badge(_("More than your income"), "bad") }}{% endif %}</p>
 {% if budget.worst %}<p><a href="{{ base_path }}/budget/{{ budget.month }}/category/{{ budget.worst.category_id or 0 }}">{{ _("%(category)s strays the most: %(amount)s above its budget.") % {"category": budget.worst.names[locale] or _("Uncategorized"), "amount": ui.money(budget.worst.excess, cur) | striptags} }}</a></p>{% endif %}
 <p><a href="{{ base_path }}/budget">{{ _("See the budget") }}</a></p>
 {% endcall %}

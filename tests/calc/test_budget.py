@@ -11,6 +11,8 @@ from itertools import count
 from typing import Any
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from app.core.calc.budget import (
     AcceptedAmount,
@@ -19,6 +21,7 @@ from app.core.calc.budget import (
     LoanCharge,
     LoanPaid,
     MonthPace,
+    OneOff,
     PaceInput,
     PaceLine,
     SpecialAnswer,
@@ -771,3 +774,111 @@ def test_movements_without_a_category_have_their_line() -> None:
     found = pace("2025-06-15", [*rows, row("2025-06-07", "-25", None)])
     line = pace_line(found, None)
     assert (line.budget, line.spent, line.closing) == (40, 25, 45)
+
+
+# ---------------------------------------------------------------- the whole amount (16.3.14)
+
+
+def decided(kind: Any, category: int, amount: str, since: str) -> AcceptedAmount:
+    return AcceptedAmount(kind, category, "expense", D(amount), date.fromisoformat(since))
+
+
+def insured() -> list[CountedRow]:
+    """The household and an insurance of 240 each September, seen twice."""
+    return [
+        *household(),
+        row("2023-09-12", "-240", INSURANCE, "insurer"),
+        row("2024-09-12", "-240", INSURANCE, "insurer"),
+    ]
+
+
+def test_the_amount_of_a_category_has_its_bills_inside() -> None:
+    """900 for the home from June, with 860 of rent and light: 40 are left for the rest."""
+    found = estimate(
+        book("2025-06-02", household(), accepted=[decided("total", HOUSING, "900", "2025-06-01")])
+    )
+    line = line_of(found, "2025-06-01", HOUSING)
+    assert (line.receipts, line.monthly, line.usual) == (860, 860, 40)
+    assert (line.budget, line.normal, line.total, line.extra) == (900, 900, 900, 0)
+    assert (line.normal_proposed, line.accepted) == (860, True)
+
+
+def test_an_amount_below_the_bills_does_not_make_them_cheaper() -> None:
+    """500 for a home with 860 of bills: the budget is what the user wants, what is expected is
+    what will be charged."""
+    found = estimate(
+        book("2025-06-02", household(), accepted=[decided("total", HOUSING, "500", "2025-06-01")])
+    )
+    line = line_of(found, "2025-06-01", HOUSING)
+    assert (line.budget, line.total, line.usual) == (500, 860, 0)
+    assert found.total(date(2025, 6, 1), "expense") == 860 + 300
+
+
+def test_what_comes_once_a_year_is_on_top_of_the_normal_amount() -> None:
+    found = estimate(
+        book("2025-06-02", insured(), accepted=[decided("total", INSURANCE, "10", "2025-06-01")])
+    )
+    assert [line_of(found, f"2025-{m:02}-01", INSURANCE).budget for m in (8, 9, 10)] == [
+        10, 250, 10,
+    ]  # fmt: skip
+    september = line_of(found, "2025-09-01", INSURANCE)
+    assert (september.normal, september.extra, september.monthly) == (10, 240, 0)
+
+
+def test_the_amount_of_one_month_changes_no_other() -> None:
+    accepted = [
+        decided("total", FOOD, "310", "2025-06-01"),
+        decided("month", FOOD, "450", "2025-08-01"),
+        decided("month", INSURANCE, "200", "2025-09-01"),  # less than the 240 that will come
+    ]
+    found = estimate(book("2025-06-02", insured(), accepted=accepted))
+    assert [line_of(found, f"2025-{m:02}-01", FOOD).budget for m in (7, 8, 9)] == [310, 450, 310]
+    assert [line_of(found, f"2025-{m:02}-01", FOOD).normal for m in (7, 8, 9)] == [310] * 3
+    september = line_of(found, "2025-09-01", INSURANCE)
+    assert (september.budget, september.total) == (200, 240)
+
+
+@given(
+    amount=st.decimals("0", "3000", places=2),
+    alone=st.none() | st.decimals("0", "3000", places=2),
+    category=st.sampled_from([FOOD, HOUSING, INSURANCE]),
+)
+@settings(max_examples=40, deadline=None)
+def test_what_is_expected_is_never_less_than_what_has_a_date(
+    amount: D, alone: D | None, category: int
+) -> None:
+    accepted = [AcceptedAmount("total", category, "expense", amount, date(2025, 6, 1))]
+    if alone is not None:
+        accepted.append(AcceptedAmount("month", category, "expense", alone, date(2025, 9, 1)))
+    found = estimate(book("2025-06-02", insured(), accepted=accepted))
+    for line in (x for x in found.lines if x.category_id == category):
+        only = alone if line.month == date(2025, 9, 1) else None
+        assert line.budget == (amount + line.extra if only is None else only)
+        assert line.total == max(line.budget, line.receipts + line.special)
+
+
+def test_a_trip_leaves_the_category_of_its_movements() -> None:
+    """600 for a trip in June. Its tickets, bought in May, and a dinner of 90 are its own: food
+    has only the other 170, and May does not have the tickets."""
+    tickets = row("2025-05-12", "-310", FOOD)
+    dinner = row("2025-06-07", "-90", FOOD)
+    rows = [*household(), *(row(*x) for x in JUNE), tickets, dinner]
+    trip = OneOff(1, date(2025, 6, 1), D(600), frozenset({tickets.movement_id, dinner.movement_id}))
+    found = pace("2025-06-15", rows, one_offs=[trip])
+    [seen] = found.one_offs
+    assert (seen.spent, seen.closing, seen.amount) == (400, 600, 600)
+    assert set(seen.movements) == trip.movements
+    assert pace_line(found, FOOD).spent == 170
+    assert found.expense.spent == 800 + 170 + 400
+    without = estimate(book("2025-06-15", [r for r in rows if r not in (tickets, dinner)]))
+    plan = estimate(book("2025-06-15", rows, one_offs=[trip]))
+    assert plan.total(date(2025, 7, 1), "expense") == without.total(date(2025, 7, 1), "expense")
+    assert plan.total(date(2025, 6, 1), "expense") == (
+        without.total(date(2025, 6, 1), "expense") + 600
+    )
+    # what is spent beyond its amount is expected too, and once the month ends only what was
+    more = pace("2025-06-15", rows, one_offs=[replace(trip, amount=D(350))])
+    assert more.one_offs[0].closing == 400
+    data = book("2025-06-15", rows, one_offs=[trip])
+    ended = month_pace(PaceInput(data, date(2025, 6, 1), date(2025, 7, 3)))
+    assert ended.one_offs[0].closing == 400

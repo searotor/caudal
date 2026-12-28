@@ -354,6 +354,8 @@ SCREENS: tuple[str, ...] = (
     "/forecast/proposals",
     "/budget",
     "/budget/{month}",
+    "/budget/adjust",
+    "/forecast/links",
     "/budget/recurring",
     "/categories",
     "/categories/rules",

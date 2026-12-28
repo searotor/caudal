@@ -7,7 +7,7 @@ Roles (SPEC 9.1): ``viewer`` and ``admin`` read, only ``admin`` dismisses.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -51,6 +51,9 @@ from app.wealth.splits import BANK_FEES_KEY
 E_NOT_FOUND: Final = "E_OBSERVATION_NOT_FOUND"
 # the growth looks 12 months back, and what is extraordinary there a year further
 HISTORY_MONTHS: Final = 25
+# about what is charged again and again: with the recurring expenses. The others, in the reports
+CHARGES: Final = frozenset({"price_rise", "double_charge"})
+SPENDING: Final = frozenset({"growth", "overrun", "small_purchases", "bank_fees"})
 _STORED: Final = Decimal("0.0001")
 _LOCALES: Final = ("es", "en")
 
@@ -83,9 +86,19 @@ class Observations:
             GenerationCache(8)
         )
 
-    def top(self, actor: Actor, month: date, limit: int = MAX_SHOWN) -> list[NamedObservation]:
+    def top(
+        self,
+        actor: Actor,
+        month: date,
+        limit: int = MAX_SHOWN,
+        *,
+        kinds: Collection[str] | None = None,
+    ) -> list[NamedObservation]:
+        """The ones that matter most; with `kinds`, only of those."""
         require_viewer(actor)
-        found = self._all(actor, month_start(month))
+        found = [
+            x for x in self._all(actor, month_start(month)) if kinds is None or x.kind in kinds
+        ]
         with self._factory() as session:
             dismissed = {
                 (x.kind.value, x.subject): x.amount

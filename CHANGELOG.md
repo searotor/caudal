@@ -5,6 +5,35 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-29
+
+### Changed
+
+- Budget of the month, drawn again. It starts with what will be saved; each day-to-day category is a glass that fills up and
+  spills when it goes over; the bills go apart. Choosing a category opens a panel to change its amount, with a slider, that
+  says what it does to the savings.
+- The amount of a category is now all of a normal month, bills included. It used to be besides the bills. What was accepted
+  is converted at the first start and no accepted category changes its amount of any month, not even by a cent.
+- A month with something that does not come every month, such as an insurance, has it on top in that month alone, and says so.
+- When the budget is more than the income, the page says how much would come out of what was already saved.
+- Questions about what comes back every year are now in Recurring expenses. Planned items and their links have a tab of their
+  own in Forecast, «Planned and actual». Observations on spending are in Reports > Breakdown and in Recurring expenses.
+
+### Added
+
+- «Adjust amounts»: a normal month on one screen, with a savings goal that spreads the cut over the day-to-day categories.
+- An amount for one month alone.
+- Items of one month, such as a trip, with their own expenses. In the budget those leave their category; reports do not change.
+
+### Fixed
+
+- Monthly bills whose text carries another number each month, with letters in it, were asked about as possible yearly
+  expenses. They are now one monthly bill. Having answered «No» does not prevent it.
+
+### Database
+
+- Migration 0026: two tables for the items of one month and two more kinds of amount.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
