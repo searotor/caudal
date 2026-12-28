@@ -13,6 +13,7 @@ backups/
 *.ods
 *.pdf
 *.xml
+*.caudal
 # Public, invented-free sample of fund ISINs (SPEC 7.3), checked by the maintainer
 !docs/providers/funds_sample_60.csv
 

@@ -18,6 +18,13 @@
 | **Categoría** | Clasificación de un ingreso o gasto, en dos niveles. |
 | **Regla** | Condición de texto que asigna una categoría a los movimientos que la cumplen. |
 | **Partida prevista** | Ingreso o gasto que sabes que llegará, con fecha y repetición. |
+| **Presupuesto del mes** | Lo que esperas ingresar y gastar en un mes, por categoría. Caudal lo propone y tú lo aceptas. |
+| **Gasto recurrente** | Cargo que se repite cada mes, cada trimestre o cada año. |
+| **Imprevisto** | Gasto muy por encima de lo habitual. El presupuesto lo aparta y promedia. |
+| **Extraordinario** | Movimiento que tú marcas como irrepetible; algunos informes pueden apartarlo. |
+| **Anticipo a justificar** | Dinero de otra persona o entidad que pasa por tus cuentas, o que tú pagas por ella. |
+| **Disposición** | Parte del dinero de un préstamo que el banco entrega, a veces en varias veces. |
+| **Copia cifrada** | Fichero único con todos tus datos, protegido con contraseña, que Caudal crea y restaura. |
 
 ## Importación
 

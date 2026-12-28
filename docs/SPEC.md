@@ -8609,7 +8609,7 @@ Así el patrimonio no se mueve por un anticipo, ni el día que entra el dinero n
 | Previsión | Parte de la liquidez **menos** el dinero ajeno. Lo que le deben al usuario no se suma hasta que llega |
 | Pendientes de categoría, reglas y sugerencias | Con parte propia 0 no se pide categoría, no se le aplican reglas y el modelo no aprende de él. La categoría que tuviera se conserva y vuelve a contar si sale del anticipo |
 | Rentabilidad de inversiones | No cambia |
-| MQTT | El patrimonio publicado ya lo descuenta. Ni nombres ni entidades |
+| MQTT | «Patrimonio neto (con bienes y deudas)» y el patrimonio de cada titular lo descuentan. «Patrimonio total» es el patrimonio financiero y no lo descuenta (DECISIONS). Ni nombres ni entidades |
 | Invitado | No lo ve |
 
 **No se puede asignar** (con `E_ADVANCE_MOVEMENT`, que dice por qué): un traspaso entre cuentas propias, una operación de valores, una cuota de préstamo enlazada, la apertura o el cierre de un depósito, un movimiento de otra divisa, uno enlazado a una partida o uno que ya está en otro anticipo. Y al revés: un movimiento de un anticipo no se puede emparejar como traspaso, enlazar a un préstamo ni a una partida hasta sacarlo. Lo mismo que hoy hacen los enlaces de préstamos.
@@ -9195,3 +9195,23 @@ Para cuando el proveedor de precios no da los antiguos: el usuario descarga el h
 | 4.i | La foto de cifras no cambia |
 | 4.j | Cada informe carga en menos de 2 s en caliente con el hogar de 10 años |
 | 4.k | Una prueba busca en los textos de los dos idiomas las palabras prohibidas de 16.4.6 |
+
+### 16.5 Etapa 5: copia cifrada y restauración
+
+El formato, las comprobaciones y el cambio de instalación están en `docs/BACKUP.md`; las amenazas, en
+`docs/THREAT_MODEL.md` §4.14; las rutas, en §9.
+
+### 16.6 Etapa 6: cierre
+
+- **Español primero.** Portada (`README.md`), ficha y documentación del add-on, su registro de cambios y los índices del
+  manual van en español y después en inglés. `README.en.md` es la portada en inglés. El código, los commits y
+  `CHANGELOG.md` siguen en inglés.
+- **Estable.** El add-on deja de llevar la marca `experimental` porque el ensayo de actualización desde la 1.0.2 sale bien.
+
+| Nº | Criterio |
+| --- | --- |
+| 6.a | Cada pantalla y botón nuevo está en el manual, en los dos idiomas, y los textos coinciden con los de la aplicación |
+| 6.b | Ningún dato real, nombre de persona ni enlace a conversaciones en el repositorio |
+| 6.c | Actualizar desde la 1.0.2 conserva todas las cifras, salvo la estimación de Previsión y el ahorro mensual de la proyección (§16.3.8), y la cuota tras una carencia posterior a la firma |
+| 6.d | Cero hallazgos críticos o altos abiertos |
+| 6.e | Los criterios de las etapas 1 a 5 vuelven a cumplirse en la rama final |

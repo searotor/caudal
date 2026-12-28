@@ -26,6 +26,8 @@ Solo la hacen y la restauran los administradores.
 Lleva todos los datos, usuarios y ajustes. No lleva las sesiones abiertas, las importaciones a medio revisar, los
 nombres de host permitidos, los certificados de `tls/` ni las opciones del complemento.
 
+![Hacer una copia cifrada](img/backup/01-crear.png)
+
 ### Restaurarla
 
 Solo se puede en una instalación **vacía**: sin nada de lo que borra **Ajustes > Eliminar todos los datos financieros**

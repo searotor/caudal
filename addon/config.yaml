@@ -1,6 +1,6 @@
 # Home Assistant add-on of Caudal (SPEC 11; THREAT_MODEL ING-S1, ING-E1, CON-E1, MQT-S1).
 name: Caudal
-version: "1.0.2"
+version: "1.1.0"
 slug: caudal
 description: Local tracking of household investments and savings. No bank connections.
 url: https://github.com/searotor/caudal
@@ -12,7 +12,7 @@ arch:
 init: false            # the entry point is PID 1 and drops to UID 10001 (D-04)
 startup: application
 boot: auto
-stage: experimental
+stage: stable
 # Older Core versions have published backup-restore flaws (CVE-2026-64824, CVE-2026-64825): the
 # Supervisor does not install or update the add-on on them.
 homeassistant: "2026.7.0"

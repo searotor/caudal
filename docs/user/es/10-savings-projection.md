@@ -40,9 +40,10 @@ tú decides. Partiendo del patrimonio al cierre del último mes completo:
   compuestos) y se suma el ahorro mensual.
 - El **ahorro mensual** sale del escenario estimado de la
   [previsión](11-planned-expenses-liquidity.md): la media mensual de lo que dejan tus partidas previstas en los
-  12 meses siguientes (ingresos menos gastos), más la media mensual de lo no previsto en los últimos **3 o 12
-  meses** completos (lo eliges en la pantalla). Sin partidas activas, es el ahorro medio de esos meses. Si no hay
-  historial suficiente para la ventana elegida, no hay proyección.
+  12 meses siguientes (ingresos menos gastos), más la media mensual de lo habitual no previsto, que sale de la
+  estimación del [presupuesto](25-budget.md), con la cuota completa de los préstamos. En la pantalla eliges la
+  ventana de **3 o 12 meses** para esa media. Si no hay historial suficiente para la ventana elegida, no hay
+  proyección.
 - La **rentabilidad anual supuesta** es 3,00 % por defecto, entre −20 % y 20 %.
 - El **horizonte** va de 12 a 600 meses (120 por defecto).
 - La gráfica dibuja siempre la misma serie con rentabilidad 0 % al lado, para que veas cuánto aporta la

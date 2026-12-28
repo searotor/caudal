@@ -27,6 +27,8 @@ Only administrators can make it and restore it.
 It has all the data, users and settings. It does not have the open sessions, the imports still being reviewed, the
 allowed host names, the certificates of `tls/` or the options of the add-on.
 
+![Making an encrypted copy](img/backup/01-crear.png)
+
 ### Restoring it
 
 Only in an **empty** installation: without anything that **Settings > Delete all financial data** deletes (accounts, movements,

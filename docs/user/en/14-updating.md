@@ -75,6 +75,5 @@ that version of the program.
 
 ## Notes
 
-- The application versions are those of the image or of the add-on. Version `0.x` is a development version and its
-  interface may change without notice until 1.0.
+- The application versions are those of the image or of the add-on.
 - The notes of each version are in the `CHANGELOG.md` file of the repository.

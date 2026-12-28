@@ -59,9 +59,9 @@
 {% set amount = "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)" %}
 {% call ui.form("/accounts/" ~ data.id ~ "/broker-fee", id="broker-fee-form", submit=_("Save fee"), cls="form-wide") %}
   <div class="form-grid">
-    {{ ui.field("fixed", _("Fixed fee per order"), value=fee.fixed if fee else "", id="fee-fixed", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
-    {{ ui.field("pct", _("Percentage of the order (%)"), value=fee.pct if fee else "", id="fee-pct", attrs={"pattern": "[0-9]{1,2}([.,][0-9]{1,4})?", "inputmode": "decimal"}) }}
-    {{ ui.field("minimum", _("Minimum per order"), value=fee.minimum if fee else "", id="fee-minimum", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+    {{ ui.field("fixed", _("Fixed fee per order"), value=fee.fixed | typed if fee else "", id="fee-fixed", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+    {{ ui.field("pct", _("Percentage of the order (%)"), value=fee.pct | typed if fee else "", id="fee-pct", attrs={"pattern": "[0-9]{1,2}([.,][0-9]{1,4})?", "inputmode": "decimal"}) }}
+    {{ ui.field("minimum", _("Minimum per order"), value=fee.minimum | typed if fee else "", id="fee-minimum", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
   </div>
   <p class="help">{{ _("Leave the three empty if you do not know the fee.") }}</p>
 {% endcall %}

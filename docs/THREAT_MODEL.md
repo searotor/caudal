@@ -283,7 +283,7 @@ A-1, M-1, M-2, B-1, B-5, B-6, B-7 y B-8 verificados como corregidos y con test. 
 | WEB-T3 | Asignación masiva / parámetros inesperados | M/M | Modelos pydantic por endpoint con `extra="forbid"`; nunca `**request` en modelos ORM | revisión; test | 3/5 |
 | WEB-T4 | Clickjacking | B/M | `frame-ancestors 'self'` (Ingress) / `'none'` (independiente) y `X-Frame-Options` equivalente | test de cabeceras | 5 |
 | WEB-I1 | Datos financieros en cachés del navegador o proxies intermedios | M/M | `Cache-Control: no-store` en toda respuesta dinámica y en exportaciones | test de cabeceras | 5 |
-| WEB-I2 | Datos sensibles en URL (historial, `Referer`, logs de acceso) | M/M | Filtros por POST o por identificadores opacos, nunca importes ni nombres en la query; `Referrer-Policy: no-referrer` | revisión; test | 5 |
+| WEB-I2 | Datos sensibles en URL (historial, `Referer`, logs de acceso) | M/M | Caudal no pone importes ni nombres en sus enlaces: usa identificadores opacos o POST. Los filtros de una lista llevan lo que teclea el usuario (R-29); `Referrer-Policy: no-referrer` | revisión; test | 5 |
 | WEB-I3 | Mensajes de error con trazas, versiones o valores | M/M | Manejador global de excepciones con mensaje genérico e id de correlación; `debug=False`; sin cabecera `Server` ni versión | test | 5 |
 | WEB-D1 | Abuso de endpoints costosos (recalcular TWR/XIRR, exportar) | B/M | Límite de frecuencia por sesión; cálculos cacheados; tiempo máximo | test | 5 |
 | WEB-T5 | Redirecciones abiertas (`?next=`) | B/M | `next` solo rutas relativas internas validadas contra la tabla de rutas | test | 5 |
@@ -1182,35 +1182,40 @@ queda **aceptado según la recomendación por defecto** (indicación del mantene
 R-14 no aplica (D-15 a).
 R-19 a R-26 proceden de la auditoría de seguridad de 2026-12-24 y quedan **aceptados** por el
 mantenedor el 2026-12-24, según la recomendación del experto.
+R-27 a R-30 y lo añadido de la 1.1 a otras filas proceden de la revisión de cierre del 2026-12-28.
 
 | Id | Riesgo | Motivo de aceptación |
 | --- | --- | --- |
-| R-01 | Quien tenga acceso al anfitrión, a `/data` o a una copia lee todos los datos, incluidas descripciones y claves de API | Fuera de alcance; D-01 aprobada |
+| R-01 | Quien tenga acceso al anfitrión, a `/data` o a una copia lee todos los datos, incluidas descripciones y claves de API. La copia cifrada `.caudal` (1.1) queda fuera: la protege su contraseña | Fuera de alcance; D-01 aprobada |
 | R-02 | En Ingress, un add-on malicioso con Ingress comparte origen con Caudal y HA | Diseño de HA; mitigado con nonce de CSP y sin datos en almacenamiento del navegador |
-| R-03 | Un XSS en Caudal compromete la sesión de HA (mismo origen) | Inherente a Ingress; obliga a tratar todo XSS como crítico (incluidos los conceptos de transferencias de terceros, INC-T1) |
+| R-03 | Un XSS en Caudal compromete la sesión de HA (mismo origen). Desde la 1.1, quien actúe como administrador puede además llevarse las claves de API, `secret.key`, `pepper.key` y los hashes de contraseña en una copia cifrada con su propia contraseña | Inherente a Ingress; obliga a tratar todo XSS como crítico (incluidos los conceptos de transferencias de terceros, INC-T1) |
 | R-04 | Un add-on con `host_network`/`NET_ADMIN` podría falsificar la IP del proxy | Fuera de alcance (compromiso del anfitrión) |
 | R-05 | Los proveedores de precios conocen la IP y los instrumentos consultados | Desactivable; solo ISIN/ticker; un proveedor por instrumento (D-19) |
 | R-06 | Agregados publicados por MQTT visibles para todo usuario de HA y cliente del broker | Desactivado por defecto, redondeo opcional |
-| R-07 | Secretos en memoria no se borran (Python) | ASVS 8.3.6 no viable |
+| R-07 | Secretos en memoria no se borran (Python). Incluye la contraseña de la copia y el entorno inicial, que se conserva para reiniciar tras restaurar | ASVS 8.3.6 no viable |
 | R-08 | Logs del contenedor sin protección propia contra modificación | Gestionados por HA/Docker |
 | R-09 | Tráfico Ingress→app y app→broker sin TLS en la red interna de Supervisor | Red interna aislada; estándar de HA |
 | R-10 | Vulnerabilidades desconocidas en `xlrd`/`defusedxml`/parser HTML | Mitigado por proceso aislado con límites de recursos y fuzzing. El proceso lector conserva el mismo usuario, acceso de lectura a `/data` y red: un fallo explotable podría leer la base de datos; reducirlo en la fase 5 (sin red ni `/data` para el hijo si el contenedor lo permite) |
-| R-11 | Sin MFA: una contraseña comprometida da acceso completo en modo independiente; en Ingress, `A+R` no puede pedir reautenticación y una sesión de HA robada basta | D-02 rechazada; compensaciones AUT-S7 e ING-E3 |
-| R-12 | Una exportación completa en claro queda en el equipo del usuario, en descargas sincronizadas con la nube, etc. | D-03 rechazada; compensaciones LCE-I3 |
+| R-11 | Sin MFA: una contraseña comprometida da acceso completo en modo independiente; en Ingress, `A+R` no puede pedir reautenticación y una sesión de HA robada basta. Desde la 1.1, quien actúe como administrador puede además llevarse las claves de API, `secret.key`, `pepper.key` y los hashes de contraseña en una copia cifrada con su propia contraseña; en Ingress basta la confirmación escrita, y queda `backup.create` en la auditoría | D-02 rechazada; compensaciones AUT-S7 e ING-E3 |
+| R-12 | Una exportación completa en claro queda en el equipo del usuario, en descargas sincronizadas con la nube, etc. | D-03 rechazada; compensaciones LCE-I3. Desde la 1.1 hay una copia cifrada para llevarse los datos; la exportación sigue en claro |
 | R-13 | Con `CAUDAL_TLS=off` y un mapeo de puertos incorrecto, el servicio queda accesible en la LAN por HTTP (TLS-S1) | Error de despliegue; compose de ejemplo en `127.0.0.1`, aviso en cada arranque, token de `/setup` y retardos de inicio de sesión |
 | R-14 | ~~Acceso del add-on a la API de Core~~ | **No aplica (descartada por D-15 a)** |
-| R-15 | Claves de API de proveedores en `/data` sin cifrar | D-01 y D-16; el usuario usa claves dedicadas con permisos mínimos |
+| R-15 | Claves de API de proveedores en `/data` sin cifrar. Desde la 1.1 también viajan en la copia cifrada | D-01 y D-16; el usuario usa claves dedicadas con permisos mínimos |
 | R-16 | Un perfil comunitario aceptado por un `admin` sin revisarlo bien falsea cifras | `unverified` por defecto, vista previa, coherencia de saldos y conciliación |
 | R-17 | Con MQTT activo, los usuarios `guest` ven en HA los agregados (y los sensores de ahorro, si se activan) que Caudal les oculta | Aviso explícito al activar MQTT y cada sensor (MQT-I3) |
 | R-18 | Sin comprobación de revocación de certificados (ASVS 9.2.4) en las salidas a proveedores: un certificado revocado pero todavía válido se aceptaría | Solo viaja un ISIN o ticker público; haría falta además un atacante en la ruta de red; desviación aceptada en §7.1 (aprobada por el mantenedor, 2026-12-21) |
-| R-19 | El proceso lector aislado limita recursos, pero no es una barrera de confidencialidad: con el mismo usuario puede leer los secretos de `/data` (`secret.key`, claves de API, base de datos) y, en Linux, el entorno inicial del proceso principal (`/proc/<pid>/environ`) | Recomendación de la auditoría (D-12 y SUP-2): separarlo exige otro usuario o espacio de nombres por lectura; el entorno del proceso ya no contiene secretos tras el arranque. Revisar `xlrd` (R-10) |
+| R-19 | El proceso lector aislado limita recursos, pero no es una barrera de confidencialidad: con el mismo usuario puede leer los secretos de `/data` (`secret.key`, claves de API, base de datos) y, en Linux, el entorno inicial del proceso principal (`/proc/<pid>/environ`). Vale también para el proceso que examina una copia recibida (§4.14) | Recomendación de la auditoría (D-12 y SUP-2): separarlo exige otro usuario o espacio de nombres por lectura; el entorno del proceso ya no contiene secretos tras el arranque. Revisar `xlrd` (R-10) |
 | R-20 | En Ingress, `X-Ingress-Path` se comprueba solo por su forma: un proxy de HA comprometido podría apuntar los enlaces de Caudal a otro add-on | Solo el proxy de Supervisor llega a la aplicación y él fija la cabecera; su compromiso está fuera de alcance (§2) |
-| R-21 | Las cachés en memoria (resumen, flujo de caja, conciliación, comprobación, previsión, lista de intereses) no ven lo que escribe otro proceso (la línea de comandos): pueden mostrar cifras anteriores hasta la siguiente escritura de datos de la aplicación o un reinicio. Sus objetos se comparten entre peticiones e hilos (la lista de intereses es de solo lectura; el libro, el calculador y los informes no lo son en el lenguaje) | Sin efecto sobre confidencialidad (todo `viewer` ve lo mismo) ni sobre los datos guardados; quien los recibe solo los lee. Del ajuste `setting` solo se exime una sentencia de una clave. Las escrituras y rutas de acceso, sesiones y auditoría no vacían las cachés (un anónimo no puede forzar recálculos con accesos fallidos) |
+| R-21 | Las cachés en memoria (resumen, flujo de caja, conciliación, comprobación, previsión, lista de intereses) no ven lo que escribe otro proceso (la línea de comandos): pueden mostrar cifras anteriores hasta la siguiente escritura de datos de la aplicación o un reinicio. Sus objetos se comparten entre peticiones e hilos (la lista de intereses es de solo lectura; el libro, el calculador y los informes no lo son en el lenguaje). La 1.1 añade las de presupuesto, gastos que se repiten, contrapartes y carteras, y MQTT comparte el cálculo del Resumen | Sin efecto sobre confidencialidad (todo `viewer` ve lo mismo) ni sobre los datos guardados; quien los recibe solo los lee. Del ajuste `setting` solo se exime una sentencia de una clave. Las escrituras y rutas de acceso, sesiones y auditoría no vacían las cachés (un anónimo no puede forzar recálculos con accesos fallidos) |
 | R-22 | Dos usuarios `viewer` de acuerdo pueden ocupar las dos plazas de exportación y dejar sin exportar al resto (cada uno tiene una plaza como máximo, con una pausa entre exportaciones) | Son miembros autenticados del hogar, solo afecta a las exportaciones y queda registrado (`list.export`) |
 | R-23 | Nombres confundibles entre alfabetos (por ejemplo una letra cirílica que parece latina) y, en los nombres que teclea un administrador (entidades, titulares, cuentas, instrumentos, categorías), caracteres que algunas fuentes dibujan en blanco: dos nombres pueden leerse igual | Un catálogo de caracteres confundibles es desproporcionado para un hogar y solo un `admin` teclea esos nombres, sin efecto en la autorización. Los nombres de usuario de HA sí se limitan a una lista de caracteres permitidos; el nivel se liga a la clave exacta del nombre y las concesiones pueden hacerse por el id de 32 caracteres |
 | R-24 | Los textos de movimientos importados conservan los caracteres de dirección (decisión de importación) y los tecleados pueden llevar caracteres invisibles | En pantalla van aislados (`<bdi>`) y marcados con su código; las exportaciones van protegidas contra fórmulas |
 | R-25 | En Ingress no se comprueba `Origin` en las peticiones que modifican (WEB-S1) | Caudal no conoce el origen de Home Assistant; no hay formularios anónimos, el token CSRF va ligado al usuario y `Sec-Fetch-Site` se comprueba cuando está presente |
 | R-26 | Un usuario de HA con un nombre parecido (H-1) que quedó como administrador fijado en dev14 conserva ese vínculo tras actualizar; después no se distingue del legítimo | Requiere un usuario de HA creado por un administrador de HA; la fila del usuario real aparece marcada como conflicto en «Usuarios y niveles», y la nota de la versión pide revisarla tras actualizar |
+| R-27 | Una copia `.caudal` preparada por quien conoce su contraseña puede traer cifras falsas, otros usuarios o claves conocidas (1.1) | Es lo que significa restaurarla; solo un administrador, en una instalación vacía y viendo antes quién administrará (§4.14) |
+| R-28 | Quien consigue un `.caudal` prueba contraseñas sin límite fuera de Caudal, y si se pierde la contraseña la copia no se abre (1.1) | Argon2id con 64 MiB y 12 caracteres como mínimo; una puerta de recuperación serviría también al atacante |
+| R-29 | Lo que se teclea en los filtros de movimientos y contrapartes (textos y, desde la 1.1, importes) queda en el historial del navegador y en los registros de un proxy del usuario | Lo escribe el propio usuario; permite volver atrás y guardar la búsqueda. Caudal no lo registra y `Referrer-Policy: no-referrer` impide que salga |
+| R-30 | Informes de carteras de 500 posiciones con compra mínima: decenas de peticiones a la vez hacen esperar a las demás (1.1, SUB-D10) | Solo miembros autenticados del hogar, con un tope por cálculo |
 
 ### 8.4 Revisión de la fase 4: posiciones y conciliación (2026-12-20)
 
@@ -1877,6 +1882,38 @@ del borrado total (`WIPE_KEPT`). El add-on pasa a exigir Home Assistant Core 202
 Ronda 5, sin medios: documentado el alcance real sobre el broker MQTT (MQT-S1), el plazo de la consulta al Supervisor
 cubre toda la llamada, cabeceras incluidas, y ajustes de textos y pruebas.
 
+### 8.14 Revisión de la 1.1.0 (etapas 1 a 6, 2026-12-28)
+
+La 1.1.0 se programó en etapas y cada una tuvo su revisión antes de integrarse (§10). Lo que añade, y dónde se trata:
+
+| Novedad | Frontera o dato nuevo | Dónde |
+| --- | --- | --- |
+| Observaciones, contrapartes agrupadas y filtro por importe | Texto libre del usuario; importes en la dirección de una búsqueda propia, como ya pasaba con el texto | LCE-I8 |
+| Presupuesto, recurrentes y observaciones sobre el gasto | Coste de analizar años de movimientos en el proceso web | SUB-D9 |
+| Anticipos a justificar | Nombres de terceros: fuera de registros, auditoría y MQTT | SPEC §16.3.10 |
+| Disposiciones, amortizaciones y gastos de préstamos | Vínculos con movimientos: solo los visibles, sin bloquear y sin repetir | SPEC §16.3.11 a §16.3.13 |
+| Carteras propias e informes | Coste de los repartos; ninguna simulación escribe | SUB-D10 |
+| Históricos de precios desde un fichero | Otro fichero subido: mismo lector aislado, mismos límites, sin salida de red nueva | §4.1 |
+| Copia cifrada y restauración | El fichero que sale y el que entra | §4.14 |
+
+**Sin cambios.** Los dominios permitidos y lo que se envía a cada proveedor, los niveles de acceso, la identidad en Home
+Assistant, la CSP y las cookies. No hay dependencias nuevas de terceros en el navegador.
+
+**Actualización desde la 1.0.2.** Ensayada con la imagen del add-on y dos bases inventadas (3 y 18 MB): antes de migrar
+queda una copia con permisos `0600`; las migraciones 0023 a 0025 no quitan ni cambian movimientos, saldos ni reglas; la
+0024 pasa la comisión de apertura de cada préstamo a su lista de gastos, sin perderla; y con esa copia la 1.0.2 vuelve a funcionar con las mismas cifras.
+
+**Revisión de cierre (agente `seguridad`).** Ningún hallazgo crítico ni alto. S6-M1 (medio): el borrado total dejaba las
+pérdidas de años anteriores de cada titular, que son un ajuste, y las heredaba el siguiente titular; ahora se borran, y
+una instalación que las tenga no está vacía. S6-B2 (bajo): WEB-I2 prometía más de lo que se cumple con los filtros. S6-B3
+(bajo): `.caudal` entra en `.gitignore` y en `scripts/check_versioned_extensions.py`. S6-B4 (bajo): §8.3 no recogía lo que
+la copia cifrada permite a un administrador. S6-B1 (bajo, abierto, decide el mantenedor): tres mensajes de commit ya
+publicados llevan el enlace a una sesión de trabajo, sin nombres ni datos; quitarlos obligaría a reescribir `main`. Claude Security sobre los 266 ficheros de aplicación, imagen y add-on
+cambiados desde la 1.0.2: sin hallazgos.
+
+**Riesgos residuales.** Los de §8.3, con R-27 a R-30 nuevos. R-12 se reduce para quien use la copia cifrada: la exportación completa sigue
+en claro (D-03), pero ya no es la única forma de llevarse los datos. Los de la copia están al final de §4.14.
+
 ## 9. Excepciones a las herramientas de seguridad
 
 Formato: herramienta, regla/ID, fichero, motivo, aprobada por, fecha de revisión.
@@ -1919,3 +1956,4 @@ Formato: herramienta, regla/ID, fichero, motivo, aprobada por, fecha de revisió
 | 2026-12-27 | Revisión de la etapa 3 de la 1.1 (agente `seguridad`): E3-A1 (alto: coste cuadrático por pagador en `_yearly_anchors` y `_usually_single`, repetido por cada pantalla), E3-M1 (medio: series × partidas) y E3-B1 (bajo: la regla propia de semgrep contra `float` saltaba con el texto de un `Decimal`); segunda vuelta: E3-B2 (bajo: tope de parejas sin aviso) y E3-B3 (bajo: un recorrido fuera del tope); corregidos los cinco. Tercera vuelta: E3-M2 y E3-M3 (medios: parejas de un mismo pagador sin tope, y un recorrido por partida), E3-B4 (bajo: orden de series fuera del tope), E3-B5 (bajo: líneas del presupuesto borradas sin auditoría) y E3-B6 (bajo: caracteres de dirección en una lista), corregidos. Cuarta vuelta: E3-B7 (bajo: series descartadas fuera del tope con «A qué sustituye»), corregido. Fila nueva SUB-D9 |
 | 2026-12-28 | Revisión de la etapa 4 de la 1.1 (agente `seguridad`): E4-A1 (alto, privacidad: un valor de ejemplo no era inventado; sustituido antes de publicar la rama), E4-M1 (medio: reparto con ventas sin tope ni memoria), E4-M2 (medio: precio casi cero en `_listed_order`) y E4-B1 (bajo: el límite de la carga de históricos no era el declarado); corregidos los cuatro. Segunda vuelta: E4-B2 (bajo: peticiones en espera del cerrojo; tope bajado a 25 y anotado como residual) y E4-B3 (bajo: un fichero con demasiadas filas se tomaba por desconocido), corregido. Fila nueva SUB-D10 |
 | 2026-12-28 | Revisión de la etapa 5 de la 1.1 (agente `seguridad`): E5-M1 (medio: una copia preparada de 17 MB agotaba la memoria antes de rechazarse), E5-B1 (bajo: corregido al integrar), E5-B2 (bajo: la caducidad de la contraseña inicial solo se miraba al abrir la copia), E5-B3 (bajo: un `provider_keys.json` con una fecha que no lo es, o que es una carpeta, daba un error 500), E5-B4 (bajo: la restauración se anotaba como `system`) y E5-B5 (bajo: la vista previa no enseñaba a todos los administradores); corregidos. Filas nuevas BAK-D2 y BAK-R1. Segunda vuelta: arranques sin fin por falta de memoria, textos largos fuera de usuarios y ajustes, y copia que empieza durante el borrado total; corregidos. Filas nuevas BAK-D3 y BAK-I4 |
+| 2026-12-28 | Revisión de cierre de la 1.1 (agente `seguridad`): S6-M1 (medio) y S6-B2 a S6-B4 (bajos), corregidos; §8.14 nuevo, R-27 a R-30 nuevos y siete filas de §8.3 al día |

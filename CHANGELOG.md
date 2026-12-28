@@ -5,7 +5,7 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
-## [1.1.0] - in development
+## [1.1.0] - 2026-12-28
 
 ### Added
 
@@ -77,11 +77,16 @@ Todas las versiones notables se documentan aquí. Formato basado en
   the season of the year, the recurring charges and the whole payment of the loans. The other scenarios do not change.
   Migration 0024 adds the tables of the budget, the advances and the expenses of the loans; keeps every link of a loan
   payment in a wider table; and turns the opening fee of a loan into the first line of its expenses.
+- The add-on is no longer marked as experimental in Home Assistant.
+- Spanish comes first in the front page, the page of the add-on and the indices of the manual, and English after it. The
+  front page in English is `README.en.md`.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 
 ### Fixed
 
+- Income and expenses: in the table of categories of a month, a category with subcategories showed twice its amount, spent
+  and planned. The totals of the month and the reports were right.
 - Settings: the total deletion of the data failed, and deleted nothing, if an account settled in another one.
 - Price providers: if the file of the API keys could be read by other users (a copy or a restore can leave it so), the page did
   not open and the provider stopped working, with `E_KEYS_MODE`. Caudal makes the file private again by itself; and with a file

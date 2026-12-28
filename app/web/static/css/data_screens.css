@@ -3,7 +3,7 @@
 .facts { display: grid; grid-template-columns: fit-content(60%) minmax(min-content, 1fr); gap: 0.25rem 1rem; margin: 0 0 1rem; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
-.stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); margin-bottom: 1rem; }
+.stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); margin-bottom: 1rem; }
 .stat { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 /* Inside a card the figure needs no box of its own. */
 .card .stat { padding: 0; background: none; border: 0; }

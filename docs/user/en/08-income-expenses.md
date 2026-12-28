@@ -4,6 +4,8 @@ The **Income and expenses** screen answers three questions each month: how much 
 out and how much is left. It is fed by your current, savings and credit card accounts, and by the
 categories you assign to their movements (see [Categories and rules](09-categories-rules.md)).
 
+To know whether you are doing well in the middle of a month, use the [budget](25-budget.md).
+
 ## Which movements count
 
 A movement counts as income or expense if the three conditions hold:
@@ -74,6 +76,15 @@ You can write a note of up to 500 characters on each movement. The search finds 
 It never changes a category, a rule or a figure. If you undo an import, the notes on its movements are lost, and Caudal
 tells you first how many there are. If you match a charge with its operation, the line of the charge and its note are no
 longer shown; they come back if you undo the match.
+
+### Choose several at once
+
+1. In **Movements**, tick the box of each movement, or **Select the whole page** in the header.
+2. Choose what to do: **Apply to the selected** (category), **Mark as extraordinary**, **Remove the extraordinary
+   mark** or **Assign to an advance**.
+
+Money of someone else that goes through your accounts is neither your income nor your spending: assign it to an
+[advance to justify](25-budget.md#advances-to-justify).
 
 ## Extraordinary movements
 
@@ -173,7 +184,8 @@ Result: income 2,501.20; expenses 1,255.00; savings 1,246.20; savings rate 49.82
 
 The summary warns you of the number of uncategorised movements of the last month. To review them:
 
-1. Open the link from **Income and expenses**, or filter **Movements** by "uncategorised".
+1. Open the link from **Income and expenses**, or go to **Movements** and, on the card **Uncategorised movements**,
+   select **Review them**.
 2. Assign a category to each one, or create a rule from the movement (see
    [Categories and rules](09-categories-rules.md)).
 3. Repeat every month: the review usually takes under five minutes.

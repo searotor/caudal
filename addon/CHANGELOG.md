@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.0
+
+- Presupuesto del mes propuesto a partir de tus movimientos, gastos que se repiten y observaciones sobre tu gasto.
+- Carteras propias con objetivos: aportar, volver a los objetivos, vender, y siete informes.
+- Copia cifrada de todo desde la pantalla, que se restaura en otra instalación, también en Docker.
+- Préstamos: disposiciones, amortizaciones y cancelaciones en su fecha, y gastos, con vínculo a sus movimientos.
+- Anticipos a justificar: el dinero de otros no cuenta como tuyo.
+- Movimientos: selector de categorías con buscador, observaciones, filtro por importe, total de lo filtrado y extraordinarios.
+- Si una categoría principal tiene subcategorías, ya no se asigna: se asignan sus subcategorías. Lo clasificado no cambia;
+  revisa «Por reasignar» y tus reglas.
+- La estimación de Previsión y la proyección del ahorro pueden dar otra cifra: ahora cuentan cada categoría por meses y la
+  cuota entera de los préstamos. Tus saldos y movimientos no cambian.
+- Corregido: la cuota de un préstamo con una carencia posterior a la firma se vuelve a calcular al terminar la carencia. En
+  esos préstamos cambian la cuota, la deuda pendiente y tu patrimonio neto; en los demás, nada.
+- El add-on deja de estar marcado como experimental.
+- Corregido: en Ingresos y gastos, las categorías con subcategorías salían con el doble en la tabla del mes.
+- Corregido: «Proveedores de precios» no se abría si el fichero de claves tenía permisos de más.
+- Actualiza sin desinstalar, porque desinstalar borra tus datos. Haz antes una copia.
+
+*In English*
+
+- A budget for the month proposed from your movements, recurring expenses and observations on your spending.
+- Your own portfolios with targets: adding money, going back to the targets, selling, and seven reports.
+- An encrypted copy of everything from the screen, which is restored in another installation, also on Docker.
+- Loans: disbursements, early and full repayments on their date, and expenses, linked to their movements.
+- Advances to account for: the money of others does not count as yours.
+- Movements: category picker with search, notes, filter by amount, total of what is filtered, and extraordinary ones.
+- A main category with subcategories is no longer assigned: its subcategories are. What is classified does not change;
+  check «To be reassigned» and your rules.
+- The estimate of the forecast and the projection of your savings may give another figure: they now count each category by
+  month and the whole payment of the loans. Your balances and movements do not change.
+- Fixed: the payment of a loan with a grace period after the signing is worked out again when that period ends. In those
+  loans the payment, the outstanding debt and your net worth change; in the others, nothing does.
+- The add-on is no longer marked as experimental.
+- Fixed: in Income and expenses, categories with subcategories showed twice their amount in the table of the month.
+- Fixed: «Price providers» did not open if the file of the keys had too many permissions.
+- Update without uninstalling, because uninstalling deletes your data. Make a backup first.
+
 ## 1.0.2
 
 - Importing: if a row looks like a movement you already have, written in another way, Caudal shows both and you decide

@@ -53,6 +53,15 @@ def test_a_row_in_any_table_counts(tmp_path: Path) -> None:
             _add(session.connection(), m.FxRate.__table__, source="ecb")  # type: ignore[arg-type]
             _add(session.connection(), m.WithholdingRule.__table__, country="ES")  # type: ignore[arg-type]
             assert not _both(session)
+            # a setting counts when it holds the amounts of a holder
+            for key, value, counts in (
+                ("timezone", '"UTC"', False),
+                ("prior_losses", "{}", False),
+                ("prior_losses", '{"1": {"2025": "4321"}}', True),
+            ):
+                _add(session.connection(), m.Setting.__table__, key=key, value=value)  # type: ignore[arg-type]
+                assert _both(session) is counts, (key, value)
+                session.rollback()
     engine.dispose()
 
 

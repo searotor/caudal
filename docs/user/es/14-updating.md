@@ -76,6 +76,5 @@ de actualizar, con esa versión del programa.
 
 ## Notas
 
-- Las versiones de la aplicación son las de la imagen o del complemento. La versión `0.x` es de desarrollo y puede
-  cambiar la interfaz sin previo aviso hasta la 1.0.
+- Las versiones de la aplicación son las de la imagen o del complemento.
 - Las notas de cada versión están en `CHANGELOG.md` del repositorio.

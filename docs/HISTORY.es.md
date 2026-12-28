@@ -60,4 +60,4 @@ Las reglas de `CLAUDE.md` se fijaron antes de escribir código y se han aplicado
 ## Límites de este proceso
 
 Todo lo anterior lo ha hecho o lo ha comprobado una IA, salvo las pruebas de uso del mantenedor. Ninguna persona ha
-auditado el código. Ver el [descargo de responsabilidad](../README.es.md#descargo-de-responsabilidad).
+auditado el código. Ver el [descargo de responsabilidad](../README.md#descargo-de-responsabilidad).

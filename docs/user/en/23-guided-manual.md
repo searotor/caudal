@@ -34,10 +34,10 @@ flowchart TB
 | Menu | What you use it for |
 | --- | --- |
 | Summary, Accounts, Portfolios, Movements | Seeing what you have and looking at the detail. |
-| Budget | Income and expenses, savings, reports, forecast, categories and rules. |
+| Budget | Month budget, income and expenses, recurring expenses, advances, savings, reports, forecast and categories. |
 | Wealth | Net worth, assets, loans, deposits and interest. |
 | Data tools | Import, profiles, possible transfers, reconciliation and **First steps**. |
-| System | Institutions, holders, settings, price providers, users, audit log and export. |
+| System | Institutions, holders, settings, price providers, users, audit, export and backup. |
 
 **Data tools > First steps** is your checklist during the load: it marks what is already done and links to each
 screen.
@@ -45,7 +45,7 @@ screen.
 ### How to read the pictures
 
 The box with a **solid magenta line** shows where to click. The one with a **dashed orange line** shows where to
-type or choose. The numbers follow the order of the steps. The screenshots are from version 1.0.2.
+type or choose. The numbers follow the order of the steps. The screenshots are from version 1.1.0; those of screens that have not changed may show an earlier version number.
 
 ### How to type figures
 
@@ -409,7 +409,8 @@ When you import the statement with the money received at maturity:
 
 **Loans.** In **Wealth > Loans**, press **Add a loan** and enter the conditions of your contract. Compare the payment
 schedule with your bank's, because Caudal calculates it. Then, in **Payment links**, accept which charge matches each
-payment: only the interest and the fees will count as an expense.
+payment: only the interest and the fees will count as an expense. If the loan is handed over in several goes or you repay early, note it on the **Events** tab; the appraisal, the
+notary and the like, on **Fees** (see [Loans](20-loans.md)).
 
 ![Loans menu and Add a loan button](img/guided-manual/23-prestamo.png)
 
@@ -576,6 +577,10 @@ In the example, four movements are left to categorise:
 | --- | --- |
 | How much we have today | Summary |
 | How much we have saved this month | Budget > Income and expenses |
+| Whether we are doing well this month | Budget > Month budget |
+| What is charged every month or year | Budget > Recurring expenses |
+| What money of others goes through our accounts | Budget > Advances to justify |
+| How much to add, or what happens if I take money out | Portfolios > Reports |
 | Where the money goes | Budget > Reports |
 | Whether we grow through savings or the markets | Budget > Savings and net worth |
 | Which expenses are coming and how much room is left | Budget > Forecast |
@@ -589,6 +594,9 @@ In the example, four movements are left to categorise:
 In **Budget > Forecast**, **Planned items** tab, press **Add a planned item** to note down the insurance, the taxes or
 any expense you know is coming. **Proposals** lists the ones Caudal has found to repeat. Planned items show how much
 liquidity you will have; they do not move money.
+
+For the current month, open **Month budget**: Caudal proposes the amounts the first time and you select **Accept all**
+(see [Budget](25-budget.md)).
 
 ![Forecast menu, Planned items tab and Add a planned item button](img/guided-manual/25-partida.png)
 
@@ -666,6 +674,9 @@ few moments while it is made. In Docker, follow the commands in [Backup and rest
 - **Protect the backup with a password.** It contains your data and your keys, unencrypted.
 - **Keep one outside the machine** where Caudal is installed.
 - **Make one when you finish the first load**, and then every month and before each update.
+
+You can also make an encrypted copy from Caudal, in **System > Backup and restore**: type the password twice and
+select **Create the copy** (see [Encrypted copy](13-backup-restore.md#encrypted-copy-from-the-screen)).
 
 **Do not restore backups of version 1.0.0rc1 or earlier.** They do not contain the database, and restoring them would
 lose what you have in Caudal. Those made with 1.0.0rc2 or later do include it.

@@ -153,8 +153,10 @@
       return C.formatAmount(text);
     }
 
-    C.categories()
-      .then(function (list) {
+    // archived ones too: what was spent in them still belongs to their main category
+    C.api("/categories?archived=true")
+      .then(function (answer) {
+        const list = answer.categories || [];
         const byId = {};
         list.forEach(function (c) {
           byId[String(c.id)] = c;
@@ -162,7 +164,7 @@
         const groups = {}; // top-level id (or "") -> {own, planned, children: {id: {...}}}
         function group(topId) {
           if (!groups[topId]) {
-            groups[topId] = { own: 0, planned: 0, hasOwn: false, children: {} };
+            groups[topId] = { own: 0, planned: 0, children: {} };
           }
           return groups[topId];
         }
@@ -173,7 +175,6 @@
             if (id === "") {
               const g = group("");
               g.own += bucket === "expense" ? amount : 0;
-              g.hasOwn = true;
               return;
             }
             const topId = cat && cat.parent_id ? String(cat.parent_id) : id;
@@ -184,7 +185,6 @@
               g.children[id] = child;
             } else {
               g[bucket === "expense" ? "own" : "planned"] += amount;
-              g.hasOwn = true;
             }
           });
         }
@@ -195,13 +195,8 @@
         Object.keys(groups).forEach(function (topId) {
           const g = groups[topId];
           const kids = Object.keys(g.children);
-          let spent = g.own;
-          let planned = g.planned;
-          kids.forEach(function (k) {
-            spent += g.children[k].spent;
-            planned += g.children[k].planned;
-          });
-          rows.push({ id: topId, name: topId === "" ? msg.uncategorized : (byId[topId] ? byId[topId].name : "#" + topId), spent: spent, planned: planned, kids: kids, group: g });
+          // what the server sends for a main category already adds its subcategories up
+          rows.push({ id: topId, name: topId === "" ? msg.uncategorized : (byId[topId] ? byId[topId].name : "#" + topId), spent: g.own, planned: g.planned, kids: kids, group: g });
         });
         rows.sort(function (a, b) {
           return b.spent - a.spent;

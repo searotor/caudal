@@ -49,6 +49,21 @@ def test_the_total_deletion_leaves_nothing_of_a_whole_household(tmp_path: Path) 
     h.services.engine.dispose()
 
 
+def test_the_losses_of_a_holder_are_not_left_to_the_next_one(tmp_path: Path) -> None:
+    h = sup.installation(tmp_path / "data", Mode.INGRESS)
+    first = sup.post(h, "/holders", {"display_name": "Invented Person"}).json()["id"]
+    year = h.services.today().year - 1
+    loss = {"holder_id": first, "year": year, "amount": "4321"}
+    r = sup.post(h, "/settings", {"prior_losses": [loss], "tax_estimate_pct": "19"})
+    assert r.status_code == 200, r.text
+    assert sup.post(h, "/settings/wipe", dict(sup.CONFIRM)).status_code == 200
+    with h.services.factory() as s:
+        left = set(s.scalars(select(m.Setting.key)))
+    assert "prior_losses" not in left
+    assert "tax_estimate_pct" in left  # the other settings stay
+    h.services.engine.dispose()
+
+
 def test_a_copy_that_was_not_downloaded_outlives_a_deletion_that_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

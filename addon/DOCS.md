@@ -1,171 +1,13 @@
 # Caudal
 
-Local tracking of the savings and investments of a household: accounts, funds, ETFs, shares, pension plans,
-deposits, loans, assets and portfolios of any institution. It runs on your Home Assistant machine and has no
-connection to banks. You bring the data in by importing the files you download from your bank or broker, or by
-entering it by hand.
-
-> **Status: 1.0.** Add the repository `https://github.com/searotor/caudal` in Home Assistant and install Caudal
-> from the store (see Installation below).
-
-> **Made with AI, no warranty.** Caudal has been written entirely with an AI coding assistant, directed by the
-> maintainer, who tested it but did not review the code. It is provided "as is", without warranty of any kind, and
-> its figures are not financial, investment, tax or legal advice: you use it at your own risk (AGPL-3.0, sections 15
-> and 16).
->
-> Do not expose Home Assistant or Caudal directly to the Internet; use a VPN to reach them from outside. There is no
-> guaranteed support, and Caudal cannot be guaranteed to keep working after Home Assistant updates: make a backup
-> before updating. Keep Home Assistant Core (2026.7.0 or later) and the Supervisor up to date, and restore only
-> backups you made yourself.
-
-## What it does
-
-- Imports CSV, XLS, XLSX and HTML tables saved as `.xls` through import profiles that you define. Each file is shown
-  in a preview before anything is saved, and an import can be reverted.
-- Pairs transfers between your accounts and internal charges, and proposes them for you to accept or dismiss.
-- Values each position every day with public prices from providers you choose (each one can be turned off). Prices
-  can also be entered by hand or taken from files.
-- Shows the real return: TWR and XIRR, FIFO cost, and fund-to-fund transfers that keep the cost and the purchase date.
-- Reconciles your statements against your records.
-- Income and expenses by month, categories and rules, savings and a simulated projection, liquidity forecast, assets
-  and net worth, loans and term deposits.
-- Exports lists to CSV, XLSX and ODS.
-- Interface in Spanish and English.
-
-## Access levels
-
-Every Home Assistant user can open the panel, but Caudal decides what each one sees:
-
-- `admin`: everything, including settings, imports and user levels.
-- `viewer`: reads every data screen; cannot change anything.
-- `guest` (default for every new user): only a cover page with no figures.
-
-## Installation
-
-> Home Assistant 2026.2 renamed add-ons to **apps** («aplicaciones»). Caudal keeps the name *add-on* for its package,
-> but the menus here are the ones Home Assistant uses now.
-
-1. In **Settings > Apps > Install app**, open the **Menu** and choose **Repositories**. Add
-   `https://github.com/searotor/caudal`.
-2. Open **Caudal** in the store and press **Install**. Home Assistant downloads the image; this takes several minutes
-   on slow hardware.
-3. Open the **Configuration** tab and fill in `admins` with your Home Assistant user name (see Options). Save.
-4. Press **Start** and check the **Log** tab: the start should show no errors.
-5. Open **Caudal** from the sidebar. Turn on **Show in sidebar** in the **Info** tab if you want it there.
-
-### From a copy of the repository (developers)
-
-To test changes that are not in the published version: on a computer with the repository, save your changes and run
-`scripts/make_local_addon.sh /path/to/output/caudal`. Copy the generated folder to `/addons/caudal` on Home Assistant
-(through the **Samba** share, the `addons` folder, or the **SSH / Terminal** add-on; if your Home Assistant shows that
-folder as `local_apps`, use that one). Then install it from **Local apps** in **Settings > Apps > Install app**, after
-**Menu > Check for updates**.
-
-## First steps after the first start
-
-1. Open **Caudal**. If your user is in `admins`, you are an administrator; otherwise you see only the cover page
-   until an administrator gives you a level.
-2. Open **Data tools > First steps**. It lists the steps to load your data and links each one to its screen.
-3. In **Settings** (menu **System**), check the base currency, the time zone and the time of the daily price download.
-4. Add the institutions, the holders with their ownership percentages, and the accounts. Then import your files or
-   enter the movements by hand. The complete guide, step by step, is in the user manual (see Documentation below).
-5. In **System > Price providers**, check which providers are on. Only the European Central Bank exchange rates are on
-   after installing.
-
-## Updating
-
-When a new version is available, Home Assistant shows it on the add-on page. Make a backup first, then:
-
-- Press **Update** when Home Assistant offers the new version, and wait for the add-on to start.
-- If you installed from a copy of the repository: copy the new folder over `/addons/caudal` (or generate it again
-  with the script), check for updates in **Settings > Apps > Install app**, **Menu**, **Check for updates**, and press
-  **Rebuild** in **Local apps** if Home Assistant does not notice the change. Never uninstall: that would delete your
-  data.
-
-Your data stays in place: the database is migrated on start. You do not need to delete the add-on or its data.
-
-## Options
-
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `admins` | Empty list | Home Assistant user names that become `admin` in Caudal the first time they open it. Empty by default: nobody is an administrator and everyone sees only the cover page, with a notice. Only Home Assistant administrators can edit the add-on options. |
-| `log_level` | `info` | Log detail: `debug`, `info`, `warning` or `error`. Logs never contain amounts, names or file names. |
-
-Enter each name in `admins` exactly as Home Assistant shows the user name (Settings > People > Users). Names with
-symbols that Caudal does not accept are ignored and noted in the log. After you change an option, restart the add-on:
-Home Assistant does not restart it for you.
-
-## Access by name in advance
-
-An administrator can give the `viewer` level to someone who has never opened Caudal, in **Home Assistant users >
-Give access in advance**, using their Home Assistant user ID (preferred) or user name. The level applies on their
-first visit. Details are in the user manual, chapter Users and levels.
-
-## Backups
-
-Home Assistant backups include all of Caudal's data. For each backup Home Assistant stops the add-on for a moment,
-copies `/data` and starts it again. To restore, restore the add-on from the backup: it replaces everything in `/data`.
-Then check the figures on the **Summary** and in **Reconciliation**. A database that fails its integrity check prevents
-the start, with a clear error in the log.
-
-**Backups made with 1.0.0rc1 or earlier do not contain the database** (not even a snapshot): your data cannot be
-recovered from them. Do not restore them: Home Assistant empties `/data` and puts back that version, which starts with
-no data. Update and make a new one.
-
-Before an update changes the database, Caudal saves a copy inside `/data/pre-migration/` and puts it back if the
-change fails. It needs free space (`E_PREMIGRATION_SPACE`). Only the latest copy is kept, it is not part of Home
-Assistant backups and it is deleted 30 days after the new version has started cleanly (or by the total deletion of
-data). A `snapshot/` folder left by 1.0.0rc1 is never restored by itself and is deleted after a clean start. If the
-total deletion of data cannot remove a copy (`E_WIPE_COPIES`), restart the add-on: it tries again. Accepting new keys
-closes every session. If `/data` has its keys but no database, the add-on does not start (`E_DB_MISSING`); to start afresh on
-purpose, uninstall and install it again. If it has a database but a key is missing, it does not start either
-(`E_KEYS_MISSING`; `E_KEYS_MISMATCH` if a key is not the one that database was used with): restore a backup, or turn on the option **Accept new keys**, start and turn it off again
-(passwords of the standalone kind stop working).
-
-Restoring an old backup also brings back the users, levels and permissions of that time: review **Users and levels**
-afterwards, and change passwords where there are any.
-
-Use encrypted backups in Home Assistant, because a backup holds your data and your keys without encryption on top.
-
-## What leaves the machine
-
-- Public prices: only the ISIN or ticker (and the provider's own identifier, or your API key if the provider requires
-  one) is sent to the price providers you enable. Never positions, amounts or personal data. Only the ECB exchange
-  rates are enabled after installing.
-- Import profiles: only if an administrator presses "Look for new profiles" in the catalog, Caudal downloads the public
-  list of profiles from GitHub. It sends none of your data (GitHub sees your IP address) and adds nothing by itself.
-- MQTT sensors (off by default). When you turn them on in Caudal's settings, Caudal asks the Supervisor for the MQTT
-  broker credentials and publishes **aggregates only**: total net worth, net worth per holder (off by default), return
-  of the year, gain of the year, liquidity, planned expenses, the date of the last price and of the last import, and
-  (off by default) last month's savings and the 12-month savings rate. **Every Home Assistant user, including those
-  Caudal shows only the cover page, and every client of the broker can see those values.** Never movements or
-  positions. When you turn a sensor or MQTT off, Caudal removes it from the broker.
-
-## Security notes
-
-No ports are published, and Caudal answers only requests from the address of the Supervisor's Ingress proxy. The
-add-on does not use the Home Assistant API and has no folder mapped; from the Supervisor it only asks for the MQTT
-credentials, if you turn the sensors on. It starts as root only to give `/data` to a non-root user, then drops to that
-user with no capabilities. Its permissions give no administrator or root access to Home Assistant; a flaw could still
-expose Caudal's data, reach your local network or, if an MQTT broker is installed, obtain its credentials and publish
-to it, even with Caudal's sensors off; with the usual broker add-on, that means reading every topic and sending
-commands to your devices. It needs Home Assistant Core 2026.7.0 or later.
-
-## Documentation
-
-The user manual (Spanish and English) is in the repository, under `docs/user/`. Start with `docs/user/en/01-installation.md`
-or `docs/user/es/01-installation.md`.
-
----
-
-# Caudal (español)
+*In English, further down.*
 
 Seguimiento local del ahorro y las inversiones de un hogar: cuentas, fondos, ETF, acciones, planes de pensiones,
 depósitos, préstamos, bienes y carteras de cualquier entidad. Funciona en tu máquina de Home Assistant y no se
 conecta a bancos. Los datos entran al importar los ficheros que descargas de tu banco o bróker, o al darlos de alta
 a mano.
 
-> **Estado: 1.0.** Añade el repositorio `https://github.com/searotor/caudal` en Home Assistant e instala Caudal desde
+> **Estado: 1.1.** Añade el repositorio `https://github.com/searotor/caudal` en Home Assistant e instala Caudal desde
 > la tienda (ver Instalación más abajo).
 
 > **Hecho con IA, sin garantía.** Caudal se ha escrito enteramente con un asistente de programación con IA, dirigido
@@ -190,6 +32,9 @@ a mano.
 - Concilia tus extractos con tus registros.
 - Ingresos y gastos por mes, categorías y reglas, ahorro y una proyección simulada, previsión de liquidez, bienes y
   patrimonio neto, préstamos y depósitos a plazo.
+- Un presupuesto del mes propuesto a partir de tus movimientos, los gastos que se repiten y los anticipos a justificar.
+- Carteras propias con objetivos y sus informes. Compara y calcula; no recomienda.
+- Hace una copia cifrada de todo, que se restaura en otra instalación.
 - Exporta las listas a CSV, XLSX y ODS.
 - Interfaz en español e inglés.
 
@@ -268,6 +113,10 @@ aplica en su primera visita. Los detalles están en el manual de usuario, capít
 
 ## Copias de seguridad
 
+Desde **Sistema > Copia y restauración** haces una copia cifrada con contraseña, en un solo fichero, que se restaura en
+una instalación vacía, también en Docker. Sirve para cambiar de equipo o guardar una copia aparte. Lo que sigue trata de
+las copias de Home Assistant.
+
 Las copias de Home Assistant incluyen todos los datos de Caudal. Para cada copia, Home Assistant para el add-on unos
 instantes, copia `/data` y lo vuelve a arrancar. Para restaurar, restaura el add-on desde la copia: sustituye todo lo
 que haya en `/data`. Después comprueba las cifras en el **Resumen** y en **Conciliación**. Una base de datos que no
@@ -320,3 +169,170 @@ significa leer todos los temas y enviar órdenes a tus dispositivos. Necesita Ho
 
 El manual de usuario (en español e inglés) está en el repositorio, en `docs/user/`. Empieza por
 `docs/user/es/01-installation.md` o `docs/user/en/01-installation.md`.
+
+---
+
+# Caudal (English)
+
+Local tracking of the savings and investments of a household: accounts, funds, ETFs, shares, pension plans,
+deposits, loans, assets and portfolios of any institution. It runs on your Home Assistant machine and has no
+connection to banks. You bring the data in by importing the files you download from your bank or broker, or by
+entering it by hand.
+
+> **Status: 1.1.** Add the repository `https://github.com/searotor/caudal` in Home Assistant and install Caudal
+> from the store (see Installation below).
+
+> **Made with AI, no warranty.** Caudal has been written entirely with an AI coding assistant, directed by the
+> maintainer, who tested it but did not review the code. It is provided "as is", without warranty of any kind, and
+> its figures are not financial, investment, tax or legal advice: you use it at your own risk (AGPL-3.0, sections 15
+> and 16).
+>
+> Do not expose Home Assistant or Caudal directly to the Internet; use a VPN to reach them from outside. There is no
+> guaranteed support, and Caudal cannot be guaranteed to keep working after Home Assistant updates: make a backup
+> before updating. Keep Home Assistant Core (2026.7.0 or later) and the Supervisor up to date, and restore only
+> backups you made yourself.
+
+## What it does
+
+- Imports CSV, XLS, XLSX and HTML tables saved as `.xls` through import profiles that you define. Each file is shown
+  in a preview before anything is saved, and an import can be reverted.
+- Pairs transfers between your accounts and internal charges, and proposes them for you to accept or dismiss.
+- Values each position every day with public prices from providers you choose (each one can be turned off). Prices
+  can also be entered by hand or taken from files.
+- Shows the real return: TWR and XIRR, FIFO cost, and fund-to-fund transfers that keep the cost and the purchase date.
+- Reconciles your statements against your records.
+- Income and expenses by month, categories and rules, savings and a simulated projection, liquidity forecast, assets
+  and net worth, loans and term deposits.
+- A budget for the month proposed from your movements, recurring expenses, and advances to account for.
+- Your own portfolios with targets, and their reports. It compares and calculates; it does not recommend.
+- Makes an encrypted copy of everything, which is restored in another installation.
+- Exports lists to CSV, XLSX and ODS.
+- Interface in Spanish and English.
+
+## Access levels
+
+Every Home Assistant user can open the panel, but Caudal decides what each one sees:
+
+- `admin`: everything, including settings, imports and user levels.
+- `viewer`: reads every data screen; cannot change anything.
+- `guest` (default for every new user): only a cover page with no figures.
+
+## Installation
+
+> Home Assistant 2026.2 renamed add-ons to **apps** («aplicaciones»). Caudal keeps the name *add-on* for its package,
+> but the menus here are the ones Home Assistant uses now.
+
+1. In **Settings > Apps > Install app**, open the **Menu** and choose **Repositories**. Add
+   `https://github.com/searotor/caudal`.
+2. Open **Caudal** in the store and press **Install**. Home Assistant downloads the image; this takes several minutes
+   on slow hardware.
+3. Open the **Configuration** tab and fill in `admins` with your Home Assistant user name (see Options). Save.
+4. Press **Start** and check the **Log** tab: the start should show no errors.
+5. Open **Caudal** from the sidebar. Turn on **Show in sidebar** in the **Info** tab if you want it there.
+
+### From a copy of the repository (developers)
+
+To test changes that are not in the published version: on a computer with the repository, save your changes and run
+`scripts/make_local_addon.sh /path/to/output/caudal`. Copy the generated folder to `/addons/caudal` on Home Assistant
+(through the **Samba** share, the `addons` folder, or the **SSH / Terminal** add-on; if your Home Assistant shows that
+folder as `local_apps`, use that one). Then install it from **Local apps** in **Settings > Apps > Install app**, after
+**Menu > Check for updates**.
+
+## First steps after the first start
+
+1. Open **Caudal**. If your user is in `admins`, you are an administrator; otherwise you see only the cover page
+   until an administrator gives you a level.
+2. Open **Data tools > First steps**. It lists the steps to load your data and links each one to its screen.
+3. In **Settings** (menu **System**), check the base currency, the time zone and the time of the daily price download.
+4. Add the institutions, the holders with their ownership percentages, and the accounts. Then import your files or
+   enter the movements by hand. The complete guide, step by step, is in the user manual (see Documentation below).
+5. In **System > Price providers**, check which providers are on. Only the European Central Bank exchange rates are on
+   after installing.
+
+## Updating
+
+When a new version is available, Home Assistant shows it on the add-on page. Make a backup first, then:
+
+- Press **Update** when Home Assistant offers the new version, and wait for the add-on to start.
+- If you installed from a copy of the repository: copy the new folder over `/addons/caudal` (or generate it again
+  with the script), check for updates in **Settings > Apps > Install app**, **Menu**, **Check for updates**, and press
+  **Rebuild** in **Local apps** if Home Assistant does not notice the change. Never uninstall: that would delete your
+  data.
+
+Your data stays in place: the database is migrated on start. You do not need to delete the add-on or its data.
+
+## Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `admins` | Empty list | Home Assistant user names that become `admin` in Caudal the first time they open it. Empty by default: nobody is an administrator and everyone sees only the cover page, with a notice. Only Home Assistant administrators can edit the add-on options. |
+| `log_level` | `info` | Log detail: `debug`, `info`, `warning` or `error`. Logs never contain amounts, names or file names. |
+
+Enter each name in `admins` exactly as Home Assistant shows the user name (Settings > People > Users). Names with
+symbols that Caudal does not accept are ignored and noted in the log. After you change an option, restart the add-on:
+Home Assistant does not restart it for you.
+
+## Access by name in advance
+
+An administrator can give the `viewer` level to someone who has never opened Caudal, in **Home Assistant users >
+Give access in advance**, using their Home Assistant user ID (preferred) or user name. The level applies on their
+first visit. Details are in the user manual, chapter Users and levels.
+
+## Backups
+
+From **System > Backup and restore** you make an encrypted copy with a password, in a single file, which is restored in
+an empty installation, also on Docker. Use it to change machine or to keep a copy elsewhere. What follows is about the
+backups of Home Assistant.
+
+Home Assistant backups include all of Caudal's data. For each backup Home Assistant stops the add-on for a moment,
+copies `/data` and starts it again. To restore, restore the add-on from the backup: it replaces everything in `/data`.
+Then check the figures on the **Summary** and in **Reconciliation**. A database that fails its integrity check prevents
+the start, with a clear error in the log.
+
+**Backups made with 1.0.0rc1 or earlier do not contain the database** (not even a snapshot): your data cannot be
+recovered from them. Do not restore them: Home Assistant empties `/data` and puts back that version, which starts with
+no data. Update and make a new one.
+
+Before an update changes the database, Caudal saves a copy inside `/data/pre-migration/` and puts it back if the
+change fails. It needs free space (`E_PREMIGRATION_SPACE`). Only the latest copy is kept, it is not part of Home
+Assistant backups and it is deleted 30 days after the new version has started cleanly (or by the total deletion of
+data). A `snapshot/` folder left by 1.0.0rc1 is never restored by itself and is deleted after a clean start. If the
+total deletion of data cannot remove a copy (`E_WIPE_COPIES`), restart the add-on: it tries again. Accepting new keys
+closes every session. If `/data` has its keys but no database, the add-on does not start (`E_DB_MISSING`); to start afresh on
+purpose, uninstall and install it again. If it has a database but a key is missing, it does not start either
+(`E_KEYS_MISSING`; `E_KEYS_MISMATCH` if a key is not the one that database was used with): restore a backup, or turn on the option **Accept new keys**, start and turn it off again
+(passwords of the standalone kind stop working).
+
+Restoring an old backup also brings back the users, levels and permissions of that time: review **Users and levels**
+afterwards, and change passwords where there are any.
+
+Use encrypted backups in Home Assistant, because a backup holds your data and your keys without encryption on top.
+
+## What leaves the machine
+
+- Public prices: only the ISIN or ticker (and the provider's own identifier, or your API key if the provider requires
+  one) is sent to the price providers you enable. Never positions, amounts or personal data. Only the ECB exchange
+  rates are enabled after installing.
+- Import profiles: only if an administrator presses "Look for new profiles" in the catalog, Caudal downloads the public
+  list of profiles from GitHub. It sends none of your data (GitHub sees your IP address) and adds nothing by itself.
+- MQTT sensors (off by default). When you turn them on in Caudal's settings, Caudal asks the Supervisor for the MQTT
+  broker credentials and publishes **aggregates only**: total net worth, net worth per holder (off by default), return
+  of the year, gain of the year, liquidity, planned expenses, the date of the last price and of the last import, and
+  (off by default) last month's savings and the 12-month savings rate. **Every Home Assistant user, including those
+  Caudal shows only the cover page, and every client of the broker can see those values.** Never movements or
+  positions. When you turn a sensor or MQTT off, Caudal removes it from the broker.
+
+## Security notes
+
+No ports are published, and Caudal answers only requests from the address of the Supervisor's Ingress proxy. The
+add-on does not use the Home Assistant API and has no folder mapped; from the Supervisor it only asks for the MQTT
+credentials, if you turn the sensors on. It starts as root only to give `/data` to a non-root user, then drops to that
+user with no capabilities. Its permissions give no administrator or root access to Home Assistant; a flaw could still
+expose Caudal's data, reach your local network or, if an MQTT broker is installed, obtain its credentials and publish
+to it, even with Caudal's sensors off; with the usual broker add-on, that means reading every topic and sending
+commands to your devices. It needs Home Assistant Core 2026.7.0 or later.
+
+## Documentation
+
+The user manual (Spanish and English) is in the repository, under `docs/user/`. Start with `docs/user/en/01-installation.md`
+or `docs/user/es/01-installation.md`.

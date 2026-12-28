@@ -199,8 +199,20 @@ def test_neither_while_the_money_is_out(world: tuple[Application, date]) -> None
     assert [x.get("advances") for x in networth] == ["-1000.00", "-500.00", "-500.00"]
     # what is owed is not money at hand: the forecast starts from what the accounts have
     assert changed(before["forecast"], owed["forecast"])
+    # sensors: the financial wealth keeps what the bank has; the total and the holders do not
+    # count what is pending (the payment lowered the accounts, so both stay as they were)
+    was, now = before["mqtt"], owed["mqtt"]
+    assert cents(now["net_worth"]) == cents(was["net_worth"]) - SIZE
+    assert cents(now["net_worth_total"]) == cents(was["net_worth_total"])
+    holders = {slug: cents(x) for slug, x in was["net_worth_by_holder"].items()}
+    assert holders
+    assert {slug: cents(x) for slug, x in now["net_worth_by_holder"].items()} == holders
     assert changed(before["forecast"], settled["forecast"]) == []
     assert {leaf(x) for x in changed(before["mqtt"], settled["mqtt"])} == {"ytd_twr_pct"}
+
+
+def cents(figure: str) -> Decimal:
+    return Decimal(figure).quantize(Decimal("0.01"))
 
 
 def leaf(difference: str) -> str:

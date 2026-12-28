@@ -79,6 +79,8 @@ WIPE_ORDER: Final = (
 )
 # Of these only part is deleted: the rules of a country are settings and stay.
 WIPE_ONLY: Final = {m.WithholdingRule: m.WithholdingRule.account_id.is_not(None)}
+# Settings that hold amounts of a holder: they go with the holders, whose ids are used again.
+WIPE_SETTINGS: Final = frozenset({"prior_losses"})
 # What the total deletion leaves, on purpose: users, settings (categories and the country rules
 # of the settings page among them), the audit log, shipped reference data and a usage counter
 # (tests/api/test_rc3_round4.py keeps this and WIPE_ORDER covering every model).
@@ -109,6 +111,8 @@ def _queries() -> dict[str, Select[Any]]:
         if model in _NOT_TYPED:
             query = query.where(~_NOT_TYPED[model])
         found[model.__tablename__] = query
+    amounts = m.Setting.key.in_(WIPE_SETTINGS) & (m.Setting.value != "{}")
+    found[m.Setting.__tablename__] = select(literal(1)).where(amounts).limit(1)
     return found
 
 

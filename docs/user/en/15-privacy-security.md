@@ -28,6 +28,11 @@ confirmation.
   with access to that folder has access to your data: protect the machine and your copies.
 - Passwords are stored with argon2id, with an extra key (`pepper.key`) that is not rotated; passwords are never
   stored in clear or written to logs.
+- The [encrypted copy](13-backup-restore.md#encrypted-copy-from-the-screen) holds all your data and, if you want, the
+  keys of the providers, protected with your password. Caudal deletes its own copy within an hour; the one you download
+  is yours to keep.
+- [Counterparties](08-income-expenses.md#reports) are compared on your machine. The amounts you type to simulate money
+  to add or to take out are not saved and are not kept in the history of the browser.
 - The provider API keys are stored in a separate file, never in the database or in exports, and are never shown
   again.
 - The files you upload are temporary: they are kept with restricted permissions and deleted when finished.
@@ -107,13 +112,13 @@ so a flaw could read what your devices report and send commands to them. Flaws i
 ## Support and maintenance
 
 - Caudal is maintained by a single person in their spare time, and was developed with AI (see [How Caudal is
-  made](../../../README.md#how-caudal-is-made)). There is no guaranteed support and no deadline for fixing bugs or
+  made](../../../README.en.md#how-caudal-is-made)). There is no guaranteed support and no deadline for fixing bugs or
   vulnerabilities.
 - **There is no guarantee that Caudal will keep starting and working after updates of Home Assistant**, its
   Supervisor or the Python and system base images. A change in them can stop the add-on from building or starting.
   Make a backup before you update Home Assistant.
 - The author accepts no liability for security flaws, malfunctions, or loss or leaks of data (see the
-  [disclaimer](../../../README.md#disclaimer)).
+  [disclaimer](../../../README.en.md#disclaimer)).
 
 ## What Caudal does not protect against
 
