@@ -48,8 +48,20 @@ _LEFT_OUT_PREFIXES: Final = ("credential_notices.", "key_check.", "key_check2.")
 _MAX_VALUE: Final = 16 * 2**20  # of one value; what the application stores is far smaller
 # Of SQLite in the process that looks at a received copy: 256 MiB.
 _MAX_HEAP: Final = "PRAGMA hard_heap_limit=268435456"
-# The tables that are read whole: the bytes of the longest value of each one, and its rows.
-_SHORT: Final = {"app_user": (1024, 1000), "ha_user": (1024, 1000), "setting": (2**20, 5000)}
+# The bytes that one value can have, in any column: SQLite keeps a text in a number too. What the
+# application writes elsewhere is at most 500 characters or a detail of 2048 bytes.
+_LONGEST: Final = 4096
+_LONGER: Final = {
+    ("import_batch", "counts"): 2**16,
+    ("import_batch", "state"): 2**20,  # what a rollback needs of each account
+    ("import_grid_row", "cells"): 5 * 2**20,  # 200 cells of 4096 characters
+    ("import_grid_row", "orig_cells"): 5 * 2**20,
+    ("import_profile", "yaml"): 2**16,
+    ("import_row", "payload"): 5 * 2**20,
+    ("movement_match", "original"): 4 * 8192,
+    ("setting", "value"): 2**20,
+}
+_MOST_ROWS: Final = {"app_user": 1000, "ha_user": 1000, "setting": 5000}  # they are read whole
 _MAX_SETTINGS: Final = 16 * 2**20  # of all the settings together
 _MAX_SQL: Final = 1_000_000
 _MAX_SECONDS: Final = 1800.0
@@ -108,15 +120,22 @@ def inspect(path: Path, revision: str) -> None:
 
 
 def _require_short(conn: sqlite3.Connection) -> None:
-    """The values of the tables that are read whole are as short as the ones we write."""
-    for name, (longest, rows) in _SHORT.items():
+    """No value is longer than the ones we write. The schema is already known to be ours."""
+    tables = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+    for name in [str(r[0]) for r in tables]:
         names = [str(r[0]) for r in conn.execute("SELECT name FROM pragma_table_info(?)", (name,))]
         source = table(name, *(column(n) for n in names))
-        long = or_(*(func.length(cast(c, LargeBinary)) > longest for c in source.c))
-        for query in (
-            select(literal(1)).select_from(source).where(long).limit(1),
-            select(literal(1)).select_from(source).limit(1).offset(rows),
-        ):
+        row = select(literal(1)).select_from(source).limit(1)
+        long = or_(
+            *(
+                func.length(cast(c, LargeBinary)) > _LONGER.get((name, c.name), _LONGEST)
+                for c in source.c
+            )
+        )
+        queries = [row.where(long)]
+        if name in _MOST_ROWS:
+            queries.append(row.offset(_MOST_ROWS[name]))
+        for query in queries:
             options = {"literal_binds": True}
             text = str(query.compile(dialect=sqlite.dialect(), compile_kwargs=options))
             if conn.execute(text).fetchone() is not None:
