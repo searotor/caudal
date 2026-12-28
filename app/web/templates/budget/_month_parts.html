@@ -68,13 +68,19 @@
 </ul>
 {%- endmacro -%}
 
+{#- A month inside a sentence: Spanish writes it in lower case. -#}
+{%- macro in_text(number) -%}
+{%- set name = fp.month_name(number) | string -%}
+{{ name | lower if locale == "es" else name }}
+{%- endmacro -%}
+
 {%- macro questions(list, currency, cmap) -%}
 {%- if list %}
 {% call ui.card(_("Possible: does it come back every year?"), id="budget-possible") %}
 <p class="muted">{{ _("Seen only one year. It is not counted until you say that it comes back.") }}</p>
 <ul class="list-plain">
   {% for q in list %}
-  {% set p = {"month": fp.month_name(q.month_of_year), "amount": amount(q.amount, currency), "what": (q.name or "") if q.name else (category(cmap, q.category_id) | string)} %}
+  {% set p = {"month": in_text(q.month_of_year), "amount": amount(q.amount, currency), "what": (q.name or "") if q.name else (category(cmap, q.category_id) | string)} %}
   <li class="budget-question">
     <p>{% if q.what == "category" %}{{ _("In %(month)s you spent %(amount)s more than usual on %(what)s.") % p if q.direction == "expense" else _("In %(month)s you received %(amount)s more than usual as %(what)s.") % p }}
       {%- elif q.what == "payer" %}{{ _("In %(month)s you received %(amount)s more than usual from %(what)s.") % p }}
@@ -98,7 +104,7 @@
 <ul class="list-plain">
   {% for q in list %}
   {% set what = q.name if q.name else category(cmap, q.category_id) | string if q.category_id is not none else _("A payer that no longer appears") %}
-  {% set p = {"month": fp.month_name(q.month_of_year), "amount": amount(q.amount, currency), "what": what} %}
+  {% set p = {"month": in_text(q.month_of_year), "amount": amount(q.amount, currency), "what": what} %}
   <li class="budget-question">
     <p>{% if q.accepted %}{{ _("%(what)s, in %(month)s: %(amount)s more, every year.") % p }}{% else %}{{ _("%(what)s, in %(month)s: it does not come back every year.") % p }}{% endif %}</p>
     {% if is_admin %}<div class="row row-actions">{{ ui.action_button("/budget/specials/" ~ q.id ~ "/undo", _("Undo"), "secondary") }}</div>{% endif %}

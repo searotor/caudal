@@ -25,7 +25,7 @@
     {% if m.code == "price" %}{{ _("There is no price of %(instrument)s on or before %(date)s.") % p if m.on else _("There is no price of %(instrument)s.") % p }}{% if m.instrument_id %} <a href="{{ base_path }}/prices/{{ m.instrument_id }}">{{ _("Add its prices") }}</a>{% endif %}
     {% elif m.code == "fx" %}{{ _("An exchange rate is missing for %(account)s, so it is left out.") % p }} <a href="{{ base_path }}/settings/providers">{{ _("Price providers") }}</a>
     {% elif m.code == "annual_cost" %}{{ _("The yearly cost of %(instrument)s is not written.") % p }}{% if m.instrument_id %} <a href="{{ base_path }}/instruments/{{ m.instrument_id }}">{{ _("Write it on its page") }}</a>{% endif %}
-    {% elif m.code == "reference" %}{{ _("The portfolio has no reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose one") }}</a>
+    {% elif m.code == "reference" %}{{ _("The portfolio has no reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose a reference") }}</a>
     {% elif m.code == "targets" %}{{ _("The portfolio has no targets.") }}{% if portfolio_id %} <a href="{{ base_path }}/portfolios/{{ portfolio_id }}#targets">{{ _("Write them") }}</a>{% endif %}
     {% elif m.code == "history" %}{{ _("There is less than a year of values.") }}
     {% elif m.code == "negative_units" %}{{ _("%(instrument)s shows more units taken out of %(account)s than it had.") % p }} <a href="{{ base_path }}/movements?account_id={{ m.account_id }}">{{ _("Check its movements") }}</a>

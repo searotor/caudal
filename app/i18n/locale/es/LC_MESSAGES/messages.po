@@ -2572,6 +2572,9 @@ msgstr "Elige primero un fichero."
 msgid "Choose a period of at most two years."
 msgstr "Elige un periodo de dos años como máximo."
 
+msgid "Choose a reference"
+msgstr "Elegir una referencia"
+
 msgid "Choose a reference, or a portfolio that has one."
 msgstr "Elige una referencia, o una cartera que tenga una."
 

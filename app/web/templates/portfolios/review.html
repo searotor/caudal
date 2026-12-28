@@ -24,7 +24,7 @@
 <section class="card" aria-labelledby="review-{{ l.report }}">
   <h2 id="review-{{ l.report }}"><a href="{{ base_path }}/portfolios/reports/{{ l.report }}?scope={{ scope }}">{{ titles[l.report] }}</a></h2>
   {% if l.code == "unknown" %}
-    {% if l.report == "comparison" and l.missing and l.missing[0].code == "reference" %}<p>{{ _("Not known: a comparison is of a portfolio that has a reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose one") }}</a></p>
+    {% if l.report == "comparison" and l.missing and l.missing[0].code == "reference" %}<p>{{ _("Not known: a comparison is of a portfolio that has a reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose a reference") }}</a></p>
     {% elif l.report == "allocation" and not scope.startswith("portfolio:") %}<p>{{ _("Not known: no portfolio with targets has a position here.") }} <a href="{{ base_path }}/portfolios">{{ _("My portfolios") }}</a></p>
     {% else %}{{ pf.missing(l.missing, data.lookups, scope.split(":")[1] if scope.startswith("portfolio:") else none) }}{% endif %}
   {% elif l.code in ["result_gain", "result_loss"] %}<p>{{ _("The result is") }} {{ pf.gain(v.total, cur) }}.{% if v.instrument_id is not none %} {{ _("The position that weighs most in it is %(name)s, with") % {"name": iname.get(v.instrument_id, "-")} }} {{ pf.gain(v.gain, cur) }}.{% endif %}</p>
