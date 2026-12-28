@@ -2552,7 +2552,7 @@ msgid "Choose a period of at most two years."
 msgstr "Choose a period of at most two years."
 
 msgid "Choose a reference"
-msgstr ""
+msgstr "Choose a reference"
 
 msgid "Choose a reference, or a portfolio that has one."
 msgstr "Choose a reference, or a portfolio that has one."
