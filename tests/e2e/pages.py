@@ -72,4 +72,6 @@ PAGES: tuple[str, ...] = (
     "/me/password",
     "/audit",
     "/export",
+    "/backup",
+    "/backup/restore",
 )

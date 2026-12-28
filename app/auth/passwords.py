@@ -220,7 +220,8 @@ class Argon2PasswordHasher:
         return base64.b64encode(mac).decode("ascii")
 
     @contextmanager
-    def _slot(self) -> Iterator[None]:
+    def slot(self) -> Iterator[None]:
+        """One of the places for argon2, also for the key of a copy (app/backup)."""
         if not self._slots.acquire(timeout=BUSY_WAIT_SECONDS):
             raise HasherBusyError
         try:
@@ -229,11 +230,11 @@ class Argon2PasswordHasher:
             self._slots.release()
 
     def hash(self, password: str) -> str:
-        with self._slot():
+        with self.slot():
             return self._argon.hash(self._prepare(password))
 
     def verify(self, stored: str, password: str) -> bool:
-        with self._slot():
+        with self.slot():
             try:
                 return bool(self._argon.verify(stored, self._prepare(password)))
             except (VerifyMismatchError, VerificationError, InvalidHashError):

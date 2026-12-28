@@ -8,14 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from app.db.datadir import DataDirError, check_permissions, prepare_data_dir
+from app.db.datadir import (
+    DataDirError,
+    check_permissions,
+    prepare_data_dir,
+    repair_key_files,
+)
 from app.db.engine import create_db_engine, upgrade_to_head
 
 
 @pytest.fixture(autouse=True)
 def restore_umask() -> Iterator[None]:
-    old = os.umask(0o022)
-    os.umask(old)
+    old = os.umask(0o022)  # whatever ran before in this process
     yield
     os.umask(old)
 
@@ -106,3 +110,27 @@ def test_lax_permissions_are_reported_with_codes_only(
     assert problems == ["W_PERM_DB", "W_PERM_SECRET_KEY", "W_PERM_TMP", "W_PERM_TMP_FILE"]
     assert [r.getMessage() for r in caplog.records] == problems
     assert all(str(tmp_path) not in r.getMessage() for r in caplog.records)
+
+
+def test_key_files_are_made_private_again_at_start(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    paths = prepare_data_dir(tmp_path / "d")
+    provider = paths.root / "provider_keys.json"
+    provider.write_text("{}")
+    outside = tmp_path / "outside"
+    outside.write_text("x")
+    outside.chmod(0o644)
+    paths.pepper_key.chmod(0o640)
+    provider.chmod(0o644)
+    kept = paths.pepper_key.read_bytes()
+    paths.secret_key.unlink()
+    paths.secret_key.symlink_to(outside)
+    repair_key_files(paths)
+    assert [stat.S_IMODE(p.stat().st_mode) for p in (paths.pepper_key, provider, outside)] == [
+        0o600,
+        0o600,
+        0o644,  # a link is never followed
+    ]
+    assert paths.pepper_key.read_bytes() == kept
+    assert caplog.text.count("W_KEYS_MODE_FIXED") == 2

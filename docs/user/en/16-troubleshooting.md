@@ -157,6 +157,11 @@ are warnings: Caudal still starts. These are the startup codes:
 | `E_SNAPSHOT_INTEGRITY` | The new snapshot fails the integrity check. It is not used; the previous snapshot is kept. | Check the live database: if it is damaged, the start shows `E_DB_INTEGRITY`. Then repeat the copy. |
 | `E_RESTORE_INTEGRITY` | The snapshot to restore fails the integrity check. Nothing is restored. | Restore an earlier backup ([Backup and restore](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | The snapshot cannot be opened as a database. | Restore an earlier backup. |
+| `E_RESTORE_PLACE` | The files of a copy restored from the screen could not be moved. Nothing is lost: they are in `/data/restore`. | Check the free space and the permissions of `/data`, do not delete `/data/restore` and start again: it goes on where it was. |
+| `E_UNHANDLED` | Unexpected failure at start. | Start again. If it goes on, open an issue with the lines of the log, which do not carry your data. |
+| `RESTORE_UNDONE` | The restored installation did not start (`not_started`), or the system stopped it in three starts in a row (`killed`), and the previous one is back. | Your data is as before. With `not_started`, look at the code of the line above (`STARTUP_REFUSED`). With `killed`, the usual reason is too little memory: give the container more and restore again. |
+| `W_RESTORE_START` | Warning: a start of the restored installation could not be noted. | Check that there is free space in `/data`. |
+| `RESTORE_DISCARDED` | The restoration was not made: part of the copy was missing (`incomplete`) or someone added data before the restart (`not_empty`). Nothing has been changed. | Restore the copy again in an empty installation. |
 | `E_RESTORE_FAILED` | The snapshot could not be copied into `/data`. | Check the free space and the permissions of `/data`, then start again. |
 | `I_RESTORED` | Information, not an error: `dbtool.py restore` put the snapshot in place. | Nothing. Check the figures on **Summary**. |
 | `W_PERM_DB` | Warning: `caudal.db` is readable by other users. | Set mode `0600`. |
@@ -164,6 +169,7 @@ are warnings: Caudal still starts. These are the startup codes:
 | `W_PERM_DB_SHM` | Warning: the `caudal.db-shm` file is readable by other users. | Set mode `0600`. |
 | `W_PERM_SECRET_KEY` | Warning: `secret.key` is readable by other users. | Set mode `0600`. |
 | `W_PERM_PEPPER_KEY` | Warning: `pepper.key` is readable by other users. | Set mode `0600`. |
+| `W_KEYS_MODE_FIXED` | Warning: other users could read a key file (`secret.key`, `pepper.key` or `provider_keys.json`; the log says which one: `secret`, `pepper` or `providers`); Caudal has made it private again (`0600`). | Nothing. If someone else can get into that machine or its copies, change the key of the provider. |
 | `W_PERM_TMP` | Warning: the `tmp` folder is readable by other users. | Set mode `0700`. |
 | `W_PERM_TMP_FILE` | Warning: a file in `tmp` is readable by other users. | Set mode `0600`, or remove the file. |
 | `E_WIPE_COPIES` | The total deletion removed the data but not a copy in `pre-migration/` or `snapshot/`, or could not empty the database journal. | Restart Caudal (in Home Assistant, the add-on): it tries again at every start and once a day, only with what was there before the deletion. In Docker, if it goes on, check that those folders are not links. |
@@ -337,6 +343,17 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_TAX_COUNTRY` | Choose your country in the general settings first. |
 | `E_TAX_BRACKETS` | Give from 1 to 8 brackets: the first one from 0 and each one higher than the previous one. |
 | `E_TAX_RULES_MAX` | There are already 200 withholding rules. Delete one you do not need first. |
+| `E_BACKUP_OPEN` | The copy could not be opened: the password is not right or the file is damaged. Nothing has been changed. If you have lost the password, make another copy in the original installation. |
+| `E_BACKUP_NO_ADMIN` | With this copy nobody could administer Caudal: it has no active administrator, or their initial password has expired or is about to. Make another copy after an administrator has changed their password. |
+| `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | The copy is from a later version. Update Caudal and try again. |
+| `E_BACKUP_NOT_EMPTY` | There is already data here. Restore in an empty installation, or first delete the data in Settings. |
+| `E_BACKUP_SPACE` | There is not enough free space. Twice the size of the database is needed, and four times if the copy is from an earlier version. |
+| `E_BACKUP_DATABASE` | The copy could not be made: the database is damaged or is not as Caudal creates it. Restore an earlier backup. |
+| `E_BACKUP_BUSY` | Another copy or restoration is in progress. Wait for it to finish. |
+| `E_BACKUP_EXPIRED`, `E_BACKUP_CHUNK` | The file did not arrive complete, or an hour has gone by. Choose it again. |
+| `E_BACKUP_THROTTLED` | Too many attempts in a row. Wait the seconds that the screen says. |
+| `E_BACKUP_LARGE` | The copy is too large. |
+| `E_BACKUP_PASSWORD_MATCH` | The two passwords do not match. |
 | `E_WIPE_COPIES` | The data was deleted, but a copy of the database could not be removed yet. Restart Caudal (in Home Assistant, restart the add-on): it tries again at every start and once a day. |
 | `E_TAX_RULE_NOT_FOUND` | That rule no longer exists. Reload the page. |
 | `E_NOTHING_TO_ADJUST` | The account already reconciles; there is nothing to adjust. |
@@ -496,7 +513,10 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_PROVIDER_COOKIE` | The provider answer is not allowed. |
 | `E_PROVIDER_INTERNAL` | The provider failed unexpectedly. |
 | `E_SOURCE_GONE` | That price source no longer exists. |
-| `E_KEYS_INVALID` | The stored keys could not be read. |
+| `E_KEYS_SAVE` | The key could not be saved. Check that there is free space and that `provider_keys.json`, in the data folder, is not a folder. |
+| `E_KEYS_INVALID` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
+| `E_KEYS_MODE` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
+| `E_KEYS_SYMLINK` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
 | `E_PROFILE_ENCODING` | The profile text has an encoding that is not valid. |
 | `E_ENCODING` | The file encoding is not valid. |
 | `E_CSV_FORMAT` | The CSV file is not valid. |

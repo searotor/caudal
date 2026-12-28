@@ -1670,3 +1670,33 @@ antes de la fase 1.
   venta, la del orden de cada cuenta; en el resultado, la posición de mayor peso sea ganancia o pérdida.
 - **Una aportación mayor que la cartera no se propone.** Deja de ser «la próxima aportación»: no se da la cifra y se enseñan los
   traspasos.
+
+## 2026-12-28 — Etapa 5 de la 1.1: copia cifrada y restauración
+
+- **Formato propio y pequeño** (`docs/BACKUP.md`), con las primitivas que ya trae `cryptography`: ni ZIP ni TAR, que
+  tienen nombres, rutas y tamaños que comprobar. Sin dependencias nuevas.
+- **El cambio se hace al arrancar**, no con la aplicación en marcha. Un renombrado decide y un diario permite seguir. La
+  aplicación se reinicia con `exec` en el mismo proceso, porque el Supervisor no vuelve a arrancar un add-on que termina.
+- **Si la instalación restaurada no arranca, vuelve la anterior.** Los ficheros viejos se borran cuando la nueva ya
+  atiende peticiones, y con ellos las copias previas a migrar.
+- **El esquema se compara con el que crean las migraciones** en esa revisión, por elementos y sin mirar el orden de las
+  restricciones, que cambia entre una base nueva y una actualizada.
+- **«Vacía»** es sin ninguna fila de las tablas que elimina el borrado total (`app/db/user_data.py`, una sola lista para las
+  dos cosas), también entidades, titulares y perfiles: tras borrar siempre queda vacía. No cuentan los tipos de cambio que
+  Caudal descarga solo. Usuarios, ajustes y categorías se sustituyen, y la pantalla lo dice.
+- **Home Assistant:** siguen administrando los de la opción que ya habían entrado y quien restaura. **De Home Assistant a
+  Docker** se quedan los usuarios de Docker y su `pepper.key`.
+- **No viajan** las sesiones, los contadores de intentos, los avisos, las importaciones a medias, los host permitidos ni
+  `tls/`.
+- **Un fichero de claves de proveedores dañado no impide la copia:** queda fuera y la pantalla lo dice.
+- **Un solo mensaje** para contraseña incorrecta y fichero dañado; el motivo solo va al registro.
+- **Tres arranques sin llegar a atender peticiones y vuelve la anterior.** Si el sistema mata el proceso por memoria nadie puede
+  anotarlo y parece un corte de luz: sin contar, Docker reiniciaría sin fin. Se cuenta en `restore/starts` antes de abrir la
+  base. Son tres para que uno o dos cortes de luz sigan adelante. Si no se puede anotar (disco lleno), se sigue como antes.
+- **Ningún valor de la copia es más largo que los que escribe Caudal**, en todas las columnas de todas las tablas: 4096 bytes, con
+  excepciones en `app/backup/database.py`. `test_lengths.py` recorre los modelos y obliga a mirar cada texto nuevo sin límite.
+- **La base de datos recibida se abre en un proceso aparte**, con el mecanismo de los lectores de ficheros: 768 MiB en total y
+  256 MiB para SQLite. Contar en Python no basta, porque SQLite lee el esquema entero al abrir. Los límites dejan sitio a la
+  aplicación dentro de los 1536 MB del ejemplo de compose.
+- **La auditoría dice quién restauró.** Si los usuarios que llegan son otros, su número es el de la instalación sustituida y la
+  entrada lo dice (`actor_of=previous_installation`): buscar a alguien con el mismo nombre señalaría a otra persona.

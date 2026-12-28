@@ -18,12 +18,12 @@ import pytest
 import yaml
 from sqlalchemy import func, select
 
-from app.api.routes.settings_routes import _WIPE_ORDER, WIPE_KEPT
 from app.auth.modes import Mode
 from app.db import models as m
 from app.db import premigrate
 from app.db.datadir import DataDirError, prepare_data_dir, record_key_checks
 from app.db.engine import create_db_engine, make_session_factory, truncate_wal
+from app.db.user_data import WIPE_KEPT, WIPE_ORDER
 from app.imports.pp.reader import read_pp_workbook
 from app.imports.types import ImportError_, Limits
 from app.mqtt import supervisor
@@ -128,11 +128,11 @@ def test_every_model_is_deleted_or_kept_on_purpose() -> None:
         if getattr(cls, "__tablename__", None):
             seen.add(cls.__name__)
         todo.extend(cls.__subclasses__())
-    wiped = {model.__name__ for model in _WIPE_ORDER}
+    wiped = {model.__name__ for model in WIPE_ORDER}
     assert not wiped & WIPE_KEPT
     assert seen >= WIPE_KEPT
     assert seen - wiped - WIPE_KEPT == set()
-    order = list(_WIPE_ORDER)
+    order = list(WIPE_ORDER)
     assert order.index(m.Deposit) < order.index(m.Movement) < order.index(m.Account)
 
 

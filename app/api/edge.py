@@ -56,6 +56,12 @@ _UPLOAD_PATHS: Final = frozenset(
     {"/import/upload", "/profiles/test", "/profiles/import", "/prices/upload", "/profiles/new"}
 )
 _PP_PATH: Final = "/import/pp/upload"
+# A copy to restore (app/backup/service.py): in pieces of 8 MiB, or whole up to 16 MiB in a
+# browser without JavaScript; the rest is the form around them.
+_BACKUP_LIMITS: Final = {
+    "/backup/restore/chunk": 8 * 2**20 + 64 * 2**10,
+    "/backup/restore/upload": 16 * 2**20 + 64 * 2**10,
+}
 _IDENTITY_HEADERS: Final = (
     b"x-remote-user-id",
     b"x-remote-user-name",
@@ -141,6 +147,8 @@ def body_limit(method: str, path: str) -> int:
         return DEFAULT_BODY_LIMIT
     if path == _PP_PATH:
         return PP_BODY_LIMIT
+    if path in _BACKUP_LIMITS:
+        return _BACKUP_LIMITS[path]
     if path in _UPLOAD_PATHS or _HISTORY_PATH.search(path):
         return UPLOAD_BODY_LIMIT
     if _GRID_PATH.search(path):

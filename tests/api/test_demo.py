@@ -103,6 +103,8 @@ SKIP_GET = {"/healthz", "/setup", "/login", "/reauth", "/me/password", "/export"
 SKIP_GET |= {"/planned-expenses", "/planned-expenses/{id:int}", "/liquidity"}
 # The 303 to the month of the budget does the same (followed in test_budget_routes.py).
 SKIP_GET |= {"/forecast/actual"}
+# The file of a copy that has to be made first (tests/backup/test_routes.py).
+SKIP_GET |= {"/backup/download"}
 
 
 def test_every_get_route_answers_on_the_demo_as_admin(demo: Harness) -> None:

@@ -11,8 +11,10 @@ this module requires an administrator actor.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,14 +24,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.types import Actor
 from app.db.audit import AuditAction, write_audit
+from app.db.datadir import make_private
+from app.logging import log_event
 from app.prices.registry import PROVIDERS
 from app.prices.settings import require_admin
 from app.prices.types import ApiKey
 
 FILE_NAME = "provider_keys.json"
 FILE_MODE = 0o600
+MAX_FILE_BYTES = 64 * 1024
 DEFAULT_SECRETS_DIR = Path("/run/secrets")
 _KEY_RE = re.compile(r"[\x21-\x7e]{8,128}")
+_log = logging.getLogger("caudal.prices")
 _KEYED = frozenset(p.id for p in PROVIDERS if p.needs_api_key)
 
 
@@ -49,6 +55,12 @@ class _Entry(BaseModel):
     def _key_ok(cls, v: str) -> str:
         if _KEY_RE.fullmatch(v) is None:
             raise ValueError("E_KEY_FORMAT")
+        return v
+
+    @field_validator("set_at")
+    @classmethod
+    def _date_ok(cls, v: str) -> str:
+        datetime.fromisoformat(v)  # ValueError: the page of the providers shows it
         return v
 
 
@@ -81,12 +93,24 @@ class FileProviderKeyStore:
         if self._path.is_symlink():
             raise KeyStoreError("E_KEYS_SYMLINK")
         try:
-            mode = self._path.stat().st_mode
-            raw = self._path.read_text("utf-8")
+            # O_NOFOLLOW and the descriptor: what is checked and repaired is what is read
+            fd = os.open(self._path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         except FileNotFoundError:
             return _File()
-        if mode & 0o077:  # readable by others: someone changed it; refuse until fixed (0600)
-            raise KeyStoreError("E_KEYS_MODE")
+        except OSError:
+            raise KeyStoreError("E_KEYS_INVALID") from None
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # a folder, a pipe...
+            os.close(fd)
+            raise KeyStoreError("E_KEYS_INVALID")
+        with os.fdopen(fd, "rb") as handle:
+            try:
+                if make_private(fd):
+                    log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", which="providers")
+            except OSError:
+                raise KeyStoreError("E_KEYS_MODE") from None
+            raw = handle.read(MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            raise KeyStoreError("E_KEYS_INVALID")
         data: _File | None
         try:
             data = _File.model_validate_json(raw)
@@ -161,9 +185,13 @@ class FileProviderKeyStore:
         require_admin(actor)
         if provider not in _KEYED:
             raise KeyStoreError("E_PROVIDER_NO_KEY_NEEDED")
-        data = self._load()
+        damaged = False
+        try:
+            data = self._load()
+        except KeyStoreError:  # the way out of a file that cannot be used is a new one
+            data, damaged = _File(), True
         if key is None:
-            if data.keys.pop(provider, None) is None:
+            if data.keys.pop(provider, None) is None and not damaged:
                 return
             action = AuditAction.PROVIDER_SECRET_DELETE
         else:
@@ -173,7 +201,10 @@ class FileProviderKeyStore:
                 key=key.reveal(), set_at=datetime.now(UTC).isoformat(timespec="seconds")
             )
             action = AuditAction.PROVIDER_SECRET_SET
-        self._save(data)
+        try:
+            self._save(data)
+        except OSError:  # a folder in its place, no space, a file system that cannot be written
+            raise KeyStoreError("E_KEYS_SAVE") from None
         with self._factory.begin() as session:
             write_audit(
                 session.connection(),

@@ -74,6 +74,12 @@ msgid "%(m)s movements, %(p)s profiles"
 msgstr "%(m)s movimientos, %(p)s perfiles"
 
 #, python-format
+msgid "%(n)s account"
+msgid_plural "%(n)s accounts"
+msgstr[0] "%(n)s cuenta"
+msgstr[1] "%(n)s cuentas"
+
+#, python-format
 msgid "%(n)s account whose interest and withholdings do not match in %(year)s"
 msgid_plural "%(n)s accounts whose interest and withholdings do not match in %(year)s"
 msgstr[0] "%(n)s cuenta con intereses y retenciones que no cuadran en %(year)s"
@@ -568,6 +574,10 @@ msgid "(average savings)"
 msgstr "(ahorro medio)"
 
 #, python-format
+msgid "(here you have %(version)s)"
+msgstr "(aquí tienes la %(version)s)"
+
+#, python-format
 msgid "(limit %(limit)s)"
 msgstr "(límite %(limit)s)"
 
@@ -576,6 +586,19 @@ msgstr "(sin cabecera)"
 
 msgid "(top level)"
 msgstr "(primer nivel)"
+
+#, python-format
+msgid ", from %(first)s to %(last)s"
+msgstr ", del %(first)s al %(last)s"
+
+msgid ", from the copy"
+msgstr ", de la copia"
+
+msgid ", from this installation"
+msgstr ", de esta instalación"
+
+msgid ", the same you have here"
+msgstr ", la misma que tienes aquí"
 
 msgid "0 = no reminder."
 msgstr "0 = sin aviso."
@@ -731,6 +754,13 @@ msgstr "Una columna del perfil no está en el fichero."
 
 msgid "A column of the profile matches more than one column of the file."
 msgstr "Una columna del perfil coincide con más de una columna del fichero."
+
+msgid ""
+"A copy can only be restored in an empty installation of Caudal, so that nothing you have is lost "
+"or mixed."
+msgstr ""
+"Solo se puede restaurar en una instalación de Caudal vacía, para que nada de lo que tienes se "
+"pierda ni se mezcle."
 
 msgid "A date of the asset is not valid."
 msgstr "Una fecha del bien no es válida."
@@ -1401,6 +1431,9 @@ msgstr "Todo lo pendiente a esa fecha"
 msgid "All the advances"
 msgstr "Todos los anticipos"
 
+msgid "All the data and settings of the copy come in."
+msgstr "Entran todos los datos y ajustes de la copia."
+
 msgid "All the money that came in or went out, on its own date, put into the reference you choose."
 msgstr "Todo el dinero que entró o salió, en su misma fecha, puesto en la referencia que elijas."
 
@@ -1585,6 +1618,9 @@ msgstr "Ya existe un elemento con ese nombre."
 
 msgid "Analyze the file"
 msgstr "Analizar el fichero"
+
+msgid "Another copy or restoration is in progress. Wait for it to finish."
+msgstr "Ya hay otra copia o restauración en marcha. Espera a que termine."
 
 msgid "Another export is being prepared. Wait a few seconds and try again."
 msgstr "Se está preparando otra exportación. Espera unos segundos y vuelve a intentarlo."
@@ -1823,6 +1859,9 @@ msgstr "Rentabilidad supuesta"
 msgid "Assumed yearly return (%)"
 msgstr "Rentabilidad anual supuesta (%)"
 
+msgid "At least 12 characters."
+msgstr "12 caracteres como mínimo."
+
 msgid "At least 12 characters. A passphrase of several words is best."
 msgstr "Al menos 12 caracteres. Lo mejor es una frase de varias palabras."
 
@@ -1943,6 +1982,9 @@ msgstr "Volver a los objetivos"
 
 msgid "Back to users"
 msgstr "Volver a usuarios"
+
+msgid "Backup and restore"
+msgstr "Copia y restauración"
 
 msgid "Balance"
 msgstr "Saldo"
@@ -2287,6 +2329,20 @@ msgstr ""
 msgid "Caudal cannot build it reliably, for this reason:"
 msgstr "Caudal no puede construirla con garantías, por este motivo:"
 
+msgid ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+msgstr ""
+"Caudal no puede usar el fichero de las claves guardadas, así que este proveedor no funciona. "
+"Vuelve a escribir la clave y guárdala."
+
+msgid ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+msgstr ""
+"Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > "
+"Proveedores de precios y guárdala."
+
 #, python-format
 msgid "Caudal computes %(v)s"
 msgstr "Caudal calcula %(v)s"
@@ -2297,6 +2353,9 @@ msgid ""
 msgstr ""
 "Caudal se conecta a GitHub solo cuando pulsas «Buscar perfiles nuevos». No envía nada sobre ti ni"
 " tus datos, y no se añade ni se sustituye nada solo."
+
+msgid "Caudal does not keep it. If you lose it, nobody will be able to open the copy."
+msgstr "Caudal no la guarda. Si la pierdes, nadie podrá abrir la copia."
 
 msgid ""
 "Caudal downloads the whole table of the source and searches it on your machine. The text you "
@@ -2311,6 +2370,9 @@ msgid ""
 msgstr ""
 "Caudal no tiene administradores: un administrador de Home Assistant debe escribir al menos un "
 "nombre de usuario en la opción admins del add-on"
+
+msgid "Caudal is restarting. Do not close this page."
+msgstr "Caudal se está reiniciando. No cierres esta página."
 
 msgid ""
 "Caudal is set to accept new keys: if they are lost again it will not stop. Turn off the add-on "
@@ -2356,6 +2418,13 @@ msgid ""
 msgstr ""
 "Caudal usa por dentro esta categoría, así que no se puede archivar. Puedes cambiarle el nombre y "
 "añadirle subcategorías."
+
+msgid ""
+"Caudal will change everything at once and restart. If something fails, this installation stays as"
+" it was."
+msgstr ""
+"Caudal cambiará todo de una vez y se reiniciará. Si algo falla, esta instalación queda como "
+"estaba."
 
 msgid "Cell"
 msgstr "Celda"
@@ -2473,6 +2542,9 @@ msgstr "Comprobar y exportar"
 msgid "Check its movements"
 msgstr "Revisar sus movimientos"
 
+msgid "Check the copy"
+msgstr "Comprobar la copia"
+
 msgid "Check when the bank charges the interest."
 msgstr "Revisa cuándo cobra el banco los intereses."
 
@@ -2481,6 +2553,9 @@ msgstr "Comprobado con el banco"
 
 msgid "Checked with the bank or broker"
 msgstr "Comprobado con el banco o broker"
+
+msgid "Checking the copy"
+msgstr "Comprobando la copia"
 
 msgid "Choose"
 msgstr "Elegir"
@@ -2539,8 +2614,14 @@ msgstr "Elige la cuenta que recibiría el instrumento que aún no tienes."
 msgid "Choose the charges"
 msgstr "Elegir los cargos"
 
+msgid "Choose the copy"
+msgstr "Elige la copia"
+
 msgid "Choose the entry"
 msgstr "Elegir el abono"
+
+msgid "Choose the file of the copy first."
+msgstr "Elige primero el fichero de la copia."
 
 msgid "Choose the months, including the month of the first date."
 msgstr "Elige los meses, incluido el de la primera fecha."
@@ -2732,6 +2813,9 @@ msgstr "Confirmar reversión"
 msgid "Confirm the import"
 msgstr "Confirmar la importación"
 
+msgid "Confirm the restoration"
+msgstr "Confirma la restauración"
+
 msgid "Confirm this match"
 msgstr "Confirmar esta coincidencia"
 
@@ -2757,6 +2841,9 @@ msgstr "Al confirmar se escribe todo de una vez; al descartar no se escribe nada
 msgid "Conservative"
 msgstr "Conservador"
 
+msgid "Contains"
+msgstr "Contiene"
+
 msgid "Continue"
 msgstr "Continuar"
 
@@ -2778,6 +2865,12 @@ msgstr "Copiado."
 
 msgid "Copy"
 msgstr "Copiar"
+
+msgid "Copy created"
+msgstr "Copia creada"
+
+msgid "Copy restored"
+msgstr "Copia restaurada"
 
 msgid "Corrected"
 msgstr "Corregida"
@@ -2889,6 +2982,9 @@ msgstr "Crear regla"
 msgid "Create the advance"
 msgstr "Crear el anticipo"
 
+msgid "Create the copy"
+msgstr "Crear copia"
+
 msgid "Create the first administrator"
 msgstr "Crear el primer administrador"
 
@@ -2929,6 +3025,9 @@ msgstr "Creando un movimiento nuevo."
 
 msgid "Creating a new planned item."
 msgstr "Creando una partida nueva."
+
+msgid "Creating the copy"
+msgstr "Creando la copia"
 
 msgid "Credit"
 msgstr "Abono"
@@ -3435,12 +3534,18 @@ msgstr ""
 "Dudosa: divisas distintas, comparado en %(ccy)s con el tipo de cada fecha (diferencia del %(pct)s"
 " %%)."
 
+msgid "Download"
+msgstr "Descargar"
+
 msgid "Download all prices"
 msgstr "Descargar todos los precios"
 
 #, python-format
 msgid "Download finished: %(n)s new or updated prices."
 msgstr "Descarga terminada: %(n)s precios nuevos o actualizados."
+
+msgid "Download it and keep it outside this machine. Caudal deletes its own copy within an hour."
+msgstr "Descárgala y guárdala fuera de este equipo. Caudal borra su copia dentro de una hora."
 
 msgid "Download the data"
 msgstr "Descargar los datos"
@@ -3690,6 +3795,9 @@ msgstr "Activado"
 
 msgid "Encoding"
 msgstr "Codificación"
+
+msgid "Encrypted copy"
+msgstr "Copia de seguridad"
 
 msgid "Enter a positive number; Caudal applies the sign of the type."
 msgstr "Introduce un número positivo; Caudal aplica el signo del tipo."
@@ -3968,6 +4076,9 @@ msgstr "Fichero"
 
 msgid "File editing tools"
 msgstr "Herramientas de edición del fichero"
+
+msgid "File of the copy"
+msgstr "Fichero de la copia"
 
 msgid "File of this format"
 msgstr "Fichero de este formato"
@@ -4325,6 +4436,9 @@ msgstr "Indica de 1 a 8 tramos: el primero desde 0 y cada uno mayor que el anter
 msgid "Given on"
 msgstr "Dado el"
 
+msgid "Go to Settings"
+msgstr "Ir a Ajustes"
+
 msgid "Go to a month"
 msgstr "Ir a un mes"
 
@@ -4382,6 +4496,14 @@ msgstr "Mapa de calor por categoría y mes"
 #, python-format
 msgid "Help: %(field)s"
 msgstr "Ayuda: %(field)s"
+
+#, python-format
+msgid "Here are your %(contents)s."
+msgstr "Ya están tus %(contents)s."
+
+#, python-format
+msgid "Here you have %(contents)s."
+msgstr "Aquí tienes %(contents)s."
 
 msgid "Hide"
 msgstr "Ocultar"
@@ -4774,6 +4896,9 @@ msgstr "Inactiva"
 msgid "Inbound"
 msgstr "Entrada"
 
+msgid "Include the keys of the price providers"
+msgstr "Incluir las claves de los proveedores de precios"
+
 msgid "Include the payments in the forecast"
 msgstr "Incluir las cuotas en la previsión"
 
@@ -5164,6 +5289,9 @@ msgstr ""
 "Se comprueba de forma estricta y se guarda sin verificar. Verifícalo con un fichero tuyo antes de"
 " usarlo."
 
+msgid "It is from an earlier version. Caudal will bring it up to date when restoring it."
+msgstr "Es de una versión anterior. Caudal la pondrá al día al restaurarla."
+
 msgid "It is in another currency."
 msgstr "Está en otra divisa."
 
@@ -5210,6 +5338,9 @@ msgstr "Está al día"
 
 msgid "It looks like the withholding of an interest, but it is in another category."
 msgstr "Parece la retención de un interés, pero está en otra categoría."
+
+msgid "It may take a few minutes if there is a lot of data."
+msgstr "Puede tardar unos minutos si hay muchos datos."
 
 msgid ""
 "It must be the date of a payment. The new rate applies to the interest from that date, so from "
@@ -5306,6 +5437,13 @@ msgstr "Julio"
 
 msgid "June"
 msgstr "Junio"
+
+msgid ""
+"Keep all your data, users and settings in a single encrypted file. Use it to move Caudal to "
+"another installation or to have a separate copy."
+msgstr ""
+"Guarda en un solo fichero cifrado todos tus datos, usuarios y ajustes. Sirve para pasar Caudal a "
+"otra instalación o para tener una copia aparte."
 
 msgid "Keep it up to date and offer it for assets"
 msgstr "Mantenerla al día y ofrecerla para bienes"
@@ -5624,11 +5762,17 @@ msgstr "Mínimo"
 msgid "Lowest month"
 msgstr "Mes más bajo"
 
+msgid "Made with"
+msgstr "Hecha con"
+
 msgid "Main home"
 msgstr "Vivienda habitual"
 
 msgid "Main menu"
 msgstr "Menú principal"
+
+msgid "Make a copy"
+msgstr "Hacer una copia"
 
 msgid "Manage counterparties"
 msgstr "Gestionar contrapartes"
@@ -6328,6 +6472,9 @@ msgstr "Todavía no hay reglas de retención."
 msgid "No, gross"
 msgstr "No, en bruto"
 
+msgid "No, this one replaces it"
+msgstr "No, esta la sustituye"
+
 msgid "None"
 msgstr "Ninguno"
 
@@ -6434,6 +6581,9 @@ msgstr "No se puede importar nada mientras haya filas con errores. Corrige el fi
 
 msgid "Nothing changes until you accept it."
 msgstr "Nada cambia hasta que lo aceptes."
+
+msgid "Nothing changes yet."
+msgstr "Todavía no se cambia nada."
 
 msgid ""
 "Nothing is downloaded from a provider until you enable it here. You can switch each one off at "
@@ -6734,6 +6884,9 @@ msgstr ""
 msgid "Open"
 msgstr "Abierto"
 
+msgid "Open Caudal"
+msgstr "Entrar en Caudal"
+
 msgid "Open First steps"
 msgstr "Abrir Primeros pasos"
 
@@ -6965,6 +7118,9 @@ msgstr "Parcial: hasta hoy"
 
 msgid "Password"
 msgstr "Contraseña"
+
+msgid "Password of the copy"
+msgstr "Contraseña de la copia"
 
 msgid "Past prices from a file"
 msgstr "Precios antiguos desde un fichero"
@@ -7416,6 +7572,9 @@ msgstr "Trimestre"
 msgid "Quarterly"
 msgstr "Trimestral"
 
+msgid "RESTORE"
+msgstr "RESTAURAR"
+
 msgid "Raise the priority"
 msgstr "Subir la prioridad"
 
@@ -7625,6 +7784,9 @@ msgstr "Sistema de amortización"
 msgid "Repeat the new password"
 msgstr "Repite la contraseña nueva"
 
+msgid "Repeat the password"
+msgstr "Repite la contraseña"
+
 msgid "Repeated rows"
 msgstr "Filas repetidas"
 
@@ -7673,6 +7835,9 @@ msgstr "Resuelve primero los instrumentos del fichero."
 msgid "Restore"
 msgstr "Restaurar"
 
+msgid "Restore a copy"
+msgstr "Restaurar una copia"
+
 msgid "Restore account"
 msgstr "Restaurar cuenta"
 
@@ -7687,6 +7852,9 @@ msgstr "Restaurar instrumento"
 
 msgid "Restore portfolio"
 msgstr "Recuperar cartera"
+
+msgid "Restoring"
+msgstr "Restaurando"
 
 msgid "Result"
 msgstr "Resultado"
@@ -8302,6 +8470,12 @@ msgstr "Hoja {n}"
 msgid "Show"
 msgstr "Mostrar"
 
+#, python-format
+msgid "Show %(n)s more administrator"
+msgid_plural "Show %(n)s more administrators"
+msgstr[0] "Ver %(n)s administrador más"
+msgstr[1] "Ver %(n)s administradores más"
+
 msgid "Show all the movements"
 msgstr "Ver todos los movimientos"
 
@@ -8336,6 +8510,9 @@ msgstr "Mostrar el formulario"
 msgid "Show the new prices"
 msgstr "Ver los precios nuevos"
 
+msgid "Show the passwords"
+msgstr "Mostrar las contraseñas"
+
 msgid "Show the resulting rate"
 msgstr "Ver el tipo resultante"
 
@@ -8350,6 +8527,12 @@ msgstr "Signo"
 
 msgid "Sign in"
 msgstr "Iniciar sesión"
+
+msgid "Sign in again, with a user of the copy."
+msgstr "Entra de nuevo, con un usuario de la copia."
+
+msgid "Sign in again."
+msgstr "Entra de nuevo."
 
 msgid "Sign out"
 msgstr "Cerrar sesión"
@@ -9038,6 +9221,13 @@ msgstr "Los pasos del asistente están fuera de orden."
 msgid "The averaging window is not valid."
 msgstr "La ventana del promedio no es válida."
 
+msgid ""
+"The backups of Home Assistant already include Caudal. If you only want to go back on this same "
+"machine, use those."
+msgstr ""
+"Las copias de Home Assistant ya incluyen Caudal. Si solo quieres volver atrás en este mismo "
+"equipo, usa esas."
+
 msgid "The balance does not match the movements."
 msgstr "El saldo no coincide con los movimientos."
 
@@ -9101,6 +9291,9 @@ msgstr "Ya se está comprobando el catálogo. Espera a que termine."
 msgid "The categories could not be loaded."
 msgstr "No se han podido cargar las categorías."
 
+msgid "The categories you created in this installation are also replaced."
+msgstr "También se sustituyen las categorías que has creado en esta instalación."
+
 msgid "The category does not exist."
 msgstr "La categoría no existe."
 
@@ -9160,6 +9353,49 @@ msgstr ""
 
 msgid "The columns of the CSV file are not the expected ones."
 msgstr "Las columnas del fichero CSV no son las esperadas."
+
+msgid ""
+"The copy comes from Home Assistant and has no users with a password: the users of this "
+"installation stay."
+msgstr ""
+"La copia viene de Home Assistant y no tiene usuarios con contraseña: se quedan los de esta "
+"instalación."
+
+msgid "The copy could not be made: the database of Caudal is damaged."
+msgstr "No se ha podido hacer la copia: la base de datos de Caudal está dañada."
+
+msgid ""
+"The copy could not be opened. The password is not right or the file is damaged. Nothing has been "
+"changed. If you have lost the password, make another copy in the original installation."
+msgstr ""
+"No se ha podido abrir la copia. La contraseña no es correcta o el fichero está dañado. No se ha "
+"cambiado nada. Si has perdido la contraseña, haz otra copia en la instalación original."
+
+msgid "The copy could not be restored. This installation is as it was."
+msgstr "No se ha podido restaurar la copia. Esta instalación está como estaba."
+
+#, python-format
+msgid ""
+"The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with "
+"their Home Assistant user."
+msgid_plural ""
+"The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters "
+"with their Home Assistant user."
+msgstr[0] ""
+"La copia tiene %(n)s usuario con contraseña, que no se usa en Home Assistant: cada uno entra con "
+"su usuario de Home Assistant."
+msgstr[1] ""
+"La copia tiene %(n)s usuarios con contraseña, que no se usan en Home Assistant: cada uno entra "
+"con su usuario de Home Assistant."
+
+msgid "The copy is no longer here. Choose the file again."
+msgstr "La copia ya no está aquí. Vuelve a elegir el fichero."
+
+msgid "The copy is too large."
+msgstr "La copia es demasiado grande."
+
+msgid "The copy was restored."
+msgstr "La copia se ha restaurado."
 
 msgid "The cost is within the maximum of the portfolio."
 msgstr "El coste está dentro del máximo de la cartera."
@@ -9353,6 +9589,9 @@ msgstr ""
 msgid "The file could not be read safely."
 msgstr "No se pudo leer el fichero de forma segura."
 
+msgid "The file did not arrive complete. Try again."
+msgstr "El fichero no ha llegado completo. Inténtalo de nuevo."
+
 msgid ""
 "The file does not say which instrument its prices belong to. To load them, open the instrument "
 "and use «Past prices from a file»."
@@ -9537,6 +9776,13 @@ msgstr "La muestra inventada no se importa sin errores."
 msgid "The item does not exist."
 msgstr "El elemento no existe."
 
+msgid ""
+"The key could not be saved. Check that there is free space and that provider_keys.json, in the "
+"data folder of Caudal, is not a folder."
+msgstr ""
+"No se ha podido guardar la clave. Comprueba que hay espacio libre y que provider_keys.json, en la"
+" carpeta de datos de Caudal, no es una carpeta."
+
 msgid "The key format is not valid."
 msgstr "El formato de la clave no es válido."
 
@@ -9551,6 +9797,13 @@ msgstr "La clave la proporciona el entorno del contenedor y no se puede cambiar 
 
 msgid "The key your provider gave you. It is sent only to this provider and never shown again."
 msgstr "La clave que te dio tu proveedor. Solo se envía a ese proveedor y no se vuelve a mostrar."
+
+msgid ""
+"The keys of the price providers are not in the copy, because their file is damaged. You will have"
+" to type them again after restoring."
+msgstr ""
+"Las claves de los proveedores de precios no van en la copia, porque su fichero está dañado. "
+"Tendrás que escribirlas de nuevo después de restaurar."
 
 msgid "The kind of the category does not fit its parent or its movements."
 msgstr "El tipo de la categoría no encaja con su categoría superior ni con sus movimientos."
@@ -9589,6 +9842,9 @@ msgstr "Las patas de este traspaso no tienen valor, así que su coste no se pued
 
 msgid "The level of each Home Assistant user inside Caudal."
 msgstr "El nivel de cada usuario de Home Assistant dentro de Caudal."
+
+msgid "The levels given in this installation are lost, except those of the administrators below."
+msgstr "Los niveles dados en esta instalación se pierden, salvo los de los administradores de abajo."
 
 msgid "The lifetime cap was applied."
 msgstr "Se ha aplicado el tope de toda la vida del préstamo."
@@ -9731,6 +9987,9 @@ msgstr "Al que ya tenía"
 
 msgid "The one of the portfolio"
 msgstr "La de la cartera"
+
+msgid "The one you typed when you made it, not the one to sign in to Caudal."
+msgstr "La que escribiste al crearla, no la de entrar en Caudal."
 
 msgid "The ones you use most"
 msgstr "Las que más usas"
@@ -10119,6 +10378,9 @@ msgstr ""
 "El sensor se activa cuando el último precio de un instrumento se mueve tanto respecto al precio "
 "anterior. Con 0 la alerta queda desactivada."
 
+msgid "The sensors of Home Assistant keep the same names."
+msgstr "Los sensores de Home Assistant siguen con los mismos nombres."
+
 msgid "The series code is not valid."
 msgstr "El código de la serie no es válido."
 
@@ -10202,9 +10464,6 @@ msgstr ""
 "Los desdoblamientos de este instrumento no coinciden entre cuentas, así que no se pueden calcular"
 " la posición, el gráfico ni la rentabilidad. Revisa los desdoblamientos de cada cuenta."
 
-msgid "The stored keys could not be read."
-msgstr "No se pudieron leer las claves guardadas."
-
 msgid "The suggestion changed. Reload the page and look again."
 msgstr "La sugerencia ha cambiado. Recarga la página y vuelve a mirar."
 
@@ -10255,6 +10514,9 @@ msgstr "Los dos movimientos están en la misma cuenta."
 msgid "The two movements are not for the same amount."
 msgstr "Los dos movimientos no son del mismo importe."
 
+msgid "The two passwords do not match."
+msgstr "Las dos contraseñas no coinciden."
+
 msgid "The type of an assigned account does not fit."
 msgstr "El tipo de una cuenta asignada no encaja."
 
@@ -10269,6 +10531,9 @@ msgstr "El usuario no existe."
 
 msgid "The user name is not valid."
 msgstr "El nombre de usuario no es válido."
+
+msgid "The users of this installation are replaced by those of the copy."
+msgstr "Los usuarios de esta instalación se sustituyen por los de la copia."
 
 msgid "The valuation does not exist."
 msgstr "La valoración no existe."
@@ -10460,6 +10725,12 @@ msgstr "Ya hay una cartera con ese nombre. Elige otro."
 msgid "There is already a reference with that name. Choose another one."
 msgstr "Ya hay una referencia con ese nombre. Elige otro."
 
+msgid "There is already data here"
+msgstr "Aquí ya hay datos"
+
+msgid "There is already data here. A copy can only be restored in an empty installation."
+msgstr "Aquí ya hay datos. Solo se puede restaurar en una instalación vacía."
+
 msgid "There is less than a year of values."
 msgstr "Hay menos de un año de valores."
 
@@ -10491,6 +10762,9 @@ msgstr "No hay referencia para este periodo: la comparación no es calculable."
 
 msgid "There is no value for this date: add a valuation or a purchase price."
 msgstr "No hay valor para esta fecha: añade una valoración o un precio de adquisición."
+
+msgid "There is not enough free space on this machine. Nothing has been changed."
+msgstr "No hay espacio libre suficiente en este equipo. No se ha cambiado nada."
 
 msgid "There is not enough history (three full months) for the estimated scenario."
 msgstr "No hay historial suficiente (tres meses completos) para el escenario estimado."
@@ -10617,6 +10891,9 @@ msgstr "No son lo mismo"
 msgid "They keep working. When you edit one, choose a subcategory."
 msgstr "Siguen funcionando. Cuando edites una, elige una subcategoría."
 
+msgid "They will administer Caudal:"
+msgstr "Administrarán Caudal:"
+
 msgid "They will be paid to me"
 msgstr "Me los pagarán"
 
@@ -10647,6 +10924,20 @@ msgstr "Este cargo es correcto"
 
 msgid "This column is"
 msgstr "Esta columna es"
+
+#, python-format
+msgid "This copy is from Caudal %(version)s and here you have %(here)s. Update Caudal and try again."
+msgstr ""
+"Esta copia es de Caudal %(version)s y aquí tienes la %(here)s. Actualiza Caudal y vuelve a "
+"intentarlo."
+
+#, python-format
+msgid ""
+"This copy is from a later version of Caudal and here you have %(here)s. Update Caudal and try "
+"again."
+msgstr ""
+"Esta copia es de una versión posterior de Caudal y aquí tienes la %(here)s. Actualiza Caudal y "
+"vuelve a intentarlo."
 
 msgid ""
 "This creates new accounts, so it is meant for the first load. In the preview you say where each "
@@ -10738,6 +11029,9 @@ msgstr "Esto es"
 msgid "This is the maturity"
 msgstr "Es el vencimiento"
 
+msgid "This is what the copy has"
+msgstr "Esto es lo que hay en la copia"
+
 msgid "This kind of import (Portfolio Performance or price file) cannot be edited here."
 msgstr "Este tipo de importación (Portfolio Performance o fichero de precios) no se puede editar aquí."
 
@@ -10797,6 +11091,20 @@ msgid ""
 msgstr ""
 "Este movimiento abre o cierra un depósito. Deshaz el depósito para cambiar su importe, fecha, "
 "divisa, cuenta o tipo."
+
+#, python-format
+msgid "This one has %(contents)s."
+msgstr "Esta tiene %(contents)s."
+
+msgid ""
+"This one has other data of yours: institutions, holders, import profiles, budget, portfolios, "
+"assets, loans or something else."
+msgstr ""
+"Esta tiene otros datos tuyos: entidades, titulares, perfiles de importación, presupuesto, "
+"carteras, bienes, préstamos u otra cosa."
+
+msgid "This one will have its own sensors, so that they do not get mixed."
+msgstr "Esta tendrá sus propios sensores, para que no se mezclen."
 
 msgid "This operation needs an account that tracks cash."
 msgstr "Esta operación necesita una cuenta que lleve el efectivo."
@@ -11123,6 +11431,10 @@ msgstr "Dos líneas: con la rentabilidad supuesta y con rentabilidad cero (solo 
 
 msgid "Type"
 msgstr "Tipo"
+
+#, python-format
+msgid "Type %(word)s"
+msgstr "Escribe %(word)s"
 
 msgid ""
 "Type an amount and see how to share it out without taking anything out. Nothing is saved and the "
@@ -11563,6 +11875,9 @@ msgstr "Muy débil"
 msgid "Viewer"
 msgstr "Lector"
 
+msgid "Wait a little before trying again."
+msgstr "Espera un poco antes de volver a intentarlo."
+
 msgid "Wait a minute before exporting again."
 msgstr "Espera un minuto antes de volver a exportar."
 
@@ -11620,6 +11935,9 @@ msgstr "Los pesos y los objetivos son sobre toda la cartera."
 
 msgid "What"
 msgstr "Qué"
+
+msgid "What changes here"
+msgstr "Qué cambia aquí"
 
 msgid "What changes if you take on the difference"
 msgstr "Qué cambia si asumes la diferencia"
@@ -11808,6 +12126,9 @@ msgstr "Todo el fichero"
 msgid "Whole history"
 msgstr "Histórico completo"
 
+msgid "Will you go on using the installation it comes from?"
+msgstr "¿Seguirás usando la instalación de la que viene?"
+
 msgid "Window and type"
 msgstr "Ventana y tipo"
 
@@ -11870,6 +12191,13 @@ msgstr "Con el mismo dinero en las mismas fechas, la referencia valdría lo mism
 msgid "With these conditions the payment would not cover the interest."
 msgstr "Con estas condiciones la cuota no cubriría los intereses."
 
+msgid ""
+"With this copy nobody could administer Caudal: it has no active administrator, or their initial "
+"password has expired or is about to. Nothing has been changed."
+msgstr ""
+"Con esta copia nadie podría administrar Caudal: no tiene un administrador activo, o su contraseña"
+" inicial ha caducado o está a punto. No se ha cambiado nada."
+
 msgid "Withdrawal"
 msgstr "Reintegro"
 
@@ -11910,6 +12238,10 @@ msgstr "Dentro del límite"
 msgid "Within the margin"
 msgstr "Dentro del margen"
 
+#, python-format
+msgid "Without JavaScript the file can have %(size)s MB at most."
+msgstr "Sin JavaScript, el fichero puede tener %(size)s MB como máximo."
+
 msgid "Without an account"
 msgstr "Sin cuenta"
 
@@ -11927,6 +12259,9 @@ msgstr "Sin sugerencia"
 
 msgid "Without the opening fee"
 msgstr "Sin la comisión de apertura"
+
+msgid "Without them, you will have to type them again after restoring."
+msgstr "Si las quitas, tendrás que escribirlas de nuevo después de restaurar."
 
 msgid "Work it out"
 msgstr "Calcular"
@@ -11987,6 +12322,9 @@ msgstr ""
 msgid "Write them"
 msgstr "Escribirlos"
 
+msgid "Write this password down."
+msgstr "Apunta esta contraseña."
+
 msgid "Written in the movement"
 msgstr "Anotada en el movimiento"
 
@@ -12041,6 +12379,9 @@ msgstr "Rendimiento anual antes de gastos que supones (%)"
 msgid "Yes"
 msgstr "Sí"
 
+msgid "Yes, I will use both"
+msgstr "Sí, usaré las dos"
+
 msgid "Yes, every year"
 msgstr "Sí, cada año"
 
@@ -12063,6 +12404,9 @@ msgstr ""
 
 msgid "You can archive it: it will no longer be offered, and what it has stays as it is."
 msgstr "Puedes archivarla: dejará de ofrecerse y lo que tiene se queda como está."
+
+msgid "You can install Caudal somewhere else, or first delete the data of this one in Settings."
+msgstr "Puedes instalar Caudal en otro sitio, o borrar antes los datos de este en Ajustes."
 
 msgid "You cannot change your own level."
 msgstr "No puedes cambiar tu propio nivel."
@@ -12184,6 +12528,9 @@ msgstr "una dirección de correo"
 
 msgid "an identity document number"
 msgstr "un número de documento de identidad"
+
+msgid "and"
+msgstr "y"
 
 #, python-format
 msgid "and %(n)s more"
@@ -12708,6 +13055,12 @@ msgstr "año"
 msgid "yes"
 msgstr "sí"
 
+msgid "you, as you are now"
+msgstr "tú, igual que ahora"
+
+msgid "you, because you are in the configuration of the add-on"
+msgstr "tú, porque estás en la configuración del complemento"
+
 #, python-brace-format
 msgid "{n} new error"
 msgid_plural "{n} new errors"
@@ -12823,6 +13176,9 @@ msgstr ""
 
 #~ msgid "Average deviation of the forecast"
 #~ msgstr "Desviación media de la previsión"
+
+#~ msgid "Backup"
+#~ msgstr ""
 
 #~ msgid ""
 #~ "Buying or selling an asset moves money but is"
@@ -13199,6 +13555,9 @@ msgstr ""
 
 #~ msgid "The others"
 #~ msgstr "Los demás"
+
+#~ msgid "The stored keys could not be read."
+#~ msgstr "No se pudieron leer las claves guardadas."
 
 #~ msgid "The window is not valid: the start must not be after the end and it can span at most 731 days."
 #~ msgstr "La ventana no es válida: el inicio no puede ser posterior al fin y abarca como máximo 731 días."

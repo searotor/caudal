@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "backup/_parts.html" as parts with context %}
+{% set nav_current = "/backup" %}
+{% set work = data.state.working %}
+{% set seen = data.preview %}
+{% set word = _("RESTORE") %}
+{% block title %}{{ _("Restore a copy") }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">
+{% if work == "check" %}{{ parts.again(3) }}{% elif work == "restore" %}{{ parts.again(20) }}{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/backup.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% macro who(a) %}{% if a.origin == "copy" %}{{ a.name | free_text }}{{ _(", from the copy") }}{% elif a.origin == "here" %}{{ a.name | free_text }}{{ _(", from this installation") }}{% elif a.origin == "you_option" %}{{ _("you, because you are in the configuration of the add-on") }}{% else %}{{ _("you, as you are now") }}{% endif %}{% endmacro %}
+{% block content %}
+<div data-page="backup-restore" data-working="{{ work or '' }}" data-boot="{{ data.state.boot }}" data-chunk="{{ data.chunk_bytes }}" data-choose="{{ _('Choose the file of the copy first.') }}">
+{{ ui.page_header(_("Backup and restore")) }}
+{{ parts.tabs("/backup/restore") }}
+{% if data.state.outcome == "placed" %}{{ ui.alert("success", _("The copy was restored.")) }}
+{% elif data.state.outcome %}{{ ui.alert("error", _("The copy could not be restored. This installation is as it was.")) }}{% endif %}
+<section class="card" id="restore-done" aria-labelledby="restore-done-title" hidden>
+  <h2 id="restore-done-title" tabindex="-1">{{ _("Copy restored") }}</h2>
+  {% if seen %}<p>{% if seen.accounts == 1 %}{{ _("Here you have %(contents)s.") % {"contents": parts.holds(seen.accounts, seen.movements)} }}{% else %}{{ _("Here are your %(contents)s.") % {"contents": parts.holds(seen.accounts, seen.movements)} }}{% endif %}{% if mode == "standalone" %} {% if seen.keeps_users %}{{ _("Sign in again.") }}{% else %}{{ _("Sign in again, with a user of the copy.") }}{% endif %}{% endif %}</p>{% endif %}
+  <div class="form-actions"><a class="btn btn-primary" href="{{ base_path }}/">{{ _("Open Caudal") }}</a></div>
+</section>
+{% if not data.contents.empty and not work %}
+<section class="card" aria-labelledby="restore-full-title">
+  <h2 id="restore-full-title">{{ _("There is already data here") }}</h2>
+  <p>{{ _("A copy can only be restored in an empty installation of Caudal, so that nothing you have is lost or mixed.") }}</p>
+  <p>{% if data.contents.accounts or data.contents.movements %}{{ _("This one has %(contents)s.") % {"contents": parts.holds(data.contents.accounts, data.contents.movements)} }}{% else %}{{ _("This one has other data of yours: institutions, holders, import profiles, budget, portfolios, assets, loans or something else.") }}{% endif %} {{ _("You can install Caudal somewhere else, or first delete the data of this one in Settings.") }}</p>
+  <div class="form-actions"><a class="btn btn-secondary" href="{{ base_path }}/settings">{{ _("Go to Settings") }}</a></div>
+</section>
+{% else %}
+<nav aria-label="{{ _('Steps') }}" class="steps" id="restore-steps">
+  <ol>{% for s in [_("File"), _("Review"), _("Confirm")] %}<li{% if loop.index == (2 if seen else 1) %} aria-current="step"{% endif %}>{{ s }}</li>{% endfor %}</ol>
+</nav>
+{{ parts.working("restore-checking", _("Checking the copy"), _("Nothing changes yet."), work == "check") }}
+{{ parts.working("restore-placing", _("Restoring"), _("Caudal is restarting. Do not close this page."), work == "restore") }}
+{% if seen %}
+<form method="post" action="{{ base_path }}/backup/restore/cancel" id="restore-cancel" data-json-form data-redirect="/backup/restore">{{ ui.csrf() }}</form>
+<form method="post" action="{{ base_path }}/backup/restore/confirm" id="restore-confirm" data-json-form data-redirect="none"{% if work %} hidden{% endif %}>
+  {{ ui.csrf() }}
+  {% if mode == "ingress" %}<input type="hidden" name="confirmation" value="confirm">{% endif %}
+  <section class="card" id="restore-review" aria-labelledby="restore-review-title">
+    <h2 id="restore-review-title" tabindex="-1" data-focus>{{ _("This is what the copy has") }}</h2>
+    <dl class="kv">
+      <dt>{{ _("Made with") }}</dt><dd>Caudal {{ seen.version }}{% if seen.version == data.here %}{{ _(", the same you have here") }}{% else %} {{ _("(here you have %(version)s)") % {"version": data.here} }}{% endif %}</dd>
+      <dt>{{ _("Accounts") }}</dt><dd>{{ ui.num(seen.accounts) }}</dd>
+      <dt>{{ _("Movements") }}</dt><dd>{{ ui.num(seen.movements) }}{% if seen.first %}{{ _(", from %(first)s to %(last)s") % {"first": ui.fdate(seen.first) | striptags, "last": ui.fdate(seen.last) | striptags} }}{% endif %}</dd>
+      {% if seen.users %}<dt>{{ _("Users") }}</dt><dd>{{ ui.num(seen.users) }}</dd>{% endif %}
+    </dl>
+    {% if seen.older %}<p class="muted mt">{{ _("It is from an earlier version. Caudal will bring it up to date when restoring it.") }}</p>{% endif %}
+    <h3 class="mt">{{ _("What changes here") }}</h3>
+    <ul>
+      <li>{{ _("All the data and settings of the copy come in.") }}</li>
+      <li>{% if seen.keeps_users %}{{ _("The copy comes from Home Assistant and has no users with a password: the users of this installation stay.") }}{% elif seen.unused_users %}{{ ngettext("The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with their Home Assistant user.", "The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters with their Home Assistant user.", seen.unused_users) % {"n": seen.unused_users} }} {{ _("The levels given in this installation are lost, except those of the administrators below.") }}{% else %}{{ _("The users of this installation are replaced by those of the copy.") }}{% endif %}</li>
+      {% if seen.replaces_categories %}<li>{{ _("The categories you created in this installation are also replaced.") }}</li>{% endif %}
+      <li>{{ _("They will administer Caudal:") }} {% for a in seen.administrators[:5] %}<strong>{{ who(a) }}</strong>{% if not loop.last %}; {% endif %}{% endfor %}.
+        {% if seen.administrators | length > 5 %}
+        <details id="restore-administrators">
+          <summary>{{ ngettext("Show %(n)s more administrator", "Show %(n)s more administrators", seen.administrators | length - 5) % {"n": seen.administrators | length - 5} }}</summary>
+          <ul>{% for a in seen.administrators[5:] %}<li>{{ who(a) }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}</li>
+    </ul>
+    {% if seen.asks_sensors %}
+    <fieldset>
+      <legend>{{ _("Will you go on using the installation it comes from?") }}</legend>
+      <div class="field field-check">
+        <input type="radio" name="both" id="restore-replaces" value="false"{% if not data.both %} checked{% endif %} aria-describedby="restore-replaces-help">
+        <label for="restore-replaces">{{ _("No, this one replaces it") }}</label>
+        <p class="help" id="restore-replaces-help">{{ _("The sensors of Home Assistant keep the same names.") }}</p>
+      </div>
+      <div class="field field-check">
+        <input type="radio" name="both" id="restore-both" value="true"{% if data.both %} checked{% endif %} aria-describedby="restore-both-help">
+        <label for="restore-both">{{ _("Yes, I will use both") }}</label>
+        <p class="help" id="restore-both-help">{{ _("This one will have its own sensors, so that they do not get mixed.") }}</p>
+      </div>
+    </fieldset>
+    {% endif %}
+    <div class="form-actions mt">
+      <button type="button" class="btn btn-primary" id="restore-next" hidden>{{ _("Continue") }}</button>
+      <button type="submit" class="btn btn-secondary" form="restore-cancel">{{ _("Cancel") }}</button>
+    </div>
+  </section>
+  <section class="card" id="restore-last" aria-labelledby="restore-last-title">
+    <h2 id="restore-last-title" tabindex="-1">{{ _("Confirm the restoration") }}</h2>
+    <p>{{ _("Caudal will change everything at once and restart. If something fails, this installation stays as it was.") }}</p>
+    <div class="field">
+      <label for="restore-word">{{ _("Type %(word)s") % {"word": word} }}</label>
+      <input type="text" id="restore-word" name="word" required autocomplete="off" autocapitalize="characters" data-word="{{ word }}">
+    </div>
+    {{ parts.problem(data.state.error, data.sent) }}
+    <div class="form-actions mt">
+      <button type="submit" class="btn btn-primary" id="restore-do">{{ _("Restore") }}</button>
+      <button type="button" class="btn btn-secondary" id="restore-back" hidden>{{ _("Back") }}</button>
+    </div>
+  </section>
+</form>
+{% else %}
+<section class="card" id="restore-file" aria-labelledby="restore-file-title"{% if work %} hidden{% endif %}>
+  <h2 id="restore-file-title" tabindex="-1">{{ _("Choose the copy") }}</h2>
+  <form method="post" action="{{ base_path }}/backup/restore/upload" enctype="multipart/form-data" class="form" id="restore-upload">
+    {{ ui.csrf() }}
+    {{ ui.field("file", _("File of the copy"), type="file", required=true, id="restore-input", attrs={"accept": ".caudal"}) }}
+    <noscript><p class="help">{{ _("Without JavaScript the file can have %(size)s MB at most.") % {"size": data.form_bytes // 1000000} }}</p></noscript>
+    {{ ui.field("password", _("Password of the copy"), type="password", required=true, autocomplete="off", id="restore-password", help=_("The one you typed when you made it, not the one to sign in to Caudal.")) }}
+    {{ parts.problem(data.state.error, data.sent) }}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Check the copy") }}</button></div>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

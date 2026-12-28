@@ -95,7 +95,7 @@ def test_uvicorn_runs_without_proxy_headers_or_server_header(
     import app.__main__ as entry
 
     captured: dict[str, Any] = {}
-    monkeypatch.setattr(entry.uvicorn, "run", lambda app, **kw: captured.update(kw))
+    monkeypatch.setattr(entry, "_serve", lambda app, root, **kw: captured.update(kw))
     monkeypatch.setattr(tempfile, "tempdir", tempfile.tempdir)  # main() changes it
     monkeypatch.setenv("CAUDAL_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)

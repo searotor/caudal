@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from datetime import date, timedelta
 from decimal import Decimal
@@ -114,22 +115,92 @@ def test_damaged_key_file_does_not_stop_the_run(
     assert prices(factory, ids["etf"])  # the other provider still worked
 
 
-def test_key_file_readable_by_others_is_refused(
+def test_key_file_readable_by_others_is_made_private_again(
+    factory: sessionmaker[Session], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    keys.set("eodhd", ApiKey("test-key-0123456789"), ADMIN)
+    file = tmp_path / "provider_keys.json"
+    file.chmod(0o644)
+    assert keys.get("eodhd") == ApiKey("test-key-0123456789")
+    assert file.stat().st_mode & 0o777 == 0o600
+    assert "W_KEYS_MODE_FIXED" in caplog.text
+    assert "test-key" not in caplog.text
+
+
+def test_key_file_with_another_name_is_refused_and_can_be_replaced(
     factory: sessionmaker[Session], tmp_path: Path
 ) -> None:
     keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
     keys.set("eodhd", ApiKey("test-key-0123456789"), ADMIN)
-    (tmp_path / "provider_keys.json").chmod(0o644)
+    file, other = tmp_path / "provider_keys.json", tmp_path / "other"
+    file.chmod(0o644)
+    other.hardlink_to(file)
     with pytest.raises(KeyStoreError) as e:
         keys.get("eodhd")
     assert e.value.code == "E_KEYS_MODE"
+    keys.set("eodhd", ApiKey("new-key-0123456789"), ADMIN)
+    assert keys.get("eodhd") == ApiKey("new-key-0123456789")
+    assert "test-key-0123456789" in other.read_text()  # the other name was not written to
+
+
+@pytest.mark.parametrize("damage", ["text", "link", "folder_link", "big"])
+def test_a_key_can_be_saved_or_deleted_over_a_damaged_file(
+    factory: sessionmaker[Session], tmp_path: Path, damage: str
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    file, target = tmp_path / "provider_keys.json", tmp_path / "target"
+    target.write_text("untouched")
+    for key in (ApiKey("new-key-0123456789"), None):
+        file.unlink(missing_ok=True)
+        if damage == "text":
+            file.write_text("{not json")
+        elif damage == "big":
+            file.write_text(" " * 100_000)
+        else:
+            file.symlink_to(target if damage == "link" else tmp_path)
+        with pytest.raises(KeyStoreError):
+            keys.get("eodhd")
+        keys.set("eodhd", key, ADMIN)
+        assert keys.get("eodhd") == key
+        assert target.read_text() == "untouched"
+        assert file.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("date_", ["", "yesterday", "2025-13-01T00:00:00+00:00"])
+def test_a_key_without_a_valid_date_is_a_damaged_file(
+    factory: sessionmaker[Session], tmp_path: Path, date_: str
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    entry = {"key": "k" * 20, "set_at": date_}
+    keys.path.write_text(json.dumps({"keys": {"eodhd": entry}}))
+    with pytest.raises(KeyStoreError) as e:
+        keys.is_set("eodhd")
+    assert e.value.code == "E_KEYS_INVALID"
+
+
+@pytest.mark.parametrize("kind", ["folder", "pipe"])
+def test_something_else_in_the_place_of_the_key_file(
+    factory: sessionmaker[Session], tmp_path: Path, kind: str
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    keys.path.mkdir() if kind == "folder" else os.mkfifo(keys.path)
+    before = len(list(Path("/proc/self/fd").iterdir()))
+    for _ in range(5):
+        with pytest.raises(KeyStoreError) as e:
+            keys.is_set("eodhd")
+        assert e.value.code == "E_KEYS_INVALID"
+    assert len(list(Path("/proc/self/fd").iterdir())) == before  # no descriptor is left open
+    if kind == "folder":
+        with pytest.raises(KeyStoreError) as e:
+            keys.set("eodhd", ApiKey("new-key-0123456789"), ADMIN)
+        assert e.value.code == "E_KEYS_SAVE"
+        assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".provider")] == []
 
 
 def test_a_leftover_temporary_file_does_not_block_saving(
     factory: sessionmaker[Session], tmp_path: Path
 ) -> None:
-    import os
-
     (tmp_path / f".provider_keys.json.{os.getpid()}.tmp").write_text("old")
     keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
     keys.set("eodhd", ApiKey("test-key-0123456789"), ADMIN)

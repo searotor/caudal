@@ -158,6 +158,11 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `E_SNAPSHOT_INTEGRITY` | La nueva instantánea no pasa la comprobación de integridad. No se usa; se conserva la anterior. | Revisa la base de datos viva: si está dañada, al arrancar aparece `E_DB_INTEGRITY`. Después repite la copia. |
 | `E_RESTORE_INTEGRITY` | La instantánea que se iba a restaurar no pasa la comprobación de integridad. No se restaura nada. | Restaura una copia anterior ([Copias de seguridad](13-backup-restore.md)). |
 | `E_RESTORE_UNREADABLE` | La instantánea no se puede abrir como base de datos. | Restaura una copia anterior. |
+| `E_RESTORE_PLACE` | No se pudieron mover los ficheros de una copia restaurada desde la pantalla. No se pierde nada: están en `/data/restore`. | Revisa el espacio libre y los permisos de `/data`, no borres `/data/restore` y vuelve a arrancar: sigue donde se quedó. |
+| `E_UNHANDLED` | Fallo no previsto al arrancar. | Vuelve a arrancar. Si se repite, abre una incidencia con las líneas del registro, que no llevan tus datos. |
+| `RESTORE_UNDONE` | La instalación restaurada no arrancó (`not_started`), o el sistema la paró en tres arranques seguidos (`killed`), y ha vuelto la que había. | Tus datos están como antes. Con `not_started`, mira el código de la línea anterior (`STARTUP_REFUSED`). Con `killed`, lo normal es que falte memoria: dale más al contenedor y restaura otra vez. |
+| `W_RESTORE_START` | Aviso: no se pudo anotar un arranque de la instalación restaurada. | Comprueba que hay espacio libre en `/data`. |
+| `RESTORE_DISCARDED` | No se hizo la restauración: faltaba parte de la copia (`incomplete`) o alguien añadió datos antes del reinicio (`not_empty`). No se ha cambiado nada. | Vuelve a restaurar la copia en una instalación vacía. |
 | `E_RESTORE_FAILED` | No se pudo copiar la instantánea a `/data`. | Revisa el espacio libre y los permisos de `/data`, y vuelve a arrancar. |
 | `I_RESTORED` | Información, no un error: `dbtool.py restore` puso la instantánea en su sitio. | Nada. Comprueba las cifras en **Resumen**. |
 | `W_PERM_DB` | Aviso: `caudal.db` es legible por otros usuarios. | Pon permisos `0600`. |
@@ -165,6 +170,7 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `W_PERM_DB_SHM` | Aviso: el fichero `caudal.db-shm` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_SECRET_KEY` | Aviso: `secret.key` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_PEPPER_KEY` | Aviso: `pepper.key` es legible por otros usuarios. | Pon permisos `0600`. |
+| `W_KEYS_MODE_FIXED` | Aviso: otros usuarios podían leer un fichero de claves (`secret.key`, `pepper.key` o `provider_keys.json`; el registro dice cuál: `secret`, `pepper` o `providers`); Caudal lo ha vuelto a hacer privado (`0600`). | Nada. Si otra persona puede entrar en ese equipo o en sus copias, cambia la clave en el proveedor. |
 | `W_PERM_TMP` | Aviso: la carpeta `tmp` es legible por otros usuarios. | Pon permisos `0700`. |
 | `W_PERM_TMP_FILE` | Aviso: un fichero de `tmp` es legible por otros usuarios. | Pon permisos `0600`, o borra el fichero. |
 | `E_WIPE_COPIES` | El borrado total eliminó los datos, pero no una copia de `pre-migration/` o `snapshot/`, o no pudo vaciar el diario de la base de datos. | Reinicia Caudal (en Home Assistant, el add-on): lo reintenta en cada arranque y una vez al día, solo con lo que había antes del borrado. En Docker, si sigue, revisa que esas carpetas no sean enlaces. |
@@ -339,6 +345,17 @@ repórtalo.
 | `E_TAX_COUNTRY` | Elige antes tu país en los ajustes generales. |
 | `E_TAX_BRACKETS` | Pon de 1 a 8 tramos: el primero desde 0 y cada uno mayor que el anterior. |
 | `E_TAX_RULES_MAX` | Ya hay 200 reglas de retención. Borra antes una que no necesites. |
+| `E_BACKUP_OPEN` | No se ha podido abrir la copia: la contraseña no es correcta o el fichero está dañado. No se ha cambiado nada. Si has perdido la contraseña, haz otra copia en la instalación original. |
+| `E_BACKUP_NO_ADMIN` | Con esta copia nadie podría administrar Caudal: no tiene un administrador activo, o su contraseña inicial ha caducado o está a punto. Haz otra copia después de que un administrador haya cambiado su contraseña. |
+| `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | La copia es de una versión posterior. Actualiza Caudal y vuelve a intentarlo. |
+| `E_BACKUP_NOT_EMPTY` | Aquí ya hay datos. Restaura en una instalación vacía o borra antes los datos en Ajustes. |
+| `E_BACKUP_SPACE` | No hay espacio libre suficiente. Hace falta dos veces el tamaño de la base de datos, y cuatro si la copia es de una versión anterior. |
+| `E_BACKUP_DATABASE` | No se ha podido hacer la copia: la base de datos está dañada o no es como la crea Caudal. Restaura una copia anterior. |
+| `E_BACKUP_BUSY` | Ya hay otra copia o restauración en marcha. Espera a que termine. |
+| `E_BACKUP_EXPIRED`, `E_BACKUP_CHUNK` | El fichero no llegó completo o ha pasado una hora. Vuelve a elegirlo. |
+| `E_BACKUP_THROTTLED` | Demasiados intentos seguidos. Espera los segundos que dice la pantalla. |
+| `E_BACKUP_LARGE` | La copia es demasiado grande. |
+| `E_BACKUP_PASSWORD_MATCH` | Las dos contraseñas no coinciden. |
 | `E_WIPE_COPIES` | Los datos se han borrado, pero todavía no se ha podido eliminar una copia de la base de datos. Reinicia Caudal (en Home Assistant, reinicia el add-on): lo reintenta en cada arranque y una vez al día. |
 | `E_TAX_RULE_NOT_FOUND` | Esa regla ya no existe. Recarga la página. |
 | `E_NOTHING_TO_ADJUST` | La cuenta ya está conciliada; no hay nada que ajustar. |
@@ -498,7 +515,10 @@ repórtalo.
 | `E_PROVIDER_COOKIE` | La respuesta del proveedor no está permitida. |
 | `E_PROVIDER_INTERNAL` | El proveedor falló de forma inesperada. |
 | `E_SOURCE_GONE` | Esa fuente de precios ya no existe. |
-| `E_KEYS_INVALID` | No se pudieron leer las claves guardadas. |
+| `E_KEYS_SAVE` | No se ha podido guardar la clave. Comprueba que hay espacio libre y que `provider_keys.json`, en la carpeta de datos, no es una carpeta. |
+| `E_KEYS_INVALID` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
+| `E_KEYS_MODE` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
+| `E_KEYS_SYMLINK` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
 | `E_PROFILE_ENCODING` | El texto del perfil tiene una codificación no válida. |
 | `E_ENCODING` | La codificación del fichero no es válida. |
 | `E_CSV_FORMAT` | El fichero CSV no es válido. |

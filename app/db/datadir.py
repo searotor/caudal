@@ -9,13 +9,14 @@ import logging
 import os
 import secrets
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from sqlalchemy import Connection, delete, select
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.backup.place import Outcome, PlaceError, place_pending
 from app.core.types import SYSTEM_ACTOR
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
@@ -47,6 +48,7 @@ class DataPaths:
     secret_key: Path
     pepper_key: Path
     tmp: Path
+    restored: Outcome | None = None  # what this start did with a copy that was waiting
 
 
 def data_paths(root: Path) -> DataPaths:
@@ -213,6 +215,11 @@ def prepare_data_dir(root: Path, *, accept_new_keys: bool = False) -> DataPaths:
         raise DataDirError("E_DATA_SYMLINK")
     paths.tmp.mkdir(mode=DIR_MODE, exist_ok=True)
     paths.tmp.chmod(DIR_MODE)
+    # First of all: a restoration cut half way is completed before anyone looks at the files.
+    try:
+        paths = replace(paths, restored=place_pending(root))
+    except PlaceError as exc:
+        raise DataDirError(exc.code) from None
     _refuse_a_lost_database(paths)
     # The database is created before the keys: keys without a database always mean it was lost.
     engine = create_db_engine(paths.db)
@@ -230,6 +237,43 @@ def prepare_data_dir(root: Path, *, accept_new_keys: bool = False) -> DataPaths:
     _create_key(paths.secret_key)
     _create_key(paths.pepper_key)
     return paths
+
+
+def make_private(fd: int) -> bool:
+    """Take back the access of others to a file of ours (moving or restoring data can widen it).
+
+    Returns whether anything was changed. Raises ``PermissionError`` when it is not a regular file
+    that is ours alone: a file of someone else, or one with a second name, is not trusted.
+    """
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode):
+        raise PermissionError
+    if not info.st_mode & 0o077:
+        return False
+    if info.st_uid != os.geteuid() or info.st_nlink != 1:
+        raise PermissionError
+    os.fchmod(fd, FILE_MODE)
+    return True
+
+
+def repair_key_files(paths: DataPaths) -> None:
+    """Make the key files private again at start; what cannot be repaired is only reported."""
+    for which, path in (
+        ("secret", paths.secret_key),
+        ("pepper", paths.pepper_key),
+        ("providers", paths.root / "provider_keys.json"),
+    ):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        except OSError:
+            continue  # missing, a link or unreadable: whoever reads it says so
+        try:
+            if make_private(fd):
+                log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED", which=which)
+        except OSError:
+            continue  # check_permissions warns
+        finally:
+            os.close(fd)
 
 
 def check_permissions(paths: DataPaths) -> list[str]:

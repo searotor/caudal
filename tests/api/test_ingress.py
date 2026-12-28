@@ -134,6 +134,13 @@ def test_viewer_cannot_post_anything(ingress: Harness) -> None:
         previews
     )
     assert sorted({d.path for d in ROUTES if not d.writes} - set(previews)) == [
+        "/backup/create",
+        "/backup/restore/cancel",
+        "/backup/restore/check",
+        "/backup/restore/chunk",
+        "/backup/restore/confirm",
+        "/backup/restore/start",
+        "/backup/restore/upload",
         "/categories/rules/apply/preview",
         "/export/data",
         "/export/profiles",

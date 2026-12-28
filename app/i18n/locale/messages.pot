@@ -76,6 +76,12 @@ msgid "%(m)s movements, %(p)s profiles"
 msgstr ""
 
 #, python-format
+msgid "%(n)s account"
+msgid_plural "%(n)s accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s account whose interest and withholdings do not match in %(year)s"
 msgid_plural "%(n)s accounts whose interest and withholdings do not match in %(year)s"
 msgstr[0] ""
@@ -540,6 +546,10 @@ msgid "(average savings)"
 msgstr ""
 
 #, python-format
+msgid "(here you have %(version)s)"
+msgstr ""
+
+#, python-format
 msgid "(limit %(limit)s)"
 msgstr ""
 
@@ -547,6 +557,19 @@ msgid "(no header)"
 msgstr ""
 
 msgid "(top level)"
+msgstr ""
+
+#, python-format
+msgid ", from %(first)s to %(last)s"
+msgstr ""
+
+msgid ", from the copy"
+msgstr ""
+
+msgid ", from this installation"
+msgstr ""
+
+msgid ", the same you have here"
 msgstr ""
 
 msgid "0 = no reminder."
@@ -694,6 +717,11 @@ msgid "A column of the profile is not in the file."
 msgstr ""
 
 msgid "A column of the profile matches more than one column of the file."
+msgstr ""
+
+msgid ""
+"A copy can only be restored in an empty installation of Caudal, so that nothing you have is lost "
+"or mixed."
 msgstr ""
 
 msgid "A date of the asset is not valid."
@@ -1317,6 +1345,9 @@ msgstr ""
 msgid "All the advances"
 msgstr ""
 
+msgid "All the data and settings of the copy come in."
+msgstr ""
+
 msgid "All the money that came in or went out, on its own date, put into the reference you choose."
 msgstr ""
 
@@ -1477,6 +1508,9 @@ msgid "An item with that name already exists."
 msgstr ""
 
 msgid "Analyze the file"
+msgstr ""
+
+msgid "Another copy or restoration is in progress. Wait for it to finish."
 msgstr ""
 
 msgid "Another export is being prepared. Wait a few seconds and try again."
@@ -1707,6 +1741,9 @@ msgstr ""
 msgid "Assumed yearly return (%)"
 msgstr ""
 
+msgid "At least 12 characters."
+msgstr ""
+
 msgid "At least 12 characters. A passphrase of several words is best."
 msgstr ""
 
@@ -1824,6 +1861,9 @@ msgid "Back to the targets"
 msgstr ""
 
 msgid "Back to users"
+msgstr ""
+
+msgid "Backup and restore"
 msgstr ""
 
 msgid "Balance"
@@ -2145,6 +2185,16 @@ msgstr ""
 msgid "Caudal cannot build it reliably, for this reason:"
 msgstr ""
 
+msgid ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+msgstr ""
+
+msgid ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+msgstr ""
+
 #, python-format
 msgid "Caudal computes %(v)s"
 msgstr ""
@@ -2152,6 +2202,9 @@ msgstr ""
 msgid ""
 "Caudal connects to GitHub only when you press «Look for new profiles». It sends nothing about you"
 " or your data, and nothing is added or replaced by itself."
+msgstr ""
+
+msgid "Caudal does not keep it. If you lose it, nobody will be able to open the copy."
 msgstr ""
 
 msgid ""
@@ -2162,6 +2215,9 @@ msgstr ""
 msgid ""
 "Caudal has no administrators: a Home Assistant administrator must enter at least one username in "
 "the admins option of the add-on"
+msgstr ""
+
+msgid "Caudal is restarting. Do not close this page."
 msgstr ""
 
 msgid ""
@@ -2194,6 +2250,11 @@ msgstr ""
 msgid ""
 "Caudal uses this category itself, so it cannot be archived. You can rename it and add "
 "subcategories to it."
+msgstr ""
+
+msgid ""
+"Caudal will change everything at once and restart. If something fails, this installation stays as"
+" it was."
 msgstr ""
 
 msgid "Cell"
@@ -2308,6 +2369,9 @@ msgstr ""
 msgid "Check its movements"
 msgstr ""
 
+msgid "Check the copy"
+msgstr ""
+
 msgid "Check when the bank charges the interest."
 msgstr ""
 
@@ -2315,6 +2379,9 @@ msgid "Checked with the bank"
 msgstr ""
 
 msgid "Checked with the bank or broker"
+msgstr ""
+
+msgid "Checking the copy"
 msgstr ""
 
 msgid "Choose"
@@ -2374,7 +2441,13 @@ msgstr ""
 msgid "Choose the charges"
 msgstr ""
 
+msgid "Choose the copy"
+msgstr ""
+
 msgid "Choose the entry"
+msgstr ""
+
+msgid "Choose the file of the copy first."
 msgstr ""
 
 msgid "Choose the months, including the month of the first date."
@@ -2558,6 +2631,9 @@ msgstr ""
 msgid "Confirm the import"
 msgstr ""
 
+msgid "Confirm the restoration"
+msgstr ""
+
 msgid "Confirm this match"
 msgstr ""
 
@@ -2581,6 +2657,9 @@ msgstr ""
 msgid "Conservative"
 msgstr ""
 
+msgid "Contains"
+msgstr ""
+
 msgid "Continue"
 msgstr ""
 
@@ -2601,6 +2680,12 @@ msgid "Copied."
 msgstr ""
 
 msgid "Copy"
+msgstr ""
+
+msgid "Copy created"
+msgstr ""
+
+msgid "Copy restored"
 msgstr ""
 
 msgid "Corrected"
@@ -2711,6 +2796,9 @@ msgstr ""
 msgid "Create the advance"
 msgstr ""
 
+msgid "Create the copy"
+msgstr ""
+
 msgid "Create the first administrator"
 msgstr ""
 
@@ -2745,6 +2833,9 @@ msgid "Creating a new movement."
 msgstr ""
 
 msgid "Creating a new planned item."
+msgstr ""
+
+msgid "Creating the copy"
 msgstr ""
 
 msgid "Credit"
@@ -3243,11 +3334,17 @@ msgid ""
 "%(pct)s %%)."
 msgstr ""
 
+msgid "Download"
+msgstr ""
+
 msgid "Download all prices"
 msgstr ""
 
 #, python-format
 msgid "Download finished: %(n)s new or updated prices."
+msgstr ""
+
+msgid "Download it and keep it outside this machine. Caudal deletes its own copy within an hour."
 msgstr ""
 
 msgid "Download the data"
@@ -3467,6 +3564,9 @@ msgid "Enabled"
 msgstr ""
 
 msgid "Encoding"
+msgstr ""
+
+msgid "Encrypted copy"
 msgstr ""
 
 msgid "Enter a positive number; Caudal applies the sign of the type."
@@ -3737,6 +3837,9 @@ msgid "File"
 msgstr ""
 
 msgid "File editing tools"
+msgstr ""
+
+msgid "File of the copy"
 msgstr ""
 
 msgid "File of this format"
@@ -4073,6 +4176,9 @@ msgstr ""
 msgid "Given on"
 msgstr ""
 
+msgid "Go to Settings"
+msgstr ""
+
 msgid "Go to a month"
 msgstr ""
 
@@ -4129,6 +4235,14 @@ msgstr ""
 
 #, python-format
 msgid "Help: %(field)s"
+msgstr ""
+
+#, python-format
+msgid "Here are your %(contents)s."
+msgstr ""
+
+#, python-format
+msgid "Here you have %(contents)s."
 msgstr ""
 
 msgid "Hide"
@@ -4486,6 +4600,9 @@ msgid "Inactive"
 msgstr ""
 
 msgid "Inbound"
+msgstr ""
+
+msgid "Include the keys of the price providers"
 msgstr ""
 
 msgid "Include the payments in the forecast"
@@ -4864,6 +4981,9 @@ msgid ""
 "it."
 msgstr ""
 
+msgid "It is from an earlier version. Caudal will bring it up to date when restoring it."
+msgstr ""
+
 msgid "It is in another currency."
 msgstr ""
 
@@ -4909,6 +5029,9 @@ msgid "It is up to date"
 msgstr ""
 
 msgid "It looks like the withholding of an interest, but it is in another category."
+msgstr ""
+
+msgid "It may take a few minutes if there is a lot of data."
 msgstr ""
 
 msgid ""
@@ -4998,6 +5121,11 @@ msgid "July"
 msgstr ""
 
 msgid "June"
+msgstr ""
+
+msgid ""
+"Keep all your data, users and settings in a single encrypted file. Use it to move Caudal to "
+"another installation or to have a separate copy."
 msgstr ""
 
 msgid "Keep it up to date and offer it for assets"
@@ -5308,10 +5436,16 @@ msgstr ""
 msgid "Lowest month"
 msgstr ""
 
+msgid "Made with"
+msgstr ""
+
 msgid "Main home"
 msgstr ""
 
 msgid "Main menu"
+msgstr ""
+
+msgid "Make a copy"
 msgstr ""
 
 msgid "Manage counterparties"
@@ -5993,6 +6127,9 @@ msgstr ""
 msgid "No, gross"
 msgstr ""
 
+msgid "No, this one replaces it"
+msgstr ""
+
 msgid "None"
 msgstr ""
 
@@ -6098,6 +6235,9 @@ msgid "Nothing can be imported while a row has errors. Fix the file and upload i
 msgstr ""
 
 msgid "Nothing changes until you accept it."
+msgstr ""
+
+msgid "Nothing changes yet."
 msgstr ""
 
 msgid ""
@@ -6359,6 +6499,9 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
+msgid "Open Caudal"
+msgstr ""
+
 msgid "Open First steps"
 msgstr ""
 
@@ -6577,6 +6720,9 @@ msgid "Partial: up to today"
 msgstr ""
 
 msgid "Password"
+msgstr ""
+
+msgid "Password of the copy"
 msgstr ""
 
 msgid "Past prices from a file"
@@ -7023,6 +7169,9 @@ msgstr ""
 msgid "Quarterly"
 msgstr ""
 
+msgid "RESTORE"
+msgstr ""
+
 msgid "Raise the priority"
 msgstr ""
 
@@ -7226,6 +7375,9 @@ msgstr ""
 msgid "Repeat the new password"
 msgstr ""
 
+msgid "Repeat the password"
+msgstr ""
+
 msgid "Repeated rows"
 msgstr ""
 
@@ -7274,6 +7426,9 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
+msgid "Restore a copy"
+msgstr ""
+
 msgid "Restore account"
 msgstr ""
 
@@ -7287,6 +7442,9 @@ msgid "Restore instrument"
 msgstr ""
 
 msgid "Restore portfolio"
+msgstr ""
+
+msgid "Restoring"
 msgstr ""
 
 msgid "Result"
@@ -7886,6 +8044,12 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
+#, python-format
+msgid "Show %(n)s more administrator"
+msgid_plural "Show %(n)s more administrators"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Show all the movements"
 msgstr ""
 
@@ -7920,6 +8084,9 @@ msgstr ""
 msgid "Show the new prices"
 msgstr ""
 
+msgid "Show the passwords"
+msgstr ""
+
 msgid "Show the resulting rate"
 msgstr ""
 
@@ -7933,6 +8100,12 @@ msgid "Sign"
 msgstr ""
 
 msgid "Sign in"
+msgstr ""
+
+msgid "Sign in again, with a user of the copy."
+msgstr ""
+
+msgid "Sign in again."
 msgstr ""
 
 msgid "Sign out"
@@ -8570,6 +8743,11 @@ msgstr ""
 msgid "The averaging window is not valid."
 msgstr ""
 
+msgid ""
+"The backups of Home Assistant already include Caudal. If you only want to go back on this same "
+"machine, use those."
+msgstr ""
+
 msgid "The balance does not match the movements."
 msgstr ""
 
@@ -8622,6 +8800,9 @@ msgid "The catalog is already being checked. Wait for it to finish."
 msgstr ""
 
 msgid "The categories could not be loaded."
+msgstr ""
+
+msgid "The categories you created in this installation are also replaced."
 msgstr ""
 
 msgid "The category does not exist."
@@ -8678,6 +8859,41 @@ msgid "The check found possible personal data in this profile. Review it before 
 msgstr ""
 
 msgid "The columns of the CSV file are not the expected ones."
+msgstr ""
+
+msgid ""
+"The copy comes from Home Assistant and has no users with a password: the users of this "
+"installation stay."
+msgstr ""
+
+msgid "The copy could not be made: the database of Caudal is damaged."
+msgstr ""
+
+msgid ""
+"The copy could not be opened. The password is not right or the file is damaged. Nothing has been "
+"changed. If you have lost the password, make another copy in the original installation."
+msgstr ""
+
+msgid "The copy could not be restored. This installation is as it was."
+msgstr ""
+
+#, python-format
+msgid ""
+"The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with "
+"their Home Assistant user."
+msgid_plural ""
+"The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters "
+"with their Home Assistant user."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The copy is no longer here. Choose the file again."
+msgstr ""
+
+msgid "The copy is too large."
+msgstr ""
+
+msgid "The copy was restored."
 msgstr ""
 
 msgid "The cost is within the maximum of the portfolio."
@@ -8849,6 +9065,9 @@ msgstr ""
 msgid "The file could not be read safely."
 msgstr ""
 
+msgid "The file did not arrive complete. Try again."
+msgstr ""
+
 msgid ""
 "The file does not say which instrument its prices belong to. To load them, open the instrument "
 "and use «Past prices from a file»."
@@ -9015,6 +9234,11 @@ msgstr ""
 msgid "The item does not exist."
 msgstr ""
 
+msgid ""
+"The key could not be saved. Check that there is free space and that provider_keys.json, in the "
+"data folder of Caudal, is not a folder."
+msgstr ""
+
 msgid "The key format is not valid."
 msgstr ""
 
@@ -9028,6 +9252,11 @@ msgid "The key is provided by the environment of the container and cannot be cha
 msgstr ""
 
 msgid "The key your provider gave you. It is sent only to this provider and never shown again."
+msgstr ""
+
+msgid ""
+"The keys of the price providers are not in the copy, because their file is damaged. You will have"
+" to type them again after restoring."
 msgstr ""
 
 msgid "The kind of the category does not fit its parent or its movements."
@@ -9060,6 +9289,9 @@ msgid "The legs of this transfer have no value, so its cost cannot be shared out
 msgstr ""
 
 msgid "The level of each Home Assistant user inside Caudal."
+msgstr ""
+
+msgid "The levels given in this installation are lost, except those of the administrators below."
 msgstr ""
 
 msgid "The lifetime cap was applied."
@@ -9191,6 +9423,9 @@ msgid "The one it already had"
 msgstr ""
 
 msgid "The one of the portfolio"
+msgstr ""
+
+msgid "The one you typed when you made it, not the one to sign in to Caudal."
 msgstr ""
 
 msgid "The ones you use most"
@@ -9551,6 +9786,9 @@ msgid ""
 "0 turns the alert off."
 msgstr ""
 
+msgid "The sensors of Home Assistant keep the same names."
+msgstr ""
+
 msgid "The series code is not valid."
 msgstr ""
 
@@ -9623,9 +9861,6 @@ msgid ""
 "returns cannot be calculated. Check the splits recorded in each account."
 msgstr ""
 
-msgid "The stored keys could not be read."
-msgstr ""
-
 msgid "The suggestion changed. Reload the page and look again."
 msgstr ""
 
@@ -9672,6 +9907,9 @@ msgstr ""
 msgid "The two movements are not for the same amount."
 msgstr ""
 
+msgid "The two passwords do not match."
+msgstr ""
+
 msgid "The type of an assigned account does not fit."
 msgstr ""
 
@@ -9685,6 +9923,9 @@ msgid "The user does not exist."
 msgstr ""
 
 msgid "The user name is not valid."
+msgstr ""
+
+msgid "The users of this installation are replaced by those of the copy."
 msgstr ""
 
 msgid "The valuation does not exist."
@@ -9865,6 +10106,12 @@ msgstr ""
 msgid "There is already a reference with that name. Choose another one."
 msgstr ""
 
+msgid "There is already data here"
+msgstr ""
+
+msgid "There is already data here. A copy can only be restored in an empty installation."
+msgstr ""
+
 msgid "There is less than a year of values."
 msgstr ""
 
@@ -9895,6 +10142,9 @@ msgid "There is no reference for this period: the comparison is not calculable."
 msgstr ""
 
 msgid "There is no value for this date: add a valuation or a purchase price."
+msgstr ""
+
+msgid "There is not enough free space on this machine. Nothing has been changed."
 msgstr ""
 
 msgid "There is not enough history (three full months) for the estimated scenario."
@@ -9998,6 +10248,9 @@ msgstr ""
 msgid "They keep working. When you edit one, choose a subcategory."
 msgstr ""
 
+msgid "They will administer Caudal:"
+msgstr ""
+
 msgid "They will be paid to me"
 msgstr ""
 
@@ -10025,6 +10278,16 @@ msgid "This charge is right"
 msgstr ""
 
 msgid "This column is"
+msgstr ""
+
+#, python-format
+msgid "This copy is from Caudal %(version)s and here you have %(here)s. Update Caudal and try again."
+msgstr ""
+
+#, python-format
+msgid ""
+"This copy is from a later version of Caudal and here you have %(here)s. Update Caudal and try "
+"again."
 msgstr ""
 
 msgid ""
@@ -10100,6 +10363,9 @@ msgstr ""
 msgid "This is the maturity"
 msgstr ""
 
+msgid "This is what the copy has"
+msgstr ""
+
 msgid "This kind of import (Portfolio Performance or price file) cannot be edited here."
 msgstr ""
 
@@ -10146,6 +10412,18 @@ msgstr ""
 msgid ""
 "This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, "
 "account or type."
+msgstr ""
+
+#, python-format
+msgid "This one has %(contents)s."
+msgstr ""
+
+msgid ""
+"This one has other data of yours: institutions, holders, import profiles, budget, portfolios, "
+"assets, loans or something else."
+msgstr ""
+
+msgid "This one will have its own sensors, so that they do not get mixed."
 msgstr ""
 
 msgid "This operation needs an account that tracks cash."
@@ -10446,6 +10724,10 @@ msgid "Two lines: with the assumed return and with zero return (savings only)."
 msgstr ""
 
 msgid "Type"
+msgstr ""
+
+#, python-format
+msgid "Type %(word)s"
 msgstr ""
 
 msgid ""
@@ -10861,6 +11143,9 @@ msgstr ""
 msgid "Viewer"
 msgstr ""
 
+msgid "Wait a little before trying again."
+msgstr ""
+
 msgid "Wait a minute before exporting again."
 msgstr ""
 
@@ -10917,6 +11202,9 @@ msgid "Weights and targets are of the whole portfolio."
 msgstr ""
 
 msgid "What"
+msgstr ""
+
+msgid "What changes here"
 msgstr ""
 
 msgid "What changes if you take on the difference"
@@ -11086,6 +11374,9 @@ msgstr ""
 msgid "Whole history"
 msgstr ""
 
+msgid "Will you go on using the installation it comes from?"
+msgstr ""
+
 msgid "Window and type"
 msgstr ""
 
@@ -11140,6 +11431,11 @@ msgstr ""
 msgid "With these conditions the payment would not cover the interest."
 msgstr ""
 
+msgid ""
+"With this copy nobody could administer Caudal: it has no active administrator, or their initial "
+"password has expired or is about to. Nothing has been changed."
+msgstr ""
+
 msgid "Withdrawal"
 msgstr ""
 
@@ -11178,6 +11474,10 @@ msgstr ""
 msgid "Within the margin"
 msgstr ""
 
+#, python-format
+msgid "Without JavaScript the file can have %(size)s MB at most."
+msgstr ""
+
 msgid "Without an account"
 msgstr ""
 
@@ -11194,6 +11494,9 @@ msgid "Without suggestion"
 msgstr ""
 
 msgid "Without the opening fee"
+msgstr ""
+
+msgid "Without them, you will have to type them again after restoring."
 msgstr ""
 
 msgid "Work it out"
@@ -11246,6 +11549,9 @@ msgid ""
 msgstr ""
 
 msgid "Write them"
+msgstr ""
+
+msgid "Write this password down."
 msgstr ""
 
 msgid "Written in the movement"
@@ -11302,6 +11608,9 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+msgid "Yes, I will use both"
+msgstr ""
+
 msgid "Yes, every year"
 msgstr ""
 
@@ -11321,6 +11630,9 @@ msgid ""
 msgstr ""
 
 msgid "You can archive it: it will no longer be offered, and what it has stays as it is."
+msgstr ""
+
+msgid "You can install Caudal somewhere else, or first delete the data of this one in Settings."
 msgstr ""
 
 msgid "You cannot change your own level."
@@ -11431,6 +11743,9 @@ msgid "an e-mail address"
 msgstr ""
 
 msgid "an identity document number"
+msgstr ""
+
+msgid "and"
 msgstr ""
 
 #, python-format
@@ -11954,6 +12269,12 @@ msgid "year"
 msgstr ""
 
 msgid "yes"
+msgstr ""
+
+msgid "you, as you are now"
+msgstr ""
+
+msgid "you, because you are in the configuration of the add-on"
 msgstr ""
 
 #, python-brace-format

@@ -550,6 +550,25 @@ def test_settings_and_providers(harness: Harness) -> None:
         get(harness, "admin", "/settings/providers").json()["providers"][0]["key_configured"]
         is False
     )
+    # a file that cannot be used never closes the page where the key is written again
+    key_file.write_text("{not json")
+    broken = get(harness, "admin", "/settings/providers")
+    assert broken.status_code == 200 and broken.json()["key_error"] == "E_KEYS_INVALID"
+    shown = harness.call("admin", "GET", "/settings/providers", headers={"Accept": "text/html"})
+    assert shown.status_code == 200 and "no puede usar el fichero de las claves" in shown.text
+    key_file.write_text(json.dumps({"keys": {"eodhd": {"key": sentinel, "set_at": "x"}}}))
+    broken = get(harness, "admin", "/settings/providers")
+    assert broken.status_code == 200 and broken.json()["key_error"] == "E_KEYS_INVALID"
+    key_file.unlink()
+    key_file.mkdir()
+    broken = get(harness, "admin", "/settings/providers")
+    assert broken.status_code == 200 and broken.json()["key_error"] == "E_KEYS_INVALID"
+    refused = post(harness, "admin", "/settings/providers/eodhd/key", {"key": sentinel, **ctl})
+    assert refused.status_code == 400 and refused.json()["error"] == "E_KEYS_SAVE"
+    key_file.rmdir()
+    again = post(harness, "admin", "/settings/providers/eodhd/key", {"key": sentinel, **ctl})
+    assert again.status_code == 200
+    assert get(harness, "admin", "/settings/providers").json()["key_error"] is None
 
 
 def test_prices_manual_series_review_and_offline_refresh(

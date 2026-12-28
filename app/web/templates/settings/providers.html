@@ -63,6 +63,7 @@
   {% if p.key_managed_outside %}
     <p>{{ _("The key is provided by the environment of the container and cannot be changed here.") }}</p>
   {% else %}
+    {% if data.key_error %}{{ ui.alert("warning", _("Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key again and save it.")) }}{% endif %}
     <p>{% if p.key_configured %}{{ ui.badge(_("Key stored"), "ok") }} {{ _("since") }} {{ ui.fdate(p.key_set_at) }}{% else %}{{ ui.badge(_("No key"), "warn") }}{% endif %} <span class="muted">{{ _("The key is never shown again.") }}</span></p>
     {% call ui.form("/settings/providers/" ~ p.id ~ "/key", id="key-" ~ p.id, confirm="ingress", submit=_("Save key")) %}
       {{ ui.field("key", _("Your API key"), type="password", required=true, autocomplete="off", id="key-field-" ~ p.id, attrs={"minlength": "8", "maxlength": "128"}, tip=_("The key your provider gave you. It is sent only to this provider and never shown again.")) }}

@@ -12,7 +12,7 @@ from typing import Any, Final
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, model_validator
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.requests import Request
@@ -25,12 +25,15 @@ from app.api.render import respond
 from app.api.routes.common import actor_of, me, ok, run, sv
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.backup.service import BackupError
 from app.core.roles import require_admin
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.engine import truncate_wal
 from app.db.premigrate import left_behind, note_pending_removal, remove_copies
 from app.db.repository import SqlLedgerRepository
+from app.db.user_data import WIPE_ONLY as _WIPE_ONLY
+from app.db.user_data import WIPE_ORDER as _WIPE_ORDER
 from app.logging import log_event
 from app.mqtt.sensors import DEFAULT_SENSORS
 from app.prices import settings as cfg
@@ -226,8 +229,14 @@ async def providers_page(request: Request) -> Response:
             manual = cfg.manual_only_providers(session)
             auto = cfg.prices_auto(session)
             rows = []
+            key_error: str | None = None
             for p in PROVIDERS:
-                is_set, since = services.keys.is_set(p.id) if p.needs_api_key else (False, None)
+                is_set, since = False, None
+                if p.needs_api_key:
+                    try:
+                        is_set, since = services.keys.is_set(p.id)
+                    except KeyStoreError as exc:  # the page is where it gets fixed: always open
+                        key_error = exc.code
                 rows.append(
                     {
                         "id": p.id,
@@ -260,6 +269,7 @@ async def providers_page(request: Request) -> Response:
             "index_sources": index_sources,
             "ecb_enabled": "ecb" in enabled,
             "prices_auto": auto,
+            "key_error": key_error,
         }
 
     return respond(request, await run(load), page="settings/providers.html")
@@ -336,89 +346,6 @@ async def provider_key_delete(request: Request) -> Response:
 
 # ----------------------------------------------------------------------------- wipe
 
-_WIPE_ORDER: Final = (
-    m.PortfolioTarget,
-    m.PortfolioPosition,
-    m.Portfolio,
-    m.ReferencePart,
-    m.Reference,
-    m.AccountBrokerFee,
-    m.AdvanceItem,
-    m.Advance,
-    m.BudgetMonthLine,
-    m.BudgetMonth,
-    m.BudgetSpecial,
-    m.BudgetLine,
-    m.RecurringAnswer,
-    m.ObservationDismissal,
-    m.AccountUpToDate,
-    m.LoanCostMovement,
-    m.LoanCost,  # before the disbursement it was taken out of
-    m.LoanPaymentLink,
-    m.LoanEvent,
-    m.LoanRatePeriod,
-    m.LoanAsset,
-    m.LoanHolder,
-    m.Loan,
-    m.AssetValuation,
-    m.AssetHolder,
-    m.Asset,
-    m.ValueIndex,
-    m.ValueSeries,
-    m.MovementMatchLeg,
-    m.MovementMatch,
-    m.InterestLink,
-    m.Deposit,  # before its movements and its account
-    m.WithholdingRule,  # only those of an account (_WIPE_ONLY)
-    m.PlannedLink,
-    m.ForecastDismissal,
-    m.DailyFlow,
-    m.DailyAccountValue,
-    m.Movement,
-    m.DeclaredPosition,
-    m.PositionSnapshot,
-    m.ImportGridRow,
-    m.ImportRow,
-    m.ImportEditTombstone,
-    m.ImportSameRow,
-    m.ImportBatch,
-    m.PriceReplaced,
-    m.Price,
-    m.FxRate,
-    m.InstrumentPriceSource,
-    m.InstrumentAlias,
-    m.AccountAlias,
-    m.PlannedItem,
-    m.CategoryRule,
-    m.CounterpartyGroupKey,
-    m.CounterpartyGroup,
-    m.CounterpartyDismissal,
-    m.AccountHolder,
-    m.Account,
-    m.Instrument,
-    m.Holder,
-    m.Institution,
-    m.ImportProfile,
-)
-# Of these only part is deleted: the rules of a country are settings and stay.
-_WIPE_ONLY: Final = {m.WithholdingRule: m.WithholdingRule.account_id.is_not(None)}
-# What the total deletion leaves, on purpose: users, settings (categories and the country rules
-# of the settings page among them), the audit log, shipped reference data and a usage counter
-# (tests/api/test_rc3_round4.py keeps this and _WIPE_ORDER covering every model).
-WIPE_KEPT: Final = frozenset(
-    {
-        "AppUser",
-        "UserSession",
-        "HaUser",
-        "HaGrant",
-        "Setting",
-        "Category",
-        "AuditLog",
-        "DepreciationTableRow",
-        "ProviderUsage",
-    }
-)
-
 
 @route("POST", "/settings/wipe", ARC)
 async def settings_wipe(request: Request) -> Response:
@@ -426,10 +353,12 @@ async def settings_wipe(request: Request) -> Response:
     await read_body(request)
     services, actor = sv(request), actor_of(request)
 
-    def work() -> None:
-        require_admin(actor)
+    def delete_all() -> bool:
+        """True if a copy of the deleted data may remain."""
         with services.factory.begin() as session:
             conn = session.connection()
+            # an account another one settles in cannot be deleted before it
+            conn.execute(update(m.Account).values(settlement_account_id=None))
             for model in _WIPE_ORDER:
                 statement = delete(model)
                 if model in _WIPE_ONLY:
@@ -437,22 +366,39 @@ async def settings_wipe(request: Request) -> Response:
                 conn.execute(statement)
             write_audit(conn, AuditAction.DATA_WIPE, actor=actor)
         wiped_at = time.time_ns()
-        wal_left = False
+        left = False
         try:
             # the deleted rows do not stay in the -wal either; a busy database keeps them
-            wal_left = not truncate_wal(services.factory)
+            left = not truncate_wal(services.factory)
         except (OSError, sqlite3.Error, SQLAlchemyError) as exc:
             log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
-            wal_left = True
+            left = True
         failed = remove_copies(services.paths.db)  # no copy of the deleted data stays in /data
-        if failed or wal_left:  # the data is deleted; say that a copy may remain, keep trying
+        if failed or left:  # the data is deleted; say that a copy may remain, keep trying
             seen = left_behind(services.paths.db, failed)
             try:
                 note_pending_removal(services.factory, failed, wiped_at, seen)
             except SQLAlchemyError as exc:
                 log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
+            left = True
+        try:  # an encrypted copy, or one waiting to be restored: after the data, never before
+            services.backups.discard()
+        except OSError as exc:
+            log_event(_log, logging.ERROR, "E_WIPE_COPIES", error_type=type(exc).__name__)
+            left = True
+        return left
+
+    def work() -> None:
+        require_admin(actor)
+        try:
+            with services.backups.reserved():  # a copy that began now would keep the data
+                left = delete_all()
+        except BackupError as exc:
+            raise ApiError(exc.status, exc.code) from None
+        if left:
             services.data_changed()  # an error answer does not run the hook of the route
             raise ApiError(409, "E_WIPE_COPIES")
 
+    require_admin(actor)
     await run(work)
     return ok()

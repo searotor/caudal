@@ -1,0 +1,35 @@
+{#- The two views of the Backup screen and what they share. Import with context. -#}
+{%- from "_error_texts.html" import ERROR_TEXTS with context -%}
+{%- macro tabs(current) -%}
+<nav class="tabs" aria-label="{{ _('Backup and restore') }}">
+  {%- for path, label in [("/backup", _("Make a copy")), ("/backup/restore", _("Restore a copy"))] %}
+  <a href="{{ base_path }}{{ path }}"{% if path == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro -%}
+
+{#- "6 accounts and 1,240 movements". A text with a value in it takes plain text only. -#}
+{%- macro holds(accounts, movements) -%}
+{{ ngettext("%(n)s account", "%(n)s accounts", accounts) % {"n": ui.num(accounts) | striptags} }} {{ _("and") }} {{ ngettext("%(n)s movement", "%(n)s movements", movements) % {"n": ui.num(movements) | striptags} }}
+{%- endmacro -%}
+
+{#- What went wrong, for a page without JavaScript; the scripts fill the same box. -#}
+{%- macro problem(error, sent) -%}
+{%- if error and sent -%}
+<div class="form-error alert alert-error" role="alert">{{ (ERROR_TEXTS.get(error.error) or _("The operation could not be completed.")) | replace("%(version)s", error.version | default("")) | replace("%(here)s", error.here | default("")) }}</div>
+{%- else -%}{{ ui.error_box() }}{%- endif -%}
+{%- endmacro -%}
+
+{#- A work in progress: the script moves the bar and asks for the state; without it the page
+    asks again by itself (backup.again in the head). -#}
+{%- macro working(id, title, text, shown=false) -%}
+<section class="card" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if not shown %} hidden{% endif %}>
+  <h2 id="{{ id }}-title" tabindex="-1">{{ title }}</h2>
+  <p role="status">{{ text }}</p>
+  <progress max="100" aria-labelledby="{{ id }}-title"></progress>
+</section>
+{%- endmacro -%}
+
+{%- macro again(seconds) -%}
+<noscript><meta http-equiv="refresh" content="{{ seconds }}"></noscript>
+{%- endmacro -%}
