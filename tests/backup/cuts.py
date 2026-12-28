@@ -1,7 +1,8 @@
 """Kill the process at every step of a restoration (5.c): ``python -m tests.backup.cuts <folder>``.
 
 Each case runs in a child of its own that sends itself SIGKILL just before its n-th change to the
-data directory, for n = 1, 2... until it gets to the end. An audit hook counts them, so that a step
+data directory, for n = 1, 2... until it gets to the end; a file that is written is also left just
+created, without anything in it. An audit hook counts them, so that a step
 added tomorrow is cut too. Then the program "starts" again, and what it finds has to be the whole
 old installation or the whole new one. Prints how many cuts were made in each case.
 """
@@ -92,7 +93,7 @@ def cut(step: Callable[[], None], at: int, root: Path) -> bool:
     """Run ``step`` in a child that is killed before change ``at``; False if it got to the end."""
     child = os.fork()
     if child == 0:
-        count = 0
+        count, ours = 0, False
 
         def one() -> None:
             nonlocal count
@@ -101,8 +102,16 @@ def cut(step: Callable[[], None], at: int, root: Path) -> bool:
                 os.kill(os.getpid(), signal.SIGKILL)
 
         def hook(event: str, args: tuple[Any, ...]) -> None:
-            writes = event == "open" and isinstance(args[2], int) and args[2] & os.O_CREAT
-            if event in CHANGES or writes:
+            nonlocal ours
+            if event in CHANGES:
+                one()
+            elif event == "open" and not ours and isinstance(args[2], int) and args[2] & os.O_CREAT:
+                one()
+                if count + 1 == at and not isinstance(
+                    args[0], int
+                ):  # just after: the file is there and has nothing yet
+                    ours = True
+                    os.close(os.open(args[0], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
                 one()
 
         sync = os.fsync
