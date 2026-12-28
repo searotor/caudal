@@ -175,6 +175,10 @@ class Backups:
             self._drop_copy()
             self._drop_upload()
 
+    def working(self) -> bool:
+        with self._lock:
+            return self._running()
+
     def state(self, by: Actor) -> dict[str, Any]:
         """For the page that waits: codes and flags only."""
         require_admin(by)

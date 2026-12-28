@@ -82,6 +82,7 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ### Fixed
 
+- Settings: the total deletion of the data failed, and deleted nothing, if an account settled in another one.
 - Price providers: if the file of the API keys could be read by other users (a copy or a restore can leave it so), the page did
   not open and the provider stopped working, with `E_KEYS_MODE`. Caudal makes the file private again by itself; and with a file
   it cannot use, the page opens, says it and lets the user write the key again.

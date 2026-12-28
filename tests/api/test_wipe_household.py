@@ -1,0 +1,67 @@
+"""The total deletion over a whole household: every relation between its rows (ASVS 8.3.2)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+
+from app.api.routes.settings_routes import _WIPE_ONLY, _WIPE_ORDER
+from app.auth.modes import Mode
+from app.backup.service import BackupError
+from app.db import models as m
+from tests.api.conftest import build_harness
+from tests.backup import support as sup
+from tests.golden import households
+
+
+def test_the_total_deletion_leaves_nothing_of_a_whole_household(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document, today = households.small_document(tmp_path / "demo")
+    households.write_database(document, tmp_path / "small.db", today)
+    (tmp_path / "data").mkdir()
+    h = build_harness(
+        tmp_path / "data",
+        Mode.INGRESS,
+        db_source=tmp_path / "small.db",
+        app_options={"today": lambda: today},
+    )
+    with h.services.factory() as s:
+        # an account that settles in another one: neither can be deleted before the other
+        assert s.scalar(select(func.count()).where(m.Account.settlement_account_id.is_not(None)))
+    sup.make_copy(h)
+
+    monkeypatch.setattr(h.services.backups, "working", lambda: True)
+    busy = sup.post(h, "/settings/wipe", dict(sup.CONFIRM))
+    assert (busy.status_code, busy.json()["error"]) == (409, "E_BACKUP_BUSY")
+    monkeypatch.undo()
+    assert h.call("admin", "GET", "/backup/download").status_code == 200  # nothing was deleted
+
+    done = sup.post(h, "/settings/wipe", dict(sup.CONFIRM))
+    assert done.status_code == 200, done.text
+    with h.services.factory() as s:
+        for model in _WIPE_ORDER:
+            rows = select(func.count()).select_from(model)
+            if model in _WIPE_ONLY:
+                rows = rows.where(_WIPE_ONLY[model])
+            assert s.scalar(rows) == 0, model.__tablename__
+    assert h.call("admin", "GET", "/backup/download").status_code == 404
+    h.services.engine.dispose()
+
+
+def test_a_copy_that_was_not_downloaded_outlives_a_deletion_that_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h = sup.installation(tmp_path / "data", Mode.INGRESS, data=True)
+    sup.make_copy(h)
+
+    def fails(*_a: object, **_k: object) -> None:
+        raise BackupError("E_BACKUP_SPACE")
+
+    monkeypatch.setattr("app.api.routes.settings_routes.write_audit", fails)
+    assert sup.post(h, "/settings/wipe", dict(sup.CONFIRM)).status_code >= 400
+    monkeypatch.undo()
+    assert h.call("admin", "GET", "/backup/download").status_code == 200
+    h.services.engine.dispose()

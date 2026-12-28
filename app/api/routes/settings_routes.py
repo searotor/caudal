@@ -12,7 +12,7 @@ from typing import Any, Final
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, model_validator
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.requests import Request
@@ -438,6 +438,8 @@ async def settings_wipe(request: Request) -> Response:
         require_admin(actor)
         with services.factory.begin() as session:
             conn = session.connection()
+            # an account another one settles in cannot be deleted before it
+            conn.execute(update(m.Account).values(settlement_account_id=None))
             for model in _WIPE_ORDER:
                 statement = delete(model)
                 if model in _WIPE_ONLY:
@@ -462,10 +464,21 @@ async def settings_wipe(request: Request) -> Response:
             services.data_changed()  # an error answer does not run the hook of the route
             raise ApiError(409, "E_WIPE_COPIES")
 
+    def discard_copies() -> None:
+        """An encrypted copy, or one waiting to be restored: after the data, never before."""
+        try:
+            services.backups.discard()
+        except BackupError as exc:
+            raise ApiError(exc.status, exc.code) from None
+
     require_admin(actor)
+    if services.backups.working():  # a copy of what is being deleted would stay
+        raise ApiError(409, "E_BACKUP_BUSY")
     try:
-        await run(services.backups.discard)  # an encrypted copy, or one waiting to be restored
-    except BackupError as exc:
-        raise ApiError(exc.status, exc.code) from None
-    await run(work)
+        await run(work)
+    except ApiError as exc:
+        if exc.code == "E_WIPE_COPIES":  # the data is deleted
+            await run(discard_copies)
+        raise
+    await run(discard_copies)
     return ok()
