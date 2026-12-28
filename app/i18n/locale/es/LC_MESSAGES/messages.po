@@ -2287,6 +2287,20 @@ msgstr ""
 msgid "Caudal cannot build it reliably, for this reason:"
 msgstr "Caudal no puede construirla con garantías, por este motivo:"
 
+msgid ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+msgstr ""
+"Caudal no puede usar el fichero de las claves guardadas, así que este proveedor no funciona. "
+"Vuelve a escribir la clave y guárdala."
+
+msgid ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+msgstr ""
+"Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > "
+"Proveedores de precios y guárdala."
+
 #, python-format
 msgid "Caudal computes %(v)s"
 msgstr "Caudal calcula %(v)s"
@@ -10202,9 +10216,6 @@ msgstr ""
 "Los desdoblamientos de este instrumento no coinciden entre cuentas, así que no se pueden calcular"
 " la posición, el gráfico ni la rentabilidad. Revisa los desdoblamientos de cada cuenta."
 
-msgid "The stored keys could not be read."
-msgstr "No se pudieron leer las claves guardadas."
-
 msgid "The suggestion changed. Reload the page and look again."
 msgstr "La sugerencia ha cambiado. Recarga la página y vuelve a mirar."
 
@@ -13199,6 +13210,9 @@ msgstr ""
 
 #~ msgid "The others"
 #~ msgstr "Los demás"
+
+#~ msgid "The stored keys could not be read."
+#~ msgstr "No se pudieron leer las claves guardadas."
 
 #~ msgid "The window is not valid: the start must not be after the end and it can span at most 731 days."
 #~ msgstr "La ventana no es válida: el inicio no puede ser posterior al fin y abarca como máximo 731 días."

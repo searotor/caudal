@@ -164,6 +164,7 @@ are warnings: Caudal still starts. These are the startup codes:
 | `W_PERM_DB_SHM` | Warning: the `caudal.db-shm` file is readable by other users. | Set mode `0600`. |
 | `W_PERM_SECRET_KEY` | Warning: `secret.key` is readable by other users. | Set mode `0600`. |
 | `W_PERM_PEPPER_KEY` | Warning: `pepper.key` is readable by other users. | Set mode `0600`. |
+| `W_KEYS_MODE_FIXED` | Warning: other users could read `provider_keys.json`; Caudal has made it private again (`0600`). | Nothing. If someone else can get into that machine or its copies, change the key at the provider. |
 | `W_PERM_TMP` | Warning: the `tmp` folder is readable by other users. | Set mode `0700`. |
 | `W_PERM_TMP_FILE` | Warning: a file in `tmp` is readable by other users. | Set mode `0600`, or remove the file. |
 | `E_WIPE_COPIES` | The total deletion removed the data but not a copy in `pre-migration/` or `snapshot/`, or could not empty the database journal. | Restart Caudal (in Home Assistant, the add-on): it tries again at every start and once a day, only with what was there before the deletion. In Docker, if it goes on, check that those folders are not links. |
@@ -496,7 +497,9 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_PROVIDER_COOKIE` | The provider answer is not allowed. |
 | `E_PROVIDER_INTERNAL` | The provider failed unexpectedly. |
 | `E_SOURCE_GONE` | That price source no longer exists. |
-| `E_KEYS_INVALID` | The stored keys could not be read. |
+| `E_KEYS_INVALID` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
+| `E_KEYS_MODE` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
+| `E_KEYS_SYMLINK` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
 | `E_PROFILE_ENCODING` | The profile text has an encoding that is not valid. |
 | `E_ENCODING` | The file encoding is not valid. |
 | `E_CSV_FORMAT` | The CSV file is not valid. |

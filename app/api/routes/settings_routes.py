@@ -226,8 +226,14 @@ async def providers_page(request: Request) -> Response:
             manual = cfg.manual_only_providers(session)
             auto = cfg.prices_auto(session)
             rows = []
+            key_error: str | None = None
             for p in PROVIDERS:
-                is_set, since = services.keys.is_set(p.id) if p.needs_api_key else (False, None)
+                is_set, since = False, None
+                if p.needs_api_key:
+                    try:
+                        is_set, since = services.keys.is_set(p.id)
+                    except KeyStoreError as exc:  # the page is where it gets fixed: always open
+                        key_error = exc.code
                 rows.append(
                     {
                         "id": p.id,
@@ -260,6 +266,7 @@ async def providers_page(request: Request) -> Response:
             "index_sources": index_sources,
             "ecb_enabled": "ecb" in enabled,
             "prices_auto": auto,
+            "key_error": key_error,
         }
 
     return respond(request, await run(load), page="settings/providers.html")

@@ -11,8 +11,10 @@ this module requires an administrator actor.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,14 +24,17 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.types import Actor
 from app.db.audit import AuditAction, write_audit
+from app.logging import log_event
 from app.prices.registry import PROVIDERS
 from app.prices.settings import require_admin
 from app.prices.types import ApiKey
 
 FILE_NAME = "provider_keys.json"
 FILE_MODE = 0o600
+MAX_FILE_BYTES = 64 * 1024
 DEFAULT_SECRETS_DIR = Path("/run/secrets")
 _KEY_RE = re.compile(r"[\x21-\x7e]{8,128}")
+_log = logging.getLogger("caudal.prices")
 _KEYED = frozenset(p.id for p in PROVIDERS if p.needs_api_key)
 
 
@@ -81,12 +86,17 @@ class FileProviderKeyStore:
         if self._path.is_symlink():
             raise KeyStoreError("E_KEYS_SYMLINK")
         try:
-            mode = self._path.stat().st_mode
-            raw = self._path.read_text("utf-8")
+            # O_NOFOLLOW and the descriptor: what is checked and repaired is what is read
+            fd = os.open(self._path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         except FileNotFoundError:
             return _File()
-        if mode & 0o077:  # readable by others: someone changed it; refuse until fixed (0600)
-            raise KeyStoreError("E_KEYS_MODE")
+        except OSError:
+            raise KeyStoreError("E_KEYS_INVALID") from None
+        with os.fdopen(fd, "rb") as handle:
+            self._make_private(fd)
+            raw = handle.read(MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            raise KeyStoreError("E_KEYS_INVALID")
         data: _File | None
         try:
             data = _File.model_validate_json(raw)
@@ -98,6 +108,25 @@ class FileProviderKeyStore:
         if any(p not in _KEYED for p in data.keys):
             raise KeyStoreError("E_KEYS_INVALID")
         return data
+
+    @staticmethod
+    def _make_private(fd: int) -> None:
+        """Take back the access of others to our own file (a copy or a restore can widen it).
+
+        Refusing it for good would leave the user with no way out: the add-on has no shell.
+        """
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise KeyStoreError("E_KEYS_INVALID")
+        if not info.st_mode & 0o077:
+            return
+        if info.st_uid != os.geteuid() or info.st_nlink != 1:
+            raise KeyStoreError("E_KEYS_MODE")
+        try:
+            os.fchmod(fd, FILE_MODE)
+        except OSError:
+            raise KeyStoreError("E_KEYS_MODE") from None
+        log_event(_log, logging.WARNING, "W_KEYS_MODE_FIXED")
 
     def _save(self, data: _File) -> None:
         text = json.dumps(
@@ -161,9 +190,13 @@ class FileProviderKeyStore:
         require_admin(actor)
         if provider not in _KEYED:
             raise KeyStoreError("E_PROVIDER_NO_KEY_NEEDED")
-        data = self._load()
+        damaged = False
+        try:
+            data = self._load()
+        except KeyStoreError:  # the way out of a file that cannot be used is a new one
+            data, damaged = _File(), True
         if key is None:
-            if data.keys.pop(provider, None) is None:
+            if data.keys.pop(provider, None) is None and not damaged:
                 return
             action = AuditAction.PROVIDER_SECRET_DELETE
         else:

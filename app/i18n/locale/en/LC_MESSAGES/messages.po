@@ -2269,6 +2269,20 @@ msgstr ""
 msgid "Caudal cannot build it reliably, for this reason:"
 msgstr "Caudal cannot build it reliably, for this reason:"
 
+msgid ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+msgstr ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+
+msgid ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+msgstr ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+
 #, python-format
 msgid "Caudal computes %(v)s"
 msgstr "Caudal computes %(v)s"
@@ -10128,9 +10142,6 @@ msgstr ""
 "The splits of this instrument disagree between accounts, so the position, the chart and the "
 "returns cannot be calculated. Check the splits recorded in each account."
 
-msgid "The stored keys could not be read."
-msgstr "The stored keys could not be read."
-
 msgid "The suggestion changed. Reload the page and look again."
 msgstr "The suggestion changed. Reload the page and look again."
 
@@ -13104,6 +13115,9 @@ msgstr ""
 
 #~ msgid "The others"
 #~ msgstr "The others"
+
+#~ msgid "The stored keys could not be read."
+#~ msgstr "The stored keys could not be read."
 
 #~ msgid "The window is not valid: the start must not be after the end and it can span at most 731 days."
 #~ msgstr "The window is not valid: the start must not be after the end and it can span at most 731 days."

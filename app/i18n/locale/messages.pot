@@ -2145,6 +2145,16 @@ msgstr ""
 msgid "Caudal cannot build it reliably, for this reason:"
 msgstr ""
 
+msgid ""
+"Caudal cannot use the file of the stored keys, so this provider does not work. Enter the key "
+"again and save it."
+msgstr ""
+
+msgid ""
+"Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers "
+"and save it."
+msgstr ""
+
 #, python-format
 msgid "Caudal computes %(v)s"
 msgstr ""
@@ -9621,9 +9631,6 @@ msgstr ""
 msgid ""
 "The splits of this instrument disagree between accounts, so the position, the chart and the "
 "returns cannot be calculated. Check the splits recorded in each account."
-msgstr ""
-
-msgid "The stored keys could not be read."
 msgstr ""
 
 msgid "The suggestion changed. Reload the page and look again."

@@ -165,6 +165,7 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `W_PERM_DB_SHM` | Aviso: el fichero `caudal.db-shm` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_SECRET_KEY` | Aviso: `secret.key` es legible por otros usuarios. | Pon permisos `0600`. |
 | `W_PERM_PEPPER_KEY` | Aviso: `pepper.key` es legible por otros usuarios. | Pon permisos `0600`. |
+| `W_KEYS_MODE_FIXED` | Aviso: otros usuarios podían leer `provider_keys.json`; Caudal lo ha vuelto a hacer privado (`0600`). | Nada. Si otra persona puede entrar en ese equipo o en sus copias, cambia la clave en el proveedor. |
 | `W_PERM_TMP` | Aviso: la carpeta `tmp` es legible por otros usuarios. | Pon permisos `0700`. |
 | `W_PERM_TMP_FILE` | Aviso: un fichero de `tmp` es legible por otros usuarios. | Pon permisos `0600`, o borra el fichero. |
 | `E_WIPE_COPIES` | El borrado total eliminó los datos, pero no una copia de `pre-migration/` o `snapshot/`, o no pudo vaciar el diario de la base de datos. | Reinicia Caudal (en Home Assistant, el add-on): lo reintenta en cada arranque y una vez al día, solo con lo que había antes del borrado. En Docker, si sigue, revisa que esas carpetas no sean enlaces. |
@@ -498,7 +499,9 @@ repórtalo.
 | `E_PROVIDER_COOKIE` | La respuesta del proveedor no está permitida. |
 | `E_PROVIDER_INTERNAL` | El proveedor falló de forma inesperada. |
 | `E_SOURCE_GONE` | Esa fuente de precios ya no existe. |
-| `E_KEYS_INVALID` | No se pudieron leer las claves guardadas. |
+| `E_KEYS_INVALID` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
+| `E_KEYS_MODE` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
+| `E_KEYS_SYMLINK` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
 | `E_PROFILE_ENCODING` | El texto del perfil tiene una codificación no válida. |
 | `E_ENCODING` | La codificación del fichero no es válida. |
 | `E_CSV_FORMAT` | El fichero CSV no es válido. |

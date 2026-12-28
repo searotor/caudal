@@ -39,8 +39,6 @@ INTERNAL: dict[str, str] = {
     "E_SCHEMA_MIGRATION": "start-up database check",
     "E_INGRESS_NO_OPTIONS": "start-up check of the add-on",
     "E_INSTALL_ID_INVALID": "start-up check of the data directory",
-    "E_KEYS_MODE": "start-up check of the key file",
-    "E_KEYS_SYMLINK": "start-up check of the key file",
     "E_TLS_EXPIRED": "start-up TLS check",
     "E_TLS_INVALID": "start-up TLS check",
     "E_TLS_MISSING": "start-up TLS check",
