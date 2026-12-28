@@ -38,6 +38,7 @@ def test_flags_data_files_outside_the_exceptions() -> None:
         "x/y.xlsm",
         "x/y.ofx",
         "x/y.qif",
+        "x/copy.caudal",
         "x/y.zip",
         "x/y.gz",
         "demo/expected/other.json",

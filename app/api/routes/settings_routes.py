@@ -34,6 +34,7 @@ from app.db.premigrate import left_behind, note_pending_removal, remove_copies
 from app.db.repository import SqlLedgerRepository
 from app.db.user_data import WIPE_ONLY as _WIPE_ONLY
 from app.db.user_data import WIPE_ORDER as _WIPE_ORDER
+from app.db.user_data import WIPE_SETTINGS
 from app.logging import log_event
 from app.mqtt.sensors import DEFAULT_SENSORS
 from app.prices import settings as cfg
@@ -364,6 +365,7 @@ async def settings_wipe(request: Request) -> Response:
                 if model in _WIPE_ONLY:
                     statement = statement.where(_WIPE_ONLY[model])
                 conn.execute(statement)
+            conn.execute(delete(m.Setting).where(m.Setting.key.in_(WIPE_SETTINGS)))
             write_audit(conn, AuditAction.DATA_WIPE, actor=actor)
         wiped_at = time.time_ns()
         left = False

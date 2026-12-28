@@ -22,7 +22,7 @@ from pathlib import PurePosixPath
 FORBIDDEN_SUFFIXES = frozenset(
     {
         ".csv", ".tsv", ".txt", ".json", ".xls", ".xlsx", ".xlsm", ".xlsb", ".xml", ".ods",
-        ".pdf", ".html", ".htm", ".ofx", ".qif", ".zip", ".gz",
+        ".pdf", ".html", ".htm", ".ofx", ".qif", ".zip", ".gz", ".caudal",
     }
 )  # fmt: skip
 # addon/apparmor.txt: the file name Home Assistant requires for an add-on AppArmor profile.
