@@ -34,10 +34,10 @@ flowchart TB
 | Menú | Para qué lo usas |
 | --- | --- |
 | Resumen, Cuentas, Carteras, Movimientos | Ver lo que tienes y consultar el detalle. |
-| Presupuesto | Ingresos y gastos, ahorro, informes, previsión, categorías y reglas. |
+| Presupuesto | Presupuesto del mes, ingresos y gastos, gastos recurrentes, anticipos, ahorro, informes, previsión y categorías. |
 | Patrimonio | Patrimonio neto, bienes, préstamos, depósitos e intereses. |
 | Datos | Importar, perfiles, posibles traspasos, conciliación y **Primeros pasos**. |
-| Sistema | Entidades, titulares, ajustes, proveedores de precios, usuarios, auditoría y exportación. |
+| Sistema | Entidades, titulares, ajustes, proveedores de precios, usuarios, auditoría, exportación y copia. |
 
 **Datos > Primeros pasos** es tu lista de control durante la carga: marca lo que ya está hecho y enlaza con
 cada pantalla.
@@ -45,7 +45,8 @@ cada pantalla.
 ### Cómo leer las imágenes
 
 El recuadro **magenta de línea continua** señala dónde hacer clic. El **naranja de línea discontinua**, dónde
-escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.0.2.
+escribir o elegir. Los números siguen el orden de los pasos. Las capturas son de la versión 1.1.0; en las de pantallas que no han cambiado puede verse un número de versión
+anterior.
 
 ### Cómo escribir las cifras
 
@@ -409,7 +410,8 @@ Cuando importes el extracto con el ingreso del vencimiento:
 **Préstamos.** En **Patrimonio > Préstamos**, pulsa **Añadir un préstamo** y escribe las condiciones de tu
 contrato. Compara el cuadro de cuotas con el de tu banco, porque lo calcula Caudal. Después, acepta en
 **Enlaces de cuotas** qué cargo corresponde a cada cuota: solo los intereses y las comisiones contarán como
-gasto.
+gasto. Si el préstamo se entrega en varias veces o amortizas antes de tiempo, anótalo en la pestaña **Eventos**; la
+tasación, la notaría y demás, en **Gastos** (ver [Préstamos](20-loans.md)).
 
 ![Menú Préstamos y botón Añadir un préstamo](img/guided-manual/23-prestamo.png)
 
@@ -578,6 +580,10 @@ En el ejemplo quedan cuatro movimientos por categorizar:
 | --- | --- |
 | Cuánto tenemos hoy | Resumen |
 | Cuánto hemos ahorrado este mes | Presupuesto > Ingresos y gastos |
+| Si vamos bien este mes | Presupuesto > Presupuesto del mes |
+| Qué se cobra todos los meses o todos los años | Presupuesto > Gastos recurrentes |
+| Qué dinero de otros pasa por nuestras cuentas | Presupuesto > Anticipos a justificar |
+| Cuánto aportar o qué pasa si saco dinero | Carteras > Informes |
 | En qué se va el dinero | Presupuesto > Informes |
 | Si crecemos por ahorro o por los mercados | Presupuesto > Ahorro y patrimonio neto |
 | Qué gastos vienen y cuánto margen queda | Presupuesto > Previsión |
@@ -591,6 +597,9 @@ En el ejemplo quedan cuatro movimientos por categorizar:
 En **Presupuesto > Previsión**, pestaña **Partidas**, pulsa **Añadir partida** para apuntar el seguro, los
 impuestos o cualquier gasto que sabes que llegará. En **Propuestas** aparecen los que Caudal ha detectado que
 se repiten. Las partidas te enseñan qué margen de liquidez tendrás, no mueven dinero.
+
+Para el mes en curso, abre **Presupuesto del mes**: Caudal te propone los importes la primera vez y tú pulsas
+**Aceptar todo** (ver [Presupuesto](25-budget.md)).
 
 ![Menú Previsión, pestaña Partidas y botón Añadir partida](img/guided-manual/25-partida.png)
 
@@ -671,6 +680,9 @@ restauración](13-backup-restore.md).
 - **Protege la copia con contraseña.** Dentro van tus datos y tus claves sin cifrar.
 - **Guarda una fuera del equipo** donde está instalado Caudal.
 - **Haz una al terminar la primera carga**, y después cada mes y antes de cada actualización.
+
+También puedes hacer una copia cifrada desde Caudal, en **Sistema > Copia y restauración**: escribe la contraseña dos
+veces y pulsa **Crear copia** (ver [Copia cifrada](13-backup-restore.md#copia-cifrada-desde-la-pantalla)).
 
 **No restaures copias de la versión 1.0.0rc1 o anteriores.** No contienen la base de datos, y al restaurarlas
 perderías lo que tengas en Caudal. Las que se hacen desde la 1.0.0rc2 sí la incluyen.
