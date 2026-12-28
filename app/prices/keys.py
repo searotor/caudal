@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import re
+import stat
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -56,6 +57,12 @@ class _Entry(BaseModel):
             raise ValueError("E_KEY_FORMAT")
         return v
 
+    @field_validator("set_at")
+    @classmethod
+    def _date_ok(cls, v: str) -> str:
+        datetime.fromisoformat(v)  # ValueError: the page of the providers shows it
+        return v
+
 
 class _File(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -92,6 +99,9 @@ class FileProviderKeyStore:
             return _File()
         except OSError:
             raise KeyStoreError("E_KEYS_INVALID") from None
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # a folder, a pipe...
+            os.close(fd)
+            raise KeyStoreError("E_KEYS_INVALID")
         with os.fdopen(fd, "rb") as handle:
             try:
                 if make_private(fd):
@@ -191,7 +201,10 @@ class FileProviderKeyStore:
                 key=key.reveal(), set_at=datetime.now(UTC).isoformat(timespec="seconds")
             )
             action = AuditAction.PROVIDER_SECRET_SET
-        self._save(data)
+        try:
+            self._save(data)
+        except OSError:  # a folder in its place, no space, a file system that cannot be written
+            raise KeyStoreError("E_KEYS_SAVE") from None
         with self._factory.begin() as session:
             write_audit(
                 session.connection(),

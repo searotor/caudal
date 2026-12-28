@@ -63,6 +63,9 @@ DAMAGED: dict[str, Callable[[Path], object]] = {
     "text": lambda p: p.write_bytes(b"not json"),
     "empty": lambda p: p.write_bytes(b""),
     "another provider": lambda p: p.write_bytes(b'{"keys": {"invented": {"key": "x"}}}'),
+    "date": lambda p: p.write_bytes(
+        b'{"keys": {"eodhd": {"key": "invented-key-01", "set_at": "yesterday"}}}'
+    ),
     "too large": lambda p: p.write_bytes(GOOD + b" " * MAX_PROVIDER_KEYS_BYTES),
     "link": lambda p: p.symlink_to(p.with_name("secret.key")),
     "folder": lambda p: p.mkdir(),
