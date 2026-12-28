@@ -85,6 +85,8 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ### Fixed
 
+- Income and expenses: in the table of categories of a month, a category with subcategories showed twice its amount, spent
+  and planned. The totals of the month and the reports were right.
 - Settings: the total deletion of the data failed, and deleted nothing, if an account settled in another one.
 - Price providers: if the file of the API keys could be read by other users (a copy or a restore can leave it so), the page did
   not open and the provider stopped working, with `E_KEYS_MODE`. Caudal makes the file private again by itself; and with a file

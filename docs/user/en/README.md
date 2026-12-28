@@ -122,8 +122,12 @@ Also:
   ([Income and expenses](08-income-expenses.md), [Categories and rules](09-categories-rules.md)).
 - **Savings and projection**: the bridge that splits the change in wealth into savings, returns and other, and a
   simulated projection ([Savings and projection](10-savings-projection.md)).
-- **Liquidity forecast**: planned items, three scenarios, planned against actual, and a calendar
+- **Budget of the month**: Caudal proposes it from your movements and you decide; with the recurring expenses and the
+  advances to justify, the money of others that goes through your accounts ([Automatic budget](25-budget.md)).
+- **Liquidity forecast**: planned items, three scenarios and a calendar
   ([Forecast](11-planned-expenses-liquidity.md)).
+- **Your own portfolios and reports**: targets, what to do with money to add or take out, and seven reports on what you
+  hold. Caudal works out and compares; it does not recommend ([Portfolios and reports](26-portfolios-reports.md)).
 - **Assets and net worth**: houses, vehicles and other assets with estimated valuation models, and net worth
   ([Assets, indices and net worth](19-assets-net-worth.md)).
 - **Loans and deposits**: amortisation schedules, rate reviews, phased disbursements and payment links; term deposits
@@ -131,7 +135,8 @@ Also:
 - **Home Assistant sensors** (add-on only, off by default): totals published over MQTT, visible to every Home
   Assistant user ([MQTT sensors](12-mqtt.md)).
 - **Export** lists to CSV, XLSX and ODS, and all your data ([Daily use](22-daily-use.md#step-7-export-lists)).
-- **Backups**: the Home Assistant ones, or a copy of the data folder ([Backup and restore](13-backup-restore.md)).
+- **Backups**: the Home Assistant ones, a copy of the data folder, or a file encrypted with a password, which also serves
+  to move to another installation ([Backup and restore](13-backup-restore.md)).
 - **Security and privacy**: what leaves your machine and how uploaded files are protected
   ([Privacy and security](15-privacy-security.md)).
 
@@ -156,10 +161,11 @@ If something does not work, start with [Troubleshooting](16-troubleshooting.md).
    transfers affect it.
 9. [Categories and rules](09-categories-rules.md): category tree, literal rules and bulk application.
 10. [Savings and projection](10-savings-projection.md): the wealth bridge and the simulated projection.
-11. [Forecast of income and expenses](11-planned-expenses-liquidity.md): planned items, scenarios, planned against
-    actual and calendar.
+11. [Forecast of income and expenses](11-planned-expenses-liquidity.md): planned items, scenarios and
+    calendar.
 12. [MQTT sensors](12-mqtt.md): what is published to Home Assistant and who can see it.
-13. [Backup and restore](13-backup-restore.md): Home Assistant backups and Docker volume copies.
+13. [Backup and restore](13-backup-restore.md): Home Assistant backups, Docker volume copies and the
+    encrypted copy from the screen.
 14. [Updating](14-updating.md): how to update without losing data.
 15. [Privacy and security](15-privacy-security.md): what leaves your machine and how data is protected.
 16. [Troubleshooting](16-troubleshooting.md): common symptoms and the table of error codes.
@@ -174,13 +180,16 @@ If something does not work, start with [Troubleshooting](16-troubleshooting.md).
 23. [Illustrated user manual](23-guided-manual.md): from an empty installation to the monthly routine, with a
     screenshot of every step.
 24. [Caudal warnings](24-warnings.md): every warning of the interface, what it means and what to do about it.
+25. [Automatic budget](25-budget.md): the month budget, recurring expenses and advances to justify.
+26. [Portfolios and reports](26-portfolios-reports.md): your own portfolios with targets, money to add or take out, and
+    reports.
 
 ## Conventions
 
 - Screen names are those of the interface menu in English. In Spanish they appear translated.
 - The menus group the screens: **Summary**, **Accounts**, **Portfolios** and **Movements** are at the top; then
   **Budget**, **Wealth**, **Data tools** (import, reconciliation, possible transfers and profiles), **System**
-  (institutions, holders, settings, price providers, users, audit log and export) and **My account**.
+  (institutions, holders, settings, price providers, users, audit log, export, and backup and restore) and **My account**.
 - Examples use invented data (fictitious institutions, invented people, funds with `QZ...` ISINs). Any resemblance
   to real data is coincidental.
 - Links to repository files point to the main branch.

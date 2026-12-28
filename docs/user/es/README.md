@@ -124,8 +124,12 @@ Además:
   ([Ingresos y gastos](08-income-expenses.md), [Categorías y reglas](09-categories-rules.md)).
 - **Ahorro y proyección**: el puente que reparte la variación del patrimonio en ahorro, rentabilidad y otros, y una
   proyección simulada ([Ahorro y proyección](10-savings-projection.md)).
-- **Previsión de liquidez**: partidas previstas, tres escenarios, previsto frente a real y calendario
+- **Presupuesto del mes**: Caudal lo propone a partir de tus movimientos y tú decides; con los gastos que se repiten y los
+  anticipos a justificar, el dinero de otros que pasa por tus cuentas ([Presupuesto automático](25-budget.md)).
+- **Previsión de liquidez**: partidas previstas, tres escenarios y calendario
   ([Previsión](11-planned-expenses-liquidity.md)).
+- **Carteras propias e informes**: objetivos, qué hacer con un dinero para aportar o sacar, y siete informes sobre lo que
+  tienes. Caudal calcula y compara; no recomienda ([Carteras e informes](26-portfolios-reports.md)).
 - **Bienes y patrimonio neto**: viviendas, vehículos y otros bienes con modelos de valoración estimados, y el
   patrimonio neto ([Bienes, índices y patrimonio neto](19-assets-net-worth.md)).
 - **Préstamos y depósitos**: cuadros de amortización, revisiones de tipo, disposiciones por fases y enlace de cuotas;
@@ -134,7 +138,8 @@ Además:
 - **Sensores para Home Assistant** (solo add-on, desactivados por defecto): totales publicados por MQTT, visibles
   para todos los usuarios de Home Assistant ([Sensores MQTT](12-mqtt.md)).
 - **Exportar** listas a CSV, XLSX y ODS, y el conjunto de tus datos ([Uso diario](22-daily-use.md#paso-7-exportar-listas)).
-- **Copias de seguridad**: las de Home Assistant o una copia de la carpeta de datos ([Copias de seguridad](13-backup-restore.md)).
+- **Copias de seguridad**: las de Home Assistant, una copia de la carpeta de datos o un fichero cifrado con contraseña, que
+  también sirve para pasar a otra instalación ([Copias de seguridad](13-backup-restore.md)).
 - **Seguridad y privacidad**: qué sale de tu máquina y cómo se protegen los ficheros subidos
   ([Privacidad y seguridad](15-privacy-security.md)).
 
@@ -159,10 +164,11 @@ Si algo no funciona, empieza por [Solución de problemas](16-troubleshooting.md)
    traspasos aceptados.
 9. [Categorías y reglas](09-categories-rules.md): árbol de categorías, reglas literales y aplicación en bloque.
 10. [Ahorro y proyección](10-savings-projection.md): el puente del patrimonio y la proyección simulada.
-11. [Previsión de ingresos y gastos](11-planned-expenses-liquidity.md): partidas previstas, escenarios, previsto frente
-    a real y calendario.
+11. [Previsión de ingresos y gastos](11-planned-expenses-liquidity.md): partidas previstas, escenarios y
+    calendario.
 12. [Sensores MQTT](12-mqtt.md): qué se publica en Home Assistant y quién puede verlo.
-13. [Copias de seguridad y restauración](13-backup-restore.md): copias de Home Assistant y del volumen de Docker.
+13. [Copias de seguridad y restauración](13-backup-restore.md): copias de Home Assistant y del volumen de Docker,
+    y copia cifrada desde la pantalla.
 14. [Actualizar](14-updating.md): cómo actualizar sin perder datos.
 15. [Privacidad y seguridad](15-privacy-security.md): qué sale de tu máquina y cómo se protegen los datos.
 16. [Solución de problemas](16-troubleshooting.md): síntomas frecuentes y tabla de códigos de error.
@@ -177,6 +183,9 @@ Si algo no funciona, empieza por [Solución de problemas](16-troubleshooting.md)
 23. [Manual de uso ilustrado](23-guided-manual.md): de una instalación vacía a la rutina de cada mes, con capturas de
     cada paso.
 24. [Avisos de Caudal](24-warnings.md): todos los avisos de la interfaz, qué significan y qué hacer con cada uno.
+25. [Presupuesto automático](25-budget.md): el presupuesto del mes, los gastos recurrentes y los anticipos a justificar.
+26. [Carteras e informes](26-portfolios-reports.md): carteras propias con objetivos, dinero para aportar o sacar e
+    informes.
 
 ## Convenciones
 
@@ -184,7 +193,8 @@ Si algo no funciona, empieza por [Solución de problemas](16-troubleshooting.md)
   **Datos > Conciliación**). En inglés aparecen traducidos.
 - Los menús agrupan las pantallas: **Resumen**, **Cuentas**, **Carteras** y **Movimientos** están arriba; después,
   **Presupuesto**, **Patrimonio**, **Datos** (importar, conciliación, posibles traspasos y perfiles), **Sistema**
-  (entidades, titulares, ajustes, proveedores de precios, usuarios, registro de auditoría y exportación) y
+  (entidades, titulares, ajustes, proveedores de precios, usuarios, registro de auditoría, exportación, y copia y
+  restauración) y
   **Mi cuenta**.
 - Los ejemplos usan datos inventados (entidades ficticias, personas inventadas, fondos con ISIN `QZ...`). Cualquier
   parecido con datos reales es casual.

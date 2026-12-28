@@ -120,8 +120,7 @@ hay cifra. Los planes de pensiones quedan fuera. Si una posición no alcanza, po
 
 ## Si algo no sale
 
-- **«Guardar objetivos» está apagado**: la suma no es 100 o una casilla tiene más de dos decimales. Al abrir una
-  cartera que ya tenía objetivos, las cifras pueden salir con cuatro decimales: vuelve a escribirlas.
+- **«Guardar objetivos» está apagado**: la suma no es 100 o una casilla tiene más de dos decimales.
 - **Sale «No se sabe»**: falta un dato (un precio, el porcentaje del impuesto o una referencia). El texto de al lado
   dice cuál.
 - **Una cifra lleva «Coste estimado»**: parte de la posición se dio de alta con un coste aproximado.

@@ -7,18 +7,6 @@ automática. No tienes que ejecutar nada a mano. Antes de actualizar, haz una co
 Para actualizar no hace falta borrar el add-on ni la carpeta de datos: la actualización sustituye el programa y
 conserva tus datos.
 
-## De la 1.0.2 a la 1.1.0
-
-Se actualiza **sin desinstalar**, y con una copia hecha antes. Tus datos se conservan: la base de datos se pone al
-día sola. Después, conviene revisar:
-
-- **Categorías y reglas**: hay categorías iniciales nuevas (**Impuestos y tasas** y más subcategorías de **Seguros**).
-  Una categoría con subcategorías ya no se puede asignar, y una regla que apunte a ella no asigna nada hasta que elijas
-  una subcategoría (ver [Categorías](09-categories-rules.md#una-categoría-con-subcategorías-solo-suma)).
-- **Pendientes de categoría**: así se llama ahora la antigua lista de movimientos pendientes.
-- **Presupuesto del mes**: sustituye a **Previsto frente a real** (ver [Presupuesto](25-budget.md)).
-- **Previsión**: la línea **Estimado** se calcula de otra forma y puede dar cifras distintas.
-
 ## Add-on de Home Assistant
 
 > **Si vienes de 1.0.0rc1 o anterior:** tus copias de Home Assistant de esas versiones no contienen la base de

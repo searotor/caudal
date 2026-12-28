@@ -10,6 +10,7 @@ from __future__ import annotations
 import gettext
 from collections.abc import Callable, Mapping
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
@@ -107,10 +108,20 @@ def make_environment() -> Environment:
     # cannot keep using the cached files of the previous one (they are cached for an hour).
     env.globals["asset_v"] = VERSION
     env.globals["month_label"] = month_label
+    env.filters["typed"] = typed
     env.filters["free_text"] = free_text
     env.filters["option_text"] = option_text
     env.filters["short_names"] = short_names
     return env
+
+
+def typed(value: object) -> str:
+    """A stored number as the user would type it in its field: 50.0000 is 50. The columns keep
+    four decimals, and a field that takes two refuses what it was given back."""
+    if value is None or value == "":
+        return ""
+    text = format(Decimal(str(value)), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def wants_json(request: Request) -> bool:

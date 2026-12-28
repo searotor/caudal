@@ -120,8 +120,7 @@ percentage there is no figure. Pension plans are left out. A position that is no
 
 ## If something goes wrong
 
-- **«Save targets» is greyed out**: the sum is not 100 or a box has more than two decimals. When you open a portfolio
-  that already had targets, the figures may show four decimals: type them again.
+- **«Save targets» is greyed out**: the sum is not 100 or a box has more than two decimals.
 - **It says «Not known»**: something is missing (a price, the tax percentage or a reference). The text next to it
   says which.
 - **A figure says «Estimated cost»**: part of the position was entered with a cost that is an estimate.

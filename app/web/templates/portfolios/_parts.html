@@ -126,14 +126,14 @@
   <div class="form-grid">
     {{ ui.field("name", _("Name"), value=ref.name if ref else "", required=true, id="ref-name-" ~ rid, attrs={"maxlength": "80"}) }}
     {{ ui.select("kind", _("Kind"), [("mix", _("Mix of instruments")), ("fixed", _("Fixed yearly rate"))], selected=("fixed" if ref and ref.annual_rate_pct is not none else "mix"), id="ref-kind-" ~ rid) }}
-    {{ ui.field("annual_rate_pct", _("Yearly rate (%), only for a fixed one"), value=ref.annual_rate_pct if ref and ref.annual_rate_pct is not none else "", id="ref-rate-" ~ rid, attrs={"inputmode": "decimal", "pattern": "-?[0-9]{1,3}([.,][0-9]{1,4})?"}) }}
+    {{ ui.field("annual_rate_pct", _("Yearly rate (%), only for a fixed one"), value=ref.annual_rate_pct | typed if ref else "", id="ref-rate-" ~ rid, attrs={"inputmode": "decimal", "pattern": "-?[0-9]{1,3}([.,][0-9]{1,4})?"}) }}
   </div>
   <fieldset class="field" data-pf-sum>
     <legend>{{ _("Instruments of the mix and their weights") }}</legend>
     {% for n in range(6) %}
     <div class="form-grid">
       {{ ui.select("parts." ~ n ~ ".instrument_id", _("Instrument %(n)s") % {"n": n + 1}, options, selected=(parts[n][0] if parts | length > n else none), blank=_("None"), id="ref-" ~ rid ~ "-i" ~ n) }}
-      {{ ui.field("parts." ~ n ~ ".weight", _("Weight %(n)s (%%)") % {"n": n + 1}, value=(parts[n][1] if parts | length > n else ""), id="ref-" ~ rid ~ "-w" ~ n, attrs={"inputmode": "decimal", "data-pf-part": "", "pattern": "[0-9]{1,3}([.,][0-9]{1,2})?"}) }}
+      {{ ui.field("parts." ~ n ~ ".weight", _("Weight %(n)s (%%)") % {"n": n + 1}, value=(parts[n][1] | typed if parts | length > n else ""), id="ref-" ~ rid ~ "-w" ~ n, attrs={"inputmode": "decimal", "data-pf-part": "", "pattern": "[0-9]{1,3}([.,][0-9]{1,2})?"}) }}
     </div>
     {% endfor %}
     <p class="pf-sum" data-pf-total role="status" data-text="{{ _('Sum: %(sum)s %%. Missing to 100: %(left)s %%.') }}"></p>

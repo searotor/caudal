@@ -4,7 +4,7 @@
 <p class="help">{{ _("The percentage in the key information document of the product. It is already taken off the price, so nothing is subtracted again: the costs report uses it.") }}</p>
 {% if is_admin %}
 {% call ui.form("/instruments/" ~ data.id ~ "/annual-cost", id="annual-cost-form", submit=_("Save yearly cost"), cls="form-wide") %}
-  {{ ui.field("pct", _("Yearly cost (%)"), value=data.annual_cost_pct if data.annual_cost_pct is not none else "", id="annual-cost-pct", help=_("Empty: not written."), attrs={"inputmode": "decimal", "pattern": "[0-9]{1,2}([.,][0-9]{1,4})?"}) }}
+  {{ ui.field("pct", _("Yearly cost (%)"), value=data.annual_cost_pct | typed, id="annual-cost-pct", help=_("Empty: not written."), attrs={"inputmode": "decimal", "pattern": "[0-9]{1,2}([.,][0-9]{1,4})?"}) }}
 {% endcall %}
 {% elif data.annual_cost_pct is not none %}
 <p>{{ ui.pct(data.annual_cost_pct, points=true) }}</p>

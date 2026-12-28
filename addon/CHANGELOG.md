@@ -13,6 +13,7 @@
 - La estimación de Previsión y la proyección del ahorro pueden dar otra cifra: ahora cuentan cada categoría por meses y la
   cuota entera de los préstamos. Tus saldos y movimientos no cambian.
 - El add-on deja de estar marcado como experimental.
+- Corregido: en Ingresos y gastos, las categorías con subcategorías salían con el doble en la tabla del mes.
 - Corregido: «Proveedores de precios» no se abría si el fichero de claves tenía permisos de más.
 - Actualiza sin desinstalar, porque desinstalar borra tus datos. Haz antes una copia.
 
@@ -29,6 +30,7 @@
 - The estimate of the forecast and the projection of your savings may give another figure: they now count each category by
   month and the whole payment of the loans. Your balances and movements do not change.
 - The add-on is no longer marked as experimental.
+- Fixed: in Income and expenses, categories with subcategories showed twice their amount in the table of the month.
 - Fixed: «Price providers» did not open if the file of the keys had too many permissions.
 - Update without uninstalling, because uninstalling deletes your data. Make a backup first.
 
