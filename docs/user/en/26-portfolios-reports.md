@@ -28,7 +28,7 @@ The target is the share of the portfolio that you want in each position.
 1. Open the portfolio and go down to **Targets**.
 2. Type the percentage of each instrument. Leave all empty, or make them add up to exactly 100.
 3. Under **More options** you can set the **Minimum amount per order**, the **Account that receives the money** and
-   whether it can be **Switch without being taxed**.
+   the answer to **Switch without being taxed**.
 4. For an instrument you do not have yet, use **Add an instrument you do not hold yet**.
 5. Select **Save targets**.
 
@@ -37,7 +37,7 @@ Invented example: 50 in a world fund, 30 in fixed income and 20 in a money marke
 **Settings of the portfolio** has the margin: how far a position may stray before it shows as **Outside the margin**.
 It is the smaller of **Margin in points** and **Margin as part of the target (%)**. There you also choose the
 **Reference to compare with** and the **Maximum cost to reduce a share or ETF**. Select **Save settings**.
-**Archive portfolio** lets its positions go; **Delete portfolio** deletes it, but the movements stay.
+**Archive portfolio** lets its positions go; **Delete portfolio** deletes it, but the movements stay. An archived one comes back with **Restore portfolio**.
 
 ![Targets of a portfolio](img/portfolios/02-objetivos.png)
 
@@ -91,9 +91,9 @@ anything.
 ### Compare with a reference
 
 1. In **My portfolios**, under **References to compare with**, select **New reference**.
-2. Choose a mix of instruments (with their weights, readjusted each year) or a fixed yearly rate, such as a
-   deposit.
-3. Save it and choose it in the **Settings of the portfolio**.
+2. Choose **Mix of instruments** (with their weights, readjusted each year) or **Fixed yearly rate**, such as the one
+   of a deposit.
+3. Select **Save reference** and choose it in the **Settings of the portfolio**.
 
 In a mix, use accumulating funds: the price of a distributing fund leaves out its dividends.
 
@@ -110,10 +110,10 @@ percentage there is no figure. Pension plans are left out. A position that is no
 
 ## Data you write yourself
 
-- **Fee of the broker**: in the securities account, the broker fee per order; type the fixed fee, the percentage and
-  the minimum, and save it.
-- **Yearly cost**: on the page of a fund or ETF, **Yearly cost (%)**, and save it.
-- **Past prices**: on the page of the instrument, past prices from a file (see [Prices](07-prices.md)).
+- **Broker fee**: in the securities account, **Broker fee per order**; type the fixed fee, the percentage and the
+  minimum, and select **Save fee**.
+- **Yearly cost**: on the page of a fund or ETF, **Yearly cost (%)** and **Save yearly cost**.
+- **Past prices**: on the page of the instrument, **Past prices from a file** (see [Prices](07-prices.md)).
 - **Settings > Portfolios and reports**: percentage to estimate the tax, whether your regime is the common one, months
   around a loss, deposit guarantee, concentration limit and losses of earlier years. Select **Save portfolio
   settings**.

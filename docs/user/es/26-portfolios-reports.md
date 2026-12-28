@@ -37,7 +37,7 @@ Ejemplo inventado: 50 en un fondo mundial, 30 en renta fija y 20 en un monetario
 En **Ajustes de la cartera** está el margen: cuánto puede separarse una posición antes de salir como **Fuera del
 margen**. Es el menor de **Margen en puntos** y **Margen como parte del objetivo (%)**. Ahí eliges también la
 **Referencia con la que comparar** y el **Coste máximo para reducir una acción o ETF**. Pulsa **Guardar ajustes**.
-**Archivar cartera** suelta sus posiciones; **Borrar cartera** la borra, pero los movimientos se quedan.
+**Archivar cartera** suelta sus posiciones; **Borrar cartera** la borra, pero los movimientos se quedan. Una archivada vuelve con **Recuperar cartera**.
 
 ![Objetivos de una cartera](img/portfolios/02-objetivos.png)
 
