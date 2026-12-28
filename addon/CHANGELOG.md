@@ -10,6 +10,9 @@
 - Movimientos: selector de categorías con buscador, observaciones, filtro por importe, total de lo filtrado y extraordinarios.
 - Si una categoría principal tiene subcategorías, ya no se asigna: se asignan sus subcategorías. Lo clasificado no cambia;
   revisa «Por reasignar» y tus reglas.
+- La estimación de Previsión y la proyección del ahorro pueden dar otra cifra: ahora cuentan cada categoría por meses y la
+  cuota entera de los préstamos. Tus saldos y movimientos no cambian.
+- El add-on deja de estar marcado como experimental.
 - Corregido: «Proveedores de precios» no se abría si el fichero de claves tenía permisos de más.
 - Actualiza sin desinstalar, porque desinstalar borra tus datos. Haz antes una copia.
 
@@ -23,6 +26,9 @@
 - Movements: category picker with search, notes, filter by amount, total of what is filtered, and extraordinary ones.
 - A main category with subcategories is no longer assigned: its subcategories are. What is classified does not change;
   check «To be reassigned» and your rules.
+- The estimate of the forecast and the projection of your savings may give another figure: they now count each category by
+  month and the whole payment of the loans. Your balances and movements do not change.
+- The add-on is no longer marked as experimental.
 - Fixed: «Price providers» did not open if the file of the keys had too many permissions.
 - Update without uninstalling, because uninstalling deletes your data. Make a backup first.
 

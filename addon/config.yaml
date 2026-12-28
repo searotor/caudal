@@ -12,7 +12,7 @@ arch:
 init: false            # the entry point is PID 1 and drops to UID 10001 (D-04)
 startup: application
 boot: auto
-stage: experimental
+stage: stable
 # Older Core versions have published backup-restore flaws (CVE-2026-64824, CVE-2026-64825): the
 # Supervisor does not install or update the add-on on them.
 homeassistant: "2026.7.0"

@@ -5,7 +5,7 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
-## [1.1.0] - in development
+## [1.1.0] - 2026-12-28
 
 ### Added
 
@@ -77,6 +77,9 @@ Todas las versiones notables se documentan aquí. Formato basado en
   the season of the year, the recurring charges and the whole payment of the loans. The other scenarios do not change.
   Migration 0024 adds the tables of the budget, the advances and the expenses of the loans; keeps every link of a loan
   payment in a wider table; and turns the opening fee of a loan into the first line of its expenses.
+- The add-on is no longer marked as experimental in Home Assistant.
+- Spanish comes first in the front page, the page of the add-on and the indices of the manual, and English after it. The
+  front page in English is `README.en.md`.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
 

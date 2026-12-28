@@ -1877,6 +1877,30 @@ del borrado total (`WIPE_KEPT`). El add-on pasa a exigir Home Assistant Core 202
 Ronda 5, sin medios: documentado el alcance real sobre el broker MQTT (MQT-S1), el plazo de la consulta al Supervisor
 cubre toda la llamada, cabeceras incluidas, y ajustes de textos y pruebas.
 
+### 8.14 Revisión de la 1.1.0 (etapas 1 a 6, 2026-12-28)
+
+La 1.1.0 se programó en etapas y cada una tuvo su revisión antes de integrarse (§10). Lo que añade, y dónde se trata:
+
+| Novedad | Frontera o dato nuevo | Dónde |
+| --- | --- | --- |
+| Observaciones, contrapartes agrupadas y filtro por importe | Texto libre del usuario; importes en la dirección de una búsqueda propia, como ya pasaba con el texto | LCE-I8 |
+| Presupuesto, recurrentes y observaciones sobre el gasto | Coste de analizar años de movimientos en el proceso web | SUB-D9 |
+| Anticipos a justificar | Nombres de terceros: fuera de registros, auditoría y MQTT | LCE-I8 |
+| Disposiciones, amortizaciones y gastos de préstamos | Vínculos con movimientos: solo los visibles, sin bloquear y sin repetir | §4.13 |
+| Carteras propias e informes | Coste de los repartos; ninguna simulación escribe | SUB-D10 |
+| Históricos de precios desde un fichero | Otro fichero subido: mismo lector aislado, mismos límites, sin salida de red nueva | §4.1 |
+| Copia cifrada y restauración | El fichero que sale y el que entra | §4.14 |
+
+**Sin cambios.** Los dominios permitidos y lo que se envía a cada proveedor, los niveles de acceso, la identidad en Home
+Assistant, la CSP y las cookies. No hay dependencias nuevas de terceros en el navegador.
+
+**Actualización desde la 1.0.2.** Ensayada con la imagen del add-on y dos bases inventadas (3 y 18 MB): antes de migrar
+queda una copia con permisos `0600`; las migraciones 0023 a 0025 no quitan ni cambian movimientos, saldos, préstamos ni
+reglas; y con esa copia la 1.0.2 vuelve a funcionar con las mismas cifras.
+
+**Riesgos residuales.** Siguen los de §8.3. R-12 se reduce para quien use la copia cifrada: la exportación completa sigue
+en claro (D-03), pero ya no es la única forma de llevarse los datos. Los de la copia están al final de §4.14.
+
 ## 9. Excepciones a las herramientas de seguridad
 
 Formato: herramienta, regla/ID, fichero, motivo, aprobada por, fecha de revisión.
