@@ -67,6 +67,8 @@ class Preview:
     users: int
     administrators: tuple[Administrator, ...]
     keeps_users: bool  # the copy has no users with a password: the ones of here stay
+    unused_users: int  # with a password, which Home Assistant does not use
+    replaces_categories: bool  # here there are some that the user created
     asks_sensors: bool  # it brings the identifier of its sensors, and here there are sensors
 
 
@@ -160,6 +162,9 @@ def _preview(opened: Opened, facts: Facts, target: Target, index: fmt.Index) -> 
     """What the user is told."""
     keeps = target.mode is Mode.STANDALONE and not facts.local_users
     with target.factory() as live:
+        # the only thing typed by the user that the total deletion of the data leaves
+        own = select(m.Category.id).where(m.Category.system_key.is_(None)).limit(1)
+        own_categories = live.scalar(own) is not None
         if target.mode is Mode.INGRESS:
             users = len(facts.ha_users)
             administrators = _ha_administrators(facts.ha_users, live, target)
@@ -181,6 +186,8 @@ def _preview(opened: Opened, facts: Facts, target: Target, index: fmt.Index) -> 
         users=users,
         administrators=tuple(administrators),
         keeps_users=keeps,
+        unused_users=len(facts.local_users) if target.mode is Mode.INGRESS else 0,
+        replaces_categories=own_categories,
         asks_sensors=target.mode is Mode.INGRESS and "install_id" in opened.files,
     )
 

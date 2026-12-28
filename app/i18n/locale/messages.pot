@@ -8802,6 +8802,9 @@ msgstr ""
 msgid "The categories could not be loaded."
 msgstr ""
 
+msgid "The categories you created in this installation are also replaced."
+msgstr ""
+
 msgid "The category does not exist."
 msgstr ""
 
@@ -8868,11 +8871,21 @@ msgstr ""
 
 msgid ""
 "The copy could not be opened. The password is not right or the file is damaged. Nothing has been "
-"changed."
+"changed. If you have lost the password, make another copy in the original installation."
 msgstr ""
 
 msgid "The copy could not be restored. This installation is as it was."
 msgstr ""
+
+#, python-format
+msgid ""
+"The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with "
+"their Home Assistant user."
+msgid_plural ""
+"The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters "
+"with their Home Assistant user."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The copy is no longer here. Choose the file again."
 msgstr ""
@@ -9276,6 +9289,9 @@ msgid "The legs of this transfer have no value, so its cost cannot be shared out
 msgstr ""
 
 msgid "The level of each Home Assistant user inside Caudal."
+msgstr ""
+
+msgid "The levels given in this installation are lost, except those of the administrators below."
 msgstr ""
 
 msgid "The lifetime cap was applied."
@@ -10402,7 +10418,9 @@ msgstr ""
 msgid "This one has %(contents)s."
 msgstr ""
 
-msgid "This one has portfolios, assets or loans."
+msgid ""
+"This one has other data of yours: institutions, holders, import profiles, budget, portfolios, "
+"assets, loans or something else."
 msgstr ""
 
 msgid "This one will have its own sensors, so that they do not get mixed."

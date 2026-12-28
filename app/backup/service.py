@@ -35,6 +35,7 @@ from app.core.types import Actor
 from app.db import models as m
 from app.db.audit import AuditAction, write_audit
 from app.db.datadir import DataPaths
+from app.db.user_data import has_user_data
 from app.imports.tmpfiles import TmpFiles
 from app.imports.types import TmpFile
 from app.logging import log_event
@@ -113,9 +114,7 @@ def contents(factory: sessionmaker[Session]) -> Contents:
         def count(model: type[m.Base]) -> int:
             return session.scalar(select(func.count()).select_from(model)) or 0
 
-        accounts, movements = count(m.Account), count(m.Movement)
-        others = count(m.Instrument) + count(m.Asset) + count(m.Loan)
-    return Contents(accounts, movements, not accounts and not movements and not others)
+        return Contents(count(m.Account), count(m.Movement), not has_user_data(session))
 
 
 class Backups:

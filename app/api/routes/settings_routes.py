@@ -32,6 +32,8 @@ from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.engine import truncate_wal
 from app.db.premigrate import left_behind, note_pending_removal, remove_copies
 from app.db.repository import SqlLedgerRepository
+from app.db.user_data import WIPE_ONLY as _WIPE_ONLY
+from app.db.user_data import WIPE_ORDER as _WIPE_ORDER
 from app.logging import log_event
 from app.mqtt.sensors import DEFAULT_SENSORS
 from app.prices import settings as cfg
@@ -343,89 +345,6 @@ async def provider_key_delete(request: Request) -> Response:
 
 
 # ----------------------------------------------------------------------------- wipe
-
-_WIPE_ORDER: Final = (
-    m.PortfolioTarget,
-    m.PortfolioPosition,
-    m.Portfolio,
-    m.ReferencePart,
-    m.Reference,
-    m.AccountBrokerFee,
-    m.AdvanceItem,
-    m.Advance,
-    m.BudgetMonthLine,
-    m.BudgetMonth,
-    m.BudgetSpecial,
-    m.BudgetLine,
-    m.RecurringAnswer,
-    m.ObservationDismissal,
-    m.AccountUpToDate,
-    m.LoanCostMovement,
-    m.LoanCost,  # before the disbursement it was taken out of
-    m.LoanPaymentLink,
-    m.LoanEvent,
-    m.LoanRatePeriod,
-    m.LoanAsset,
-    m.LoanHolder,
-    m.Loan,
-    m.AssetValuation,
-    m.AssetHolder,
-    m.Asset,
-    m.ValueIndex,
-    m.ValueSeries,
-    m.MovementMatchLeg,
-    m.MovementMatch,
-    m.InterestLink,
-    m.Deposit,  # before its movements and its account
-    m.WithholdingRule,  # only those of an account (_WIPE_ONLY)
-    m.PlannedLink,
-    m.ForecastDismissal,
-    m.DailyFlow,
-    m.DailyAccountValue,
-    m.Movement,
-    m.DeclaredPosition,
-    m.PositionSnapshot,
-    m.ImportGridRow,
-    m.ImportRow,
-    m.ImportEditTombstone,
-    m.ImportSameRow,
-    m.ImportBatch,
-    m.PriceReplaced,
-    m.Price,
-    m.FxRate,
-    m.InstrumentPriceSource,
-    m.InstrumentAlias,
-    m.AccountAlias,
-    m.PlannedItem,
-    m.CategoryRule,
-    m.CounterpartyGroupKey,
-    m.CounterpartyGroup,
-    m.CounterpartyDismissal,
-    m.AccountHolder,
-    m.Account,
-    m.Instrument,
-    m.Holder,
-    m.Institution,
-    m.ImportProfile,
-)
-# Of these only part is deleted: the rules of a country are settings and stay.
-_WIPE_ONLY: Final = {m.WithholdingRule: m.WithholdingRule.account_id.is_not(None)}
-# What the total deletion leaves, on purpose: users, settings (categories and the country rules
-# of the settings page among them), the audit log, shipped reference data and a usage counter
-# (tests/api/test_rc3_round4.py keeps this and _WIPE_ORDER covering every model).
-WIPE_KEPT: Final = frozenset(
-    {
-        "AppUser",
-        "UserSession",
-        "HaUser",
-        "HaGrant",
-        "Setting",
-        "Category",
-        "AuditLog",
-        "DepreciationTableRow",
-        "ProviderUsage",
-    }
-)
 
 
 @route("POST", "/settings/wipe", ARC)

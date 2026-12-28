@@ -35,6 +35,7 @@ from typing import Final, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.backup.format import DATABASE, INSTALL_ID, PEPPER, PROVIDER_KEYS, SECRET
+from app.db.user_data import file_has_user_data
 from app.logging import log_event
 
 _log = logging.getLogger("caudal.restore")
@@ -45,14 +46,6 @@ _GONE: Final = "restore.gone"  # finished with: being deleted
 _SIDE_FILES: Final = tuple(f"{DATABASE}{suffix}" for suffix in ("-wal", "-shm", "-journal"))
 # Everything that belongs to one installation and to no other. The rest of /data stays.
 _PLACED: Final = (*_SIDE_FILES, DATABASE, SECRET, PEPPER, PROVIDER_KEYS, INSTALL_ID)
-# An installation with a row in any of these is not empty (stage 5, 5.4).
-_DATA: Final[Mapping[str, str]] = {
-    "account": "SELECT 1 FROM account LIMIT 1",
-    "movement": "SELECT 1 FROM movement LIMIT 1",
-    "instrument": "SELECT 1 FROM instrument LIMIT 1",
-    "asset": "SELECT 1 FROM asset LIMIT 1",
-    "loan": "SELECT 1 FROM loan LIMIT 1",
-}
 
 Name = Literal["caudal.db", "secret.key", "pepper.key", "provider_keys.json", "install_id"]
 
@@ -201,8 +194,7 @@ def _has_data(db: Path) -> bool:
         return False
     try:
         with closing(sqlite3.connect(f"{db.absolute().as_uri()}?mode=ro", uri=True)) as conn:
-            tables = {str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master")}
-            return any(conn.execute(q).fetchone() for t, q in _DATA.items() if t in tables)
+            return file_has_user_data(conn)
     except sqlite3.Error:
         return True
 

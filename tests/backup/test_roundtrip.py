@@ -264,7 +264,20 @@ def test_from_standalone_to_home_assistant(tmp_path: Path) -> None:
     source.services.engine.dispose()
     target = sup.installation(tmp_path / "target", HA)
     assert sup.check(target, sup.send(target, data)) is None
-    assert sup.preview(target)["administrators"] == [{"name": "Alice", "origin": "you_option"}]
+    seen = sup.preview(target)
+    assert seen["administrators"] == [{"name": "Alice", "origin": "you_option"}]
+    assert (seen["users"], seen["unused_users"], seen["replaces_categories"]) == (0, 3, False)
+    html = {"Accept": "text/html"}
+    page = target.call("admin", "GET", "/backup/restore", headers=html).text
+    assert "3 usuarios con contraseña" in page
+    assert "se sustituyen por los de la copia" not in page
+    with target.services.factory.begin() as s:
+        s.add(m.Category(kind=m.CategoryKindEnum.EXPENSE, name="Invented category"))
+    assert "categorías que has creado" not in page
+    assert sup.check(target, sup.send(target, data)) is None
+    assert sup.preview(target)["replaces_categories"] is True
+    page = target.call("admin", "GET", "/backup/restore", headers=html).text
+    assert "categorías que has creado" in page
     sup.confirm(target)
     target.services.engine.dispose()
     app = sup.reopen(tmp_path / "target", HA)

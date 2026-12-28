@@ -9291,6 +9291,9 @@ msgstr "Ya se está comprobando el catálogo. Espera a que termine."
 msgid "The categories could not be loaded."
 msgstr "No se han podido cargar las categorías."
 
+msgid "The categories you created in this installation are also replaced."
+msgstr "También se sustituyen las categorías que has creado en esta instalación."
+
 msgid "The category does not exist."
 msgstr "La categoría no existe."
 
@@ -9363,13 +9366,27 @@ msgstr "No se ha podido hacer la copia: la base de datos de Caudal está dañada
 
 msgid ""
 "The copy could not be opened. The password is not right or the file is damaged. Nothing has been "
-"changed."
+"changed. If you have lost the password, make another copy in the original installation."
 msgstr ""
 "No se ha podido abrir la copia. La contraseña no es correcta o el fichero está dañado. No se ha "
-"cambiado nada."
+"cambiado nada. Si has perdido la contraseña, haz otra copia en la instalación original."
 
 msgid "The copy could not be restored. This installation is as it was."
 msgstr "No se ha podido restaurar la copia. Esta instalación está como estaba."
+
+#, python-format
+msgid ""
+"The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with "
+"their Home Assistant user."
+msgid_plural ""
+"The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters "
+"with their Home Assistant user."
+msgstr[0] ""
+"La copia tiene %(n)s usuario con contraseña, que no se usa en Home Assistant: cada uno entra con "
+"su usuario de Home Assistant."
+msgstr[1] ""
+"La copia tiene %(n)s usuarios con contraseña, que no se usan en Home Assistant: cada uno entra "
+"con su usuario de Home Assistant."
 
 msgid "The copy is no longer here. Choose the file again."
 msgstr "La copia ya no está aquí. Vuelve a elegir el fichero."
@@ -9825,6 +9842,9 @@ msgstr "Las patas de este traspaso no tienen valor, así que su coste no se pued
 
 msgid "The level of each Home Assistant user inside Caudal."
 msgstr "El nivel de cada usuario de Home Assistant dentro de Caudal."
+
+msgid "The levels given in this installation are lost, except those of the administrators below."
+msgstr "Los niveles dados en esta instalación se pierden, salvo los de los administradores de abajo."
 
 msgid "The lifetime cap was applied."
 msgstr "Se ha aplicado el tope de toda la vida del préstamo."
@@ -11076,8 +11096,12 @@ msgstr ""
 msgid "This one has %(contents)s."
 msgstr "Esta tiene %(contents)s."
 
-msgid "This one has portfolios, assets or loans."
-msgstr "Esta tiene carteras, bienes o préstamos."
+msgid ""
+"This one has other data of yours: institutions, holders, import profiles, budget, portfolios, "
+"assets, loans or something else."
+msgstr ""
+"Esta tiene otros datos tuyos: entidades, titulares, perfiles de importación, presupuesto, "
+"carteras, bienes, préstamos u otra cosa."
 
 msgid "This one will have its own sensors, so that they do not get mixed."
 msgstr "Esta tendrá sus propios sensores, para que no se mezclen."
