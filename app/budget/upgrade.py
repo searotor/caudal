@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates
-from app.budget.service import BudgetService
+from app.budget.service import VERSION_SETTING, BudgetService, budget_version
 from app.cashflow.categories import Categories
 from app.cashflow.keys import text_key, text_key_before
 from app.core.calc.budget import EstimateLine
@@ -39,7 +39,6 @@ from app.logging import log_event
 _log = logging.getLogger("caudal.budget")
 
 VERSION: Final = 2
-_SETTING: Final = "budget_version"
 CENT: Final = Decimal("0.01")
 ZERO: Final = Decimal(0)
 Key = tuple[int | None, Direction]
@@ -51,7 +50,7 @@ def upgrade_budget(
     """Whether something had to be converted. Nothing is done twice."""
     today = today or local_today_factory(factory)
     with factory() as session:
-        done = _version(session)
+        done = budget_version(session)
         if done >= VERSION:
             return False
         accepted = {
@@ -73,10 +72,12 @@ def upgrade_budget(
                 estimates=before,
                 categories=Categories(factory),
                 today=today,
+                text_key_of=text_key_before,
             ).save_finished_months()
             for line in before.estimate(SYSTEM_ACTOR).lines:
                 key: Key = (line.category_id, line.direction)
-                if key in accepted and line.decided == "usual":
+                # a month with an amount of its own keeps it: it was given after a start that failed
+                if key in accepted and line.decided == "usual" and line.alone is None:
                     totals.setdefault(key, {})[line.month] = _cents(line.total)
         with acting_as(SYSTEM_ACTOR), factory.begin() as session:
             _move_keys(session, secret)
@@ -92,15 +93,10 @@ def upgrade_budget(
     return True
 
 
-def _version(session: Session) -> int:
-    row = session.get(m.Setting, _SETTING)
-    return int(row.value) if row is not None and row.value.isdigit() else 0
-
-
 def _set_version(session: Session, version: int) -> None:
-    row = session.get(m.Setting, _SETTING)
+    row = session.get(m.Setting, VERSION_SETTING)
     if row is None:
-        session.add(m.Setting(key=_SETTING, value=str(version)))
+        session.add(m.Setting(key=VERSION_SETTING, value=str(version)))
     else:
         row.value = str(version)
 
@@ -149,7 +145,14 @@ def _keep_totals(session: Session, totals: Mapping[Key, Mapping[date, Decimal]])
 
 def _write_shorter(session: Session, found: Mapping[Key, list[EstimateLine]]) -> int:
     """The totals as the amount of a normal month and its changes. A month whose total cannot be
-    written that way, because what it has on top is more, keeps its own."""
+    written that way, because what it has on top is more, keeps its own. So does a category with
+    an amount given after a start that was cut short."""
+    given = {
+        (x.category_id, x.direction.value)
+        for x in session.scalars(
+            select(m.BudgetLine).where(m.BudgetLine.kind == m.BudgetLineKind.TOTAL)
+        )
+    }
     kept: dict[Key, list[m.BudgetLine]] = defaultdict(list)
     for row in session.scalars(
         select(m.BudgetLine)
@@ -158,6 +161,8 @@ def _write_shorter(session: Session, found: Mapping[Key, list[EstimateLine]]) ->
     ):
         kept[(row.category_id, row.direction.value)].append(row)
     for (category_id, direction), rows in kept.items():
+        if (category_id, direction) in given:
+            continue
         lines = {x.month: x for x in found.get((category_id, direction), ())}
         amount: Decimal | None = None
         for row in rows:
@@ -217,19 +222,20 @@ def _move_keys(session: Session, secret: bytes) -> None:
         return
     alone = {new for new, n in Counter(to.values()).items() if n == 1}
 
-    groups: dict[str, int] = {}
+    groups: dict[str, set[int]] = defaultdict(set)
     for row in session.scalars(
         select(m.CounterpartyGroupKey).order_by(
             m.CounterpartyGroupKey.group_id, m.CounterpartyGroupKey.text_key
         )
     ).all():
         if row.text_key in to:
-            groups.setdefault(to[row.text_key], row.group_id)
+            groups[to[row.text_key]].add(row.group_id)
             session.delete(row)
     session.flush()
     for key, group in groups.items():
-        if session.get(m.CounterpartyGroupKey, key) is None:
-            session.add(m.CounterpartyGroupKey(text_key=key, group_id=group))
+        # texts the user put in different groups are not joined: they stay without one
+        if len(group) == 1 and session.get(m.CounterpartyGroupKey, key) is None:
+            session.add(m.CounterpartyGroupKey(text_key=key, group_id=min(group)))
 
     for pair in session.scalars(select(m.CounterpartyDismissal)).all():
         if pair.key_a in to or pair.key_b in to:
@@ -274,8 +280,17 @@ def _move_keys(session: Session, secret: bytes) -> None:
         .order_by(m.BudgetSpecial.id)
     ).all():
         new_key = to[special.group_key or ""]
-        if new_key in alone:
+        taken = session.scalar(
+            select(m.BudgetSpecial.id).where(
+                m.BudgetSpecial.group_key == new_key,
+                m.BudgetSpecial.direction == special.direction,
+                m.BudgetSpecial.month_of_year == special.month_of_year,
+                m.BudgetSpecial.valid_from == special.valid_from,
+            )
+        )
+        if new_key in alone and taken is None:
             special.group_key = new_key
+            session.flush()
         else:
             session.delete(special)
     for dismissed in session.scalars(

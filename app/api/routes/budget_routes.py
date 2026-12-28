@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
 
 from pydantic import Field, field_validator
@@ -35,6 +35,7 @@ from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.budget import drawing
 from app.budget.service import LineInput
+from app.core.textcheck import PlainText
 
 MAX_LINES = 500
 MAX_AMOUNT = Decimal("1000000000000")
@@ -95,10 +96,12 @@ class ReserveBody(Model):
 
 
 class OneOffBody(Model):
-    name: str = Field(min_length=1, max_length=200)
+    name: PlainText = Field(min_length=1, max_length=200)
     month: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}$")
     amount: Decimal = Field(ge=0, le=MAX_AMOUNT, decimal_places=4)
-    movements: list[int] = Field(default_factory=list, max_length=MAX_LINES)
+    movements: list[Annotated[int, Field(ge=1, le=2**62)]] = Field(
+        default_factory=list, max_length=MAX_LINES
+    )
 
 
 class OneOffQuery(Model):
@@ -139,7 +142,11 @@ def _month(request: Request, month: date) -> dict[str, Any]:
 
 
 def _panel(request: Request, data: dict[str, Any]) -> dict[str, Any]:
-    drawn = {**drawing.history(data), "line": drawing.shown(data["line"])}
+    drawn = {
+        **drawing.history(data),
+        "line": drawing.shown(data["line"]),
+        "less": drawing.less(data.get("year_ago") or data["usual"]),
+    }
     return _names(request, {**data, "drawing": drawn})
 
 
@@ -254,6 +261,13 @@ async def budget_reserve(request: Request) -> Response:
 # ----------------------------------------------------------------------------- items of one month
 
 
+def _one_off(request: Request, data: dict[str, Any]) -> dict[str, Any]:
+    line = data["line"]
+    return _names(
+        request, {**data, "drawing": {"line": None if line is None else drawing.shown(line)}}
+    )
+
+
 @route("GET", "/budget/one-offs/new", A)
 async def budget_one_off_new(request: Request) -> Response:
     query = parse_query(OneOffQuery, request)
@@ -261,7 +275,7 @@ async def budget_one_off_new(request: Request) -> Response:
     def load() -> dict[str, Any]:
         budget = sv(request).budget
         month = parse_month(query.month) if query.month else budget.current_month()
-        return _names(request, budget.one_off(actor_of(request), None, month))
+        return _one_off(request, budget.one_off(actor_of(request), None, month))
 
     return respond(
         request, await run(load), page="budget/category.html", fragment="budget/_panel.html"
@@ -273,7 +287,7 @@ async def budget_one_off_page(request: Request) -> Response:
     def load() -> dict[str, Any]:
         budget = sv(request).budget
         found = budget.one_off(actor_of(request), path_id(request), budget.current_month())
-        return _names(request, found)
+        return _one_off(request, found)
 
     return respond(
         request, await run(load), page="budget/category.html", fragment="budget/_panel.html"

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.auth.modes import Mode
 from app.core.calc.cashflow import add_months
@@ -235,7 +235,13 @@ def test_an_item_of_one_month(h: Harness) -> None:
     post(h, "/budget/one-offs", new, who="viewer", status=403)
     get(h, "/budget/one-offs/new", who="viewer", status=403)
     form = get(h, "/budget/one-offs/new?month=2025-06")
-    assert [x["id"] for x in form["movements"]] == [mine]  # neither the rent nor the income
+    offered = [x["id"] for x in form["movements"]]
+    assert offered[0] == mine
+    assert old in offered  # a trip is often paid months before
+    assert income not in offered
+    with h.services.factory() as session:
+        rent = set(session.scalars(select(m.Movement.id).where(m.Movement.amount == D(-800))))
+    assert not rent & set(offered)  # nor the bills
     before = get(h, "/budget/2025-06")["result"]
     ident = post(h, "/budget/one-offs", new, status=201)["id"]
     data = get(h, "/budget/2025-06")
@@ -269,6 +275,114 @@ def test_an_item_of_one_month(h: Harness) -> None:
     get(h, path, status=404)
     post(h, path, new, status=404)
     post(h, path + "/delete", {}, status=404)
+
+
+def test_an_item_of_a_month_that_has_ended_is_only_read(h: Harness) -> None:
+    accept(h)
+    body = {"name": "Sample trip", "month": "2025-06", "amount": "400", "movements": []}
+    path = f"/budget/one-offs/{post(h, '/budget/one-offs', body, status=201)['id']}"
+    with h.services.factory.begin() as session:
+        session.scalars(select(m.BudgetOneOff)).one().month = date(2025, 5, 1)
+    for who in ("admin", "viewer"):
+        for headers in ({}, {"HX-Request": "true"}):
+            r = h.call(who, "GET", path, headers=headers)
+            assert r.status_code == 200, r.text
+            assert "Sample trip" in r.text
+            assert "panel-amount" not in r.text
+    for change in (body, {**body, "month": "2025-05"}):
+        assert post(h, path, change, status=400)["error"] == "E_MONTH_RANGE"
+
+
+def test_what_an_item_refuses(h: Harness) -> None:
+    body = {"name": "Sample trip", "month": "2025-06", "amount": "400", "movements": []}
+    for wrong in (
+        {"name": "a\x00b"},
+        {"name": "a\u202eb"},
+        {"movements": [10**30]},
+        {"movements": [0]},
+    ):
+        post(h, "/budget/one-offs", {**body, **wrong}, status=400)
+    assert not rows(h, m.BudgetOneOff)
+
+
+def test_all_the_expenses_of_an_item_are_shown(h: Harness) -> None:
+    """The form sends the whole list: what it does not show would leave the item."""
+    food = category(h, "expense.food")
+    with h.services.factory.begin() as session:
+        added = [
+            m.Movement(
+                account_id=1, type=m.MovementType.WITHDRAWAL, trade_date=date(2025, 6, 2),
+                amount=D(-1), currency="EUR", seq=1000 + k, origin=m.MovementOrigin.MANUAL,
+                category_id=food, category_source="manual",
+            )
+            for k in range(130)
+        ]  # fmt: skip
+        session.add_all(added)
+        session.flush()
+        chosen = [x.id for x in added]
+    body = {"name": "Trip", "month": "2025-06", "amount": "400", "movements": chosen}
+    ident = post(h, "/budget/one-offs", body, status=201)["id"]
+    seen = get(h, f"/budget/one-offs/{ident}")["movements"]
+    assert {x["id"] for x in seen if x["chosen"]} == set(chosen)
+
+
+def test_an_amount_from_a_dear_month_on(h: Harness) -> None:
+    """June with 380 more than its 300 of food: what is chosen for it never leaves the other
+    months without an amount."""
+    food = category(h, "expense.food")
+    accept(h)
+    with h.services.factory.begin() as session:
+        session.add(
+            m.PlannedItem(
+                direction=m.PlannedDirection.EXPENSE, name="Sample feast", amount=D(380),
+                currency="EUR", category_id=food, recurrence=m.Recurrence.YEARLY,
+                first_due=date(2025, 6, 25), tracked_from=date(2025, 6, 1), active=True,
+            )
+        )  # fmt: skip
+
+    def budgets() -> tuple[str, ...]:
+        return tuple(
+            str(line(get(h, f"/budget/2025-{x:02}")["lines"], food)["budget"]) for x in (6, 7, 12)
+        )
+
+    assert budgets() == ("680.00", "300.00", "300.00")
+    for amount, others in (
+        ("700", "320.00"),  # more than it had: 20 more every month
+        ("500", "320.00"),  # only less of what June has on top
+        ("320", "320.00"),  # «A normal month»
+        ("100", "100.00"),  # less than a normal month: every month
+        ("480", "100.00"),
+    ):
+        body = {"category_id": food, "direction": "expense", "amount": amount}
+        post(h, "/budget/2025-06/amount", body)
+        assert budgets() == (f"{amount}.00", others, others), amount
+
+
+def test_a_finished_month_keeps_what_was_wanted(h: Harness) -> None:
+    """Also below what had a date: it was the budget while the month lasted."""
+    rent = category(h, "expense.housing")
+    accept(h)
+    body = {"category_id": rent, "direction": "expense", "amount": "500"}
+    post(h, "/budget/2025-06/amount", body)
+    with h.services.factory.begin() as session:
+        for row in session.scalars(select(m.BudgetLine)):
+            row.valid_from = date(2025, 5, 1)
+    before = line(get(h, "/budget/2025-05")["lines"], rent)["budget"]
+    assert h.services.budget.save_finished_months() == 1
+    after = get(h, "/budget/2025-05")
+    assert after["saved"] is True
+    assert line(after["lines"], rent)["budget"] == before == "500.00"
+
+
+def test_a_conversion_that_failed_is_said(h: Harness) -> None:
+    accept(h)
+    text = "Restart Caudal to try again"
+    assert text not in h.call("admin", "GET", "/budget/2025-06").text
+    with h.services.factory.begin() as session:
+        session.execute(delete(m.Setting).where(m.Setting.key == "budget_version"))
+        session.scalars(select(m.BudgetLine)).first().kind = m.BudgetLineKind.USUAL  # type: ignore[union-attr]
+    for path in ("/budget/2025-06", "/budget/adjust"):
+        assert text in h.call("admin", "GET", path).text
 
 
 def test_up_to_date_and_a_statement_not_loaded(h: Harness) -> None:
@@ -522,9 +636,11 @@ def test_the_name_of_an_item_is_only_text(h: Harness) -> None:
     ident = post(h, "/budget/one-offs", body, status=201)["id"]
     for path in ("/budget/2025-06", f"/budget/one-offs/{ident}", "/budget/2025-05", "/"):
         for who in ("admin", "viewer"):
-            text = h.call(who, "GET", path).text
+            r = h.call(who, "GET", path)
+            assert r.status_code == 200, (who, path)
+            text = r.text
             assert "<img src=x" not in text, path
-            assert "49" not in text or "{{7*7}}" in text, path
+            assert "'&#34;49" not in text, path
     assert "&lt;img src=x" in h.call("admin", "GET", "/budget/2025-06").text
 
 

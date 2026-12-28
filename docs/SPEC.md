@@ -9047,10 +9047,11 @@ Cambia 16.3.5: donde difieran, vale esto. La estimación de 16.3.2 y el ritmo de
 | --- | --- |
 | Recibos de un mes normal | Los de las series mensuales o variables, las partidas mensuales y las cuotas de los préstamos |
 | **«Solo este mes»** | Un importe para un mes concreto (`month`). Sustituye al presupuesto de ese mes entero, también a lo que tiene de más |
+| **«Desde este mes»** en un mes caro | Por encima de lo que tenía, sube el de todos los meses en lo mismo. Entre el de un mes normal y el de este, solo baja este. Por debajo de un mes normal, es el de todos |
 | Importe por debajo de los recibos | Se acepta. El presupuesto es el importe; lo que se **espera** gastar nunca baja de lo que tiene fecha, y eso usan el cierre y Previsión |
 | Categoría sin aceptar | Sigue a la propuesta, como antes |
 | **Imprevistos** | Cantidad fija al mes, sin acumular |
-| **Partida de un mes** | Nombre, mes e importe (`budget_one_off`), 500 como mucho. Los gastos que el usuario marca salen de su categoría **solo en el presupuesto**, también si son de otro mes. Mientras dura el mes se espera el mayor entre su importe y lo gastado; al acabar, lo gastado |
+| **Partida de un mes** | Nombre, mes e importe (`budget_one_off`), 500 como mucho. Los gastos que el usuario marca salen de su categoría **solo en el presupuesto**, también si son de otro mes: se ofrecen los de su mes y el actual, y los 40 mayores de los 6 anteriores. Acabado su mes, no se cambia; solo se puede quitar. Mientras dura el mes se espera el mayor entre su importe y lo gastado; al acabar, lo gastado |
 
 **Una sola cifra de ahorro.** Si el presupuesto supera los ingresos esperados, titular, barra y gráfica usan el presupuesto. Si no, el ritmo. Nunca se enseñan las dos.
 
@@ -9066,14 +9067,16 @@ Cambia 16.3.5: donde difieran, vale esto. La estimación de 16.3.2 y el ritmo de
 
 **Lo que sale del mes.** Preguntas y especiales, a Gastos recurrentes. Partidas y enlaces, a `/forecast/links`, pestaña «Previsto y real». Observaciones: `price_rise` y `double_charge` a Gastos recurrentes; las demás, al Desglose de Informes. Cuotas sin vincular, a Préstamos. `/forecast/actual` y `/forecast/settle` redirigen a `/forecast/links`.
 
-**El número del recibo.** `text_key` no usa lo que sigue a «Nº recibo», «Núm. factura», «Receipt no.» y parecidos hasta la siguiente etiqueta (referencia, mandato, concepto…), si tiene cifras. Un banco que escribe letras distintas en ese número cada mes hacía que cada recibo pareciera único y saliera como posible anual. Si antes del número no hay nada que nombre a la empresa, solo se quitan las palabras con cifras y la primera.
+**El número del recibo.** `text_key` no usa lo que sigue a «Nº recibo», «Núm. factura», «Receipt no.» y parecidos hasta la siguiente etiqueta (referencia, mandato, concepto…), si tiene cifras. Un banco que escribe letras distintas en ese número cada mes hacía que cada recibo pareciera único y saliera como posible anual. Si antes del número no hay nada que nombre a la empresa, solo se quitan las palabras con cifras y la primera. «Transferencia», «compra», «cuota» y otras palabras así no nombran a nadie.
 
 **Conversión (`app/budget/upgrade.py`).** Una vez, en el primer arranque; `setting.budget_version` dice por dónde va.
 
 1. En la misma transacción: las claves viejas de uniones, descartes, partidas y respuestas pasan a la nueva, y cada mes desde el actual guarda como `month` el total que tenía. «No es recurrente» y los «No» de los recibos que ahora son uno solo se borran: se dijeron de cargos que parecían sueltos.
 2. Los `month` se escriben como `total` más sus cambios. El que no se pueda escribir así, al céntimo, se queda.
 
-Si algo falla, se anota `E_BUDGET_UPGRADE` y Caudal arranca; se vuelve a intentar en el siguiente arranque. Los meses acabados se guardan antes, con su plan.
+Si algo falla, se anota `E_BUDGET_UPGRADE` y Caudal arranca; se vuelve a intentar en el siguiente arranque, y entretanto el presupuesto avisa de que algún recibo puede contar dos veces. Lo que el usuario cambie mientras tanto se respeta. Los meses acabados se guardan antes, con su plan y las claves de entonces. Si textos de grupos distintos acaban con la misma clave, se quedan sin grupo: no se juntan.
+
+**Mes acabado.** `budget_month_line.total` es el presupuesto del mes, aunque sea menor que sus recibos.
 
 **Migración 0026.** `budget_line.kind` admite `total` y `month`. Tablas `budget_one_off` (`id`, `name` de 1 a 60, `month`, `amount`, `created_at`) y `budget_one_off_movement` (`movement_id`, clave, se borra con el movimiento; `one_off_id`, se borra con la partida). Al bajar de versión se borran las dos tablas y las filas de las clases nuevas.
 

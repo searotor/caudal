@@ -36,6 +36,11 @@ def whole(value: Any) -> Decimal:
     return Decimal(value).quantize(Decimal(1), ROUND_HALF_UP)
 
 
+def less(value: Any) -> str:
+    """A tenth less, in steps of 5: an amount to try."""
+    return format((Decimal(value) * 9 / 50).quantize(Decimal(1), ROUND_HALF_UP) * 5, "f")
+
+
 def shown(line: Mapping[str, Any]) -> dict[str, Any]:
     """The line with the difference between the amounts that are read: 143 of 102 is 41 over, not
     the 42 of the exact figures. A difference that is not seen is not told."""

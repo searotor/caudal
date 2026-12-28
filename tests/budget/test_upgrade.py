@@ -250,3 +250,98 @@ def test_a_start_that_is_cut_short_goes_on_the_next_time(
     assert {x.kind for x in rows} == {m.BudgetLineKind.TOTAL}
     assert upgrade_budget(world.factory, SECRET, lambda: TODAY) is False
     assert len(stored(world, m.BudgetLine)) == len(rows)
+
+
+def test_a_month_not_kept_yet_keeps_the_plan_it_had(world: World) -> None:  # noqa: F811
+    """Updated early on the first of the month, before the daily job: with bills whose key
+    changes, which must not be added to an amount that was besides them."""
+    changing_bills(world)
+    usual(world, "expense.insurance", "63", date(2025, 4, 1))
+    usual(world, "expense.housing", "25.55", date(2025, 4, 1))
+    was = {}
+    for end in (date(2025, 4, 30), date(2025, 5, 31)):
+        found = BudgetEstimates(
+            world.factory, secret=SECRET, today=lambda end=end: end, text_key_of=text_key_before
+        ).outlook(SYSTEM_ACTOR, months=1)
+        for x in found.estimate.lines:
+            was[(x.month, x.category_id, x.direction)] = x.total.quantize(D("0.01"))
+    assert was[(JUNE.replace(month=5), world.categories["expense.insurance"], "expense")] == 63
+    upgrade_budget(world.factory, SECRET, lambda: TODAY)
+    kept = {
+        (x.month, x.category_id, x.direction.value): x.total
+        for x in stored(world, m.BudgetMonthLine)
+        if x.kind is m.BudgetMonthLineKind.CATEGORY
+    }
+    assert kept
+    assert {k: v for k, v in kept.items() if v} == {k: v for k, v in was.items() if v}
+
+
+def service(world: World) -> BudgetService:  # noqa: F811
+    return BudgetService(
+        world.factory, secret=SECRET, estimates=world.estimates,
+        categories=Categories(world.factory), today=lambda: TODAY,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("step", ["_move_keys", "_write_shorter"])
+@pytest.mark.parametrize("alone", [True, False])
+def test_what_is_changed_after_a_failed_start_is_kept(
+    world: World,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    step: str,
+    alone: bool,
+) -> None:
+    changing_bills(world)
+    usual(world, "expense.food", "250")
+    usual(world, "expense.food", "270", date(2025, 9, 1))
+    food = world.categories["expense.food"]
+
+    def cut(*_: Any) -> int:
+        raise RuntimeError("cut")
+
+    def budgets() -> list[D]:
+        lines = world.estimates.estimate(SYSTEM_ACTOR).lines
+        return [x.budget for x in lines if (x.category_id, x.direction) == (food, "expense")]
+
+    with monkeypatch.context() as patch:
+        patch.setattr(upgrade, step, cut)
+        with pytest.raises(RuntimeError):
+            upgrade_budget(world.factory, SECRET, lambda: TODAY)
+    month = date(2025, 8, 1) if alone else JUNE
+    service(world).set_amount(SYSTEM_ACTOR, (food, "expense"), month, D(400), alone=alone)
+    wanted = [D(250)] * 2 + [D(400)] + [D(270)] * 9 if alone else [D(400)] * 12
+    assert budgets() == wanted
+    assert upgrade_budget(world.factory, SECRET, lambda: TODAY)
+    assert budgets() == wanted
+
+
+def test_an_answer_that_the_new_key_already_has(world: World) -> None:  # noqa: F811
+    """The same company, once with the number of the receipt and once without it."""
+    numbered = "Recibo Aguas Inventadas Nº Recibo 0012 ABCD Ref. Mandato ZX000999"
+    plain = "Recibo Aguas Inventadas Ref. Mandato ZX000999"
+    old, new = text_key_before(SECRET, None, numbered), text_key(SECRET, None, numbered)
+    assert text_key_before(SECRET, None, plain) == new != old
+    world.add("2024-11-05", "-300", "expense.insurance", None, description=numbered)
+    world.add("2024-11-20", "-200", "expense.insurance", None, description=plain)
+    for key in (old, new):
+        world.store(
+            m.BudgetSpecial(
+                category_id=None, group_key=key, direction=EXPENSE, month_of_year=11,
+                amount=D(60), state=m.BudgetSpecialState.ACCEPTED, valid_from=JUNE,
+            )
+        )  # fmt: skip
+    assert upgrade_budget(world.factory, SECRET, lambda: TODAY)
+    assert [x.group_key for x in stored(world, m.BudgetSpecial)] == [new]
+
+
+def test_texts_of_different_groups_are_not_joined(world: World) -> None:  # noqa: F811
+    texts = [f"Papeles Nº factura {x} {y}" for x, y in (("AB12", "Taller"), ("CD34", "Dentista"))]
+    assert text_key(SECRET, None, texts[0]) == text_key(SECRET, None, texts[1])
+    for k, text in enumerate(texts, start=1):
+        world.add(f"2025-0{k}-05", "-90", None, None, description=text)
+        world.store(m.CounterpartyGroup(id=k, name=f"Group {k}"))
+        world.store(
+            m.CounterpartyGroupKey(text_key=str(text_key_before(SECRET, None, text)), group_id=k)
+        )
+    upgrade_budget(world.factory, SECRET, lambda: TODAY)
+    assert not stored(world, m.CounterpartyGroupKey)

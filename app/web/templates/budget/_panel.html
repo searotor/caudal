@@ -31,13 +31,12 @@
       {% if one %}{{ ui.field("name", _("Name"), value=item.name if item else "", required=true, id="panel-name", attrs={"maxlength": "60", "autocomplete": "off"}) }}{% endif %}
       {{ bd.chooser(item.amount if item else line.budget, data.slider_max, cur) }}
       {% if not one %}
-      {% set base = year_ago if year_ago else data.usual %}
-      {% set less = ((base | float * 0.9 / 5) | round | int) * 5 %}
+      {% set less = data.drawing.less %}
       <div class="budget-chips">
         {% if year_ago %}<button type="button" data-set="{{ year_ago }}">{{ _("Last year: %(amount)s") % {"amount": ui.whole(year_ago, cur) | string} }}</button>
         {% elif data.kind == "contingency" %}<button type="button" data-set="{{ data.usual }}">{{ _("Your average: %(amount)s") % {"amount": ui.whole(data.usual, cur) | string} }}</button>
         {% elif not line.more %}<button type="button" data-set="{{ data.usual }}">{{ _("Usual: %(amount)s") % {"amount": ui.whole(data.usual, cur) | string} }}</button>{% endif %}
-        {% if not line.fixed and less > 0 and data.direction == "expense" %}<button type="button" data-set="{{ less }}">{{ _("10 %% less: %(amount)s") % {"amount": ui.whole(less, cur) | string} }}</button>{% endif %}
+        {% if not line.fixed and less != "0" and data.direction == "expense" %}<button type="button" data-set="{{ less }}">{{ _("10 %% less: %(amount)s") % {"amount": ui.whole(less, cur) | string} }}</button>{% endif %}
         {% if line.more %}<button type="button" data-set="{{ data.normal }}">{{ _("Normal month: %(amount)s") % {"amount": ui.whole(data.normal, cur) | string} }}</button>{% endif %}
       </div>
       {% else %}
@@ -48,7 +47,7 @@
         </select></div>
       {% endif %}
     {% endif %}
-    {% if data.past or not is_admin %}{% set seen = data.drawing.line %}<p class="budget-amount">{{ bd.figures(seen, data) }}</p><p class="budget-state is-{{ seen.state }}">{{ bd.state(seen, data) }}</p>{% endif %}
+    {% if data.drawing.line and (data.past or not is_admin) %}{% set seen = dict(line, **data.drawing.line) %}<p class="budget-amount">{{ bd.figures(seen, data) }}</p><p class="budget-state is-{{ seen.state }}">{{ bd.state(seen, data) }}</p>{% endif %}
     {% if edits %}<p class="budget-effect" data-effect aria-live="polite"><b></b><span></span></p>{% endif %}
     {% if line.more and not data.past %}
     <p class="help">{{ _("A normal month is %(normal)s. This month Caudal expects %(amount)s more, and only in this one.") % {"normal": ui.whole(line.more.normal, cur) | string, "amount": ui.whole(line.more.amount, cur) | string} }}

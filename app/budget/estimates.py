@@ -9,6 +9,7 @@ import threading
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Final, Literal
 
 from sqlalchemy import func, select
@@ -129,6 +130,24 @@ class BudgetEstimates:
             return self._series.get(
                 today, lambda: series_of(self._analysis(today, WINDOW_MONTHS, MONTHS))
             )
+
+    def single_expenses(self, actor: Actor, since: date, until: date) -> dict[int, Decimal]:
+        """What was spent between two days (the last one out) that is no bill, planned item, loan
+        nor of an item of one month: movement -> value."""
+        require_viewer(actor)
+        today = self._today()
+        with self._building:
+            a = self._analysis(today, WINDOW_MONTHS, MONTHS)
+        known = {*a.recurring, *a.data.item_links, *a.assumed}
+        return {
+            r.movement_id: r.value
+            for r in a.rows
+            if since <= r.on < until
+            and r.side == "expense"
+            and r.part == "whole"
+            and r.value > 0
+            and r.movement_id not in known
+        }
 
     def outlook(self, actor: Actor, *, months: int, window: int = WINDOW_MONTHS) -> Outlook:
         """For the forecast: `months` from the current one, and what is left of those that have

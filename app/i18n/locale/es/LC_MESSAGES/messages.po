@@ -9395,6 +9395,13 @@ msgstr ""
 msgid "The amounts are Caudal's proposal: you have not accepted a budget yet."
 msgstr "Los importes son la propuesta de Caudal: todavía no has aceptado un presupuesto."
 
+msgid ""
+"The amounts of the previous version could not be converted yet, so some bills may be counted "
+"twice. Restart Caudal to try again."
+msgstr ""
+"No se han podido convertir todavía los importes de la versión anterior, así que algún recibo "
+"puede contar dos veces. Reinicia Caudal para volver a intentarlo."
+
 msgid "The asset does not exist."
 msgstr "El bien no existe."
 

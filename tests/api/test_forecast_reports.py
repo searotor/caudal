@@ -261,7 +261,7 @@ def test_links_apply_undo_restore_dismiss(harness: Harness, world: dict[str, int
     assert r.json()["applied"] >= 1
     for bad in ({}, {"all": "1"}, {"links": []}, {**all_body, "links": [key]}):
         assert post(harness, "/forecast/links/apply", bad).status_code == 400, bad
-    month = get(harness, f"/budget/{LAST:%Y-%m}").json()
+    month = get(harness, f"/forecast/links?month={LAST:%Y-%m}").json()
     assert month["month"] == f"{LAST:%Y-%m}"
     assert month["planned"]["totals"]["expense"]["planned"] == "800.00"
 

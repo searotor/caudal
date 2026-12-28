@@ -26,7 +26,13 @@ _GENERIC: Final = frozenset(
     {
         "recibo", "recibos", "adeudo", "adeudos", "cargo", "cargos", "pago", "pagos", "factura",
         "domiciliado", "domiciliacion", "sepa", "direct", "debit", "receipt", "invoice",
-        "payment", "bill", "de", "del", "la", "el", "por", "su", "core",
+        "payment", "bill", "de", "del", "la", "el", "por", "su", "core", "transferencia",
+        "transfer", "compra", "purchase", "cuota", "abono", "ingreso", "suministro", "suministros",
+        "servicio", "servicios", "service", "tarjeta", "card", "bizum", "orden", "order",
+        "operacion", "movimiento", "devolucion", "anulacion", "refund", "domiciliada", "periodico",
+        "mensual", "monthly", "periodica", "cobro", "gasto", "liquidacion", "emitida", "emitido",
+        "recibida", "recibido", "favor", "con", "en", "a", "al", "los", "las", "to", "from", "the",
+        "of", "for", "by", "with", "charge", "seguro", "poliza", "online", "web",
     }
 )  # fmt: skip
 _MAX_TEXT: Final = 500  # as `significant_words`

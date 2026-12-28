@@ -80,6 +80,7 @@
 {%- endmacro -%}
 
 {%- macro notices(data) -%}
+{%- if data.unconverted %}{{ ui.alert("warning", _("The amounts of the previous version could not be converted yet, so some bills may be counted twice. Restart Caudal to try again.")) }}{% endif -%}
 {%- if data.too_short %}{{ ui.alert("info", _("With less than 3 full months of movements only the bills are proposed. Write the other amounts by hand, or leave them empty and just follow what you spend.")) }}
 {%- elif data.provisional %}<p>{{ ui.badge(_("Provisional"), "warn") }} {{ _("There are less than 6 full months of movements: the amounts may change, and small purchases are spread evenly over the month.") }}</p>{% endif -%}
 {%- if data.unloaded_months %}{{ ui.alert("info", ngettext("The last month is left out of the usual amounts, because an account is not loaded to its end. Import its statement to count it.", "The last %(n)s months are left out of the usual amounts, because an account is not loaded to their end. Import its statements to count them.", data.unloaded_months) % {"n": data.unloaded_months}) }}{% endif -%}

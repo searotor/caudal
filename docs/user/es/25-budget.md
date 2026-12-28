@@ -43,7 +43,8 @@ Cada categoría del **Día a día** es un vaso. Cuanto más gastas, más se llen
 - La **línea discontinua** es lo que sueles llevar gastado a estas alturas del mes.
 - **Te pasarías en …** avisa de que, a este ritmo, el mes acabaría por encima del importe.
 - Si el vaso se derrama, ya has gastado más de lo que querías: **Pasado en …**.
-- **… más de lo habitual** señala un mes caro por algo que Caudal conoce, como un seguro o la Navidad de otros años.
+- En los próximos meses, **… más de lo habitual** señala un mes caro por algo que Caudal conoce, como un seguro o la
+  Navidad de otros años.
 
 Ejemplo inventado: en «Alimentación» has puesto 300,00 EUR y llevas 200,00 EUR el día 18. El vaso está a dos tercios.
 Si lo habitual es acabar en 320,00 EUR, dirá «Te pasarías en 20,00 EUR».
@@ -67,9 +68,11 @@ Los meses pasados no cambian. En el mismo panel están los **Últimos gastos** y
 
 ### Meses caros
 
-Si un mes tiene además algo que no se repite cada mes, Caudal lo suma solo ese mes y lo dice arriba, con las categorías.
+Si un mes tiene además algo que no se repite cada mes, Caudal lo suma solo ese mes. En los próximos meses lo dice arriba,
+con las categorías; en el mes en curso lo verás al pulsar la categoría.
 Ejemplo inventado: 40,00 EUR al mes en «Seguros» y una prima de 380,00 EUR en noviembre. Noviembre tendrá 420,00 EUR y
-diciembre volverá a 40,00 EUR. Si no estás de acuerdo, cambia el importe con **Solo este mes**.
+diciembre volverá a 40,00 EUR. Si no estás de acuerdo, cambia el importe con **Solo este mes**. Con **Guardar desde este
+mes**, un importe entre el de un mes normal y el de este mes solo recorta este mes; los demás se quedan como estaban.
 
 ### Si el presupuesto supera tus ingresos
 
@@ -82,6 +85,9 @@ Significa que la diferencia sale de lo que ya tenías ahorrado.
 2. Escribe el **Nombre**, el importe y el **Mes**, y pulsa **Añadir**.
 3. Cuando lleguen los gastos, abre la partida, marca los suyos en **Gastos de esta partida** y pulsa **Guardar**. Dejan
    de contar en su categoría del presupuesto, para no contarlos dos veces. En los informes siguen donde estaban.
+
+Entre los gastos que puedes marcar están los de su mes, los del mes en curso y los mayores de los seis meses anteriores,
+por si pagaste algo por adelantado. Cuando su mes termina, la partida ya no se puede cambiar, solo quitar.
 
 **Quitar la partida** la borra, y sus gastos vuelven a su categoría.
 
@@ -130,6 +136,9 @@ Solo cambia el presupuesto, no los informes ni los saldos.
 Antes el importe de una categoría era aparte de los recibos. Ahora los incluye. Al actualizar, Caudal convierte lo que
 aceptaste para que ninguna de esas categorías cambie de total. Ejemplo inventado: 800,00 EUR de alquiler y 40,00 EUR
 aparte pasan a ser 840,00 EUR. Los meses terminados no cambian.
+
+Si tenías recibos que Caudal tomaba por posibles gastos anuales, ahora los reconoce como mensuales, pero no toca tu importe:
+esa categoría puede quedarse corta. Tócala y elige **Lo habitual**.
 
 ## Gastos recurrentes
 

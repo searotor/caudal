@@ -117,3 +117,10 @@ def test_the_letters_of_a_receipt_number_do_not_tell_a_bill_apart(text: str) -> 
 )
 def test_other_texts_keep_their_key(text: str) -> None:
     assert text_key(SECRET, None, text) == text_key_before(SECRET, None, text)
+
+
+@pytest.mark.parametrize("start", ["Transferencia", "Compra tarjeta", "Cuota", "Abono", "Bizum"])
+def test_a_kind_of_operation_is_not_the_name_of_a_company(start: str) -> None:
+    a = text_key(SECRET, None, f"{start} Nº factura AB12 Taller Demo")
+    assert a != text_key(SECRET, None, f"{start} Nº factura CD34 Dentista Muestra")
+    assert a == text_key(SECRET, None, f"{start} Nº factura EF56 Taller Demo")

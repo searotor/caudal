@@ -43,8 +43,8 @@ Each **Day to day** category is a glass. The more you spend, the fuller it gets:
 - The **dashed line** is what you usually have spent by this day of the month.
 - **Heading … over** says that, at this pace, the month would end above the amount.
 - When the glass spills, you have already spent more than you wanted: **Over by …**.
-- **… more than usual** points out a dear month for a reason Caudal knows, such as an insurance or the Christmases of
-  other years.
+- In the next months, **… more than usual** points out a dear month for a reason Caudal knows, such as an insurance or the
+  Christmases of other years.
 
 Invented example: you have set 300.00 EUR for «Food» and have spent 200.00 EUR by the 18th. The glass is two thirds
 full. If you usually end at 320.00 EUR, it will say «Heading 20.00 EUR over».
@@ -69,9 +69,11 @@ Past months do not change. The same panel has the **Latest expenses** and what i
 
 ### Dear months
 
-When a month also has something that does not come every month, Caudal adds it in that month alone and says so at the top,
-with the categories. Invented example: 40.00 EUR a month in «Insurance» and a premium of 380.00 EUR in November. November
+When a month also has something that does not come every month, Caudal adds it in that month alone. In the next months it
+says so at the top, with the categories; in the current one you will see it when you select the category. Invented example: 40.00 EUR a month in «Insurance» and a premium of 380.00 EUR in November. November
 will have 420.00 EUR and December will go back to 40.00 EUR. If you disagree, change the amount with **Only this month**.
+With **Save from this month on**, an amount between that of a normal month and that of this one only takes from this month;
+the others stay as they were.
 
 ### When the budget is more than your income
 
@@ -84,6 +86,9 @@ months are like that. It means that the difference comes out of what you had alr
 2. Write the **Name**, the amount and the **Month**, and select **Add**.
 3. When the expenses arrive, open the item, mark its own in **Expenses of this item** and select **Save**. They no longer
    count in their category of the budget, so that they are not counted twice. In the reports they stay where they were.
+
+The expenses you can mark are those of its month, those of the current one and the largest of the six months before, in
+case you paid something in advance. When its month is over the item can no longer be changed, only removed.
 
 **Remove the item** deletes it, and its expenses go back to their category.
 
@@ -131,6 +136,9 @@ It only changes the budget, not the reports or the balances.
 The amount of a category used to be besides the bills. Now it includes them. When you update, Caudal converts what you
 accepted so that none of those categories changes its total. Invented example: 800.00 EUR of rent and 40.00 EUR besides
 become 840.00 EUR. The months that are over do not change.
+
+If you had bills that Caudal took for possible yearly expenses, it now knows that they are monthly, but it leaves your amount
+alone: that category may fall short. Choose it and select **Usual**.
 
 ## Recurring expenses
 

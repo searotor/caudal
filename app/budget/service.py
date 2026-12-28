@@ -22,8 +22,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates
 from app.cashflow.categories import Categories
-from app.cashflow.counted import counted_condition
+from app.cashflow.counted import TextKey, counted_condition
 from app.cashflow.errors import CashflowDomainError
+from app.cashflow.keys import text_key
 from app.core.calc.budget import (
     MIN_MONTHS,
     WARNING_OVER,
@@ -55,6 +56,8 @@ SLIDER_STEP: Final = Decimal(50)
 CHART_BACK: Final = 6  # months before the current one on the charts
 MAX_ONE_OFFS: Final = 500
 MAX_CANDIDATES: Final = 80  # expenses to choose for an item of one month
+EARLIER_MONTHS: Final = 6  # a trip is often paid long before: the largest expenses of those
+MAX_EARLIER: Final = 40
 MAX_NAME: Final = 60
 BEHIND_DAYS: Final = 5  # without data of an account: it is said on the month
 MONTHS_BACK: Final = 24
@@ -63,9 +66,15 @@ TOTAL: Final = m.BudgetLineKind.TOTAL
 MONTH: Final = m.BudgetLineKind.MONTH
 CONTINGENCY: Final = m.BudgetLineKind.CONTINGENCY
 LIMIT: Final = m.BudgetLineKind.LIMIT
+VERSION_SETTING: Final = "budget_version"  # of what is stored, for `app.budget.upgrade`
 
 # category (first level; None: unclassified) and side
 Key = tuple[int | None, Direction]
+
+
+def budget_version(session: Session) -> int:
+    row = session.get(m.Setting, VERSION_SETTING)
+    return int(row.value) if row is not None and row.value.isdigit() else 0
 
 
 class BudgetError(CashflowDomainError):
@@ -102,9 +111,11 @@ class BudgetService:
         estimates: BudgetEstimates,
         categories: Categories,
         today: Callable[[], date],
+        text_key_of: TextKey = text_key,
     ) -> None:
         self._factory = factory
         self._secret = secret
+        self._text_key_of = text_key_of
         self._estimates = estimates
         self._categories = categories
         self._today = today
@@ -135,6 +146,7 @@ class BudgetService:
             saved = self._saved(session, month) if past else None
             accounts = self._accounts(session, today) if month == current else []
             accepted = self._first_accepted(session) is not None
+            unconverted = self._unconverted(session)
             names = self._one_off_names(session)
             unclassified = self._unclassified(session, pace)
         budget = self._plan_of(pace, saved)
@@ -198,6 +210,7 @@ class BudgetService:
             if month < add_months(current, MONTHS_AHEAD)
             else None,
             "accepted": accepted,
+            "unconverted": unconverted,
             "too_short": found.history_months < MIN_MONTHS,
             "history_months": found.history_months,
             "provisional": pace.provisional,
@@ -346,6 +359,7 @@ class BudgetService:
         with self._factory() as session:
             currency = base_currency(session)
             accepted = self._first_accepted(session) is not None
+            unconverted = self._unconverted(session)
             known = {
                 (x.id, x.kind.value)
                 for x in session.scalars(
@@ -386,6 +400,7 @@ class BudgetService:
             "currency": currency,
             "month": month_text(month),
             "first": not accepted,
+            "unconverted": unconverted,
             "history_months": found.history_months,
             "too_short": found.history_months < MIN_MONTHS,
             "provisional": found.provisional,
@@ -611,7 +626,8 @@ class BudgetService:
 
     def one_off(self, actor: Actor, item_id: int | None, month: date) -> dict[str, Any]:
         """An item of one month, or the form of a new one, with the expenses that may be its own:
-        those of its month and of the current one that are not a bill."""
+        those of its month and of the current one that are not a bill, and the largest of the
+        months before."""
         require_viewer(actor)
         today = self._today()
         current = month_start(today)
@@ -640,10 +656,17 @@ class BudgetService:
         with self._factory() as session:
             saved = self._saved(session, month) if past else None
         values: dict[int, Decimal] = {}
+        largest: list[int] = []
         for at in {min(month, current), current} if month >= current else {month}:
             for x in self._estimates.pace(actor, at).movements:
                 if x.direction == "expense" and not x.receipt and x.value > 0:
                     values[x.movement_id] = x.value
+        if month >= current:
+            earlier = self._estimates.single_expenses(
+                actor, add_months(current, -EARLIER_MONTHS), current
+            )
+            largest = sorted(earlier, key=lambda i: (-earlier[i], -i))[:MAX_EARLIER]
+            values |= {i: earlier[i] for i in largest if i not in values}
         with self._factory() as session:
             movements = self._movement_views(session, [*values, *chosen])
         for view in movements:
@@ -654,6 +677,9 @@ class BudgetService:
                 else _text(abs(Decimal(view["amount"])))
             )
         movements.sort(key=lambda x: (not x["chosen"], -x["date"].toordinal(), -x["id"]))
+        # all the chosen ones: saving the form sends the whole list
+        near = [x["id"] for x in movements if x["id"] not in chosen and x["id"] not in largest]
+        shown = {*chosen, *largest, *near[:MAX_CANDIDATES]}
         mine = next((x for x in pace.one_offs if x.id == item_id), None)
         amount = ZERO if mine is None else _cents(mine.amount)
         return {
@@ -675,7 +701,7 @@ class BudgetService:
                 "fixed": False,
             },
             "result": self._result(pace, self._plan_of(pace, saved), past, month > current),
-            "movements": movements[:MAX_CANDIDATES],
+            "movements": [x for x in movements if x["id"] in shown],
             "slider_max": _slider_max(amount) if amount else "1500",
         }
 
@@ -758,7 +784,9 @@ class BudgetService:
         self, actor: Actor, key: Key, month: date, amount: Decimal, *, alone: bool
     ) -> None:
         """All of a category in `month`: of that month alone, or from it on, where what the month
-        has on top of a normal one is not part of the others."""
+        has on top of a normal one is not part of the others. An amount between that of a normal
+        month and that of this one only takes from what this one has on top, and one below a
+        normal month is that of every month."""
         require_admin(actor)
         current = self.current_month()
         month = month_start(month)
@@ -779,7 +807,10 @@ class BudgetService:
                 if alone:
                     same = line is not None and amount == _cents(line.normal + extra)
                 else:
-                    normal = max(ZERO, _cents(amount - extra))
+                    usual = ZERO if line is None else line.normal
+                    normal = _cents(
+                        amount - extra if extra <= 0 else max(min(amount, usual), amount - extra)
+                    )
                     same = amount == _cents(normal + extra)
                     self._put_from(session, found, self._parents(session), key, normal)
             if not same:
@@ -823,6 +854,7 @@ class BudgetService:
             row = session.get(m.BudgetOneOff, item_id)
             if row is None:
                 raise BudgetError("E_NOT_FOUND")
+            self._future(row.month)  # the plan of a month that has ended does not change
             if month is not None and month_start(month) != row.month:
                 row.month = self._future(month)
             row.name = _name(name)
@@ -999,7 +1031,9 @@ class BudgetService:
     def _save_month(self, actor: Actor, month: date) -> None:
         end = month_end(month)
         # the estimate as that month saw it, as `pace` computes it for a past month
-        then = BudgetEstimates(self._factory, secret=self._secret, today=lambda: end)
+        then = BudgetEstimates(
+            self._factory, secret=self._secret, today=lambda: end, text_key_of=self._text_key_of
+        )
         found = then.outlook(actor, months=1).estimate
         rows: list[m.BudgetMonthLine] = []
 
@@ -1010,9 +1044,10 @@ class BudgetService:
             receipts: Decimal,
             usual: Decimal,
             special: Decimal,
+            budget: Decimal | None = None,
         ) -> None:
             with calc_context():
-                total = receipts + usual + special
+                total = receipts + usual + special if budget is None else budget
             rows.append(
                 m.BudgetMonthLine(
                     month=month,
@@ -1034,6 +1069,7 @@ class BudgetService:
                 _cents(x.receipts),
                 _cents(x.usual),
                 _cents(x.special),
+                _cents(x.budget),  # what was wanted, also below what had a date
             )
         row(
             m.BudgetMonthLineKind.CONTINGENCY,
@@ -1065,6 +1101,17 @@ class BudgetService:
             ident: parent
             for ident, parent in session.execute(select(m.Category.id, m.Category.parent_id))
         }
+
+    @staticmethod
+    def _unconverted(session: Session) -> bool:
+        """Whether the amounts of 1.1.0 are still to be converted, because it failed at the start
+        (`app.budget.upgrade`): a bill may be counted twice until then."""
+        return budget_version(session) < 1 and (
+            session.scalar(
+                select(m.BudgetLine.id).where(m.BudgetLine.kind == m.BudgetLineKind.USUAL).limit(1)
+            )
+            is not None
+        )
 
     @staticmethod
     def _first_accepted(session: Session) -> date | None:
@@ -1209,7 +1256,9 @@ class BudgetService:
         month = found.months[0]
         for kind in (TOTAL, m.BudgetLineKind.USUAL):
             self._delete(session, key, kind, since=month)
-        self._delete(session, key, MONTH, since=month, until=month)
+        # with a conversion half done each month still has its own, which nobody gave (`upgrade`)
+        halfway = budget_version(session) == 1
+        self._delete(session, key, MONTH, since=month, until=None if halfway else month)
         steps = [
             (x.month, _cents(x.usual_proposed), _cents(x.normal_proposed))
             for x in found.lines
