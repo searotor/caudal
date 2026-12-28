@@ -19,6 +19,8 @@ from tests.backup.support import COPY_PASSWORD
 from tests.e2e.conftest import Watch, attach, chromium, watch  # noqa: F401 - fixtures
 from tests.e2e.supervisor import PREFIX, ingress
 
+pytestmark = [pytest.mark.slow, pytest.mark.e2e]
+
 BANK = "Invented Bank"
 WIDTHS = (390, 820, 1280, 1920)
 HOME = "/institutions"
