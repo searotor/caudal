@@ -160,13 +160,13 @@ def look(path: Path, revision: str) -> Facts:
 # --------------------------------------------------------------------------- the child
 
 
-def _child(conn: Connection, path: str, revision: str) -> None:
+def _child(conn: Connection, path: Path, revision: str) -> None:
     answer: dict[str, Any]
     try:
         scrub_environ()
         apply_rlimits(LIMITS)
         limit_heap()
-        answer = {"ok": look(Path(path), revision).model_dump_json()}
+        answer = {"ok": look(path, revision).model_dump_json()}
     except CopyError as exc:
         answer = {"refused": exc.reason}
     except MemoryError:
@@ -182,7 +182,7 @@ def _child(conn: Connection, path: str, revision: str) -> None:
 def examine(path: Path, revision: str) -> Facts:
     """``look`` in a limited process. Whatever goes wrong there refuses the copy."""
     try:
-        raw = run_child(_child, (str(path), revision), LIMITS.wall_clock_seconds)
+        raw = run_child(_child, (path, revision), LIMITS.wall_clock_seconds)
     except ReaderKilled as exc:
         raise CopyError("check_time" if exc.detail == "timeout" else "check_killed") from None
     refused: object = "check_failed"

@@ -71,7 +71,9 @@ def test_goes_back_if_the_restored_one_does_not_start(
 ) -> None:
     with Running(tmp_path / "data", mode, "--fails-with", BANK) as app:
         app.first_admin()
-        app.add_institution("Another Invented Bank")  # does not count as data
+        mark = {"name": "Invented mark", "kind": "expense"}  # does not count as data
+        r = app.post("/categories", mark)
+        assert r.status_code == 201, r.text
         if mode is Mode.STANDALONE:
             _other_password(app)
         app.send(copies[mode])
@@ -81,7 +83,8 @@ def test_goes_back_if_the_restored_one_does_not_start(
         assert app.process.poll() is None
         if mode is Mode.STANDALONE:
             assert app.sign_in(password=PASSWORD + " 2") == 200
-        assert app.institutions() == ["Another Invented Bank"]
+        assert app.institutions() == []
+        assert "Invented mark" in app.http.get("/categories").text
         assert app.status()["outcome"] == "undone"
         assert not list(app.root.glob("restore*"))
 
