@@ -15,7 +15,7 @@ from decimal import Decimal as D
 from typing import Any
 
 import pytest
-from hypothesis import given, reject
+from hypothesis import example, given, reject
 from hypothesis import strategies as st
 
 from app.core.calc.loans import (
@@ -363,6 +363,12 @@ def test_february_counts_up_to_32_days() -> None:
 Case = tuple[LoanTerms, list[RateEntry], list[LoanEventRow]]
 
 
+def never_negative(case: Case) -> bool:
+    """Whether the loan charges interest all its life. Asked of the loan as it was: after a full
+    repayment there may be no installment left to look at."""
+    return case[0].initial_rate >= 0 and all(x.rate >= 0 for x in build(*case).installments)
+
+
 @st.composite
 def between(draw: st.DrawFn) -> tuple[Case, LoanEventRow, D]:
     """A random loan (tests of the schedule) and a prepayment between two of its installments."""
@@ -387,8 +393,24 @@ def between(draw: st.DrawFn) -> tuple[Case, LoanEventRow, D]:
     return (t, rates, events), replace(prepayment(on, str(amount), mode), id=500), owed
 
 
+# A loan at -0.71 % repaid whole the day after it is signed: no installment is left.
+NEGATIVE_CANCELLED = (
+    (
+        terms(
+            principal=D("253.53"), signed_on=date(2020, 1, 1), first_payment_on=date(2020, 2, 1),
+            n_payments=6, initial_rate=D("-0.71"),
+        ),
+        [],
+        [],
+    ),
+    replace(prepayment(date(2020, 1, 2), "253.53", "reduce_payment"), id=500),
+    D("253.53"),
+)  # fmt: skip
+
+
 @PROPERTY
 @given(case=between())
+@example(case=NEGATIVE_CANCELLED)
 def test_the_three_options_agree(case: tuple[Case, LoanEventRow, D]) -> None:
     (t, rates, events), row, owed = case
 
@@ -422,7 +444,7 @@ def test_the_three_options_agree(case: tuple[Case, LoanEventRow, D]) -> None:
         assert s.balance_steps == later.balance_steps
         assert s.balance_steps[-1][1] == 0
         assert [x.principal for x in s.installments] == [x.principal for x in later.installments]
-        if all(x.rate >= 0 for x in s.installments):
+        if never_negative((t, rates, events)):
             assert all(x.interest >= 0 for x in s.installments)
             assert all(e.interest >= 0 for e in s.events)
         assert all(x.payment == x.principal + x.interest for x in s.installments)
@@ -457,7 +479,7 @@ def test_several_in_a_period_end_at_zero(
     assert s.balance_steps[-1][1] == 0
     reduced = sum((e.principal for e in s.events), D(0))
     assert sum((x.principal for x in s.installments), D(0)) + reduced == t.principal
-    if all(x.rate >= 0 for x in s.installments):
+    if never_negative((t, rates, events)):
         assert all(x.interest >= 0 for x in s.installments)
         assert all(e.interest >= 0 for e in s.events)
 
