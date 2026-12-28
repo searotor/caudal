@@ -41,7 +41,9 @@ los de la copia, y la pantalla lo dice antes.
 5. En Docker, entra de nuevo con un usuario de la copia. Comprueba las cifras en **Resumen**.
 
 Una copia de una versión anterior se pone al día sola. Una de una versión posterior no se abre: actualiza antes Caudal.
-Si se va la luz a medias, al arrancar termina el cambio. Si la instalación restaurada no arranca, vuelve la que había.
+Si se va la luz a medias, al arrancar termina el cambio. Si la instalación restaurada no arranca, vuelve la que había. Si se
+para sola al arrancar, por ejemplo por falta de memoria, eso ocurre después de tres intentos: en Docker con reinicio
+automático no tienes que hacer nada; si no, vuelve a arrancarla.
 
 Una copia de Home Assistant llevada a Docker no tiene usuarios con contraseña: se quedan los de Docker. Al revés, los
 usuarios con contraseña de la copia no se usan en Home Assistant: cada uno entra con su usuario de Home Assistant, y quien

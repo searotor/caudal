@@ -43,7 +43,9 @@ posterior se rechaza.
 **El cambio.** Lo confirmado queda en `/data/restore` y la aplicación se reinicia dentro del mismo contenedor. Al
 arrancar, antes de abrir nada, mueve los ficheros viejos a `restore/old` y pone los nuevos, uno a uno, con un
 diario. Un corte en cualquier punto sigue en el arranque siguiente. Si la instalación restaurada no arranca, vuelve
-sola la de antes. Los ficheros viejos se borran cuando la nueva ya atiende peticiones. No toques `/data/restore`.
+sola la de antes; también si el sistema mata el proceso al arrancar (por ejemplo, por falta de memoria): tras tres arranques
+sin llegar a atender peticiones, el siguiente vuelve atrás. Uno o dos cortes de luz siguen adelante.
+Los ficheros viejos se borran cuando la nueva ya atiende peticiones. No toques `/data/restore`.
 La base de datos y las claves quedan con permisos `0600`.
 
 **Límites.** Base de datos de 4 GiB. La copia creada y la recibida se borran al cabo de una hora. Hace falta sitio
@@ -108,7 +110,9 @@ hour; this is looked at again when confirming). An earlier copy is brought up to
 **The change.** What was confirmed waits in `/data/restore` and the application starts again inside the same
 container. At the start, before opening anything, it moves the old files to `restore/old` and puts the new ones in
 place, one by one, with a journal. A cut at any point goes on at the next start. If the restored installation does not
-start, the previous one comes back by itself. The old files are deleted once the new one is serving. Do not touch
+start, the previous one comes back by itself; also if the system kills the process while it starts (too little memory, for
+example): after three starts that did not get to serve, the next one goes back. One or two power cuts go on.
+The old files are deleted once the new one is serving. Do not touch
 `/data/restore`. The database and the keys end up with permissions `0600`.
 
 **Limits.** A database of 4 GiB. The copy made and the one received are deleted after an hour. Free space for twice the

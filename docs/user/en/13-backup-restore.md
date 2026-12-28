@@ -43,7 +43,9 @@ screen says so first.
 
 A copy from an earlier version is brought up to date by itself. One from a later version does not open: update Caudal
 first. If the power goes off halfway, the change is finished at the next start. If the restored installation does not
-start, the one that was there comes back.
+start, the one that was there comes back. If it stops by itself while starting, for example because there is too little
+memory, that happens after three attempts: in Docker with automatic restart you do not have to do anything; otherwise,
+start it again.
 
 A copy from Home Assistant taken to Docker has no users with a password: the ones of Docker stay. The other way round,
 the users with a password of the copy are not used in Home Assistant: everyone enters with their Home Assistant user, and

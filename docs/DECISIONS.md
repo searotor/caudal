@@ -1690,6 +1690,11 @@ antes de la fase 1.
   `tls/`.
 - **Un fichero de claves de proveedores dañado no impide la copia:** queda fuera y la pantalla lo dice.
 - **Un solo mensaje** para contraseña incorrecta y fichero dañado; el motivo solo va al registro.
+- **Tres arranques sin llegar a atender peticiones y vuelve la anterior.** Si el sistema mata el proceso por memoria nadie puede
+  anotarlo y parece un corte de luz: sin contar, Docker reiniciaría sin fin. Se cuenta en `restore/starts` antes de abrir la
+  base. Son tres para que uno o dos cortes de luz sigan adelante. Si no se puede anotar (disco lleno), se sigue como antes.
+- **Ningún valor de la copia es más largo que los que escribe Caudal**, en todas las columnas de todas las tablas: 4096 bytes, con
+  excepciones en `app/backup/database.py`. `test_lengths.py` recorre los modelos y obliga a mirar cada texto nuevo sin límite.
 - **La base de datos recibida se abre en un proceso aparte**, con el mecanismo de los lectores de ficheros: 768 MiB en total y
   256 MiB para SQLite. Contar en Python no basta, porque SQLite lee el esquema entero al abrir. Los límites dejan sitio a la
   aplicación dentro de los 1536 MB del ejemplo de compose.

@@ -160,7 +160,8 @@ por `W_` son avisos: Caudal arranca igual. Estos son los códigos de arranque:
 | `E_RESTORE_UNREADABLE` | La instantánea no se puede abrir como base de datos. | Restaura una copia anterior. |
 | `E_RESTORE_PLACE` | No se pudieron mover los ficheros de una copia restaurada desde la pantalla. No se pierde nada: están en `/data/restore`. | Revisa el espacio libre y los permisos de `/data`, no borres `/data/restore` y vuelve a arrancar: sigue donde se quedó. |
 | `E_UNHANDLED` | Fallo no previsto al arrancar. | Vuelve a arrancar. Si se repite, abre una incidencia con las líneas del registro, que no llevan tus datos. |
-| `RESTORE_UNDONE` | La instalación restaurada no arrancó y ha vuelto la que había. | Tus datos están como antes. Mira el código de la línea anterior (`STARTUP_REFUSED`). |
+| `RESTORE_UNDONE` | La instalación restaurada no arrancó (`not_started`), o el sistema la paró en tres arranques seguidos (`killed`), y ha vuelto la que había. | Tus datos están como antes. Con `not_started`, mira el código de la línea anterior (`STARTUP_REFUSED`). Con `killed`, lo normal es que falte memoria: dale más al contenedor y restaura otra vez. |
+| `W_RESTORE_START` | Aviso: no se pudo anotar un arranque de la instalación restaurada. | Comprueba que hay espacio libre en `/data`. |
 | `RESTORE_DISCARDED` | No se hizo la restauración: faltaba parte de la copia (`incomplete`) o alguien añadió datos antes del reinicio (`not_empty`). No se ha cambiado nada. | Vuelve a restaurar la copia en una instalación vacía. |
 | `E_RESTORE_FAILED` | No se pudo copiar la instantánea a `/data`. | Revisa el espacio libre y los permisos de `/data`, y vuelve a arrancar. |
 | `I_RESTORED` | Información, no un error: `dbtool.py restore` puso la instantánea en su sitio. | Nada. Comprueba las cifras en **Resumen**. |

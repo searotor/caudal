@@ -159,7 +159,8 @@ are warnings: Caudal still starts. These are the startup codes:
 | `E_RESTORE_UNREADABLE` | The snapshot cannot be opened as a database. | Restore an earlier backup. |
 | `E_RESTORE_PLACE` | The files of a copy restored from the screen could not be moved. Nothing is lost: they are in `/data/restore`. | Check the free space and the permissions of `/data`, do not delete `/data/restore` and start again: it goes on where it was. |
 | `E_UNHANDLED` | Unexpected failure at start. | Start again. If it goes on, open an issue with the lines of the log, which do not carry your data. |
-| `RESTORE_UNDONE` | The restored installation did not start and the previous one is back. | Your data is as before. Look at the code of the line above (`STARTUP_REFUSED`). |
+| `RESTORE_UNDONE` | The restored installation did not start (`not_started`), or the system stopped it in three starts in a row (`killed`), and the previous one is back. | Your data is as before. With `not_started`, look at the code of the line above (`STARTUP_REFUSED`). With `killed`, the usual reason is too little memory: give the container more and restore again. |
+| `W_RESTORE_START` | Warning: a start of the restored installation could not be noted. | Check that there is free space in `/data`. |
 | `RESTORE_DISCARDED` | The restoration was not made: part of the copy was missing (`incomplete`) or someone added data before the restart (`not_empty`). Nothing has been changed. | Restore the copy again in an empty installation. |
 | `E_RESTORE_FAILED` | The snapshot could not be copied into `/data`. | Check the free space and the permissions of `/data`, then start again. |
 | `I_RESTORED` | Information, not an error: `dbtool.py restore` put the snapshot in place. | Nothing. Check the figures on **Summary**. |
