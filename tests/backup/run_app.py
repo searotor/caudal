@@ -3,6 +3,7 @@ each option. The options stay when the application starts again, as it repeats i
 
     --ingress          the Ingress proxy is at 127.0.0.1
     --fails-with NAME  the application does not start if there is an institution with this name
+    --too-large        SIGKILL while it starts on restored files, as if it took too much memory
     --dies WHEN N      SIGKILL just before the N-th rename of a restoration; WHEN is ``before``
                        (the process where it is confirmed) or ``after`` (the start that follows)
 """
@@ -21,6 +22,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ingress", action="store_true")
     parser.add_argument("--fails-with")
+    parser.add_argument("--too-large", action="store_true")
     parser.add_argument("--dies", nargs=2)
     options = parser.parse_args()
     if options.ingress:
@@ -42,6 +44,14 @@ def main() -> int:
             sys.addaudithook(hook)
     from app import __main__ as entry
 
+    if options.too_large and Path(os.environ["CAUDAL_DATA_DIR"], "restore").exists():
+        create = entry.create_app
+
+        def killed(config: Any) -> Any:
+            create(config)
+            os.kill(os.getpid(), signal.SIGKILL)
+
+        entry.create_app = killed
     if options.fails_with:
         create_app = entry.create_app
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from app.auth.modes import Mode
+from app.backup import place
 from tests.backup.process import PASSWORD, USER, Running
 from tests.backup.support import COPY_PASSWORD
 
@@ -107,4 +108,24 @@ def test_killed_while_it_restores(
     with Running(tmp_path / "data", mode) as app:
         assert app.sign_in() == 200
         assert app.institutions() == expected
+        assert not list(app.root.glob("restore*"))
+
+
+def test_killed_at_every_start_of_the_restored_one(
+    tmp_path: Path, copies: dict[Mode, Path]
+) -> None:
+    """Too little memory for it: nobody can tell it from a power cut, so it tries three times."""
+    mode, options = Mode.STANDALONE, ("--too-large",)
+    with Running(tmp_path / "data", mode, *options) as app:
+        app.first_admin()
+        app.send(copies[mode])
+        app.confirm()
+        assert app.wait_until_dead() == -signal.SIGKILL
+    for _ in range(place.MOST_STARTS - 1):
+        with Running(tmp_path / "data", mode, *options, up=False) as app:
+            assert app.wait_until_dead() == -signal.SIGKILL
+    with Running(tmp_path / "data", mode) as app:
+        assert app.sign_in() == 200
+        assert app.institutions() == []
+        assert app.status()["outcome"] == "undone"
         assert not list(app.root.glob("restore*"))

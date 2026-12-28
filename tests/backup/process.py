@@ -129,7 +129,7 @@ class Visitor:
 
 
 class Running(Visitor):
-    def __init__(self, root: Path, mode: Mode, *options: str) -> None:
+    def __init__(self, root: Path, mode: Mode, *options: str, up: bool = True) -> None:
         root.mkdir(mode=0o700, exist_ok=True)
         self.root = root
         port = free_port()
@@ -152,7 +152,8 @@ class Running(Visitor):
                 env=env, stdout=out, stderr=out, stdin=subprocess.DEVNULL,
             )  # fmt: skip
         super().__init__(f"http://127.0.0.1:{port}", mode)
-        self.wait_until_up()
+        if up:
+            self.wait_until_up()
 
     def __enter__(self) -> Self:
         return self

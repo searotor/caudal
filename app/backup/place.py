@@ -8,10 +8,13 @@ directory at a start, before the database is opened and before anyone looks for 
     restore/new/            the files of the copy
     restore/before.json     written first: the files that were there; from here on it goes forward
     restore/old/            the files that were there, until the application has started
+    restore/starts          how many starts have tried the new installation without getting to serve
     restore/undo            the new installation did not start: go back
 
 Every step is one rename inside the same file system, and each start continues where the last one
-was cut: with ``before.json`` it goes forward, with ``undo`` it goes back. So a cut at any point
+was cut: with ``before.json`` it goes forward, with ``undo`` it goes back. If the system kills the
+process while it starts (too little memory) nobody writes ``undo``, and it looks like a power cut:
+after ``MOST_STARTS`` starts that did not get to serve it goes back too. So a cut at any point
 ends, at the next start, in the whole old installation or in the whole new one. The old files are
 deleted when the application is up (``finish``).
 """
@@ -43,6 +46,7 @@ _log = logging.getLogger("caudal.restore")
 WAITING: Final = "restore"
 _PARTIAL: Final = "restore.partial"  # being written: worth nothing
 _GONE: Final = "restore.gone"  # finished with: being deleted
+MOST_STARTS: Final = 3
 _SIDE_FILES: Final = tuple(f"{DATABASE}{suffix}" for suffix in ("-wal", "-shm", "-journal"))
 # Everything that belongs to one installation and to no other. The rest of /data stays.
 _PLACED: Final = (*_SIDE_FILES, DATABASE, SECRET, PEPPER, PROVIDER_KEYS, INSTALL_ID)
@@ -216,6 +220,20 @@ def _before(waiting: Path) -> set[str] | None:
     return {name for name in _PLACED if name in names}
 
 
+def _starts(waiting: Path) -> int:
+    try:
+        return int((waiting / "starts").read_text("utf-8"))
+    except (OSError, ValueError):
+        return 0
+
+
+def _count_start(waiting: Path, number: int) -> None:
+    try:
+        _write(waiting / "starts", str(number))
+    except OSError as exc:  # no space: not counting is no reason to stop
+        log_event(_log, logging.WARNING, "W_RESTORE_START", error_type=type(exc).__name__)
+
+
 def _forward(root: Path, waiting: Path, manifest: _Manifest, before: set[str]) -> None:
     for name in _PLACED:
         if name in manifest.keep:
@@ -272,11 +290,14 @@ def place_pending(root: Path) -> Outcome | None:
                 return Outcome.DISCARDED
         if manifest is None:  # it was there when the first file was moved
             raise PlaceError
-        if undo:
+        starts = _starts(waiting)
+        if undo or starts >= MOST_STARTS:  # the count stays: a cut on the way back goes on back
             _back(root, waiting, manifest, before)
             _discard(root)
-            log_event(_log, logging.ERROR, "RESTORE_UNDONE")
+            reason = "not_started" if undo else "killed"
+            log_event(_log, logging.ERROR, "RESTORE_UNDONE", reason=reason)
             return Outcome.UNDONE
+        _count_start(waiting, starts + 1)
         _forward(root, waiting, manifest, before)
     except OSError as exc:
         log_event(_log, logging.CRITICAL, "E_RESTORE_PLACE", error_type=type(exc).__name__)

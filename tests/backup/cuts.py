@@ -183,6 +183,21 @@ def main(base: Path) -> dict[str, int]:
         assert case.now() == "old"
         assert case.clean()
 
+    def stays_back(case: Case) -> None:
+        case.start()
+        assert case.now() == "old", case.now()
+        assert case.clean()
+
+    def killed_starting(times: int) -> str:
+        """Starts that the system kills once the files are in place, and the one that follows."""
+        case = Case(base)
+        case.leave()
+        for _ in range(times):
+            case.start()
+            assert case.now() == "new", case.now()
+        case.start()
+        return case.now()
+
     def twice(step: str, end: Callable[[Case], None], before: str) -> int:
         """A second cut in the start that follows the first."""
         total, first = 0, 1
@@ -209,9 +224,12 @@ def main(base: Path) -> dict[str, int]:
         "finish": every(base, "leave start", "up", after_finish),
         "give up": every(base, "leave start", "fail", goes_back),
         "go back": every(base, "leave start fail", "start", goes_back),
+        "go back by itself": every(base, "leave start start start", "start", stays_back),
         "place, twice": twice("start", goes_on, "leave"),
         "go back, twice": twice("start", goes_back, "leave start fail"),
     }
+    # one or two power cuts go on; the third start that does not get to serve was the last one
+    assert [killed_starting(n) for n in (1, 2, 3)] == ["new", "new", "old"]
     assert left == {"old", "new"}, left  # before and after the decision
     return cuts
 
