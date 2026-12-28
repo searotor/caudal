@@ -40,7 +40,7 @@
         <option value="">{{ _("None") }}</option>
         {% for a in lookups.accounts if (a.get("cash_tracking", true) and not a.archived) or a.id == v.get("charge_account_id") %}<option value="{{ a.id }}"{% if a.id == v.get("charge_account_id") %} selected{% endif %}>{{ a.name }}</option>{% endfor %}
       </select></div>
-    {{ ui.field("opening_fee", _("Opening fee (optional)"), value=v.get("opening_fee") or "", id=fid ~ "-opening_fee", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    {% if not v.get("id") %}{{ ui.field("opening_fee", _("Opening fee (optional)"), id=fid ~ "-opening_fee", help=_("It becomes the first of its expenses."), attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}{% endif %}
     {{ ui.field("review_notice_days", _("Warn before a review (days, optional)"), type="number", value=v.get("review_notice_days") or "", id=fid ~ "-review_notice_days", attrs={"min": "1", "max": "90"}) }}
   </div>
   {{ ui.checkbox("include_in_forecast", _("Include the payments in the forecast"), checked=v.get("include_in_forecast", true), id=fid ~ "-include_in_forecast") }}

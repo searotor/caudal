@@ -1,4 +1,4 @@
-"""SPEC 13 row 8a, criteria 5 and 9: properties of s_est and of the reports (generated books)."""
+"""SPEC 13 row 8a, criterion 9: properties of the reports (generated books)."""
 
 from __future__ import annotations
 
@@ -11,16 +11,10 @@ from hypothesis import strategies as st
 
 from app.core.calc import Calculator
 from app.core.calc.cashflow import CashflowCalculator, add_months, month_end
-from app.core.calc.forecast import (
-    PlannedItemsSource,
-    estimated_monthly_savings,
-    unplanned_average,
-)
 from app.core.calc.model import CashflowRow, CountedRow, Direction
 from app.core.calc.reports import ReportCalculator, value_by_group
 from app.core.types import MovementType, Scope, ScopeKind
 from tests.calc.helpers import LedgerBuilder
-from tests.calc.test_forecast import item
 from tests.calc.test_reports import CATS, GROCERIES, RENT, SALARY, C, T, filt
 
 CATEGORY = st.sampled_from([None, SALARY, RENT, GROCERIES])
@@ -50,30 +44,6 @@ def rows_of(data: Book) -> tuple[list[CountedRow], list[CashflowRow]]:
         kind = MovementType.CONTRIBUTION if amount > 0 else MovementType.WITHDRAWAL
         cashflow.append(CashflowRow(on, account, kind, amount, category))
     return counted, cashflow
-
-
-@settings(max_examples=1000, deadline=None)
-@given(data=BOOK, window=st.sampled_from([3, 12]))
-def test_without_active_items_s_est_is_the_average_saving_of_the_window(
-    data: Book, window: int
-) -> None:
-    """Criterion 5: the figure of 0.1.0.dev2, so the projection of 5.10 does not change."""
-    counted, cashflow = rows_of(data)
-    today = date(2025, 4, 10)
-    first = min(r.on for r in counted)
-    average = unplanned_average(counted, frozenset(), today, first, window=window)
-    inactive = item(1, "expense", "50", "2025-01-01", active=False)
-    old = CashflowCalculator(cashflow, CATS, [], base_currency="EUR").rolling(
-        date(2025, 3, 1),
-        window,  # type: ignore[arg-type]
-    )
-    if average is None or average.months < window:
-        assert old.avg_savings is None
-        return
-    estimate = estimated_monthly_savings([PlannedItemsSource([inactive])], average, today)
-    assert estimate is not None
-    assert old.avg_savings is not None
-    assert round(estimate, 20) == round(old.avg_savings, 20)
 
 
 @settings(max_examples=1000, deadline=None)

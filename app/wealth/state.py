@@ -5,13 +5,14 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.advances.splits import AdvancesState, load_advances
 from app.core.calc.assets import AssetInfo, DepreciationRow, ValuationRow
 from app.core.calc.loans import Schedule, outstanding
 from app.core.calc.model import FxMissing, FxSeries
@@ -48,6 +49,7 @@ class WealthState:
     loan_holders: dict[int, dict[int, Decimal]]
     base_currency: str
     fx: FxSeries
+    advances: AdvancesState = field(default_factory=AdvancesState)
 
     def outstanding(self, loan_id: int, on: date) -> Decimal:
         return outstanding(self.schedules[loan_id], on)
@@ -129,4 +131,6 @@ def load_wealth(session: Session, today: date, *, only_asset: int | None = None)
         loan_holders=dict(loan_holders),
         base_currency=base,
         fx=load_fx_series(session, base),
+        # the card of one asset does not look at the net worth
+        advances=AdvancesState() if only_asset is not None else load_advances(session),
     )

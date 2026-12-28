@@ -80,6 +80,83 @@ PAIR = {
 }  # fmt: skip
 
 
+ENTRY = {**MOVEMENT, "id": 78, "amount": "30000.00", "split": None}
+CHARGE = {
+    **MOVEMENT, "id": 79, "amount": "-1000.00",
+    "split": {"principal": "1000.00", "interest": "0.00", "fee": "0.00"},
+}  # fmt: skip
+
+
+def event(seq: int, kind: str, state: str | None, **changes: Any) -> dict[str, Any]:
+    return {
+        "seq": seq, "kind": kind, "on_date": "2025-02-01", "cancels": False, "amount": "30000.00",
+        "fee": None, "mode": None, "periods": None, "interest": None, "principal": None,
+        "expected": None, "state": state, "movements": [], "missing": None, "difference": None,
+        **changes,
+    }  # fmt: skip
+
+
+LOAN_DETAIL["event_links"] = {
+    "loan_id": 9, "currency": "EUR", "to_link": 1, "warnings": ["W_LOAN_LINK_TRUNCATED"],
+    "events": [
+        event(0, "disbursement", "linked", movements=[ENTRY], missing="5.00", link_id=4),
+        event(5, "disbursement", "proposed", movements=[ENTRY]),
+        event(6, "disbursement", "ambiguous"),
+        event(7, "grace", None, amount=None, periods=3),
+        event(8, "prepayment", "free", mode="reduce_term", fee="10.00", expected="30010.00"),
+        event(10, "disbursement", "proposed", movements=[ENTRY], opening_fee=3),
+        event(11, "disbursement", "linked", movements=[ENTRY], withheld="9.00", counted="5.00",
+              link_id=6),
+        event(9, "prepayment", "linked", movements=[CHARGE, CHARGE], cancels=True, link_id=5,
+              difference="-2.00"),
+    ],
+}  # fmt: skip
+PAID = {**CHARGE, "counts": False}
+
+
+def cost(cid: int, state: str, **changes: Any) -> dict[str, Any]:
+    return {
+        "id": cid, "kind": "other", "detail": EVIL, "on_date": "2025-02-01", "amount": "600.00",
+        "withheld_from": None, "state": state, "movements": [], **changes,
+    }  # fmt: skip
+
+
+def taken(seq: int, linked: bool, counted: str | None = None) -> dict[str, Any]:
+    return {
+        "seq": seq, "on_date": "2025-02-01", "amount": "30000.00", "linked": linked,
+        "counted": counted,
+    }  # fmt: skip
+
+
+PART = {"until_today": "10.00", "expected": "5.00", "total": "15.00"}
+LOAN_DETAIL["costs"] = {
+    "loan_id": 9, "currency": "EUR", "max": 100, "warnings": ["W_LOAN_LINK_TRUNCATED"],
+    "total": dict.fromkeys(("interest", "prepayment_fees", "expenses", "total"), PART),
+    "disbursements": [{"seq": 0, "on_date": "2025-01-01", "amount": "132000.00"},
+                      {"seq": 5, "on_date": "2025-02-01", "amount": "30000.00"}],
+    "costs": [
+        cost(1, "linked", movements=[PAID, PAID], paid="612.50", difference="12.50"),
+        cost(2, "linked", movements=[PAID], paid="-5.00", difference="-605.00"),
+        cost(3, "proposed", movements=[PAID]),
+        cost(4, "ambiguous", kind="notary", detail=None),
+        cost(5, "free"),
+        cost(6, "withheld", withheld_from=0, disbursement=taken(0, False)),
+        cost(7, "withheld", withheld_from=5, disbursement=taken(5, True)),
+        cost(8, "withheld", withheld_from=5, disbursement=taken(5, True, "400.00")),
+    ],
+}  # fmt: skip
+COST_PAGE = {
+    "loan_id": 9, "loan_name": EVIL, "currency": "EUR", "cost": cost(1, "free"),
+    "disbursements": LOAN_DETAIL["costs"]["disbursements"],
+}  # fmt: skip
+CHOICES: dict[str, Any] = {
+    "loan_id": 9, "loan_name": EVIL, "currency": "EUR", "event": event(8, "prepayment", None),
+    "target": "1010.00", "expected": "1015.00", "max": 10, "truncated": True, "lookups": LOOKUPS,
+    "options": [{"movement_ids": [79, 80], "movements": [CHARGE, CHARGE]}],
+    "movements": [{**CHARGE, "chosen": True}],
+}  # fmt: skip
+
+
 def links_data(section: str) -> dict[str, Any]:
     row = (
         {**PAIR, "candidates": [{"movement_id": 77, "movement": MOVEMENT, "split": PAIR["split"]}]}
@@ -99,6 +176,18 @@ SERIES = {
     "active": True, "last_point": {"date": "2025-01-01", "value": "176.000000"}, "review_count": 1,
     "last_ok_on": None, "last_error": None, "cagr_5": None, "cagr_10": None,
 }  # fmt: skip
+ADMIN_PAGES: list[tuple[str, dict[str, Any]]] = [
+    ("loans/event_movements.html", CHOICES),
+    ("loans/event_movements.html", {**CHOICES, "event": event(0, "disbursement", None),
+                                    "movements": [], "options": []}),
+    ("loans/event_movements.html", {
+        **{k: v for k, v in CHOICES.items() if k != "event"}, "cost": cost(1, "free")}),
+    ("loans/event_movements.html", {
+        **CHOICES, "event": event(0, "disbursement", None), "withheld": "1.00",
+        "options": [{"movement_ids": [78], "movements": [ENTRY], "opening_fee": 3}]}),
+    ("loans/cost.html", COST_PAGE),
+    ("loans/cost.html", {**COST_PAGE, "cost": {}}),
+]  # fmt: skip
 PAGES: list[tuple[str, dict[str, Any]]] = [
     ("assets/list.html", {"currency": "EUR", "items": [ASSET], "lookups": LOOKUPS}),
     ("assets/detail.html", ASSET_DETAIL),
@@ -123,7 +212,9 @@ PAGES: list[tuple[str, dict[str, Any]]] = [
 
 
 @pytest.mark.parametrize("locale", ["es", "en"])
-@pytest.mark.parametrize(("name", "data"), PAGES, ids=lambda v: v if isinstance(v, str) else "")
+@pytest.mark.parametrize(
+    ("name", "data"), [*PAGES, *ADMIN_PAGES], ids=lambda v: v if isinstance(v, str) else ""
+)
 def test_wealth_pages_follow_the_rules(name: str, data: dict[str, Any], locale: str) -> None:
     html = render(name, locale=locale, data=data)
     check(html)

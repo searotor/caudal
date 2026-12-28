@@ -4,6 +4,7 @@ accessibility of the picker, totals of every page, and a selection that stays on
 from __future__ import annotations
 
 import json
+import os
 from decimal import Decimal
 from typing import Any
 from urllib.parse import parse_qs
@@ -479,3 +480,40 @@ def test_a_reader_sees_the_notes_and_nothing_to_edit_with(server: Server) -> Non
         assert 'name="note"' not in html, path
     listing = harness.call("viewer", "GET", "/movements", headers={"Accept": "text/html"}).text
     assert note["note"] in listing
+
+
+def test_what_an_item_replaces_follows_its_type(admin: Any, server: Server) -> None:
+    """Only the expenses that repeat for an expense, and none is kept when the type changes."""
+    page = admin
+    page.goto("/forecast/items")
+    page.click("[data-reveal-toggle][aria-controls=item-panel]")
+    field = page.locator("#item-form-replaces")
+    kinds = "els => els.filter(o => !o.disabled && o.dataset.kind).map(o => o.dataset.kind)"
+    assert set(field.locator("option").evaluate_all(kinds)) == {"expense"}
+    field.select_option(field.locator("option[data-kind=expense]").first.get_attribute("value"))
+    if folder := os.environ.get("CAUDAL_SHOTS"):
+        page.locator("#item-form").screenshot(path=f"{folder}/partida-sustituye.png")
+    # chosen when editing, and removed again
+    body = {
+        "direction": "expense", "name": "Browser item", "amount": "12", "currency": "EUR",
+        "first_due": "2030-01-01", "recurrence": "monthly",
+    }  # fmt: skip
+    made = server.harness.call("admin", "POST", "/forecast/items", json_body=body)
+    assert made.status_code == 201, made.text
+    page.reload()
+    row = page.locator(f"#planned-{made.json()['id']} [data-item-edit]")
+    for choose in (True, False):
+        row.click()
+        monthly = "els => els.filter(o => !o.disabled && /Mensual/.test(o.text)).map(o => o.value)"
+        value = field.locator("option[data-kind]").evaluate_all(monthly)[0] if choose else ""
+        field.select_option(value)
+        with page.expect_navigation():
+            page.click("#item-form button[type=submit]")
+        row.click()
+        assert field.input_value() == value
+    page.click("#item-panel [data-reveal-close]")
+    page.click("[data-reveal-toggle][aria-controls=item-panel]")
+    field.select_option(field.locator("option[data-kind=expense]").first.get_attribute("value"))
+    page.select_option("#item-form-direction", "income")
+    assert field.input_value() == ""
+    assert set(field.locator("option").evaluate_all(kinds)) == {"income"}

@@ -19,6 +19,7 @@
   <a href="#tab-schedule">{{ _("Schedule") }}</a>
   <a href="#tab-rates">{{ _("Rate reviews") }}</a>
   <a href="#tab-events">{{ _("Events") }}</a>
+  <a href="#tab-costs">{{ _("Expenses") }}</a>
   <a href="#tab-links">{{ _("Linked payments") }}</a>
 </nav>
 
@@ -40,11 +41,25 @@
   {% if data.get("next_review") %}<dt>{{ _("Next review") }}</dt><dd>{{ ui.fdate(data.next_review.date) }} ({{ ngettext("%(n)s day", "%(n)s days", data.next_review.days) % {"n": data.next_review.days} }})</dd>{% endif %}
   <dt>{{ _("Interest paid") }}</dt><dd>{{ ui.money(data.get("interest_paid"), cur) }}</dd>
   <dt>{{ _("Interest to come") }}</dt><dd>{{ ui.money(data.get("interest_pending"), cur) }}</dd>
-  <dt>{{ _("Opening fee") }}</dt><dd>{{ ui.money(data.get("opening_fee"), cur) }}</dd>
+  {% if data.get("opening_fee") %}<dt>{{ _("Opening fee") }}</dt><dd>{{ ui.money(data.opening_fee, cur) }}</dd>{% endif %}
   <dt>{{ _("Holders") }}</dt><dd>{% for h in data.get("holders", []) %}{{ h.get("name") or h.holder_id }} ({{ ui.num(h.share_pct, 0, 4) }}&nbsp;%){% if not loop.last %}, {% endif %}{% else %}{{ _("Household") }}{% endfor %}</dd>
   <dt>{{ _("Assets") }}</dt><dd>{% for a in data.get("assets", []) %}<a href="{{ base_path }}/assets/{{ a.asset_id }}">{{ a.name }}</a>{% if a.get("share_pct") is not none %} ({{ wp.pc(a.share_pct) }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}{{ _("None") }}{% endfor %}</dd>
 </dl>
-<p class="help">{{ _("Receiving a loan moves money but is not income: give that movement the category «Between own accounts» (internal).") }}{% if data.get("charge_account_id") %} <a href="{{ base_path }}/movements?account_id={{ data.charge_account_id }}">{{ _("Movements of the charge account") }}</a>{% endif %}</p>
+<p class="help">{{ _("Receiving a loan moves money but is not income: link that movement to its disbursement and it stops counting as such.") }} <a href="#tab-events">{{ _("Open the events") }}</a></p>
+{% endcall %}
+{% call ui.card(_("Cost of the loan"), id="loan-cost") %}
+{% set T = data.costs.total %}
+{% call ui.table(_("Cost of the loan"), [("", false), (_("Until today"), true), (_("Expected"), true), (_("Total"), true)], cls="row-cards") %}
+{% for name, part in [(_("Interest"), T.interest), (_("Fees of early repayments"), T.prepayment_fees), (_("Fees and expenses"), T.expenses), (_("Total"), T.total)] %}
+<tr>
+  <th scope="row" class="cell-title">{{ name }}</th>
+  <td class="num" data-label="{{ _('Until today') }}">{{ ui.money(part.until_today, cur) }}</td>
+  <td class="num" data-label="{{ _('Expected') }}">{{ ui.money(part.expected, cur) }}</td>
+  <td class="num" data-label="{{ _('Total') }}">{% if loop.last %}<strong>{{ ui.money(part.total, cur) }}</strong>{% else %}{{ ui.money(part.total, cur) }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+<p class="help">{{ _("It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not the APR.") }} <a href="#tab-costs">{{ _("Open the expenses") }}</a></p>
 {% endcall %}
 {% if is_admin %}
 {% call ui.card(_("Assets this loan pays for"), id="loan-assets") %}
@@ -139,31 +154,33 @@
 
 <div id="tab-events" data-tab>
 {% call ui.card(_("Events"), id="loan-events") %}
-<p class="muted">{{ _("Early repayments, interest-only periods and changes of term. Their date must be the date of a payment (or the signing date for an interest-only period from the start).") }}</p>
+<p class="muted">{{ _("An early repayment can be on any day after the signing. An interest-only period or a change of term starts on the date of a payment (or on the signing date, for an interest-only period from the start).") }}</p>
 <p class="help">{{ _("Disbursement: a loan paid out in phases (for example, a self-build mortgage). The amount of the loan is the whole loan; each disbursement is owed, and accrues interest, from its own date, on any day. During an interest-only period only interest is paid; after it, a disbursement recalculates the payment from the next one and keeps the end date.") }}</p>
-{% set evs = data.get("events", []) %}
-{% set headers = [(_("Date"), false), (_("Kind"), false), (_("Amount"), true), (_("Fees"), true), (_("Effect"), false), (_("Payments"), true)] %}
-{% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
-{% call ui.table(_("Events"), headers, rows=evs | length) %}
-{% for e in evs %}
-<tr><td>{{ ui.fdate(e.on_date) }}</td><td>{{ wp.name_of(wp.EVENT_NAMES, e.kind) }}</td><td class="num">{{ ui.money(e.get("amount"), cur) }}</td><td class="num">{{ ui.money(e.get("fee"), cur) }}</td><td>{{ wp.name_of(wp.MODE_NAMES, e.get("mode")) }}</td><td class="num">{{ e.get("periods") or "-" }}</td>
-{% if is_admin %}<td>{{ ui.action_button("/loans/" ~ data.id ~ "/events/" ~ e.id ~ "/delete", _("Delete"), "danger", _("Delete this event?")) }}</td>{% endif %}</tr>
-{% endfor %}
-{% endcall %}
+{% include "loans/_events.html" %}
 {% if is_admin %}
 <h3>{{ _("Add an event") }}</h3>
-{% call ui.form("/loans/" ~ data.id ~ "/events", id="event-add", cls="wealth-event-form", submit=_("Save")) %}
+{% call ui.form("/loans/" ~ data.id ~ "/events", id="event-add", cls="wealth-event-form", submit=_("Save"), attrs={"data-loan-id": data.id}) %}
   <div class="form-grid">
     {{ ui.select("kind", _("Kind"), [("prepayment", _("Early repayment")), ("grace", _("Interest-only period")), ("novation", _("Change of term")), ("disbursement", _("Disbursement"))], selected="prepayment", id="event-kind") }}
     {{ ui.field("on_date", _("Date"), type="date", required=true, id="event-date") }}
-    <div data-event="prepayment disbursement">{{ ui.field("amount", _("Amount"), required=true, id="event-amount", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}</div>
+    <div data-event="prepayment disbursement">{{ ui.field("amount", _("Amount"), required=true, id="event-amount", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+      <div data-event="prepayment"><button type="button" class="btn btn-secondary btn-sm" data-event-outstanding>{{ _("All that is owed on that date") }}</button></div></div>
     <div data-event="prepayment">{{ ui.field("fee", _("Fee (optional)"), id="event-fee", attrs={"inputmode": "decimal", "data-grouped": "", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}</div>
     <div data-event="prepayment">{{ ui.select("mode", _("Effect"), [("reduce_term", _("Reduce the term")), ("reduce_payment", _("Reduce the payment"))], selected="reduce_payment", id="event-mode") }}</div>
+    <div data-event="prepayment" data-event-interest>{{ ui.select("interest_charge", _("Interest up to that date"), [("next_installment", _("In the next payment")), ("deducted", _("At once, taken from the amount")), ("separate", _("At once, in a separate charge"))], selected="next_installment", id="event-interest", help=_("When the bank charges the interest since the last payment.")) }}</div>
     <div data-event="grace novation">{{ ui.field("periods", _("Number of payments"), type="number", required=true, id="event-periods", attrs={"min": "1", "max": "600"}) }}</div>
   </div>
   {{ wp.preview_box("event", _("Show the difference in interest and term"), cur, data.id) }}
 {% endcall %}
 {% endif %}
+{% endcall %}
+</div>
+
+<div id="tab-costs" data-tab>
+{% call ui.card(_("Expenses"), id="loan-costs") %}
+<p class="muted">{{ _("The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... Interest and the fees of early repayments have their own place and are added to the cost of the loan.") }}</p>
+<p class="help">{{ _("Linking an expense to its charge changes no figure: the charge goes on counting in its category. An expense taken out of a disbursement counts as a bank fee once the disbursement is linked.") }}</p>
+{% include "loans/_costs.html" %}
 {% endcall %}
 </div>
 

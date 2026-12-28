@@ -172,6 +172,13 @@ def _seed(h: Harness) -> None:
                         close_movement_id=closing.id, currency="EUR", principal=Decimal(500),
                         opened_on=opening.trade_date,
                         matures_on=date(TODAY.year, 1, 20), created_by="1"))  # fmt: skip
+        given = m.Movement(account_id=savings.id, type=MovementType.CONTRIBUTION,
+                           trade_date=TODAY - timedelta(days=9), amount=Decimal(300),
+                           currency="EUR", origin=m.MovementOrigin.MANUAL,
+                           description=HOSTILE[0])  # fmt: skip
+        s.add_all([given, m.Advance(id=1, name=HOSTILE[0], entity=HOSTILE[1], currency="EUR")])
+        s.flush()
+        s.add(m.AdvanceItem(movement_id=given.id, advance_id=1, own_amount=Decimal(0)))
     first = month_start(TODAY)
     loan = h.call(
         "admin",
@@ -306,7 +313,8 @@ def test_a_guest_reads_no_data(
         r = h.call("guest", "GET", path, headers=accept)
         assert r.status_code < 500
         assert MARK.encode() not in r.content, (definition.path, accept)
-        assert b"7919" not in r.content, (definition.path, accept)
+        for amount in (b"7919.31", b"7.919,31", b"7,919.31"):  # 7919 alone is in some tokens
+            assert amount not in r.content, (definition.path, accept)
         if _above(definition, Role.GUEST):
             assert r.status_code == 403, (definition.path, accept)
             if accept == {"Accept": "application/json"}:  # a browser gets the 403 page
@@ -592,7 +600,14 @@ def test_no_export_carries_a_formula(fmt: str, locale: str, books: dict[Mode, Ha
         r = h.call("admin", "GET", url)
         assert r.status_code == 200, (url, r.text[:200])
         text = _assert_no_formula(bytes(r.content), fmt, locale, url)
-        seeded = ("/movements/", "/instruments/", "/deposits/", "/interest/", "/loans/")
+        seeded = (
+            "/movements/",
+            "/instruments/",
+            "/deposits/",
+            "/interest/",
+            "/loans/",
+            "/advances/",
+        )
         if url.startswith(seeded) or "report=breakdown" in url:
             assert MARK in text, url  # the checks are not vacuous
         if url.startswith(("/movements/", "/instruments/")):

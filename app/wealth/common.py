@@ -6,8 +6,9 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
+from typing import Any, Final
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.orm import Session
 
 from app.core.calc.assets import AssetInfo
@@ -20,10 +21,40 @@ from app.core.calc.loans import (
     Schedule,
     build_schedule,
 )
+from app.core.calc.model import MovementRow
 from app.db import models as m
 from app.wealth.errors import WealthError
 
 SHARE_TOTAL = Decimal(100)
+
+_MOVEMENT: Final = (
+    m.Movement.id,
+    m.Movement.account_id,
+    m.Movement.instrument_id,
+    m.Movement.type,
+    m.Movement.trade_date,
+    m.Movement.seq,
+    m.Movement.units,
+    m.Movement.price,
+    m.Movement.amount,
+    m.Movement.currency,
+    m.Movement.amount_base,
+    m.Movement.fee,
+    m.Movement.tax,
+    m.Movement.cost_override,
+    m.Movement.cash_account_id,
+    m.Movement.transfer_peer_id,
+    m.Movement.split_from,
+    m.Movement.split_to,
+)
+
+
+def movement_rows(
+    session: Session, *conditions: ColumnElement[bool], limit: int | None = None
+) -> list[MovementRow]:
+    """The movements as the calculations take them."""
+    query: Select[*tuple[Any, ...]] = select(*_MOVEMENT).where(*conditions).limit(limit)
+    return [MovementRow(*r) for r in session.execute(query)]
 
 
 def plus_years(d: date, years: int) -> date:
@@ -116,6 +147,7 @@ def event_rows(session: Session, loan_id: int) -> list[LoanEventRow]:
             r.fee,
             None if r.mode is None else r.mode.value,
             r.periods,
+            None if r.interest_charge is None else r.interest_charge.value,
         )
         for r in rows
     ]
@@ -161,6 +193,7 @@ def loan_schedules(session: Session, today: date, rows: Sequence[m.Loan]) -> dic
                 e.fee,
                 None if e.mode is None else e.mode.value,
                 e.periods,
+                None if e.interest_charge is None else e.interest_charge.value,
             )
         )
     return {

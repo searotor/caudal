@@ -369,6 +369,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_PROPOSAL_NOT_FOUND` | That proposal is not in the list any more. |
 | `E_PLANNED_DATE` | The dates of the planned item are not valid. |
 | `E_PLANNED_ACCOUNT` | Choose an account that records income and expenses. |
+| `E_PLANNED_REPLACES` | Choose something that repeats, of the same type and as often as the item: monthly or not. |
 | `E_PLANNED_CATEGORY_KIND` | The category does not fit an income or an expense, or it is archived. |
 | `E_PLANNED_MONTHS` | Choose the months, including the month of the first date. |
 | `E_PLANNED_RANGE` | The minimum and maximum must surround the expected amount, and only variable amounts have them. |
@@ -548,23 +549,42 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_LOAN_ACCOUNT` | The charge account must track cash and use the currency of the loan. |
 | `E_LOAN_RATE_DATE` | That date is not a review or payment date of the schedule. |
 | `E_LOAN_RATE_RANGE` | The resulting rate is outside the range from -10 % to 100 %. |
-| `E_LOAN_EVENT_DATE` | The date of the event must be a payment date. |
+| `E_LOAN_EVENT_DATE` | Interest-only periods and changes of term must start on a payment date. A prepayment must be after the signing. |
+| `E_LOAN_PREPAYMENT_TOO_LITTLE` | The amount does not cover the interest up to that date. Enter a larger amount or choose another way of charging the interest. |
+| `E_LOAN_PREPAYMENT_TOO_MUCH` | The amount is more than what was owed when the period started. The message says the maximum. |
 | `E_LOAN_EVENT_SYSTEM` | That event is not possible with this repayment system. |
 | `E_LOAN_DISBURSED_TOO_MUCH` | The disbursements add up to more than the amount of the loan. The amount of the loan is the whole loan, including what is disbursed later. |
 | `E_LOAN_MONTH_END` | The payments on the last day of the month need a first payment on the last day of its month. |
 | `E_LOAN_DISBURSEMENT_DATE` | A disbursement must be after the signing, and there can be only one a day. What is paid out at the signing is the amount of the loan minus the later disbursements. |
-| `E_LOAN_EVENT_CONFLICT` | The event clashes with the term, another event or a full repayment. |
+| `E_LOAN_EVENT_CONFLICT` | The event clashes with the term, another event or a full repayment. During an interest-only period you can repay the whole loan or reduce the payment, but not the term. |
 | `E_LOAN_ENTRIES_LIMIT` | The loan has too many reviews or events. |
 | `E_LOAN_NEGATIVE_AMORTIZATION` | With these conditions the payment would not cover the interest. |
 | `E_LOAN_ASSET_SHARES` | Give every asset a percentage adding up to 100, or none. |
 | `E_LOAN_HAS_LINKS` | The loan has linked payments. Undo them or archive the loan. |
+| `E_LOAN_COST_NOT_FOUND` | The expense does not exist. |
+| `E_LOAN_COST_DETAIL` | Write in the detail what the expense is. |
+| `E_LOAN_COST_LIMIT` | The loan already has 100 expenses. Delete one you do not need first. |
+| `E_LOAN_COST_HAS_MOVEMENTS` | This expense is linked to its charges. Undo the link first to write it down as taken out of a disbursement. |
+| `E_LOAN_EVENT_HAS_COSTS` | This disbursement has expenses taken out of it. Change or delete those expenses first. |
 | `E_LOAN_LINK_NOT_FOUND` | The link does not exist. |
 | `E_LOAN_LINK_STALE` | The data changed. Reload and review the proposal again. |
-| `E_LOAN_LINK_NOT_ELIGIBLE` | That movement cannot be linked to this payment. |
+| `E_LOAN_LINK_NOT_ELIGIBLE` | That movement cannot be linked here. |
+| `E_LOAN_LINK_SHORT` | The charges do not cover the principal and the fee of the early repayment. Mark the ones that are missing. |
+| `E_LOAN_LINK_OVER` | The movements add up to more than the disbursement. Unmark the ones that are not of it. |
 | `E_LOAN_LINK_CONFLICT` | The change leaves linked payments that no longer fit. Undo those links first. |
 | `E_LOAN_LINK_RANGE` | The period of the links is not valid (at most 731 days). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | This movement is linked to a loan payment. Undo the link to change its amount, currency, account or type. |
 | `E_MOVEMENT_HAS_DEPOSIT` | This movement opens or closes a deposit. Undo the deposit to change its amount, date, currency, account or type. |
+| `E_ADVANCE_NOT_FOUND` | The advance does not exist. |
+| `E_ADVANCE_MOVEMENT` | This movement cannot be in an advance to justify: it is a transfer, a securities operation, part of a loan or of a deposit, it is linked to a planned item, it is in another currency or it is already in another advance. |
+| `E_ADVANCE_CLOSED` | The advance is closed. Reopen it to change it. |
+| `E_ADVANCE_STALE` | What is pending has changed. Reload the page and close it again. |
+| `E_ADVANCE_OWN` | The own part cannot be more than the amount of the movement. |
+| `E_BUDGET_STALE` | The proposal has changed since you opened this page. Reload it, check the amounts and accept again. |
+| `E_BUDGET_CATEGORY` | That category cannot have this amount. Reload the page and try again. |
+| `E_BUDGET_SPECIAL_NOT_FOUND` | That question is no longer open. Reload the page. |
+| `E_RECURRING_NOT_FOUND` | That recurring expense is no longer on the list. Reload the page. |
+| `E_OBSERVATION_NOT_FOUND` | That observation is no longer there. Reload the page. |
 | `E_DEPOSIT_TAKEN` | That movement already belongs to another deposit or to a loan payment. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | That movement cannot be part of this deposit: the deposit opens with a withdrawal of a current or savings account and closes with a later income of the same account, of at least the principal. |
 | `E_DEPOSIT_DATES` | The maturity must be after the opening. Give the months or the maturity date. |
@@ -574,6 +594,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `W_ASSET_NO_VALUE` | There is no value for this date: add a valuation or a purchase price. |
 | `W_INDEX_MISSING` | The index has no point for this date; the last known value is kept. |
 | `W_ASSET_DEBT_OVER_VALUE` | The debt is higher than the estimated value. |
+| `W_LOAN_COSTS_CHARGED` | The initial disbursement is no longer there, because the ones you entered are the whole loan. The expenses taken out of it are now written down as paid with a separate charge. |
 | `W_LOAN_REVIEW_MISSING` | A rate review has passed without its index value; the previous rate is kept. |
 | `W_LOAN_TERM_NOT_REDUCED` | The term could not be reduced, so the payment was recalculated. |
 | `W_LOAN_PAYMENT_DIFFERS` | The charge differs from the scheduled payment. |

@@ -90,11 +90,11 @@ def test_applying_and_undoing_a_link_changes_no_movement(
 ) -> None:
     _old_item(harness)
     before = _movements(harness)
-    first = get(harness, f"/forecast/actual?{_window()}").json()["links"]["rows"][0]
+    first = get(harness, f"/budget/{THIS:%Y-%m}?{_window()}").json()["links"]["rows"][0]
     key = {k: first[k] for k in ("item_id", "due", "movement_id")}
     assert post(harness, "/forecast/links/apply", {"links": [key]}).status_code == 200
     assert _movements(harness) == before
-    url = f"/forecast/actual?{_window()}&section=applied"
+    url = f"/budget/{THIS:%Y-%m}?{_window()}&section=applied"
     [applied] = get(harness, url).json()["links"]["rows"]
     assert post(harness, f"/forecast/links/{applied['id']}/undo").status_code == 200
     assert _movements(harness) == before
@@ -107,7 +107,7 @@ def test_too_many_movements_propose_no_links(
 ) -> None:
     _old_item(harness)
     monkeypatch.setattr("app.forecast.actual.LINK_SCAN_MAX", 3)
-    links = get(harness, f"/forecast/actual?{_window()}").json()["links"]
+    links = get(harness, f"/budget/{THIS:%Y-%m}?{_window()}").json()["links"]
     assert links["warnings"] == ["W_LINK_TRUNCATED"]
     assert links["rows"] == []
     assert links["counts"]["proposals"] == 0
@@ -117,7 +117,7 @@ def test_the_link_window_counts_both_ends(harness: Harness) -> None:
     start = date(2024, 1, 1)
     for days, status in ((731, 200), (732, 400)):
         end = start + timedelta(days=days - 1)
-        r = get(harness, f"/forecast/actual?from={start}&to={end}")
+        r = get(harness, f"/budget/{THIS:%Y-%m}?from={start}&to={end}")
         assert r.status_code == status, (days, r.text)
     assert r.json()["error"] == "E_LINK_RANGE"
 
@@ -132,7 +132,7 @@ def test_an_item_with_links_keeps_its_direction(
     r = post(harness, f"/forecast/items/{ident}", _item(direction="income"))
     assert (r.status_code, r.json()["error"]) == (409, "E_ITEM_HAS_LINKS")
     assert post(harness, f"/forecast/items/{ident}", _item(name="Other")).status_code == 200
-    url = f"/forecast/actual?{_window()}&section=applied"
+    url = f"/budget/{THIS:%Y-%m}?{_window()}&section=applied"
     for link in get(harness, url).json()["links"]["rows"]:
         post(harness, f"/forecast/links/{link['id']}/undo")
     r = post(harness, f"/forecast/items/{ident}", _item(direction="income"))
@@ -148,13 +148,15 @@ def test_a_link_whose_movement_no_longer_counts_links_nothing(
     ident = _old_item(harness)
     everything = {"all": "1", "from": add_months(THIS, -3).isoformat(), "to": TODAY.isoformat()}
     post(harness, "/forecast/links/apply", everything)
-    path = f"/forecast/actual?month={LAST:%Y-%m}"
+    path = f"/budget/{LAST:%Y-%m}"
 
     def line() -> dict[str, Any]:
-        [found] = [x for x in get(harness, path).json()["lines"] if x["item_id"] == ident]
+        [found] = [
+            x for x in get(harness, path).json()["planned"]["lines"] if x["item_id"] == ident
+        ]
         return dict(found)
 
-    linked, error = line(), get(harness, path).json()["error_pct"]
+    linked, error = line(), get(harness, path).json()["planned"]["error_pct"]
     assert linked["status"] == "linked"
     assert error is not None
     with harness.services.factory.begin() as s:
@@ -170,7 +172,7 @@ def test_a_link_whose_movement_no_longer_counts_links_nothing(
     open_line = line()
     assert open_line["status"] in ("pending", "overdue")
     assert (open_line["actual"], open_line["link_id"]) == ("0.00", None)
-    assert get(harness, path).json()["error_pct"] != error
+    assert get(harness, path).json()["planned"]["error_pct"] != error
     # The occurrence can be linked to another movement: the dead link gives way.
     with harness.services.factory.begin() as s:
         old = s.get(m.Movement, linked["movement_id"])

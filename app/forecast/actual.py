@@ -91,7 +91,7 @@ class PlannedAgainstReal(ForecastBase):
             )
         ):
             dismissed.add((OccurrenceRef(item, due), movement))
-        linked_movements |= set(load_splits(session).loans)  # loan payments (5.13.7)
+        linked_movements |= _explained(session)
         result = find_planned_links(
             items,
             occurrences,
@@ -380,7 +380,7 @@ class PlannedAgainstReal(ForecastBase):
                     m.LoanPaymentLink.movement_id == movement_id,
                     m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
                 )
-            ):
+            ) or session.get(m.AdvanceItem, movement_id):
                 raise ForecastError("E_LINK_NOT_ELIGIBLE")
             self._check_link(session, key, loaded, chosen)
             previous = self._stored(session, occurrence, movement_id, m.PlannedLinkStatus.DISMISSED)
@@ -430,7 +430,7 @@ class PlannedAgainstReal(ForecastBase):
                 until=min(due + window, self._today()),
                 limit=LINK_SCAN_MAX,
             )
-            taken = set(applied_links(session)) | set(load_splits(session).loans)
+            taken = set(applied_links(session)) | _explained(session)
             found = [
                 r for r in counted.rows if r.movement_id not in taken and _can_settle(item, due, r)
             ]
@@ -534,6 +534,11 @@ class PlannedAgainstReal(ForecastBase):
                 object_id=link_id,
                 actor=actor,
             )
+
+
+def _explained(session: Session) -> set[int]:
+    """The movements that are a loan payment (5.13.7) or part of an advance (16.3.10)."""
+    return {*load_splits(session).loans, *session.scalars(select(m.AdvanceItem.movement_id))}
 
 
 def _new_link(key: LinkKey, status: m.PlannedLinkStatus, actor: Actor) -> m.PlannedLink:

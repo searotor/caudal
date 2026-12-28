@@ -894,9 +894,14 @@ class ReportsService:
 
     def _linked_recurring(self) -> frozenset[int]:
         """Movements that are fixed by their link: recurring planned expenses and loan
-        payments (SPEC 5.12)."""
+        payments (SPEC 5.12). What the bank took out of a disbursement is paid only once."""
         with self._factory() as session:
-            return load_splits(session).loans | frozenset(
+            disbursed = session.scalars(
+                select(m.LoanPaymentLink.movement_id).where(
+                    m.LoanPaymentLink.kind == m.LoanDueKind.DISBURSEMENT
+                )
+            )
+            return (load_splits(session).loans - set(disbursed)) | frozenset(
                 session.scalars(
                     select(m.PlannedLink.movement_id)
                     .join(m.PlannedItem, m.PlannedItem.id == m.PlannedLink.item_id)

@@ -1,5 +1,11 @@
 # Fixtures for caudal.no-float-in-calc (the rule is scoped to calc paths).
 from decimal import Decimal
+from typing import Final
+
+# ok: caudal.no-float-in-calc
+GOOD: Final = Decimal("1.3")
+# ruleid: caudal.no-float-in-calc
+BAD: Final = 1.3
 
 
 # ruleid: caudal.no-float-in-calc

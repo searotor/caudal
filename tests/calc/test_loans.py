@@ -347,13 +347,31 @@ def test_example_d_grace_from_signing() -> None:
     assert len(s.installments) == 6
 
 
+def test_the_payment_is_worked_out_again_after_a_later_grace() -> None:
+    """Loan B, grace g = 2 from 1 February (boundary 1), with B1 = 10 000 − 1 625,48 = 8 374,52.
+    Installments 2 and 3 are of interest only: q(83,7452) = 83,75. At boundary 3 there are
+    m = 3 left: A = q(8 374,52 × 0,01 / (1 − 1,01^−3)) = q(2 847,5219…) = 2 847,52, and not the
+    1 725,48 of before, which left 5 125,39 for the last one. In the German system,
+    C = q(10 000 / 6) = 1 666,67 before the grace and q(8 333,33 / 3) = 2 777,78 after it."""
+    grace = event("grace", date(2025, 2, 1), 2)
+    s = build(terms(), events=[grace])
+    paid = [str(x.payment) for x in s.installments]
+    assert paid[:5] == ["1725.48", "83.75", "83.75", "2847.52", "2847.52"]
+    assert abs(s.installments[-1].payment - D("2847.52")) <= D("0.02")
+    assert s.installments[-1].balance_after == 0
+    german = build(terms(system="german"), events=[grace])
+    capital = [str(x.principal) for x in german.installments]
+    assert capital == ["1666.67", "0.00", "0.00", "2777.78", "2777.78", "2777.77"]
+
+
 def test_event_conflicts_and_systems() -> None:
     grace = event("grace", date(2025, 1, 1), 3)
     inside = prepayment(D2, "100.00", "reduce_payment")
     cases: list[tuple[LoanTerms, list[LoanEventRow], str]] = [
-        (terms(), [grace, inside], "E_LOAN_EVENT_CONFLICT"),  # prepayment inside a grace
+        # inside a grace, a prepayment that reduces the term (16.3.12)
+        (terms(), [grace, replace(inside, mode="reduce_term")], "E_LOAN_EVENT_CONFLICT"),
         (terms(), [grace, event("novation", D2, 6, eid=3)], "E_LOAN_EVENT_CONFLICT"),
-        (terms(), [prepayment(date(2025, 3, 2), "1.00", "reduce_term")], "E_LOAN_EVENT_DATE"),
+        (terms(), [event("novation", date(2025, 3, 2), 6)], "E_LOAN_EVENT_DATE"),
         (terms(), [prepayment(date(2025, 1, 1), "1.00", "reduce_term")], "E_LOAN_EVENT_DATE"),
         (terms(), [prepayment(date(2025, 9, 1), "1.00", "reduce_term")], "E_LOAN_EVENT_CONFLICT"),
         (terms(), [prepayment(D2, "9999.00", "reduce_term")], "E_LOAN_EVENT_CONFLICT"),
@@ -368,6 +386,9 @@ def test_event_conflicts_and_systems() -> None:
         with pytest.raises(LoanError) as err:
             build(t, events=evs)
         assert err.value.code == code, (evs, code)
+    # valid since 1.1.0: between two installments, and reducing the payment inside a grace
+    build(terms(), events=[prepayment(date(2025, 3, 2), "1.00", "reduce_term")])
+    build(terms(), events=[grace, inside])
 
 
 def test_bullet_prepayment_reduces_interest() -> None:

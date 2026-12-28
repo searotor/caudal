@@ -47,6 +47,14 @@ def free_text(value: object) -> Markup:
     return Markup("<bdi>{}</bdi>").format(Markup("").join(parts))
 
 
+def option_text(value: object) -> str:
+    """The same for the options of a list, which admit no markup."""
+    return "".join(
+        f"[U+{ord(c):04X}]" if c not in _UNMARKED and (c in BIDI_CONTROLS or is_invisible(c)) else c
+        for c in str(value)
+    )
+
+
 def short_names(holders: list[Mapping[str, Any]]) -> dict[int, str]:
     """Holder id -> first name, for narrow lists (the holders are known to the reader).
 
@@ -100,6 +108,7 @@ def make_environment() -> Environment:
     env.globals["asset_v"] = VERSION
     env.globals["month_label"] = month_label
     env.filters["free_text"] = free_text
+    env.filters["option_text"] = option_text
     env.filters["short_names"] = short_names
     return env
 

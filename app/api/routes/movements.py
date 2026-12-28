@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
-from sqlalchemy import REAL, ColumnElement, and_, cast, func, or_, select
+from sqlalchemy import REAL, ColumnElement, Select, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.advances.service import movement_marks, open_advances
+from app.advances.splits import advance_shares
 from app.api.access import A, V
 from app.api.body import Model, parse, parse_query, read_body
 from app.api.errors import ApiError
@@ -28,6 +30,7 @@ from app.cashflow.counterparties import movement_ids_for
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
 from app.cashflow.suggestions import MAX_PICKS
+from app.core.calc.advances import AdvanceShare
 from app.core.calc.reports import MAX_RANGE_DAYS
 from app.core.categorize import categorizable_fields
 from app.core.numbers import NumberError, parse_scaled
@@ -43,6 +46,7 @@ from app.forecast.present import money
 from app.i18n import translations
 from app.imports.manual import MAX_NOTE, MovementInput
 from app.reports.export import ReportTable, export_table, money_cell
+from app.wealth.loan_costs import cost_loans
 from app.wealth.splits import load_splits
 
 PAGE_SIZE = 50
@@ -133,7 +137,7 @@ def _linked_matches(session: Session, ids: list[int]) -> dict[int, int]:
 
 def _category_condition(session: Session, ids: list[int]) -> ColumnElement[bool]:
     """Movements that count in one of `ids`: a linked loan payment counts as interest (and as
-    a bank fee), not in its own category (SPEC 5.10)."""
+    a bank fee) and a linked disbursement as nothing, not in its own category (SPEC 5.10)."""
     linked = select(m.LoanPaymentLink.movement_id).where(
         m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
     )
@@ -263,10 +267,11 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         income = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INCOME)
         positive = cast(m.Movement.amount, REAL) > 0
         none = m.Movement.category_id.is_(None)
+        drawn = m.Movement.id.in_(_disbursed())
         out.append(
-            or_(m.Movement.category_id.in_(income), and_(none, positive))
+            and_(~drawn, or_(m.Movement.category_id.in_(income), and_(none, positive)))
             if query.side == "income"
-            else or_(m.Movement.category_id.not_in(income), and_(none, ~positive))
+            else or_(drawn, m.Movement.category_id.not_in(income), and_(none, ~positive))
         )
     if query.planned_item:
         linked = select(m.PlannedLink.movement_id).where(
@@ -275,6 +280,15 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
         )
         out.append(m.Movement.id.in_(linked))
     return out
+
+
+def _disbursed() -> Select[int]:
+    """The entries of loan disbursements: money in that only counts by the expenses the bank took
+    out of it (SPEC 16.3.13)."""
+    return select(m.LoanPaymentLink.movement_id).where(
+        m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
+        m.LoanPaymentLink.kind == m.LoanDueKind.DISBURSEMENT,
+    )
 
 
 def _cp_ids(
@@ -288,6 +302,7 @@ def _cp_ids(
     kinds = dict(
         (cid, kind) for cid, kind in session.execute(select(m.Category.id, m.Category.kind))
     )
+    disbursed = set(session.scalars(_disbursed())) if query.side is not None else set()
     keys: dict[tuple[str, str], str] = {}
     stripped: dict[tuple[str | None, str | None], str | None] = {}
     found: list[int] = []
@@ -322,7 +337,9 @@ def _cp_ids(
                 continue
         if query.side is not None:
             kind = kinds.get(category_id or 0)
-            if kind is None:
+            if movement_id in disbursed:
+                side = "expense"
+            elif kind is None:
                 side = "income" if amount > 0 else "expense"
             else:
                 side = "income" if kind == m.CategoryKindEnum.INCOME else "expense"
@@ -350,10 +367,12 @@ def _totals(
     session: Session,
     conditions: list[ColumnElement[bool]],
     counted: Callable[[int], Decimal | None] | None,
+    advances: Mapping[int, AdvanceShare],
 ) -> tuple[int, list[dict[str, Any]]]:
     """(movements, their totals by currency) of the whole filter, not only of the page: money in,
     money out (< 0) and net, by the sign of each amount. The transfers between own accounts (by
-    their type or by an internal category) are in them and also apart. ``counted``: what a
+    their type or by an internal category) are in them and also apart, and so is the money of the
+    ``advances`` to justify. ``counted``: what a
     movement counts for when it is not its amount; with it, each total also has the «Amount that
     counts»."""
     rows = session.execute(
@@ -373,6 +392,7 @@ def _totals(
     n = 0
     by_currency: dict[str, list[Decimal]] = {}
     transfers: dict[str, int] = {}
+    foreign: dict[str, dict[str, Any]] = {}
     for movement_id, kind, amount, currency, category in rows:
         n += 1
         sums = by_currency.get(currency)
@@ -381,10 +401,17 @@ def _totals(
             transfers[currency] = 0
         side = 0 if amount > 0 else 1
         sums[side] += amount
+        share = advances.get(movement_id)
         # a transfer of securities moves no money
-        if amount and (kind in _TRANSFERS or category in internal):
+        if amount and share is None and (kind in _TRANSFERS or category in internal):
             transfers[currency] += 1
             sums[2 + side] += amount
+        if share is not None and share.own != share.amount:
+            of_others = foreign.setdefault(
+                currency, {"count": 0, "income": Decimal(0), "outflow": Decimal(0)}
+            )
+            of_others["count"] += 1
+            of_others["income" if amount > 0 else "outflow"] += amount - share.own
         if counted is not None:
             part = counted(movement_id)
             sums[4] += amount if part is None else part
@@ -397,6 +424,8 @@ def _totals(
             "net": sums[0] + sums[1],
             "transfers": {"count": transfers[currency], "income": sums[2], "outflow": sums[3]},
         }
+        if currency in foreign:
+            entry["advances"] = foreign[currency]
         if counted is not None:
             entry["counted"] = sums[4]
         out.append(entry)
@@ -441,21 +470,24 @@ async def movements_list(request: Request) -> Response:
             conditions = movement_conditions(session, query)
             first = (query.page - 1) * PAGE_SIZE
             splits = load_splits(session)
+            shares = advance_shares(session)
             counted_in = _counted_in(session, query)
+
+            def part_of(movement_id: int) -> Decimal | None:
+                """What a movement counts for, when it is not its whole amount."""
+                share = shares.get(movement_id)
+                return splits.counted(movement_id, counted_in) if share is None else share.own
+
             # the lists that come from a figure say what counts in it, not only what moved
-            counts_for = (
-                (lambda movement_id: splits.counted(movement_id, counted_in))
-                if query.counted or counted_in is not None
-                else None
-            )
+            counts_for = part_of if query.counted or counted_in is not None else None
             if query.cp is not None or query.cpt is not None or query.cpg is not None:
                 find = _cp_ids if query.cp is not None else _counterparty_ids
                 matching = find(session, services.secret, query, conditions)
-                total, totals = _totals(session, [m.Movement.id.in_(matching)], counts_for)
+                total, totals = _totals(session, [m.Movement.id.in_(matching)], counts_for, shares)
                 conditions = [m.Movement.id.in_(matching[first : first + PAGE_SIZE])]
                 first = 0
             else:
-                total, totals = _totals(session, conditions, counts_for)
+                total, totals = _totals(session, conditions, counts_for, shares)
             pending = session.scalar(
                 select(func.count()).select_from(m.Movement).where(pending_condition())
             )
@@ -512,11 +544,18 @@ async def movements_list(request: Request) -> Response:
                     "external_id": r.external_id,
                     "note": r.note,
                     "extraordinary": r.extraordinary,
+                    "budget_month": None if r.budget_month is None else f"{r.budget_month:%Y-%m}",
                 }
                 for r in page_rows
             ]
             deposits: dict[int, dict[str, Any]] = {}
             page_ids = [r.id for r in page_rows]
+            marks = movement_marks(session, page_ids)
+            choices = open_advances(session)
+            loan_kinds = services.loan_links.kinds_of(
+                session, [i for i in page_ids if i in splits.loan_of]
+            )
+            loan_costs = cost_loans(session, page_ids)
             for did, open_id, close_id in session.execute(
                 select(m.Deposit.id, m.Deposit.open_movement_id, m.Deposit.close_movement_id).where(
                     or_(
@@ -540,7 +579,10 @@ async def movements_list(request: Request) -> Response:
                 no_deposit = set()
             for item, r in zip(items, page_rows, strict=True):
                 split = splits.by_movement.get(r.id)
+                kind = loan_kinds.get(r.id)
                 item["deposit"] = deposits.get(r.id)
+                if r.id in loan_costs:
+                    item["loan_cost"] = loan_costs[r.id]
                 item["not_deposit"] = r.id in no_deposit
                 item["loan_link"] = (
                     None
@@ -550,10 +592,19 @@ async def movements_list(request: Request) -> Response:
                         "principal": money(split.principal),
                         "interest": money(split.interest),
                         "fee": money(split.fee),
+                        # a payment, unless it says otherwise
+                        **({} if kind == "installment" else {"kind": kind}),
                     }
                 )
-                part = splits.counted(r.id, counted_in)
+                if kind == "disbursement":  # all of it is debt: there is no category to ask for
+                    item["categorizable"] = False
+                part = part_of(r.id)
                 item["counted_amount"] = r.amount if part is None else part
+                if r.id in marks:
+                    own = shares[r.id].own
+                    item["advance"] = {**marks[r.id], "own": abs(own)}
+                    # nothing of it is the user's: there is no category to ask for
+                    item["categorizable"] = item["categorizable"] and own != 0
         return {
             "items": items,
             "total": total,
@@ -565,6 +616,7 @@ async def movements_list(request: Request) -> Response:
                 "total": len(proposed),
                 "confident": sum(1 for s in proposed.values() if s.confident),
             },
+            **({"advances": choices} if choices else {}),
             "lookups": reference_names(services, actor, locale, with_categories=True),
         }
 

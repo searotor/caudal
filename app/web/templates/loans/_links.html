@@ -10,7 +10,7 @@
   <span>{{ (mv.description or "") | free_text }}{% if mv.counterparty %} <span class="muted">{{ mv.counterparty | free_text }}</span>{% endif %}</span></div>
 {% endmacro %}
 {% macro due(r) %}
-<div class="match-side"><span class="match-side-label">{{ _("Early repayment") if r.kind == "prepayment" else _("Loan payment") }}</span>
+<div class="match-side"><span class="match-side-label">{{ _("Loan payment") }}</span>
   <span><strong>{{ r.loan_name }}</strong> &middot; {{ _("number %(n)s") % {"n": r.seq} }}</span>
   <span>{{ ui.fdate(r.due) }} &middot; {{ ui.money(r.expected, r.currency) }}</span>
   <span class="muted">{{ _("principal") }} {{ ui.money(r.principal, r.currency) }}</span></div>
@@ -22,6 +22,9 @@
 {% set body = {"from": L["from"], "to": L["to"], "all": "1"} %}
 {% if L.get("loan") %}{% set _w = window.update({"loan": L.loan}) %}{% set _b = body.update({"loan": L.loan}) %}{% endif %}
 <div id="loan-links-results">
+{% for x in L.get("in_events", []) %}
+<p class="alert alert-info" role="status">{{ ngettext("%(n)s early repayment of «%(loan)s» is not linked yet.", "%(n)s early repayments of «%(loan)s» are not linked yet.", x.count) % {"n": x.count, "loan": x.loan_name} }} <a href="{{ base_path }}/loans/{{ x.loan_id }}#tab-events">{{ _("Open its events") }}</a></p>
+{% endfor %}
 {{ wp.warnings(L.get("warnings")) }}
 <nav class="tabs tabs-scroll" aria-label="{{ _('Link lists') }}">
   {% for section, label in [("proposals", _("Proposals")), ("ambiguous", _("Ambiguous")), ("applied", _("Applied")), ("dismissed", _("Dismissed"))] %}

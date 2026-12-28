@@ -108,7 +108,8 @@ class StoredOp:
 
 def _applied(column: Any) -> ColumnElement[bool]:
     """``column`` is a movement that is part of an applied match, is linked to a loan
-    payment (5.13.7) or opens or closes a deposit (5.14): none can take part in a new match."""
+    payment (5.13.7), opens or closes a deposit (5.14) or is in an advance to justify (16.3.10):
+    none can take part in a new match."""
     return or_(
         column.in_(select(m.Deposit.open_movement_id)),
         column.in_(
@@ -129,6 +130,7 @@ def _applied(column: Any) -> ColumnElement[bool]:
             )
         ),
         column.in_(select(m.MovementMatchLeg.movement_id)),  # legs of an applied group
+        column.in_(select(m.AdvanceItem.movement_id)),
     )
 
 

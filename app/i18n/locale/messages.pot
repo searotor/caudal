@@ -18,6 +18,40 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #, python-format
+msgid "%(amount)s are still left. What happens with them?"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s are still owed to you. What happens with them?"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s left to explain."
+msgstr ""
+
+#, python-format
+msgid "%(amount)s of others, taken off"
+msgstr ""
+
+#, python-format
+msgid "%(amount)s owed to you, added"
+msgstr ""
+
+#, python-format
+msgid "%(category)s strays the most: %(amount)s above its budget."
+msgstr ""
+
+#, python-format
+msgid "%(category)s would end at %(total)s, %(over)s over the budget."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(category)s: %(after)s a month in the last 3 months; before, %(before)s. That is %(year)s more a"
+" year."
+msgstr ""
+
+#, python-format
 msgid "%(changes)s of %(scanned)s movements would change."
 msgstr ""
 
@@ -46,6 +80,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s account with interest of unknown withholding"
 msgid_plural "%(n)s accounts with interest of unknown withholding"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s advance that was closed no longer adds up to zero."
+msgid_plural "%(n)s advances that were closed no longer add up to zero."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -90,8 +130,26 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s disbursement of «%(loan)s» to link."
+msgid_plural "%(n)s disbursements of «%(loan)s» to link."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s doubtful one"
 msgid_plural "%(n)s doubtful ones"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s early repayment of «%(loan)s» is not linked yet."
+msgid_plural "%(n)s early repayments of «%(loan)s» are not linked yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s early repayment of «%(loan)s» to link."
+msgid_plural "%(n)s early repayments of «%(loan)s» to link."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -168,6 +226,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid ""
+"%(n)s movement looks like the payment of a loan and is not linked yet. The budget already counts "
+"it as one: only the interest is an expense."
+msgid_plural ""
+"%(n)s movements look like payments of a loan and are not linked yet. The budget already counts "
+"them as such: only the interest is an expense."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s movement selected"
 msgid_plural "%(n)s movements selected"
 msgstr[0] ""
@@ -176,6 +244,16 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s movement supports it"
 msgid_plural "%(n)s movements support it"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid ""
+"%(n)s movement will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
+msgid_plural ""
+"%(n)s movements will count again in your income and expenses: %(received)s of money in and "
+"%(spent)s of money out. Delete the advance?"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -212,6 +290,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(n)s opening movements"
 msgstr ""
+
+#, python-format
+msgid "%(n)s payment"
+msgid_plural "%(n)s payments"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid ""
@@ -282,6 +366,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s purchase under %(limit)s adds up to %(total)s."
+msgid_plural "%(n)s purchases under %(limit)s add up to %(total)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(n)s reconciliation has differences pending."
 msgid_plural "%(n)s reconciliations have differences pending."
 msgstr[0] ""
@@ -332,6 +422,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(n)s time a year"
+msgid_plural "%(n)s times a year"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid ""
 "%(n)s transfers have several possible counterparts and are not paired automatically. Pair them in"
 " Movements after importing."
@@ -364,13 +460,37 @@ msgid "%(n)s without category: applying the rules in block would fill them."
 msgstr ""
 
 #, python-format
+msgid "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
+msgstr ""
+
+#, python-format
 msgid "%(target)s has been made an administrator by %(by)s."
+msgstr ""
+
+#, python-format
+msgid "%(what)s is new: usually %(to)s a month."
+msgstr ""
+
+#, python-format
+msgid "%(what)s, in %(month)s: %(amount)s more, every year."
+msgstr ""
+
+#, python-format
+msgid "%(what)s, in %(month)s: it does not come back every year."
+msgstr ""
+
+#, python-format
+msgid "%(year)s a year, about %(month)s a month"
 msgstr ""
 
 msgid "(accounts without figures left out)"
 msgstr ""
 
 msgid "(average savings)"
+msgstr ""
+
+#, python-format
+msgid "(limit %(limit)s)"
 msgstr ""
 
 msgid "(no header)"
@@ -613,6 +733,9 @@ msgstr ""
 msgid "A parameter for the provider is not valid."
 msgstr ""
 
+msgid "A payer that no longer appears"
+msgstr ""
+
 msgid "A planned item needs a category of its own kind."
 msgstr ""
 
@@ -684,6 +807,9 @@ msgstr ""
 msgid "A simulation, not a forecast: it extends your recent savings at the return you choose."
 msgstr ""
 
+msgid "A subcategory is over its limit"
+msgstr ""
+
 msgid ""
 "A term deposit taken from a current or savings account: the withdrawal that opens it and the "
 "entry that brings it back. While it lasts its money still counts in your net worth, the balance "
@@ -742,6 +868,9 @@ msgstr ""
 msgid "A value was ignored because that field does not apply to this kind of row."
 msgstr ""
 
+msgid "A year"
+msgstr ""
+
 msgid ""
 "A zip file with one CSV per table and a complete JSON file. Cells that could be read as formulas "
 "are neutralised."
@@ -768,6 +897,9 @@ msgstr ""
 msgid "About the download the profile reads"
 msgstr ""
 
+msgid "Above the budget"
+msgstr ""
+
 msgid "Absolute amount in the currency of the balance."
 msgstr ""
 
@@ -778,6 +910,9 @@ msgid "Absolute number of units."
 msgstr ""
 
 msgid "Accept"
+msgstr ""
+
+msgid "Accept all"
 msgstr ""
 
 msgid "Accept all proposals without ambiguity"
@@ -937,7 +1072,13 @@ msgstr ""
 msgid "Add an event"
 msgstr ""
 
+msgid "Add an expense"
+msgstr ""
+
 msgid "Add an official series"
+msgstr ""
+
+msgid "Add it as an expense taken out"
 msgstr ""
 
 msgid "Add or change a point"
@@ -976,6 +1117,9 @@ msgstr ""
 msgid "Adjustment"
 msgstr ""
 
+msgid "Administrative agency"
+msgstr ""
+
 msgid "Administrator"
 msgstr ""
 
@@ -986,6 +1130,16 @@ msgid ""
 "Administrator set in the admins option of the add-on. To remove it: give the administrator level "
 "to someone else here first; then, in Home Assistant, open Settings > Apps > Caudal > "
 "Configuration, delete this name from admins, save and restart the add-on."
+msgstr ""
+
+msgid "Advance"
+msgstr ""
+
+#, python-format
+msgid "Advance: %(name)s"
+msgstr ""
+
+msgid "Advances to justify"
 msgstr ""
 
 msgid "After changing the header row, analyze the sample again to see the new column names."
@@ -1053,6 +1207,12 @@ msgstr ""
 msgid "All movements"
 msgstr ""
 
+msgid "All that is owed on that date"
+msgstr ""
+
+msgid "All the advances"
+msgstr ""
+
 msgid "All time"
 msgstr ""
 
@@ -1097,6 +1257,9 @@ msgstr ""
 msgid "Amount in base currency (optional)"
 msgstr ""
 
+msgid "Amount of the advance"
+msgstr ""
+
 msgid "Amount per month and 3-month moving average"
 msgstr ""
 
@@ -1115,6 +1278,9 @@ msgstr ""
 msgid "Amounts of loans take at most two decimals."
 msgstr ""
 
+msgid "An administrator has to accept the budget."
+msgstr ""
+
 msgid "An administrator has to create the accounts and import the movements."
 msgstr ""
 
@@ -1122,6 +1288,18 @@ msgid "An amount of the file is not valid."
 msgstr ""
 
 msgid "An asset uses this series. Deactivate it instead."
+msgstr ""
+
+msgid ""
+"An early repayment can be on any day after the signing. An interest-only period or a change of "
+"term starts on the date of a payment (or on the signing date, for an interest-only period from "
+"the start)."
+msgstr ""
+
+#, python-format
+msgid ""
+"An empty advance is in %(currency)s. For another currency, create it from the movements "
+"themselves: select them in Movements and choose «Assign to an advance»."
 msgstr ""
 
 #, python-format
@@ -1199,6 +1377,12 @@ msgid "Another version added"
 msgstr ""
 
 msgid "Answer in the interest screen"
+msgstr ""
+
+msgid "Answered on"
+msgstr ""
+
+msgid "Answers about what is not on the list"
 msgstr ""
 
 msgid "Anticipated reconciliation"
@@ -1378,6 +1562,12 @@ msgstr ""
 msgid "Assign each column to a field"
 msgstr ""
 
+msgid "Assign the selected"
+msgstr ""
+
+msgid "Assign to an advance"
+msgstr ""
+
 msgid "Assigned level"
 msgstr ""
 
@@ -1400,8 +1590,17 @@ msgstr ""
 msgid "At most %(n)s legs, and a difference of at most %(pct)s %%."
 msgstr ""
 
+msgid "At once, in a separate charge"
+msgstr ""
+
+msgid "At once, taken from the amount"
+msgstr ""
+
 #, python-format
 msgid "At the end of the horizon (%(m)s): %(a)s with the assumed return, %(b)s with zero return."
+msgstr ""
+
+msgid "At this pace the month would end above the budget."
 msgstr ""
 
 msgid "Audit log"
@@ -1433,7 +1632,8 @@ msgstr ""
 msgid "Automatic price download"
 msgstr ""
 
-msgid "Average deviation of the forecast"
+#, python-format
+msgid "Average deviation of the forecast over the last 12 full months: %(percent)s %%"
 msgstr ""
 
 msgid "Average of the 12 months before"
@@ -1469,7 +1669,16 @@ msgstr ""
 msgid "Back to the account"
 msgstr ""
 
+msgid "Back to the events"
+msgstr ""
+
+msgid "Back to the expenses"
+msgstr ""
+
 msgid "Back to the instrument"
+msgstr ""
+
+msgid "Back to the month"
 msgstr ""
 
 msgid "Back to the profile"
@@ -1501,6 +1710,9 @@ msgstr ""
 msgid "Banks, brokers and managers where you hold accounts. Any name works; Caudal has no built-in list."
 msgstr ""
 
+msgid "Bar: what is spent. Solid mark: what is usual by now. Dashed mark: the budget."
+msgstr ""
+
 msgid "Bars"
 msgstr ""
 
@@ -1513,6 +1725,10 @@ msgstr ""
 msgid "Before saving (nothing is saved yet)"
 msgstr ""
 
+#, python-format
+msgid "Before: %(amount)s"
+msgstr ""
+
 msgid "Between -20 and 20."
 msgstr ""
 
@@ -1520,6 +1736,12 @@ msgid "Between two dates"
 msgstr ""
 
 msgid "Between your accounts"
+msgstr ""
+
+msgid "Bill"
+msgstr ""
+
+msgid "Bills of the month:"
 msgstr ""
 
 msgid "Boat"
@@ -1544,6 +1766,9 @@ msgstr ""
 msgid "Breakdown"
 msgstr ""
 
+msgid "Broker"
+msgstr ""
+
 msgid "Brokerage"
 msgstr ""
 
@@ -1554,6 +1779,17 @@ msgid "Browsers where you are signed in. Close the ones you do not recognise."
 msgstr ""
 
 msgid "Budget"
+msgstr ""
+
+#, python-format
+msgid "Budget of %(month)s"
+msgstr ""
+
+msgid "Budget of this month"
+msgstr ""
+
+#, python-format
+msgid "Budgeted: %(budget)s."
 msgstr ""
 
 msgid "Built from your answers. You can edit it; it is validated when you test or save."
@@ -1585,6 +1821,11 @@ msgid "By hand"
 msgstr ""
 
 msgid "By holder"
+msgstr ""
+
+msgid ""
+"By holder, what is pending of the advances to justify is already taken into account; by asset "
+"class and by institution, the accounts are as the bank has them."
 msgstr ""
 
 msgid "By institution"
@@ -1831,6 +2072,9 @@ msgstr ""
 msgid "Change the answer"
 msgstr ""
 
+msgid "Change the usual amount"
+msgstr ""
+
 msgid "Change the withholding"
 msgstr ""
 
@@ -1855,6 +2099,24 @@ msgstr ""
 msgid "Charge of the same account"
 msgstr ""
 
+msgid "Charged again"
+msgstr ""
+
+msgid "Charges a year"
+msgstr ""
+
+#, python-format
+msgid ""
+"Charges and refunds of any account in the currency of the loan, up to 60 days away. Mark one or "
+"several, up to %(max)s. They go on counting where they count now."
+msgstr ""
+
+#, python-format
+msgid ""
+"Charges of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
+"to %(max)s: together they must cover at least %(amount)s, the principal and the fee."
+msgstr ""
+
 msgid "Charges that may be counted twice"
 msgstr ""
 
@@ -1869,6 +2131,9 @@ msgid "Check %(name)s"
 msgstr ""
 
 msgid "Check and export"
+msgstr ""
+
+msgid "Check when the bank charges the interest."
 msgstr ""
 
 msgid "Checked with the bank"
@@ -1904,6 +2169,9 @@ msgstr ""
 msgid "Choose at least one leg."
 msgstr ""
 
+msgid "Choose by hand"
+msgstr ""
+
 msgid "Choose category"
 msgstr ""
 
@@ -1913,7 +2181,19 @@ msgstr ""
 msgid "Choose one to continue. If none is right, create a profile from this file."
 msgstr ""
 
+msgid "Choose others"
+msgstr ""
+
+msgid "Choose something that repeats, of the same type and as often as the item: monthly or not."
+msgstr ""
+
 msgid "Choose the account for this file."
+msgstr ""
+
+msgid "Choose the charges"
+msgstr ""
+
+msgid "Choose the entry"
 msgstr ""
 
 msgid "Choose the months, including the month of the first date."
@@ -1940,6 +2220,9 @@ msgstr ""
 msgid "Chosen months"
 msgstr ""
 
+msgid "Classify the movements without category"
+msgstr ""
+
 msgid "Clear filters"
 msgstr ""
 
@@ -1958,7 +2241,13 @@ msgstr ""
 msgid "Close session"
 msgstr ""
 
+msgid "Close the advance"
+msgstr ""
+
 msgid "Close this session?"
+msgstr ""
+
+msgid "Closed"
 msgstr ""
 
 msgid "Closed on"
@@ -2129,6 +2418,9 @@ msgstr ""
 msgid "Cost"
 msgstr ""
 
+msgid "Cost of the loan"
+msgstr ""
+
 msgid "Cost of the units (optional)"
 msgstr ""
 
@@ -2159,6 +2451,15 @@ msgstr ""
 msgid "Counts for income and expenses"
 msgstr ""
 
+msgid "Counts for the budget of"
+msgstr ""
+
+msgid "Counts only in part"
+msgstr ""
+
+msgid "Counts with the disbursement"
+msgstr ""
+
 msgid "Create"
 msgstr ""
 
@@ -2187,6 +2488,9 @@ msgid "Create it from the first row"
 msgstr ""
 
 msgid "Create rule"
+msgstr ""
+
+msgid "Create the advance"
 msgstr ""
 
 msgid "Create the first administrator"
@@ -2267,6 +2571,9 @@ msgstr ""
 msgid "Data and model"
 msgstr ""
 
+msgid "Data by account"
+msgstr ""
+
 msgid "Data tools"
 msgstr ""
 
@@ -2293,6 +2600,15 @@ msgid "Date of the price, in files that list positions."
 msgstr ""
 
 msgid "Date the snapshot refers to, in files that list positions or cash balances."
+msgstr ""
+
+msgid "Dates"
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Day by day of the month"
 msgstr ""
 
 msgid "Day count"
@@ -2409,6 +2725,12 @@ msgstr ""
 msgid "Delete rows"
 msgstr ""
 
+msgid "Delete the advance"
+msgstr ""
+
+msgid "Delete the advance?"
+msgstr ""
+
 #, python-format
 msgid "Delete the category «%(name)s»? Nothing uses it. This cannot be undone."
 msgstr ""
@@ -2426,6 +2748,9 @@ msgid "Delete this asset and its valuations?"
 msgstr ""
 
 msgid "Delete this event?"
+msgstr ""
+
+msgid "Delete this expense? Its movements stay as they are."
 msgstr ""
 
 msgid "Delete this loan?"
@@ -2558,6 +2883,12 @@ msgstr ""
 msgid "Differs from the schedule"
 msgstr ""
 
+msgid "Differs from what is written"
+msgstr ""
+
+msgid "Differs from what was expected"
+msgstr ""
+
 msgid "Direction"
 msgstr ""
 
@@ -2619,7 +2950,13 @@ msgstr ""
 msgid "Do not import (it only has prices)"
 msgstr ""
 
+msgid "Do not show again"
+msgstr ""
+
 msgid "Document it covers"
+msgstr ""
+
+msgid "Does it come back every year?"
 msgstr ""
 
 msgid "Does not match the usual withholding"
@@ -2713,10 +3050,20 @@ msgstr ""
 msgid "Duplicates (already in Caudal)"
 msgstr ""
 
+msgid ""
+"During an interest-only period you can repay the whole loan or reduce the payment, but not the "
+"term."
+msgstr ""
+
 msgid "ETC"
 msgstr ""
 
 msgid "ETF"
+msgstr ""
+
+msgid ""
+"Each account is compared with what is usual up to its last data: a statement not imported yet "
+"does not look like saving. If an account has nothing newer, say that it is up to date."
 msgstr ""
 
 msgid ""
@@ -2778,9 +3125,7 @@ msgstr ""
 msgid "Early repayment"
 msgstr ""
 
-msgid ""
-"Early repayments, interest-only periods and changes of term. Their date must be the date of a "
-"payment (or the signing date for an interest-only period from the start)."
+msgid "Early repayment of a loan"
 msgstr ""
 
 msgid "Edit"
@@ -2815,6 +3160,9 @@ msgstr ""
 msgid "Edit the conditions"
 msgstr ""
 
+msgid "Edit the expense"
+msgstr ""
+
 msgid "Edit the profile"
 msgstr ""
 
@@ -2839,6 +3187,11 @@ msgid "Effective level"
 msgstr ""
 
 msgid "Empty: the current one. A month as 2025-03, a quarter as 2025-q1, a year as 2025."
+msgstr ""
+
+msgid ""
+"Empty: the month of its value date, or the one Caudal recognises. It only changes the budget, not"
+" the reports."
 msgstr ""
 
 msgid "Enable"
@@ -2866,6 +3219,9 @@ msgid "Enter the valuation date for this file."
 msgstr ""
 
 msgid "Entered"
+msgstr ""
+
+msgid "Entity or person (optional)"
 msgstr ""
 
 msgid "Entity reference"
@@ -2926,6 +3282,12 @@ msgstr ""
 msgid "Every six months"
 msgstr ""
 
+msgid "Every three months"
+msgstr ""
+
+msgid "Everything that is charged again and again, with or without a category, the dearest a year first."
+msgstr ""
+
 msgid "Evolution"
 msgstr ""
 
@@ -2941,7 +3303,22 @@ msgstr ""
 msgid "Exchange rates"
 msgstr ""
 
+msgid "Expected"
+msgstr ""
+
 msgid "Expected amount"
+msgstr ""
+
+msgid "Expected and not arrived, so it is no longer counted:"
+msgstr ""
+
+msgid "Expected at the end of the month"
+msgstr ""
+
+msgid "Expected charge"
+msgstr ""
+
+msgid "Expected entry"
 msgstr ""
 
 msgid "Expected withholding"
@@ -2950,7 +3327,14 @@ msgstr ""
 msgid "Expected:"
 msgstr ""
 
+#, python-format
+msgid "Expected: %(budget)s."
+msgstr ""
+
 msgid "Expense"
+msgstr ""
+
+msgid "Expense without a category"
 msgstr ""
 
 msgid "Expenses"
@@ -2965,6 +3349,14 @@ msgstr ""
 msgid "Expenses by category, with what was planned"
 msgstr ""
 
+msgid ""
+"Expenses far above the usual are set apart and averaged here, so that one of them does not "
+"inflate its category."
+msgstr ""
+
+msgid "Expenses taken out"
+msgstr ""
+
 msgid "Expired"
 msgstr ""
 
@@ -2972,6 +3364,9 @@ msgid "Export"
 msgstr ""
 
 msgid "Export profiles"
+msgstr ""
+
+msgid "Export to justify the expense:"
 msgstr ""
 
 msgid "Export what is filtered:"
@@ -3007,13 +3402,22 @@ msgstr ""
 msgid "Fees"
 msgstr ""
 
+msgid "Fees and expenses"
+msgstr ""
+
 msgid "Fees charged on the movement."
 msgstr ""
 
 msgid "Fees included"
 msgstr ""
 
+msgid "Fees of early repayments"
+msgstr ""
+
 msgid "Field"
+msgstr ""
+
+msgid "Figures of the chart"
 msgstr ""
 
 msgid "File"
@@ -3160,6 +3564,11 @@ msgid "For information"
 msgstr ""
 
 msgid ""
+"For money of someone else that goes through your accounts. The selected movements stop counting "
+"as your income and expenses, and what is pending does not change your net worth."
+msgstr ""
+
+msgid ""
 "For payments on 28 or 29 February, 31 March, 30 April and so on. It is proposed when the first "
 "payment falls on the last day of a month."
 msgstr ""
@@ -3219,10 +3628,29 @@ msgstr ""
 msgid "From an import"
 msgstr ""
 
+#, python-format
+msgid ""
+"From the estimate of the budget, worked out with %(n)s full month of movements: a monthly average"
+" of what neither the planned items nor the loans cover."
+msgid_plural ""
+"From the estimate of the budget, worked out with %(n)s full months of movements: a monthly "
+"average of what neither the planned items nor the loans cover."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "From the sale date the asset is worth nothing. Selling does not repay its loans."
 msgstr ""
 
+msgid "From this month on. Past months do not change."
+msgstr ""
+
 msgid "From this screen"
+msgstr ""
+
+msgid "Full early repayment"
+msgstr ""
+
+msgid "Full repayment of a loan"
 msgstr ""
 
 msgid "Fund"
@@ -3405,6 +3833,12 @@ msgstr ""
 msgid "How Caudal estimates the value between valuations."
 msgstr ""
 
+msgid "How it goes"
+msgstr ""
+
+msgid "How it was paid"
+msgstr ""
+
 msgid "How many months ahead the planned expenses are counted when the liquidity you need is calculated."
 msgstr ""
 
@@ -3417,6 +3851,9 @@ msgstr ""
 msgid "How negative numbers are written"
 msgstr ""
 
+msgid "How often"
+msgstr ""
+
 msgid "How the amount is given"
 msgstr ""
 
@@ -3424,6 +3861,9 @@ msgid "How the withholding is matched"
 msgstr ""
 
 msgid "How to show the portfolios"
+msgstr ""
+
+msgid "I am going to cancel it"
 msgstr ""
 
 msgid "I have checked it: accept this doubtful proposal"
@@ -3444,6 +3884,15 @@ msgstr ""
 msgid "I have seen it and I want to continue"
 msgstr ""
 
+msgid "I keep it"
+msgstr ""
+
+msgid "I keep them, as income of mine"
+msgstr ""
+
+msgid "I take them on, as an expense of mine"
+msgstr ""
+
 #, python-format
 msgid ""
 "I understand that %(p)s will receive the ISIN or ticker of my instruments (and my key, if it "
@@ -3455,6 +3904,9 @@ msgid "I understand that Caudal will contact %(p)s to download its index table."
 msgstr ""
 
 msgid "I understand that Caudal will contact the European Central Bank; it receives no data about me."
+msgstr ""
+
+msgid "I will give them back"
 msgstr ""
 
 msgid "ID"
@@ -3544,6 +3996,22 @@ msgstr ""
 msgid "Imports that test a profile cannot be edited, so the test stays faithful to the file."
 msgstr ""
 
+#, python-format
+msgid "In %(month)s you paid %(amount)s to %(what)s."
+msgstr ""
+
+#, python-format
+msgid "In %(month)s you received %(amount)s more than usual as %(what)s."
+msgstr ""
+
+#, python-format
+msgid "In %(month)s you received %(amount)s more than usual from %(what)s."
+msgstr ""
+
+#, python-format
+msgid "In %(month)s you spent %(amount)s more than usual on %(what)s."
+msgstr ""
+
 msgid "In Home Assistant this is the language of the interface."
 msgstr ""
 
@@ -3568,6 +4036,9 @@ msgstr ""
 msgid "In force from"
 msgstr ""
 
+msgid "In one of them the money arrived without the opening fee: it will be written down as taken out."
+msgstr ""
+
 msgid "In progress"
 msgstr ""
 
@@ -3589,6 +4060,9 @@ msgstr ""
 msgid ""
 "In the last imports with this profile you fixed by hand errors of {field} ({message}): you may "
 "want to adjust the profile."
+msgstr ""
+
+msgid "In the next payment"
 msgstr ""
 
 msgid ""
@@ -3644,6 +4118,9 @@ msgstr ""
 msgid "Income or expense"
 msgstr ""
 
+msgid "Income without a category"
+msgstr ""
+
 msgid "Income, expenses and savings"
 msgstr ""
 
@@ -3669,6 +4146,9 @@ msgid "Index value"
 msgstr ""
 
 msgid "Indices"
+msgstr ""
+
+msgid "Initial disbursement"
 msgstr ""
 
 msgid "Initial password (shown only once; the user must change it at the first sign-in):"
@@ -3774,6 +4254,9 @@ msgstr ""
 msgid "Interest of the first payment"
 msgstr ""
 
+msgid "Interest of the next payment"
+msgstr ""
+
 msgid "Interest of the year"
 msgstr ""
 
@@ -3795,6 +4278,9 @@ msgstr ""
 msgid "Interest to come before"
 msgstr ""
 
+msgid "Interest up to that date"
+msgstr ""
+
 msgid "Interest views"
 msgstr ""
 
@@ -3802,6 +4288,11 @@ msgid "Interest-only payments at the start (optional)"
 msgstr ""
 
 msgid "Interest-only period"
+msgstr ""
+
+msgid ""
+"Interest-only periods and changes of term must start on a payment date. A prepayment must be "
+"after the signing."
 msgstr ""
 
 msgid "Interests that cause the difference"
@@ -3834,6 +4325,15 @@ msgstr ""
 msgid "It assigns nothing until you choose one."
 msgstr ""
 
+msgid "It becomes the first of its expenses."
+msgstr ""
+
+msgid "It becomes yours"
+msgstr ""
+
+msgid "It can be before the signing."
+msgstr ""
+
 msgid ""
 "It cannot be confirmed yet: fix the errors, resolve the pending items or acknowledge the warnings"
 " above."
@@ -3859,6 +4359,12 @@ msgstr ""
 msgid "It comes from a row corrected in the preview of import %(n)s."
 msgstr ""
 
+msgid "It counts in your income and expenses"
+msgstr ""
+
+msgid "It does not count yet"
+msgstr ""
+
 #, python-format
 msgid "It fits %(n)s of the %(t)s most recent movements checked."
 msgstr ""
@@ -3872,11 +4378,20 @@ msgstr ""
 msgid "It has no charge"
 msgstr ""
 
+msgid "It has no movements yet. Select them in Movements and choose «Assign to an advance»."
+msgstr ""
+
 msgid "It has section rows."
 msgstr ""
 
 msgid "It has several tables one after another (blocks)."
 msgstr ""
+
+#, python-format
+msgid "It includes %(n)s movement with money of an advance to justify, which is not yours:"
+msgid_plural "It includes %(n)s movements with money of advances to justify, which is not yours:"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "It includes %(n)s transfer between your own accounts, which is not spending:"
@@ -3887,9 +4402,27 @@ msgstr[1] ""
 msgid "It is"
 msgstr ""
 
+msgid "It is a transfer between your own accounts."
+msgstr ""
+
+msgid "It is already in an advance. Take it out of it first."
+msgstr ""
+
+msgid "It is an operation with securities."
+msgstr ""
+
 msgid ""
 "It is checked strictly and saved as not verified. Verify it with a file of your own before using "
 "it."
+msgstr ""
+
+msgid "It is in another currency."
+msgstr ""
+
+msgid "It is linked to a loan. Undo that link first."
+msgstr ""
+
+msgid "It is linked to a planned item. Undo that link first."
 msgstr ""
 
 msgid "It is needed after all"
@@ -3901,16 +4434,30 @@ msgstr ""
 msgid "It is not a deposit"
 msgstr ""
 
+msgid "It is not an entry or a charge of money."
+msgstr ""
+
+msgid "It is not recurring"
+msgstr ""
+
 msgid "It is not the maturity"
 msgstr ""
 
 msgid "It is right: mark as verified"
 msgstr ""
 
+msgid ""
+"It is the cost worked out by Caudal with the schedule and the expenses you write down. It is not "
+"the APR."
+msgstr ""
+
 msgid "It is the same: skip it"
 msgstr ""
 
 msgid "It is this one"
+msgstr ""
+
+msgid "It is up to date"
 msgstr ""
 
 msgid "It looks like the withholding of an interest, but it is in another category."
@@ -3922,10 +4469,19 @@ msgid ""
 " the payment before it."
 msgstr ""
 
+msgid "It no longer adds up to zero"
+msgstr ""
+
+msgid "It opens or closes a deposit. Undo the deposit first."
+msgstr ""
+
 msgid "It reads every sheet of the file."
 msgstr ""
 
 msgid "It recognises the file by the text of a particular cell."
+msgstr ""
+
+msgid "It repays the whole loan: there are no more payments."
 msgstr ""
 
 msgid "It skips rows at the end of the table."
@@ -3935,6 +4491,9 @@ msgid "It takes values from cells outside the table."
 msgstr ""
 
 msgid "It tells the cash lines apart with a condition."
+msgstr ""
+
+msgid "It uses the amounts you accepted in the budget."
 msgstr ""
 
 msgid ""
@@ -3955,6 +4514,9 @@ msgid "Its columns or its header cannot be written in a sample."
 msgstr ""
 
 msgid "Its header takes more than one row."
+msgstr ""
+
+msgid "Its movements are not deleted: they leave the advance and count again as before."
 msgstr ""
 
 msgid "January"
@@ -4019,6 +4581,9 @@ msgstr ""
 msgid "Land"
 msgstr ""
 
+msgid "Land registry"
+msgstr ""
+
 msgid "Language"
 msgstr ""
 
@@ -4026,9 +4591,6 @@ msgid "Language of month names"
 msgstr ""
 
 msgid "Language used where there is no user choice, for example the names of the Home Assistant sensors."
-msgstr ""
-
-msgid "Last 12 full months"
 msgstr ""
 
 msgid "Last 12 months"
@@ -4047,6 +4609,12 @@ msgid "Last access"
 msgstr ""
 
 msgid "Last activity"
+msgstr ""
+
+msgid "Last amount"
+msgstr ""
+
+msgid "Last charge"
 msgstr ""
 
 msgid "Last check:"
@@ -4113,6 +4681,12 @@ msgstr ""
 msgid "Legs chosen: %(n)s."
 msgstr ""
 
+msgid "Less was taken out"
+msgstr ""
+
+msgid "Let Caudal work it out"
+msgstr ""
+
 msgid "Let the rules decide again"
 msgstr ""
 
@@ -4122,7 +4696,25 @@ msgstr ""
 msgid "Link"
 msgstr ""
 
+#, python-format
+msgid "Link %(n)s disbursement to its movement?"
+msgid_plural "Link %(n)s disbursements to their movements?"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Link lists"
+msgstr ""
+
+#, python-format
+msgid "Link the %(n)s proposed disbursement"
+msgid_plural "Link the %(n)s proposed disbursements"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Link the disbursement to its movement and this expense will count."
+msgstr ""
+
+msgid "Link the marked movements"
 msgstr ""
 
 msgid "Link them"
@@ -4132,6 +4724,11 @@ msgid "Linked"
 msgstr ""
 
 msgid "Linked payments"
+msgstr ""
+
+msgid ""
+"Linking an expense to its charge changes no figure: the charge goes on counting in its category. "
+"An expense taken out of a disbursement counts as a bank fee once the disbursement is linked."
 msgstr ""
 
 msgid "Links with your movements"
@@ -4164,7 +4761,20 @@ msgstr ""
 msgid "Loan"
 msgstr ""
 
+msgid "Loan disbursement"
+msgstr ""
+
+msgid "Loan expense"
+msgstr ""
+
 msgid "Loan payment"
+msgstr ""
+
+msgid "Loan principal (not an expense)"
+msgstr ""
+
+#, python-format
+msgid "Loan principal (not an expense): %(paid)s paid of %(planned)s planned."
 msgstr ""
 
 msgid "Loan sections"
@@ -4280,6 +4890,9 @@ msgstr ""
 msgid "Mark this proposal"
 msgstr ""
 
+msgid "Marked:"
+msgstr ""
+
 msgid "Market (MIC code)"
 msgstr ""
 
@@ -4352,6 +4965,9 @@ msgstr ""
 msgid "Missing in the file"
 msgstr ""
 
+msgid "Missing:"
+msgstr ""
+
 msgid "Mixed"
 msgstr ""
 
@@ -4364,13 +4980,33 @@ msgstr ""
 msgid "Money in and money out, without the sign."
 msgstr ""
 
+#, python-format
+msgid ""
+"Money in of any account in the currency of the loan, up to 60 days away. Mark one or several, up "
+"to %(max)s: together they cannot be more than the disbursement."
+msgstr ""
+
 msgid "Money market"
+msgstr ""
+
+msgid "Money of others that you hold"
+msgstr ""
+
+msgid "Money of others: taken off"
+msgstr ""
+
+msgid ""
+"Money of someone else that goes through your accounts to pay for something of theirs, or that you"
+" paid for them. It is not your income, your spending or part of your net worth."
 msgstr ""
 
 msgid "Money out"
 msgstr ""
 
 msgid "Month"
+msgstr ""
+
+msgid "Month budget"
 msgstr ""
 
 msgid "Month by month"
@@ -4385,13 +5021,11 @@ msgstr ""
 msgid "Monthly average"
 msgstr ""
 
-#, python-format
-msgid "Monthly average of the last %(n)s full month, without what the planned items already cover."
-msgid_plural "Monthly average of the last %(n)s full months, without what the planned items already cover."
-msgstr[0] ""
-msgstr[1] ""
-
 msgid "Monthly bridge"
+msgstr ""
+
+#, python-format
+msgid "Monthly limit of %(category)s (empty: none)"
 msgstr ""
 
 msgid ""
@@ -4401,6 +5035,9 @@ msgid ""
 msgstr ""
 
 msgid "Monthly savings used"
+msgstr ""
+
+msgid "Monthly, variable amount"
 msgstr ""
 
 msgid "Months"
@@ -4458,7 +5095,10 @@ msgstr ""
 msgid "Movements imported"
 msgstr ""
 
-msgid "Movements of the charge account"
+msgid "Movements of the advance"
+msgstr ""
+
+msgid "Movements set apart as unexpected"
 msgstr ""
 
 msgid "Movements to reassign"
@@ -4490,6 +5130,9 @@ msgid "My sessions"
 msgstr ""
 
 msgid "Name"
+msgstr ""
+
+msgid "Name and entity"
 msgstr ""
 
 msgid "Name conflict"
@@ -4575,6 +5218,9 @@ msgstr ""
 msgid "New administrators"
 msgstr ""
 
+msgid "New advance"
+msgstr ""
+
 msgid "New category"
 msgstr ""
 
@@ -4602,6 +5248,9 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
+msgid "New price since you kept it"
+msgstr ""
+
 msgid "New rows (will be imported)"
 msgstr ""
 
@@ -4627,6 +5276,9 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+msgid "Next charge"
+msgstr ""
+
 msgid "Next date"
 msgstr ""
 
@@ -4634,6 +5286,9 @@ msgid "Next days"
 msgstr ""
 
 msgid "Next month"
+msgstr ""
+
+msgid "Next payment"
 msgstr ""
 
 msgid "Next period"
@@ -4782,9 +5437,6 @@ msgstr ""
 msgid "Not counted as income"
 msgstr ""
 
-msgid "Not enough history"
-msgstr ""
-
 #, python-format
 msgid "Not enough history: it starts on %(date)s."
 msgstr ""
@@ -4793,6 +5445,12 @@ msgid "Not extraordinary"
 msgstr ""
 
 msgid "Not known"
+msgstr ""
+
+msgid "Not linked"
+msgstr ""
+
+msgid "Not monthly"
 msgstr ""
 
 msgid "Not needed"
@@ -4808,6 +5466,9 @@ msgid "Not verified"
 msgstr ""
 
 msgid "Not yet"
+msgstr ""
+
+msgid "Notary"
 msgstr ""
 
 msgid "Note"
@@ -4826,12 +5487,18 @@ msgstr ""
 msgid "Nothing can be imported while a row has errors. Fix the file and upload it again."
 msgstr ""
 
+msgid "Nothing changes until you accept it."
+msgstr ""
+
 msgid ""
 "Nothing is downloaded from a provider until you enable it here. You can switch each one off at "
 "any time."
 msgstr ""
 
 msgid "Nothing is left to reassign."
+msgstr ""
+
+msgid "Nothing is pending: it can be closed."
 msgstr ""
 
 msgid "Nothing is planned in these days."
@@ -4843,6 +5510,14 @@ msgid ""
 msgstr ""
 
 msgid "Nothing is withheld"
+msgstr ""
+
+msgid "Nothing pending"
+msgstr ""
+
+msgid ""
+"Nothing repeats yet. A monthly charge is recognised after three months, a yearly one after two "
+"years."
 msgstr ""
 
 msgid "Nothing ticked means everything."
@@ -4884,6 +5559,9 @@ msgid "Number of units or shares moved or held."
 msgstr ""
 
 msgid "Object"
+msgstr ""
+
+msgid "Observations"
 msgstr ""
 
 msgid "October"
@@ -5019,6 +5697,9 @@ msgstr ""
 msgid "Only when I ask for it"
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
 msgid "Open First steps"
 msgstr ""
 
@@ -5026,6 +5707,15 @@ msgid "Open Import"
 msgstr ""
 
 msgid "Open Possible transfers"
+msgstr ""
+
+msgid "Open its events"
+msgstr ""
+
+msgid "Open the events"
+msgstr ""
+
+msgid "Open the expenses"
 msgstr ""
 
 msgid "Open the indices"
@@ -5098,6 +5788,9 @@ msgid ""
 "with your movements, so no duplicates are looked for."
 msgstr ""
 
+msgid "Optional, except in «Other»."
+msgstr ""
+
 msgid "Or give the maturity date instead."
 msgstr ""
 
@@ -5148,13 +5841,32 @@ msgstr ""
 msgid "Outstanding principal after each payment"
 msgstr ""
 
+msgid "Over the limit"
+msgstr ""
+
 msgid "Over time"
+msgstr ""
+
+msgid "Over:"
 msgstr ""
 
 msgid "Overdue"
 msgstr ""
 
+msgid "Owed to you"
+msgstr ""
+
+msgid "Owed to you: added"
+msgstr ""
+
 msgid "Own estimate"
+msgstr ""
+
+msgid "Own part"
+msgstr ""
+
+#, python-format
+msgid "Own part of movement %(id)s"
 msgstr ""
 
 msgid "Own series"
@@ -5165,6 +5877,10 @@ msgid "Page %(p)s of %(n)s"
 msgstr ""
 
 msgid "Pagination"
+msgstr ""
+
+#, python-format
+msgid "Paid: %(paid)s (%(difference)s)."
 msgstr ""
 
 msgid ""
@@ -5210,9 +5926,6 @@ msgstr ""
 msgid "Payment links"
 msgstr ""
 
-msgid "Payments"
-msgstr ""
-
 #, python-format
 msgid "Payments of %(year)s"
 msgstr ""
@@ -5255,9 +5968,6 @@ msgstr ""
 msgid "Planned"
 msgstr ""
 
-msgid "Planned against actual"
-msgstr ""
-
 msgid "Planned and actual amounts of the month"
 msgstr ""
 
@@ -5277,6 +5987,9 @@ msgid "Planned income and expenses"
 msgstr ""
 
 msgid "Planned items"
+msgstr ""
+
+msgid "Planned items of the month"
 msgstr ""
 
 msgid "Planned items of this category"
@@ -5326,6 +6039,9 @@ msgstr ""
 msgid "Possible extraordinary expenses"
 msgstr ""
 
+msgid "Possible movements"
+msgstr ""
+
 msgid "Possible personal data (a name, a number, an e-mail address)."
 msgstr ""
 
@@ -5334,6 +6050,12 @@ msgstr ""
 
 #, python-format
 msgid "Possible transfers, internal charges from %(from)s to %(to)s"
+msgstr ""
+
+msgid "Possible yearly"
+msgstr ""
+
+msgid "Possible: does it come back every year?"
 msgstr ""
 
 msgid "Pre-fills the country of new institutions. You can still change it in each one."
@@ -5379,6 +6101,9 @@ msgid "Price CSV"
 msgstr ""
 
 msgid "Price alert"
+msgstr ""
+
+msgid "Price before"
 msgstr ""
 
 msgid "Price change"
@@ -5449,6 +6174,9 @@ msgid "Principal"
 msgstr ""
 
 msgid "Principal of the first payment"
+msgstr ""
+
+msgid "Principal repaid"
 msgstr ""
 
 msgid "Priority"
@@ -5526,6 +6254,9 @@ msgstr ""
 msgid "Propose it again"
 msgstr ""
 
+msgid "Proposed"
+msgstr ""
+
 msgid "Proposed categories"
 msgstr ""
 
@@ -5535,7 +6266,14 @@ msgstr ""
 msgid "Proposed transfers"
 msgstr ""
 
+#, python-format
+msgid "Proposed: %(amount)s"
+msgstr ""
+
 msgid "Provider"
+msgstr ""
+
+msgid "Provisional"
 msgstr ""
 
 msgid "Publish sensors"
@@ -5627,12 +6365,20 @@ msgstr ""
 msgid "Received"
 msgstr ""
 
+#, python-format
+msgid "Received %(spent)s of %(budget)s expected."
+msgstr ""
+
+#, python-format
+msgid "Received %(spent)s of %(budget)s expected. The month would end at about %(closing)s."
+msgstr ""
+
 msgid "Received:"
 msgstr ""
 
 msgid ""
-"Receiving a loan moves money but is not income: give that movement the category «Between own "
-"accounts» (internal)."
+"Receiving a loan moves money but is not income: link that movement to its disbursement and it "
+"stops counting as such."
 msgstr ""
 
 msgid "Reconciliation"
@@ -5653,6 +6399,9 @@ msgstr ""
 msgid ""
 "Records both legs at once: the cost and the acquisition date of the units travel with the "
 "transfer."
+msgstr ""
+
+msgid "Recurring expenses"
 msgstr ""
 
 msgid "Redo"
@@ -5723,6 +6472,12 @@ msgid "Rename"
 msgstr ""
 
 msgid "Renews"
+msgstr ""
+
+msgid "Reopen"
+msgstr ""
+
+msgid "Reopen the advance"
 msgstr ""
 
 msgid "Repaid"
@@ -5800,6 +6555,9 @@ msgstr ""
 msgid "Resulting rate"
 msgstr ""
 
+msgid "Return it to its category"
+msgstr ""
+
 msgid "Return of the year (TWR)"
 msgstr ""
 
@@ -5831,6 +6589,9 @@ msgid "Reverting removes what this import created. Movements you changed by hand
 msgstr ""
 
 msgid "Review"
+msgstr ""
+
+msgid "Review and accept them"
 msgstr ""
 
 msgid "Review and save"
@@ -5970,6 +6731,9 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+msgid "Save amount"
+msgstr ""
+
 msgid "Save assets"
 msgstr ""
 
@@ -5980,6 +6744,9 @@ msgid "Save deposit settings"
 msgstr ""
 
 msgid "Save key"
+msgstr ""
+
+msgid "Save limit"
 msgstr ""
 
 msgid "Save movement"
@@ -6001,6 +6768,13 @@ msgid "Save settings"
 msgstr ""
 
 msgid "Save suggestion settings"
+msgstr ""
+
+msgid "Save the budget month"
+msgstr ""
+
+#, python-format
+msgid "Save the own part of movement %(id)s"
 msgstr ""
 
 msgid "Save the price"
@@ -6136,6 +6910,9 @@ msgstr ""
 msgid "See %(from)s to %(to)s"
 msgstr ""
 
+msgid "See all the movements"
+msgstr ""
+
 msgid "See all the movements of this account"
 msgstr ""
 
@@ -6145,7 +6922,16 @@ msgstr ""
 msgid "See expenses and between your accounts"
 msgstr ""
 
+msgid "See how the month is going"
+msgstr ""
+
 msgid "See income and between your accounts"
+msgstr ""
+
+msgid "See the advances"
+msgstr ""
+
+msgid "See the budget"
 msgstr ""
 
 msgid "See the exact texts"
@@ -6155,6 +6941,9 @@ msgid "See the interest"
 msgstr ""
 
 msgid "See the month"
+msgstr ""
+
+msgid "See the movements"
 msgstr ""
 
 msgid "See the net worth with assets and debts"
@@ -6169,7 +6958,13 @@ msgstr ""
 msgid "See them in the list"
 msgstr ""
 
+msgid "Seen only one year. It is not counted until you say that it comes back."
+msgstr ""
+
 msgid "Select"
+msgstr ""
+
+msgid "Select at least one movement."
 msgstr ""
 
 msgid "Select exactly two movements in the table."
@@ -6231,6 +7026,9 @@ msgstr ""
 msgid "Set the suggested category on every movement with a high confidence suggestion?"
 msgstr ""
 
+msgid "Set the usual amount of a category"
+msgstr ""
+
 msgid "Set up categories and rules for income and expenses, and apply them to the history."
 msgstr ""
 
@@ -6253,6 +7051,9 @@ msgid "Several entries fit"
 msgstr ""
 
 msgid "Several legs to one"
+msgstr ""
+
+msgid "Several possible"
 msgstr ""
 
 msgid "Severity"
@@ -6428,6 +7229,11 @@ msgstr ""
 msgid "Some values are not valid. Check what you entered."
 msgstr ""
 
+msgid ""
+"Something that already repeats and changes from the first date, such as a new rent. Until then, "
+"Caudal keeps counting the one of now."
+msgstr ""
+
 msgid "Soon"
 msgstr ""
 
@@ -6448,6 +7254,20 @@ msgid "Spanish vehicle age table"
 msgstr ""
 
 msgid "Spent"
+msgstr ""
+
+#, python-format
+msgid "Spent %(spent)s of %(budget)s budgeted."
+msgstr ""
+
+#, python-format
+msgid ""
+"Spent %(spent)s of %(budget)s. By now it is usual to have spent %(normal)s. The month would end "
+"at about %(closing)s."
+msgstr ""
+
+#, python-format
+msgid "Spent %(spent)s, with no budget."
 msgstr ""
 
 msgid "Split"
@@ -6515,6 +7335,9 @@ msgstr ""
 msgid "Still directly in categories that now have subcategories: %(what)s."
 msgstr ""
 
+msgid "Still to come"
+msgstr ""
+
 msgid "Still wrong"
 msgstr ""
 
@@ -6537,6 +7360,9 @@ msgid "Strong"
 msgstr ""
 
 msgid "Structure"
+msgstr ""
+
+msgid "Subcategories"
 msgstr ""
 
 msgid "Subcategory missing"
@@ -6592,10 +7418,23 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
+msgid "Take it out"
+msgstr ""
+
 msgid "Take the ticked texts out"
 msgstr ""
 
 msgid "Take this group apart? Its texts will not be proposed again."
+msgstr ""
+
+#, python-format
+msgid "Taken out of the disbursement of %(date)s"
+msgstr ""
+
+msgid "Taken out of the initial disbursement"
+msgstr ""
+
+msgid "Taken out: the bank paid you less because it kept this expense."
 msgstr ""
 
 msgid "Tax"
@@ -6683,6 +7522,9 @@ msgstr ""
 msgid "That action is not available here."
 msgstr ""
 
+msgid "That category cannot have this amount. Reload the page and try again."
+msgstr ""
+
 msgid ""
 "That charge cannot be the withholding of this interest: it must be of the same account and "
 "currency, at most 31 days apart, not larger than the interest and not used by anything else."
@@ -6719,10 +7561,10 @@ msgstr ""
 msgid "That movement already belongs to another deposit or to a loan payment."
 msgstr ""
 
-msgid "That movement cannot be linked to that planned date."
+msgid "That movement cannot be linked here."
 msgstr ""
 
-msgid "That movement cannot be linked to this payment."
+msgid "That movement cannot be linked to that planned date."
 msgstr ""
 
 msgid ""
@@ -6731,6 +7573,9 @@ msgid ""
 msgstr ""
 
 msgid "That movement is not an interest whose withholding can be chosen. Reload the page."
+msgstr ""
+
+msgid "That observation is no longer there. Reload the page."
 msgstr ""
 
 msgid "That password is too common."
@@ -6743,6 +7588,12 @@ msgid "That profile is not in the catalog."
 msgstr ""
 
 msgid "That proposal is not in the list any more."
+msgstr ""
+
+msgid "That question is no longer open. Reload the page."
+msgstr ""
+
+msgid "That recurring expense is no longer on the list. Reload the page."
 msgstr ""
 
 msgid "That rule no longer exists. Reload the page."
@@ -6827,6 +7678,12 @@ msgstr ""
 msgid "The active import profiles as YAML, to share them. Caudal looks for personal data first."
 msgstr ""
 
+msgid "The advance does not exist."
+msgstr ""
+
+msgid "The advance is closed. Reopen it to change it."
+msgstr ""
+
 msgid "The amount already converted into your base currency, if the file gives it."
 msgstr ""
 
@@ -6834,8 +7691,22 @@ msgid "The amount cannot be zero."
 msgstr ""
 
 msgid ""
+"The amount does not cover the interest up to that date. Enter a larger amount or choose another "
+"way of charging the interest."
+msgstr ""
+
+#, python-format
+msgid ""
+"The amount is more than what was owed when the period started. The most you can enter is "
+"%(maximum)s."
+msgstr ""
+
+msgid ""
 "The amount was calculated from the units and the price because the file has no amount for this "
 "row."
+msgstr ""
+
+msgid "The amounts are Caudal's proposal: you have not accepted a budget yet."
 msgstr ""
 
 msgid "The asset does not exist."
@@ -6948,6 +7819,9 @@ msgstr ""
 msgid "The charge differs from the scheduled payment."
 msgstr ""
 
+msgid "The charges do not cover the principal and the fee. Mark the ones that are missing."
+msgstr ""
+
 msgid "The chart could not be loaded."
 msgstr ""
 
@@ -7021,9 +7895,6 @@ msgstr ""
 msgid "The date must be the first day of a month or quarter."
 msgstr ""
 
-msgid "The date of the event must be a payment date."
-msgstr ""
-
 msgid "The date of the figures cannot be in the future."
 msgstr ""
 
@@ -7033,6 +7904,9 @@ msgid ""
 msgstr ""
 
 msgid "The dates of the planned item are not valid."
+msgstr ""
+
+msgid "The day it usually comes."
 msgstr ""
 
 msgid ""
@@ -7087,6 +7961,9 @@ msgstr ""
 msgid "The expected return is not valid."
 msgstr ""
 
+msgid "The expense does not exist."
+msgstr ""
+
 msgid "The export contains all your financial data without protection. Keep the file somewhere safe."
 msgstr ""
 
@@ -7099,6 +7976,12 @@ msgid ""
 msgstr ""
 
 msgid "The extraordinary movements are left out of the reference too."
+msgstr ""
+
+msgid ""
+"The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... "
+"Interest and the fees of early repayments have their own place and are added to the cost of the "
+"loan."
 msgstr ""
 
 msgid "The figures cannot be calculated with the current movements. Check the movements of the account."
@@ -7204,6 +8087,16 @@ msgstr ""
 msgid "The index series does not exist."
 msgstr ""
 
+msgid ""
+"The initial disbursement is linked and the change leaves it below its movements, or too far from "
+"them. Undo its link first, in the events of the loan."
+msgstr ""
+
+msgid ""
+"The initial disbursement is no longer there, because the ones you entered are the whole loan. The"
+" expenses taken out of it are now written down as paid with a separate charge."
+msgstr ""
+
 msgid "The initial setup is already done."
 msgstr ""
 
@@ -7224,6 +8117,11 @@ msgstr ""
 msgid ""
 "The interest before the withholding, as the bank states it. Without it, the withholding comes "
 "from the percentage of this deposit, if any."
+msgstr ""
+
+msgid ""
+"The interest of the next payment has two parts: the days with the old principal and the days with"
+" the new one."
 msgstr ""
 
 msgid "The interest of this year cannot be added up now: an exchange rate is missing."
@@ -7261,6 +8159,16 @@ msgstr ""
 msgid "The language is not supported."
 msgstr ""
 
+#, python-format
+msgid ""
+"The last month is left out of the usual amounts, because an account is not loaded to its end. "
+"Import its statement to count it."
+msgid_plural ""
+"The last %(n)s months are left out of the usual amounts, because an account is not loaded to "
+"their end. Import its statements to count them."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "The latest declared position of each account against what Caudal computes from the movements."
 msgstr ""
 
@@ -7286,6 +8194,9 @@ msgid "The list is filtered as the figure you came from."
 msgstr ""
 
 msgid "The list of profiles at GitHub is not valid. Nothing has changed."
+msgstr ""
+
+msgid "The loan already has 100 expenses. Delete one you do not need first."
 msgstr ""
 
 msgid "The loan does not exist."
@@ -7315,10 +8226,28 @@ msgstr ""
 msgid "The minimum rate of the loan was applied."
 msgstr ""
 
+#, python-format
+msgid ""
+"The money arrived with less taken out than what is written: of the expenses of this disbursement "
+"only %(amount)s count."
+msgstr ""
+
+#, python-format
+msgid "The money arrived with less taken out than what is written: only %(amount)s count as an expense."
+msgstr ""
+
+msgid ""
+"The money arrived without the opening fee. If you accept, that fee will be written down as taken "
+"out of the disbursement."
+msgstr ""
+
 msgid "The money you can use now and how it may evolve with what you expect to receive and spend."
 msgstr ""
 
 msgid "The month is not valid."
+msgstr ""
+
+msgid "The month is over: its budget is kept as it was."
 msgstr ""
 
 #, python-format
@@ -7331,6 +8260,10 @@ msgid ""
 " of %(rate)s."
 msgstr ""
 
+#, python-format
+msgid "The month would end at about %(closing)s of %(budget)s budgeted."
+msgstr ""
+
 msgid "The more intense the colour, the larger the amount."
 msgstr ""
 
@@ -7338,6 +8271,9 @@ msgid "The movement does not exist."
 msgstr ""
 
 msgid "The movement type is not recognised."
+msgstr ""
+
+msgid "The movements add up to more than the disbursement. Unmark the ones that are not of it."
 msgstr ""
 
 msgid "The movements cannot be paired or the change would break a pair."
@@ -7365,6 +8301,9 @@ msgid ""
 "The older opening balance of the account was kept: this file ends before that opening, so moving "
 "it would lose the movements between the end of the file and the opening. Import a statement that "
 "reaches that date to move it."
+msgstr ""
+
+msgid "The one it already had"
 msgstr ""
 
 msgid "The ones you use most"
@@ -7398,7 +8337,18 @@ msgstr ""
 msgid "The operation would leave negative units."
 msgstr ""
 
+msgid "The own part cannot be more than the amount of the movement."
+msgstr ""
+
+msgid ""
+"The own part is what was yours in a movement, such as a purchase of your own in the same receipt."
+" It counts in your income and expenses, in the category of the movement."
+msgstr ""
+
 msgid "The parent category is archived."
+msgstr ""
+
+msgid "The part that closing it made yours stops counting; the own part that you wrote stays."
 msgstr ""
 
 msgid "The password is not valid."
@@ -7447,6 +8397,9 @@ msgid "The period of the report is not valid."
 msgstr ""
 
 msgid "The period of the series is out of range."
+msgstr ""
+
+msgid "The plan of this month is not saved yet."
 msgstr ""
 
 msgid "The planned amount must be greater than zero."
@@ -7518,6 +8471,11 @@ msgid "The profile text is not valid YAML."
 msgstr ""
 
 msgid "The projection window is not valid."
+msgstr ""
+
+msgid ""
+"The proposal has changed since you opened this page. Reload it, check the amounts and accept "
+"again."
 msgstr ""
 
 msgid "The provider address is not allowed."
@@ -7829,10 +8787,18 @@ msgstr ""
 msgid "There are already 200 withholding rules. Delete one you do not need first."
 msgstr ""
 
+msgid ""
+"There are less than 6 full months of movements: the amounts may change, and small purchases are "
+"spread evenly over the month."
+msgstr ""
+
 msgid "There are more movements in these days; only the closest amounts are shown."
 msgstr ""
 
 msgid "There are more: they appear here once you decide these."
+msgstr ""
+
+msgid "There are no advances. Select the movements in Movements and choose «Assign to an advance»."
 msgstr ""
 
 msgid "There are no assets yet."
@@ -7842,6 +8808,9 @@ msgid "There are no errors left that block the confirmation."
 msgstr ""
 
 msgid "There are no groups yet."
+msgstr ""
+
+msgid "There are no movements to choose around that date."
 msgstr ""
 
 msgid "There are no movements to summarize yet."
@@ -7893,6 +8862,14 @@ msgid "There are too many movements to look for recurring ones."
 msgstr ""
 
 msgid "There are too many movements to propose links. Choose a shorter period."
+msgstr ""
+
+msgid ""
+"There are too many movements with the same amount to check all of them against your planned items"
+" and loans: something may be counted twice. Link them by hand."
+msgstr ""
+
+msgid "There are too many movements: only the nearest ones are shown."
 msgstr ""
 
 msgid "There are too many planned items."
@@ -7956,6 +8933,9 @@ msgid_plural "There were %(n)s failed sign-in attempts since your last successfu
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "These amounts are Caudal's proposal; nothing is accepted yet."
+msgstr ""
+
 msgid ""
 "These downloaded points change more than 25 percent from the previous one. They are not used "
 "until you accept them."
@@ -7967,6 +8947,9 @@ msgstr ""
 msgid ""
 "These legs have several possible counterparts, so Caudal does not propose one. Choose the right "
 "one or compose it by hand."
+msgstr ""
+
+msgid "These movements change:"
 msgstr ""
 
 msgid ""
@@ -8027,6 +9010,9 @@ msgstr ""
 msgid "They keep working. When you edit one, choose a subcategory."
 msgstr ""
 
+msgid "They will be paid to me"
+msgstr ""
+
 msgid "This account holds no positions or cash of its own to compare."
 msgstr ""
 
@@ -8037,6 +9023,11 @@ msgid "This action needs a recent confirmation of your password."
 msgstr ""
 
 msgid "This administrator comes from the add-on options and cannot be demoted here."
+msgstr ""
+
+msgid ""
+"This advance was closed, but one of its movements was deleted or corrected afterwards and it no "
+"longer adds up to zero. It is open again: check it and close it when it is right."
 msgstr ""
 
 msgid "This category has nothing left to reassign."
@@ -8059,7 +9050,15 @@ msgid ""
 "export first if in doubt."
 msgstr ""
 
+msgid "This disbursement has expenses taken out of it. Change or delete those expenses first."
+msgstr ""
+
 msgid "This exact version is already added."
+msgstr ""
+
+msgid ""
+"This expense is linked to its charges. Undo the link first to write it down as taken out of a "
+"disbursement."
 msgstr ""
 
 msgid ""
@@ -8117,6 +9116,10 @@ msgstr ""
 msgid "This month"
 msgstr ""
 
+#, python-format
+msgid "This month of the year usually has %(amount)s more."
+msgstr ""
+
 msgid "This movement belongs to an applied match. See Possible transfers, Applied."
 msgstr ""
 
@@ -8130,17 +9133,21 @@ msgid ""
 "the rest."
 msgstr ""
 
-msgid "This movement has no text to build a rule from."
+msgid "This movement cannot be in an advance to justify."
 msgstr ""
 
-msgid ""
-"This movement is linked to a loan payment. Undo the link to change its amount, currency, account "
-"or type."
+msgid "This movement has no text to build a rule from."
 msgstr ""
 
 msgid ""
 "This movement is linked to a loan payment: its account, type, amount and currency are locked. "
 "Undo the link in Payment links to change them. You can still edit the rest."
+msgstr ""
+
+msgid "This movement is linked to a loan. Undo the link to change its amount, currency, account or type."
+msgstr ""
+
+msgid "This movement no longer counts as an expense"
 msgstr ""
 
 msgid ""
@@ -8329,6 +9336,9 @@ msgstr ""
 msgid "Total of the investments"
 msgstr ""
 
+msgid "Total of the month"
+msgstr ""
+
 msgid "Total of the payments"
 msgstr ""
 
@@ -8350,7 +9360,7 @@ msgstr ""
 msgid "Totals of all the movements listed, on every page"
 msgstr ""
 
-msgid "Totals of the month"
+msgid "Totals of the proposal, before your changes."
 msgstr ""
 
 msgid "Tracks its own cash"
@@ -8396,6 +9406,19 @@ msgid ""
 "Turns the daily download of prices on or off for every provider. Providers still have to be "
 "enabled one by one in the price providers page."
 msgstr ""
+
+msgid "Twice a month"
+msgstr ""
+
+#, python-format
+msgid "Two equal charges of %(amount)s from %(name)s on the same day."
+msgstr ""
+
+#, python-format
+msgid "Two equal charges of %(amount)s from %(name)s, %(n)s day apart."
+msgid_plural "Two equal charges of %(amount)s from %(name)s, %(n)s days apart."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Two letters, for example ES."
 msgstr ""
@@ -8445,6 +9468,9 @@ msgid ""
 " exist: this file creates none."
 msgstr ""
 
+msgid "Uncategorised"
+msgstr ""
+
 msgid "Uncategorised movements"
 msgstr ""
 
@@ -8464,6 +9490,9 @@ msgid "Undo the group"
 msgstr ""
 
 msgid "Undo the last join of this group? The groups it was made of come back."
+msgstr ""
+
+msgid "Undo the links of all these movements?"
 msgstr ""
 
 msgid "Undo the marked matches? Their movements go back to how they were and they stay in Dismissed."
@@ -8490,6 +9519,12 @@ msgstr ""
 msgid "Unexpected error. Try again."
 msgstr ""
 
+msgid "Unexpected expenses"
+msgstr ""
+
+msgid "Unexpected expenses each month"
+msgstr ""
+
 msgid "Units"
 msgstr ""
 
@@ -8511,6 +9546,9 @@ msgid "Unknown or mixed"
 msgstr ""
 
 msgid "Unlink the maturity entry? It will count again as a plain income."
+msgstr ""
+
+msgid "Unnamed charge"
 msgstr ""
 
 msgid "Unofficial interface"
@@ -8537,6 +9575,14 @@ msgstr ""
 msgid "Until (optional)"
 msgstr ""
 
+msgid ""
+"Until then it stays pending, and it closes by itself when you assign the movement that leaves it "
+"at zero."
+msgstr ""
+
+msgid "Until today"
+msgstr ""
+
 msgid "Until you decide them, a charge already recorded in the cash account may be counted twice."
 msgstr ""
 
@@ -8560,6 +9606,10 @@ msgid "Update indices"
 msgstr ""
 
 msgid "Update the projection"
+msgstr ""
+
+#, python-format
+msgid "Update to %(amount)s"
 msgstr ""
 
 #, python-format
@@ -8616,6 +9666,9 @@ msgstr ""
 msgid "Use this profile"
 msgstr ""
 
+msgid "Use what was paid"
+msgstr ""
+
 msgid "Used by Caudal"
 msgstr ""
 
@@ -8629,6 +9682,22 @@ msgid "Username"
 msgstr ""
 
 msgid "Users"
+msgstr ""
+
+msgid "Usual amount besides bills"
+msgstr ""
+
+#, python-format
+msgid "Usual amount besides bills, %(category)s"
+msgstr ""
+
+#, python-format
+msgid "Usual amount: the average of the last %(n)s month, without bills or unexpected expenses."
+msgid_plural "Usual amount: the average of the last %(n)s months, without bills or unexpected expenses."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Usual by now"
 msgstr ""
 
 msgid "Usual income and expenses that are not planned"
@@ -8741,6 +9810,9 @@ msgstr ""
 msgid "Wait a minute before exporting again."
 msgstr ""
 
+msgid "Waiting for a payment"
+msgstr ""
+
 msgid "Waiting to start..."
 msgstr ""
 
@@ -8771,6 +9843,9 @@ msgstr ""
 msgid "Wealth"
 msgstr ""
 
+msgid "What changes if you take on the difference"
+msgstr ""
+
 msgid "What does \"Differs\" mean?"
 msgstr ""
 
@@ -8780,9 +9855,19 @@ msgstr ""
 msgid "What is coming in the next 60 days."
 msgstr ""
 
+msgid "What is pending has changed. Reload the page and close it again."
+msgstr ""
+
 msgid ""
 "What is still directly in a category that now has subcategories. Nothing changes until you choose"
 " a subcategory."
+msgstr ""
+
+#, python-format
+msgid "What is usual on %(what)s has gone from %(from)s to %(to)s."
+msgstr ""
+
+msgid "What it replaces (optional)"
 msgstr ""
 
 msgid "What should happen to what it has?"
@@ -8800,12 +9885,15 @@ msgstr ""
 msgid "What you get"
 msgstr ""
 
+msgid "What you have said about special months"
+msgstr ""
+
+msgid "What you have spent, whether that is usual by now and how the month would end."
+msgstr ""
+
 msgid ""
 "What you owe and how it is repaid. The schedule is calculated by Caudal from the conditions you "
 "type."
-msgstr ""
-
-msgid "What you planned for the month and what really came in and went out."
 msgstr ""
 
 msgid "What you type"
@@ -8841,6 +9929,9 @@ msgid ""
 msgstr ""
 
 msgid "When it"
+msgstr ""
+
+msgid "When the bank charges the interest since the last payment."
 msgstr ""
 
 msgid "When the last check of a portfolio is older than this, its page and the Summary say so."
@@ -8898,12 +9989,23 @@ msgstr ""
 msgid "Window and type"
 msgstr ""
 
+msgid "With a separate charge"
+msgstr ""
+
 msgid ""
 "With an index, the rate is the index plus the spread, kept between the minimum and the maximum of"
 " the loan (or the ARM caps). An agreed rate applies as typed."
 msgstr ""
 
 msgid "With extraordinary movements"
+msgstr ""
+
+msgid ""
+"With less than 3 full months of movements only the bills are proposed. Write the other amounts by"
+" hand, or leave them empty and just follow what you spend."
+msgstr ""
+
+msgid "With less than 6 full months they are provisional."
 msgstr ""
 
 msgid "With one bracket from 0, that percentage applies to every payment."
@@ -8953,13 +10055,32 @@ msgstr ""
 msgid "Without extraordinary movements."
 msgstr ""
 
+msgid "Without subcategory"
+msgstr ""
+
 msgid "Without suggestion"
+msgstr ""
+
+msgid "Without the opening fee"
+msgstr ""
+
+msgid ""
+"Worked out from the amount of the loan, its signing date and the other disbursements: it changes "
+"with them."
+msgstr ""
+
+msgid ""
+"Worked out from your movements. Change only what you want; the following months are prepared with"
+" these amounts."
 msgstr ""
 
 msgid "Working"
 msgstr ""
 
 msgid "Working..."
+msgstr ""
+
+msgid "Write in the detail what the expense is."
 msgstr ""
 
 msgid "Write the Home Assistant user ID (32 characters) or the username."
@@ -9009,6 +10130,9 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+msgid "Yes, every year"
+msgstr ""
+
 msgid "Yes, net"
 msgstr ""
 
@@ -9033,6 +10157,10 @@ msgstr ""
 msgid "You do not have permission to do this."
 msgstr ""
 
+#, python-format
+msgid "You have paid %(total)s in bank fees this year."
+msgstr ""
+
 msgid ""
 "You have too many movements with the same dates and amounts as the rows of this file, so Caudal "
 "does not look for possible duplicates here. Check yourself whether the file overlaps another "
@@ -9042,7 +10170,18 @@ msgstr ""
 msgid "You must change your password first."
 msgstr ""
 
+#, python-format
+msgid "You were going to cancel %(name)s, and it has been charged again: %(amount)s on %(date)s."
+msgstr ""
+
 msgid "Your API key"
+msgstr ""
+
+msgid "Your answer"
+msgstr ""
+
+#, python-format
+msgid "Your budget for %(month)s, proposed by Caudal"
 msgstr ""
 
 msgid "Your data belongs to you: download it whenever you want."
@@ -9075,6 +10214,9 @@ msgid "Your profiles"
 msgstr ""
 
 msgid "Your session has expired. Sign in again."
+msgstr ""
+
+msgid "Your usual amounts have changed"
 msgstr ""
 
 msgid "Yours"
@@ -9136,6 +10278,9 @@ msgstr ""
 msgid "cost of what you still hold"
 msgstr ""
 
+msgid "data up to"
+msgstr ""
+
 msgid "date"
 msgstr ""
 
@@ -9161,6 +10306,9 @@ msgid "enabled"
 msgstr ""
 
 msgid "estimated"
+msgstr ""
+
+msgid "expected charge"
 msgstr ""
 
 msgid "expected:"
@@ -9397,7 +10545,14 @@ msgstr ""
 msgid "number %(n)s"
 msgstr ""
 
+#, python-format
+msgid "of which %(amount)s were taken out"
+msgstr ""
+
 msgid "only the planned expenses, as if nothing came in."
+msgstr ""
+
+msgid "own part"
 msgstr ""
 
 msgid "payments"
@@ -9419,6 +10574,10 @@ msgid "planned income minus planned expenses."
 msgstr ""
 
 msgid "planned, plus the usual income and expenses that are not planned."
+msgstr ""
+
+#, python-format
+msgid "plus %(amount)s of principal"
 msgstr ""
 
 msgid "principal"
@@ -9466,6 +10625,9 @@ msgstr ""
 msgid "suggested (%(percent)s %%)"
 msgstr ""
 
+msgid "taken out"
+msgstr ""
+
 msgid "text"
 msgstr ""
 
@@ -9509,6 +10671,9 @@ msgid "vs same month last year"
 msgstr ""
 
 msgid "will be deleted"
+msgstr ""
+
+msgid "without the money of advances to justify"
 msgstr ""
 
 msgid "year"

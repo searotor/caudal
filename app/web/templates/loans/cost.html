@@ -1,0 +1,20 @@
+{#- One expense of a loan: add it with what is missing of a disbursement, or edit it. -#}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "loans/_cost_form.html" as cf with context %}
+{% set nav_current = "/loans" %}
+{% set stored = data.cost.get("id") %}
+{% set title = _("Edit the expense") if stored else _("Add an expense") %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% set back = "/loans/" ~ data.loan_id ~ "#tab-costs" %}
+<div data-page="loan-cost">
+{% call ui.page_header(title, data.loan_name) %}
+<a class="btn btn-secondary" href="{{ base_path }}{{ back }}">{{ _("Back to the expenses") }}</a>
+{% endcall %}
+{% call ui.card(cf.cost_name(data.cost) if stored else title, id="loan-cost") %}
+{{ cf.cost_form("cost-form", "/loans/" ~ data.loan_id ~ "/costs" ~ ("/" ~ stored if stored else ""), data.cost, data.disbursements, data.currency, back) }}
+{% endcall %}
+</div>
+{% endblock %}

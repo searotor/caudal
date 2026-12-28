@@ -11,8 +11,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.core.calc import Calculator
+from app.core.calc.budget import EstimateInput, estimate
 from app.core.calc.cashflow import planned_occurrences
-from app.core.calc.forecast import covered_movements, unplanned_average
 from app.core.calc.planned_links import OccurrenceRef, find_planned_links, link_relation
 from app.core.calc.reports import ReportCalculator, ReportFilter, value_by_group
 from app.core.types import MovementType
@@ -113,39 +113,32 @@ def test_links_do_not_depend_on_the_order(order: Any) -> None:
 @given(
     data=st.lists(
         st.tuples(
-            st.integers(0, 360),
+            st.integers(0, 364),
             st.sampled_from([None, RENT, UTILITIES]),
-            st.sampled_from(["-10", "-35", "25"]),  # 25 in a category is a refund
+            st.sampled_from(["-2", "-7", "5"]),  # 5 in a category is a refund
         ),
-        max_size=30,
+        max_size=20,  # never the 150 that would make a month special
     )
 )
-def test_planned_items_never_add_to_the_unplanned_average(
+def test_a_planned_item_is_not_added_to_what_it_was_already(
     data: list[tuple[int, int | None, str]],
 ) -> None:
+    """With an item of 2 a month, a month is never less than that item nor than what the
+    household spends without it, and never more than the two together."""
     rows = [
         row(n, (date(2024, 4, 1) + timedelta(days=d)).isoformat(), a, category=c)
         for n, (d, c, a) in enumerate(data, 1)
     ]
-    planned = item(1, "expense", "10", "2025-04-01", category=RENT)
-    today, first = date(2025, 4, 1), date(2024, 4, 1)
+    planned = item(1, "expense", "2", "2025-04-01", category=RENT)
 
-    def mean(items: list[Any], linked: dict[int, int]) -> D:
-        covered = covered_movements(rows, items, linked, CATS, today, horizon_months=3)
-        avg = unplanned_average(rows, covered, today, first)
-        assert avg is not None
-        return avg.expense
+    def totals(rows: list[Any], items: list[Any]) -> list[D]:
+        found = estimate(EstimateInput(date(2025, 4, 1), rows, date(2024, 4, 1), CATS, items))
+        return [round(found.total(m, "expense"), 20) for m in found.months]
 
-    base = mean([], {})
-    # The claim holds when the category, net of refunds, costs something in the window.
-    if sum((r.value for r in rows if r.category_id == RENT and r.on < today), D(0)) >= 0:
-        assert mean([planned], {}) <= base
-    assert mean([replace(planned, active=False)], {}) == base
-    paid = [r for r in rows if r.side == "expense" and r.value > 0 and r.on < today]
-    if paid:
-        other = item(2, "expense", "10", "2025-04-01")
-        removed = base - mean([other], {paid[0].movement_id: 2})
-        assert round(removed, 20) == round(paid[0].value / D(12), 20)
+    margin = D("0.03")  # a charge of 2.02 is that of the item
+    for alone, both in zip(totals(rows, []), totals(rows, [planned]), strict=True):
+        assert max(D(2), alone - margin) <= both <= alone + 2
+    assert totals(rows, [replace(planned, active=False)]) == totals(rows, [])
 
 
 @settings(max_examples=1000, deadline=None)

@@ -23,16 +23,20 @@ import re
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from secrets import token_bytes
 from typing import Final
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.cashflow.counted import applied_links, load_counted
+from app.advances.splits import AdvancesState, advance_shares, load_advances
+from app.budget.estimates import BudgetEstimates
 from app.cashflow.errors import CashflowDomainError
 from app.core.calc import Calculator
+from app.core.calc.advances import own_part
+from app.core.calc.budget import monthly_net
 from app.core.calc.cashflow import (
     CashflowCalculator,
     CashflowError,
@@ -46,12 +50,6 @@ from app.core.calc.cashflow import (
     planned_in_base_lenient,
     project,
     wealth_bridge,
-)
-from app.core.calc.forecast import (
-    PlannedItemsSource,
-    covered_movements,
-    estimated_monthly_savings,
-    unplanned_average,
 )
 from app.core.calc.model import (
     FxMissing,
@@ -71,9 +69,6 @@ from app.db.engine import write_generation
 from app.db.repository import (
     SqlLedgerRepository,
     balance_date,
-    base_currency,
-    liquidity_horizon_months,
-    load_fx_series,
 )
 from app.forecast.present import money
 from app.reports.links import Scope as LinkScope
@@ -207,13 +202,30 @@ def _int_param(value: int | str, code: str) -> int:
 _BUILT_MAX: Final = 4
 
 
+def _pending(advances: AdvancesState, ledger: Ledger, on: date) -> Money:
+    """What is pending of the advances to justify on `on`, which is not part of the net worth."""
+    value, missing = advances.pending(on, ledger.base_currency, ledger.fx)
+    if missing:
+        raise FxMissing(f"{E_FX_MISSING} on={on.isoformat()}")
+    return value
+
+
 class CashflowService:
     def __init__(
-        self, factory: sessionmaker[Session], *, today: Callable[[], date] | None = None
+        self,
+        factory: sessionmaker[Session],
+        *,
+        today: Callable[[], date] | None = None,
+        estimates: BudgetEstimates | None = None,
     ) -> None:
         self._factory = factory
         self._repo = SqlLedgerRepository(factory)
         self._today = today or local_today_factory(factory)
+        # Without the shared one, the stored keys (counterparties of the planned items and answers
+        # of the user) match nothing: any secret groups the texts of the movements.
+        self._estimates = estimates or BudgetEstimates(
+            factory, secret=token_bytes(32), today=self._today
+        )
         # The calculators already built, by cut-off date, until the next write (0.1.0.dev15):
         # building one reads the whole ledger, and the screens ask for the same dates again.
         self._lock = threading.Lock()
@@ -290,6 +302,7 @@ class CashflowService:
                     splits.interest_category,
                     splits.fees_category,
                 )
+            rows = own_part(rows, advance_shares(session))
             planned, skipped = planned_in_base_lenient(
                 self._repo.load_planned_items(session=session),
                 ledger.base_currency,
@@ -464,13 +477,24 @@ class CashflowService:
     def _bridges(self, end: date, months: int) -> list[WealthBridge]:
         with self._factory() as session:
             ledger, calc, _warn = self._calculator(session, month_end(end))
+            advances = load_advances(session)
         out: list[WealthBridge] = []
         try:
             engine = Calculator(ledger)
             for k in range(months - 1, -1, -1):
                 first = add_months(end, -k)
                 perf = engine.summary(HOUSEHOLD, first, month_end(first))
-                out.append(wealth_bridge(calc.month(first), perf))
+                bridge = wealth_bridge(calc.month(first), perf)
+                before = _pending(advances, ledger, first - timedelta(days=1))
+                with exact_context():  # the money of an advance does not move the net worth
+                    moved = _pending(advances, ledger, month_end(first)) - before
+                    if moved:
+                        bridge = replace(
+                            bridge,
+                            delta_value=bridge.delta_value - moved,
+                            other=bridge.other - moved,
+                        )
+                out.append(bridge)
         except (CashflowError, FxMissing) as error:
             raise _calc_error(error) from None
         return out
@@ -537,40 +561,15 @@ class CashflowService:
         )
         return ret_value, horizon_value, window_value
 
-    def _estimated_savings(self, window: int) -> Money | None:
-        """s_est of SPEC 5.8.2 with the savings window: the planned items of the next 12 months
-        plus the average of what was not planned. None, as before, unless there is data in all
-        the months of the window."""
-        today = self._today()
-        with self._factory() as session:
-            base = base_currency(session)
-            fx = load_fx_series(session, base)
-            items, _skipped = planned_in_base_lenient(
-                self._repo.load_planned_items(session=session), base, fx, today
-            )
-            horizon = liquidity_horizon_months(session)
-            counted = load_counted(
-                session,
-                None,
-                since=add_months(month_start(today), -window),
-                until=month_end(today),
-            )
-            linked = applied_links(session)
-        covered = covered_movements(
-            counted.rows,
-            items,
-            linked,
-            counted.categories,
-            today,
-            horizon_months=horizon,
-            window=window,
-        )
-        average = unplanned_average(
-            counted.rows, covered, today, counted.first_month, window=window
-        )
-        if average is None or average.months < window:
+    def _estimated_savings(self, window: int, actor: Actor) -> Money | None:
+        """The monthly savings of the budget over the next 12 complete months, with the whole
+        payment of the loans and the savings window (SPEC 16.3.8). None unless there is data in
+        all the months of the window."""
+        found = self._estimates.outlook(actor, months=13, window=window).estimate
+        if found.history_months + found.unloaded_months < window:
             return None
-        return estimated_monthly_savings([PlannedItemsSource(items)], average, today)
+        with calc_context():
+            return sum(monthly_net(found, {})[1:], Decimal(0)) / Decimal(12)
 
     def projection(
         self,
@@ -607,9 +606,13 @@ class CashflowService:
         last = add_months(month_start(self._today()), -1)  # last complete month
         with self._factory() as session:
             ledger, _calc, _warn = self._calculator(session, month_end(last))
+            advances = load_advances(session)
         try:
             p0 = Calculator(ledger).value(HOUSEHOLD, month_end(last))
-            savings = self._estimated_savings(window)
+            if advances.items:
+                with calc_context():
+                    p0 -= _pending(advances, ledger, month_end(last))
+            savings = self._estimated_savings(window, actor)
             points: list[ProjectionPoint] = (
                 [] if savings is None else project(p0, savings, ret / Decimal(100), horizon, last)
             )

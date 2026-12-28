@@ -11,14 +11,11 @@ from typing import Any
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app.core.calc.budget import EstimateInput, estimate, monthly_net, unplanned_month
 from app.core.calc.cashflow import add_months, month_start, planned_occurrences
 from app.core.calc.forecast import (
     PlannedItemsSource,
-    UnplannedAverage,
-    covered_movements,
-    estimated_monthly_savings,
     project_scenarios,
-    unplanned_average,
 )
 from app.core.calc.model import CategoryInfo, CountedRow, Direction, PlannedItemInfo
 from app.core.calc.planned_links import (
@@ -161,18 +158,16 @@ def example_rows() -> list[CountedRow]:
 
 
 def test_example_of_three_scenarios() -> None:
+    """The estimated scenario comes from the budget (16.3.8). With whole months, planned items
+    known by their category and the same every month, it is that of the average of 5.8.2."""
     today = date(2025, 4, 1)
-    rows = example_rows()
-    covered = covered_movements(rows, EXAMPLE_ITEMS, {}, CATS, today, horizon_months=3)
-    avg = unplanned_average(rows, covered, today, date(2024, 4, 1))
-    assert avg == UnplannedAverage(12, D(50), D(600))
-    everything = unplanned_average(rows, frozenset(), today, date(2024, 4, 1))
-    assert everything is not None
-    assert everything.income == D(2050)
-    assert round(everything.expense, 2) == D("1524.17")
+    data = EstimateInput(today, example_rows(), date(2024, 4, 1), CATS, EXAMPLE_ITEMS, months=13)
+    budget = estimate(data)
+    assert unplanned_month(budget) == (D(50), D(600))
+    expected = monthly_net(budget, {})
 
     source = PlannedItemsSource(EXAMPLE_ITEMS)
-    points = project_scenarios(D("10000.00"), [source], avg, today, 3)
+    points = project_scenarios(D("10000.00"), [source], expected, today, 3)
     got = [
         (
             p.income,
@@ -193,23 +188,24 @@ def test_example_of_three_scenarios() -> None:
         "2000 900 880 930 7000 13000 11350 11260 11410",
     ]
     assert got == [tuple(D(x) for x in line.split()) for line in table]
-    assert estimated_monthly_savings([source], avg, today) == D("525")
+    assert sum(expected[1:]) / 12 == D("525")
 
 
-def test_minimal_case_and_the_fraction_of_the_current_month() -> None:
+def test_minimal_case() -> None:
     items = [
         item(1, "income", "2000", "2025-04-28"),
         item(2, "expense", "800", "2025-04-28"),
     ]
-    avg = UnplannedAverage(12, D(300), D(100))
-    points = project_scenarios(D(10000), [PlannedItemsSource(items)], avg, date(2025, 4, 16), 4)
+    expected = [D(1300)] * 4
+    points = project_scenarios(
+        D(10000), [PlannedItemsSource(items)], expected, date(2025, 4, 16), 4
+    )
     for k, p in enumerate(points):
         assert p.planned - p.conservative == D(2000) * (k + 1)
     for before, after in itertools.pairwise(points):
         assert after.planned - before.planned == D(1200)
         assert after.conservative - before.conservative == D(-800)
-    assert points[0].estimated is not None
-    assert points[0].estimated - points[0].planned == D(100)  # f0 = 0.5
+    assert [p.estimated for p in points] == [11300, 12600, 13900, 15200]
 
 
 def test_without_income_items_planned_is_the_conservative_scenario() -> None:
@@ -219,35 +215,31 @@ def test_without_income_items_planned_is_the_conservative_scenario() -> None:
     assert points[-1].conservative == D(10000 - 6 * 800)
 
 
-def test_one_off_and_ended_items_do_not_erase_the_history_of_their_category() -> None:
+def test_only_a_planned_item_that_recurs_replaces_the_history_of_its_category() -> None:
+    """100 of housing each of the last 12 months, and one planned item of that category."""
     today = date(2025, 4, 1)
     rows = [
         row(n, add_months(date(2024, 4, 5), n).isoformat(), "-100", category=RENT)
         for n in range(12)
     ]
 
-    def covered(p: PlannedItemInfo, linked: dict[int, int] | None = None) -> int:
-        return len(covered_movements(rows, [p], linked or {}, CATS, today, horizon_months=3))
+    def usual(p: PlannedItemInfo, links: dict[int, tuple[int, date]] | None = None) -> D:
+        data = EstimateInput(today, rows, date(2024, 4, 5), CATS, [p], links or {})
+        return sum((x.usual for x in estimate(data).lines if x.month == month_start(today)), D(0))
 
     past = item(1, "expense", "100", "2024-01-10", "none", category=RENT)
-    assert covered(past) == 0
-    assert covered(past, {rows[0].movement_id: 1}) == 1  # what is linked stays out
-    assert covered(item(1, "expense", "100", "2025-09-01", "none", category=RENT)) == 0  # beyond H
-    assert covered(item(1, "expense", "100", "2025-06-01", "none", category=RENT)) == 12
-    assert covered(item(1, "expense", "100", "2024-06-01", "none", category=RENT)) == 12
+    assert usual(past) == 100
+    linked = {rows[0].movement_id: (1, date(2024, 1, 10))}  # what is linked stays out
+    assert usual(past, linked) == D(1100) / 12
+    assert usual(item(1, "expense", "100", "2025-06-01", "none", category=RENT)) == 100
     ended = item(1, "expense", "100", "2022-01-01", category=RENT, until="2023-12-31")
-    assert covered(ended) == 0
-    assert covered(item(1, "expense", "100", "2028-01-01", category=RENT)) == 12  # recurring
-    yearly = item(1, "expense", "100", "2023-09-01", "yearly", category=RENT)
-    assert covered(yearly) == 12
+    assert usual(ended) == 100
+    assert usual(item(1, "expense", "100", "2028-01-01", category=RENT)) == 100  # not until then
+    assert usual(item(1, "expense", "100", "2023-09-01", "yearly", category=RENT)) == D(1100) / 12
 
 
 def test_short_history_has_no_estimate() -> None:
-    today = date(2025, 4, 1)
-    assert unplanned_average([], frozenset(), today, None) is None
-    assert unplanned_average([], frozenset(), today, date(2025, 2, 10)) is None
-    assert unplanned_average([], frozenset(), today, date(2025, 1, 10)) is not None
-    points = project_scenarios(D(1), [], None, today, 2)
+    points = project_scenarios(D(1), [], None, date(2025, 4, 1), 2)
     assert points[0].estimated is None
     assert points[0].estimated_low is None
 
@@ -281,8 +273,8 @@ def test_scenario_properties(
         ),
     ]
     liquidity = D(1000)
-    avg = UnplannedAverage(12, avg_in, avg_out)
-    for p in project_scenarios(liquidity, [PlannedItemsSource(items)], avg, today, horizon):
+    expected = [avg_in - avg_out] * horizon
+    for p in project_scenarios(liquidity, [PlannedItemsSource(items)], expected, today, horizon):
         assert p.conservative <= p.planned
         assert p.estimated_low is not None
         assert p.estimated is not None

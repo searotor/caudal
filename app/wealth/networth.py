@@ -3,8 +3,8 @@ summary, the reports and the MQTT sensors. Values with the pure functions of `co
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any, Protocol
@@ -12,6 +12,7 @@ from typing import Any, Protocol
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.advances.splits import load_advances
 from app.core.calc import Calculator
 from app.core.calc.assets import AssetInfo, AssetValue, asset_value
 from app.core.calc.fx_gaps import FxGaps
@@ -27,7 +28,7 @@ from app.core.roles import require_viewer
 from app.core.types import Actor, Scope, ScopeKind
 from app.db import models as m
 from app.db.clock import local_today_factory
-from app.db.repository import balance_date
+from app.db.repository import balance_date, base_currency, load_fx_series
 from app.forecast.present import money
 from app.wealth.assets import month_ends
 from app.wealth.errors import WealthError
@@ -56,6 +57,7 @@ class WealthDay:
     values: dict[int, AssetValue]
     assets: dict[int, tuple[AssetInfo, Decimal]]  # asset_id -> (info, V)
     debts: dict[int, tuple[str, Decimal]]  # loan_id -> (currency, D)
+    advances: Decimal = ZERO  # pending of the advances to justify, in the base currency
     fx_missing: bool = False
     warnings: list[str] = field(default_factory=list)
 
@@ -76,17 +78,32 @@ def wealth_day(state: WealthState, on: date) -> WealthDay:
             out.fx_missing = True
             continue
         out.debts[loan_id] = (currency, debt)
+    out.advances, missing = state.advances.pending(on, state.base_currency, state.fx)
+    out.fx_missing = out.fx_missing or missing
     return out
 
 
 def point(state: WealthState, day: WealthDay, on: date, financial: Decimal) -> NetWorthPoint:
-    return net_worth(on, financial, day.assets, day.debts, state.base_currency, state.fx)
+    return net_worth(
+        on, financial, day.assets, day.debts, state.base_currency, state.fx, day.advances
+    )
 
 
-def has_wealth(session: Session) -> bool:
+def _has_property(session: Session) -> bool:
     return bool(
         session.scalar(select(m.Asset.id).limit(1)) or session.scalar(select(m.Loan.id).limit(1))
     )
+
+
+def has_wealth(session: Session) -> bool:
+    """Something besides the accounts counts, or counted one day, in the net worth."""
+    return _has_property(session) or bool(
+        session.scalar(select(m.AdvanceItem.movement_id).limit(1))
+    )
+
+
+def _without_gaps(state: WealthState, accounts: Collection[int]) -> WealthState:
+    return replace(state, advances=state.advances.without(accounts))
 
 
 class NetWorthService:
@@ -122,6 +139,7 @@ class NetWorthService:
             if holder_id is not None and session.get(m.Holder, holder_id) is None:
                 raise WealthError("E_HOLDER_NOT_FOUND")
             state = load_wealth(session, self._today())
+            state = _without_gaps(state, engine.gaps.account_ids)
             names = {i: n for i, n in session.execute(select(m.Asset.id, m.Asset.name))}
             loan_names = {i: n for i, n in session.execute(select(m.Loan.id, m.Loan.name))}
         day = wealth_day(state, day_on)
@@ -130,12 +148,14 @@ class NetWorthService:
         positions = asset_positions(day_on, day.assets, day.debts, base, state.fx, shares)
         by_class: dict[AssetClassW, Decimal] = {c: ZERO for c in CLASSES}
         debts = ZERO
+        advances = day.advances
         if holder_id is None:
             total = point(state, day, day_on, financial)
             net = total.net
             by_class = {c: total.assets_by_class.get(c, ZERO) for c in CLASSES}
             debts = total.debts
         else:
+            advances, _missing = state.advances.pending(day_on, base, state.fx, holder_id)
             net = holder_net_worth(
                 day_on,
                 holder_id,
@@ -145,6 +165,7 @@ class NetWorthService:
                 state.loan_holders,
                 base,
                 state.fx,
+                advances,
             )
             for info, value in day.assets.values():
                 share = info.shares.get(holder_id)
@@ -201,6 +222,8 @@ class NetWorthService:
             "financial": money(financial),
             "assets_by_class": {c: money(v) for c, v in by_class.items() if v != 0},
             "debts": money(debts),
+            # only while something is pending
+            **({"advances": money(advances)} if advances != 0 else {}),
             "net": money(net),
             "assets": items,
             "loans": loans,
@@ -216,6 +239,7 @@ class NetWorthService:
             if holder_id is not None and session.get(m.Holder, holder_id) is None:
                 raise WealthError("E_HOLDER_NOT_FOUND")
             state = load_wealth(session, self._today())
+            state = _without_gaps(state, engine.gaps.account_ids)
             firsts = [
                 session.scalar(select(func.min(balance_date()))),
                 session.scalar(select(func.min(m.Asset.acquired_on))),
@@ -227,11 +251,15 @@ class NetWorthService:
         for on in month_ends(first, engine.today, span):
             financial = engine.calc.value(scope, on)
             day = wealth_day(state, on)
+            advances = day.advances
             if holder_id is None:
                 total = point(state, day, on, financial)
                 assets = financial + sum(total.assets_by_class.values(), ZERO)
                 debts, net = total.debts, total.net
             else:
+                advances, _missing = state.advances.pending(
+                    on, state.base_currency, state.fx, holder_id
+                )
                 net = holder_net_worth(
                     on,
                     holder_id,
@@ -241,6 +269,7 @@ class NetWorthService:
                     state.loan_holders,
                     state.base_currency,
                     state.fx,
+                    advances,
                 )
                 debts = sum(
                     (
@@ -251,9 +280,15 @@ class NetWorthService:
                     ),
                     ZERO,
                 )
-                assets = net + debts
+                assets = net + debts + advances
             points.append(
-                {"date": on, "assets": money(assets), "debts": money(debts), "net": money(net)}
+                {
+                    "date": on,
+                    "assets": money(assets),
+                    "debts": money(debts),
+                    **({"advances": money(advances)} if advances != 0 else {}),
+                    "net": money(net),
+                }
             )
         return {
             "currency": state.base_currency,
@@ -263,9 +298,25 @@ class NetWorthService:
 
     # ------------------------------------------------------------------ for other consumers
 
-    def summary(self, on: date, financial: Decimal) -> dict[str, Any]:
+    def advances_by_holder(
+        self, on: date, holders: Collection[int], *, left_out: Collection[int] = ()
+    ) -> dict[int, Decimal]:
+        """What is pending of the advances in the accounts of each holder, in the base currency
+        and not rounded. The caller has already checked the level."""
+        with self._factory() as session:
+            advances = load_advances(session).without(left_out)
+            if not advances.items:
+                return {}
+            base = base_currency(session)
+            fx = load_fx_series(session, base)
+        return {h: advances.pending(on, base, fx, h)[0] for h in holders}
+
+    def summary(
+        self, on: date, financial: Decimal, *, left_out: Collection[int] = ()
+    ) -> dict[str, Any]:
         """Figures and notices of the summary page and of the sensors (no names: ``about``
-        holds the ids that each notice is about). The caller has already checked the level."""
+        holds the ids that each notice is about). ``left_out``: the accounts that `financial`
+        leaves out for lack of a rate. The caller has already checked the level."""
         today = self._today()
         with self._factory() as session:
             review = session.scalar(
@@ -282,8 +333,9 @@ class NetWorthService:
                     "warnings": {"index_points_in_review": review} if review else {},
                     "about": {},
                 }
-            state = load_wealth(session, today)
-            unlinked = self._links.unlinked_recent(session, today)
+            owns = _has_property(session)
+            state = _without_gaps(load_wealth(session, today), left_out)
+            unlinked = self._links.recent_unlinked(session, today)
         day = wealth_day(state, on)
         total = point(state, day, on, financial)
         shares = [s for rows in state.loan_assets.values() for s in rows]
@@ -306,6 +358,10 @@ class NetWorthService:
             days.append(left)
             if row.review_notice_days is not None and left <= row.review_notice_days:
                 soon.append(loan_id)
+        # early repayments are linked in the events of their loan, installments in their own screen
+        elsewhere = {d.loan_id for d in unlinked}
+        if any(d.kind == "installment" for d in unlinked) or len(elsewhere) != 1:
+            elsewhere = set()
         about = {
             "loan_review_soon": soon,
             "loan_review_missing": missing,
@@ -313,7 +369,8 @@ class NetWorthService:
         }
         warnings: dict[str, Any] = {
             **{code: bool(ids) for code, ids in about.items()},
-            "loan_payments_unlinked": unlinked,
+            "loan_payments_unlinked": len(unlinked),
+            **({"loan_events_unlinked": next(iter(elsewhere))} if elsewhere else {}),
             "index_points_in_review": review or 0,
         }
         return {
@@ -321,7 +378,10 @@ class NetWorthService:
                 "net_worth": money(total.net),
                 "assets": money(sum(total.assets_by_class.values(), ZERO)),
                 "debts": money(total.debts),
-            },
+                **({"advances": money(total.advances)} if total.advances != 0 else {}),
+            }
+            if owns or total.advances != 0
+            else None,
             "net_worth_total": total.net,
             "loans_outstanding": total.debts,
             "days_to_rate_review": min(days) if days else None,

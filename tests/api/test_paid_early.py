@@ -65,14 +65,13 @@ def test_an_expense_paid_long_before_is_chosen_by_hand(ingress: Harness) -> None
     old = _move(h, account, today - timedelta(days=40), "-300.00")
     settings = _get(h, "/forecast/scenarios.json")
     assert settings["planned_expenses_horizon"] == "300.00"
-    query = f"/forecast/settle?item_id={item}&due={due}"
-    options = _get(h, query)
+    query = f"/budget/{today:%Y-%m}?item_id={item}&due={due}"
+    options = _get(h, query)["settle"]
     assert [x["id"] for x in options["movements"]] == [paid, other]  # the closest amount first
     page = h.call("admin", "GET", query, headers=HTML).text
     assert page.count('/forecast/settle"') == 2
-    assert (
-        query.replace("&", "&amp;") in h.call("admin", "GET", "/forecast/items", headers=HTML).text
-    )
+    link = f"/budget?item_id={item}&amp;due={due}#settle"
+    assert link in h.call("admin", "GET", "/forecast/items", headers=HTML).text
     key = {"item_id": item, "due": due.isoformat(), "movement_id": paid}
     assert h.call("viewer", "GET", query, headers=HTML).status_code == 403
     assert h.call("viewer", "POST", "/forecast/settle", json_body=key).status_code == 403
@@ -89,9 +88,9 @@ def test_an_expense_paid_long_before_is_chosen_by_hand(ingress: Harness) -> None
     assert Decimal(str(_get(h, "/")["planned_expenses_horizon"])) == 0
     assert build_snapshot(h.services.factory, today=lambda: today).planned_expenses_horizon == 0
     assert post(h, "admin", "/forecast/settle", {**key, "movement_id": other}).status_code == 409
-    assert _get(h, query)["linked"]["id"] == paid
+    assert _get(h, query)["settle"]["linked"]["id"] == paid
     # undone, it is planned again
-    applied = _get(h, f"/forecast/actual?section=applied&to={due}")["links"]["rows"]
+    applied = _get(h, f"/budget/{today:%Y-%m}?section=applied&to={due}")["links"]["rows"]
     assert post(h, "admin", f"/forecast/links/{applied[0]['id']}/undo", {}).status_code == 200
     assert _get(h, "/forecast/scenarios.json")["planned_expenses_horizon"] == "300.00"
 
@@ -208,7 +207,7 @@ def test_what_is_pending_has_no_deviation(ingress: Harness) -> None:
     paid = _move(h, account, today, "-42.00")
     key = {"item_id": linked, "due": today.isoformat(), "movement_id": paid}
     assert post(h, "admin", "/forecast/settle", key).status_code == 200
-    data = _get(h, f"/forecast/actual?month={today:%Y-%m}")
+    data = _get(h, f"/budget/{today:%Y-%m}")["planned"]
     assert {x["item_id"]: x["diff"] for x in data["lines"]} == {pending: None, linked: "2.00"}
     assert data["totals"]["expense"] == {"planned": "90.00", "actual": "42.00", "diff": "2.00"}
     assert data["totals"]["net"]["diff"] == "-2.00" and data["pending"] == 1

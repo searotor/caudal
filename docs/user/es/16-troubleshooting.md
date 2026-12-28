@@ -371,6 +371,7 @@ repórtalo.
 | `E_PROPOSAL_NOT_FOUND` | Esa propuesta ya no está en la lista. |
 | `E_PLANNED_DATE` | Las fechas de la partida no son válidas. |
 | `E_PLANNED_ACCOUNT` | Elige una cuenta que registre ingresos y gastos. |
+| `E_PLANNED_REPLACES` | Elige algo que se repita, del mismo tipo y con la misma frecuencia que la partida: mensual o no. |
 | `E_PLANNED_CATEGORY_KIND` | La categoría no corresponde a un ingreso o un gasto, o está archivada. |
 | `E_PLANNED_MONTHS` | Elige los meses, incluido el de la primera fecha. |
 | `E_PLANNED_RANGE` | El importe esperado debe estar entre el mínimo y el máximo, y solo los importes variables los tienen. |
@@ -550,23 +551,42 @@ repórtalo.
 | `E_LOAN_ACCOUNT` | La cuenta de cargo debe llevar saldo y usar la divisa del préstamo. |
 | `E_LOAN_RATE_DATE` | Esa fecha no es una revisión ni una cuota del cuadro. |
 | `E_LOAN_RATE_RANGE` | El tipo resultante queda fuera del rango de -10 % a 100 %. |
-| `E_LOAN_EVENT_DATE` | La fecha del evento debe ser la de una cuota. |
+| `E_LOAN_EVENT_DATE` | Las carencias y los cambios de plazo empiezan en la fecha de una cuota. Una amortización tiene que ser posterior a la firma. |
+| `E_LOAN_PREPAYMENT_TOO_LITTLE` | El importe no cubre los intereses hasta esa fecha. Escribe uno mayor o elige otra forma de cobrar los intereses. |
+| `E_LOAN_PREPAYMENT_TOO_MUCH` | El importe es mayor que lo que se debía al empezar el periodo. El mensaje dice el máximo. |
 | `E_LOAN_EVENT_SYSTEM` | Ese evento no es posible con este sistema de amortización. |
-| `E_LOAN_DISBURSED_TOO_MUCH` | Las entregas suman más que el importe del préstamo. El importe del préstamo es el préstamo entero, incluido lo que se entrega después. |
+| `E_LOAN_DISBURSED_TOO_MUCH` | Las disposiciones suman más que el importe del préstamo. El importe del préstamo es el préstamo entero, incluido lo que se dispone después. |
 | `E_LOAN_MONTH_END` | Las cuotas a fin de mes necesitan que la primera cuota sea el último día de su mes. |
-| `E_LOAN_DISBURSEMENT_DATE` | Una entrega tiene que ser posterior a la firma, y solo puede haber una por día. Lo que se entrega en la firma es el importe del préstamo menos las entregas posteriores. |
-| `E_LOAN_EVENT_CONFLICT` | El evento choca con el plazo, con otro evento o con una cancelación total. |
+| `E_LOAN_DISBURSEMENT_DATE` | Una disposición tiene que ser posterior a la firma, y solo puede haber una por día. La disposición inicial es el importe del préstamo menos las disposiciones posteriores. |
+| `E_LOAN_EVENT_CONFLICT` | El evento choca con el plazo, con otro evento o con una cancelación total. Durante una carencia se puede cancelar o reducir la cuota, pero no el plazo. |
 | `E_LOAN_ENTRIES_LIMIT` | El préstamo tiene demasiadas revisiones o eventos. |
 | `E_LOAN_NEGATIVE_AMORTIZATION` | Con estas condiciones la cuota no cubriría los intereses. |
 | `E_LOAN_ASSET_SHARES` | Da a todos los bienes un porcentaje que sume 100, o a ninguno. |
 | `E_LOAN_HAS_LINKS` | El préstamo tiene cuotas enlazadas. Deshazlas o archiva el préstamo. |
+| `E_LOAN_COST_NOT_FOUND` | El gasto no existe. |
+| `E_LOAN_COST_DETAIL` | Escribe en el detalle qué gasto es. |
+| `E_LOAN_COST_LIMIT` | El préstamo ya tiene 100 gastos. Elimina antes uno que no necesites. |
+| `E_LOAN_COST_HAS_MOVEMENTS` | Este gasto está vinculado con sus cargos. Deshaz antes el vínculo para apuntarlo como descontado de una disposición. |
+| `E_LOAN_EVENT_HAS_COSTS` | Esta disposición tiene gastos descontados. Cambia o elimina antes esos gastos. |
 | `E_LOAN_LINK_NOT_FOUND` | El enlace no existe. |
 | `E_LOAN_LINK_STALE` | Los datos han cambiado. Recarga y revisa la propuesta. |
-| `E_LOAN_LINK_NOT_ELIGIBLE` | Ese movimiento no se puede enlazar con esta cuota. |
+| `E_LOAN_LINK_NOT_ELIGIBLE` | Ese movimiento no se puede enlazar aquí. |
+| `E_LOAN_LINK_SHORT` | Los cargos no cubren el capital y la comisión de la amortización. Marca los que faltan. |
+| `E_LOAN_LINK_OVER` | Los movimientos suman más que la disposición. Desmarca los que no son de ella. |
 | `E_LOAN_LINK_CONFLICT` | El cambio deja cuotas enlazadas que ya no encajan. Deshaz antes esos enlaces. |
 | `E_LOAN_LINK_RANGE` | El periodo de los enlaces no es válido (como mucho 731 días). |
 | `E_MOVEMENT_HAS_LOAN_LINK` | Este movimiento está enlazado con una cuota de préstamo. Deshaz el enlace para cambiar su importe, divisa, cuenta o tipo. |
 | `E_MOVEMENT_HAS_DEPOSIT` | Este movimiento abre o cierra un depósito. Deshaz el depósito para cambiar su importe, fecha, divisa, cuenta o tipo. |
+| `E_ADVANCE_NOT_FOUND` | El anticipo no existe. |
+| `E_ADVANCE_MOVEMENT` | Este movimiento no puede estar en un anticipo a justificar: es un traspaso, una operación de valores, parte de un préstamo o de un depósito, está enlazado a una partida, es de otra divisa o ya está en otro anticipo. |
+| `E_ADVANCE_CLOSED` | El anticipo está cerrado. Reábrelo para cambiarlo. |
+| `E_ADVANCE_STALE` | Lo pendiente ha cambiado. Recarga la página y vuelve a cerrarlo. |
+| `E_ADVANCE_OWN` | La parte propia no puede ser mayor que el importe del movimiento. |
+| `E_BUDGET_STALE` | La propuesta ha cambiado desde que abriste esta página. Recárgala, revisa los importes y vuelve a aceptar. |
+| `E_BUDGET_CATEGORY` | Esa categoría no admite este importe. Recarga la página y vuelve a probar. |
+| `E_BUDGET_SPECIAL_NOT_FOUND` | Esa pregunta ya no está pendiente. Recarga la página. |
+| `E_RECURRING_NOT_FOUND` | Ese gasto recurrente ya no está en la lista. Recarga la página. |
+| `E_OBSERVATION_NOT_FOUND` | Esa observación ya no está. Recarga la página. |
 | `E_DEPOSIT_TAKEN` | Ese movimiento ya pertenece a otro depósito o a una cuota de préstamo. |
 | `E_DEPOSIT_NOT_ELIGIBLE` | Ese movimiento no puede formar parte de este depósito: el depósito se abre con una retirada de una cuenta corriente o de ahorro y se cierra con un ingreso posterior de la misma cuenta, de al menos el principal. |
 | `E_DEPOSIT_DATES` | El vencimiento debe ser posterior a la apertura. Indica los meses o la fecha de vencimiento. |
@@ -576,6 +596,7 @@ repórtalo.
 | `W_ASSET_NO_VALUE` | No hay valor para esta fecha: añade una valoración o un precio de adquisición. |
 | `W_INDEX_MISSING` | El índice no tiene punto para esta fecha; se mantiene el último valor conocido. |
 | `W_ASSET_DEBT_OVER_VALUE` | La deuda supera el valor estimado. |
+| `W_LOAN_COSTS_CHARGED` | La disposición inicial ya no existe, porque las que has registrado suman todo el préstamo. Los gastos que se descontaban de ella han pasado a «con un cargo aparte». |
 | `W_LOAN_REVIEW_MISSING` | Ha pasado una revisión de tipo sin el valor del índice; se mantiene el tipo anterior. |
 | `W_LOAN_TERM_NOT_REDUCED` | No se pudo reducir el plazo, así que se ha recalculado la cuota. |
 | `W_LOAN_PAYMENT_DIFFERS` | El cargo difiere de la cuota prevista. |

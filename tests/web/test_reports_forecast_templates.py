@@ -258,7 +258,8 @@ def scenarios(estimate: bool) -> dict[str, Any]:
     return {
         "currency": "EUR", "liquidity": "10000.00", "planned_expenses_horizon": "900.00",
         "coverage": "9100.00", "horizon_months": 12, "band": estimate, "points": [point],
-        "unplanned": {"months": 12, "income": "50.00", "expense": "600.00"} if estimate else None,
+        "unplanned": {"months": 12, "income": "50.00", "expense": "600.00", "accepted": False,
+                      "provisional": False} if estimate else None,
         "warnings": [] if estimate else ["W_FORECAST_SHORT_HISTORY"],
     }  # fmt: skip
 
@@ -277,7 +278,7 @@ def test_projection_with_and_without_estimate() -> None:
 def test_items(admin: bool) -> None:
     html = render(
         "forecast/items.html", admin=admin,
-        data={"currency": "EUR", "items": [ITEM], "lookups": LOOKUPS},
+        data={"currency": "EUR", "items": [ITEM], "repeated": [], "lookups": LOOKUPS},
     )  # fmt: skip
     check(html)
     assert 'id="planned-4"' in html
@@ -337,13 +338,27 @@ LINK_ROWS = {
 @pytest.mark.parametrize("admin", [True, False])
 @pytest.mark.parametrize("section", sorted(LINK_ROWS))
 def test_actual_and_links(section: str, admin: bool) -> None:
-    total = {"planned": "1.00", "actual": "2.00", "diff": "1.00"}
-    data = {
-        "currency": "EUR", "month": "2025-03", "months": ["2025-04", "2025-03"],
+    """The planned items and their links, in the month of the budget."""
+    total = {"spent": "1.00", "budget": "2.00", "normal": "1.00", "closing": "2.00"}
+    bar = {"spent": "50.00", "normal": "50.00", "budget": "100.00"}
+    side = {"lines": [], "total": {**total, "over": False, "bar": bar}}
+    planned = {
         "lines": [{**OCCURRENCE, "planned": "800.00", "actual": "0.00", "diff": "-800.00",
                    "status": "overdue", "link_id": None, "movement_id": None}],
-        "totals": {"income": total, "expense": total, "net": total}, "error_pct": "2.07",
-        "warnings": [], "lookups": LOOKUPS,
+        "pending": 0, "error_pct": "2.07", "warnings": [],
+    }  # fmt: skip
+    data = {
+        "currency": "EUR", "month": "2025-03", "current": True, "past": False, "future": False,
+        "saved": False, "prev": "2025-02", "next": "2025-04", "accepted": True,
+        "too_short": False, "provisional": False, "unloaded_months": 0,
+        "truncated": False,
+        "income": side, "expense": side, "apart": [], "principal": None, "pending": [],
+        "missing": [], "accounts": [], "changes": [], "possible": [], "answered": [],
+        "observations": [], "loans_unlinked": 0,
+        "contingency": {"category_id": None, "direction": "expense", "over": False, "bar": bar,
+                        **total},
+        "settle": None, "planned": planned,
+        "lookups": {**LOOKUPS, "archived_categories": []},
         "links": {
             "from": "2025-01-01", "to": "2025-04-08", "section": section, "page": 1,
             "page_size": 50, "total": 60,
@@ -351,12 +366,12 @@ def test_actual_and_links(section: str, admin: bool) -> None:
             "rows": [LINK_ROWS[section]], "warnings": ["W_LINK_TRUNCATED"],
         },
     }  # fmt: skip
-    html = render("forecast/actual.html", admin=admin, data=data)
+    html = render("budget/month.html", admin=admin, data=data)
     check(html)
-    assert "2.07&nbsp;%" in html and "page=2" in html
+    assert "page=2" in html
     assert ('method="post"' in html.split('id="links"')[1]) is admin
-    none = render("forecast/actual.html", data={**data, "error_pct": None})
-    assert "Not enough history" in none
+    assert ("/base/budget?item_id=" in html) is admin
+    assert "style=" not in html
 
 
 def test_calendar() -> None:

@@ -13,6 +13,7 @@
   {% endif %}
   <a class="btn btn-secondary" href="{{ base_path }}/movements/review">{{ _("Uncategorised movements") }}{% if data.get("pending") %} ({{ data.pending }}){% endif %}</a>
   <a class="btn btn-secondary" href="{{ base_path }}/transfers/candidates">{{ _("Possible transfers") }}</a>
+  <a class="btn btn-secondary" href="{{ base_path }}/advances">{{ _("Advances to justify") }}</a>
 {% endcall %}
 
 {% set acc_opts = [] %}{% for a in L.accounts %}{% set _a = acc_opts.append((a.id, a.name ~ " (" ~ a.currency ~ ")")) %}{% endfor %}
@@ -107,6 +108,11 @@
   <input type="hidden" name="external_id" id="mv-external-id" disabled>
 {% endcall %}
 <p><button type="button" class="btn btn-secondary" id="movement-form-reset" hidden>{{ _("Cancel the edit") }}</button></p>
+<div id="movement-budget" hidden>
+{% call ui.form("/movements/0/budget-month", id="movement-budget-form", submit=_("Save the budget month")) %}
+  {{ ui.field("month", _("Counts for the budget of"), type="month", id="mv-budget-month", attrs={"pattern": "[0-9]{4}-(0[1-9]|1[0-2])", "placeholder": "yyyy-mm"}, help=_("Empty: the month of its value date, or the one Caudal recognises. It only changes the budget, not the reports.")) }}
+{% endcall %}
+</div>
 {% endcall %}
 {% endcall %}
 
@@ -149,4 +155,4 @@
 {% endcall %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if is_admin %}{{ picker.assets() }}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if is_admin %}{{ picker.assets() }}<script src="{{ base_path }}/static/js/movements.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/advances.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script><script src="{{ base_path }}/static/js/groups.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}

@@ -140,6 +140,7 @@ class Maintenance:
         refresh_cache: Callable[[], int] | None = None,
         indices: IndicesService | None = None,
         expire_copies: Callable[[], None] | None = None,
+        save_months: Callable[[], int] | None = None,
     ) -> None:
         self._factory = factory
         self._daily = daily
@@ -149,11 +150,13 @@ class Maintenance:
         self._refresh_cache = refresh_cache
         self._indices = indices
         self._expire_copies = expire_copies
+        self._save_months = save_months
 
     async def run(self) -> None:
         await self._daily.run()
         await self._refresh_indices()
         await asyncio.to_thread(self._housekeeping)
+        await asyncio.to_thread(self._keep_months)  # it writes: before the values are stored
         await asyncio.to_thread(self._fill_cache)
         self._on_change()
 
@@ -165,6 +168,15 @@ class Maintenance:
             await self._indices.refresh(SYSTEM_ACTOR, force=False)
         except Exception as exc:  # noqa: BLE001 - a source never stops the daily job
             log_event(_log, logging.ERROR, "E_INDEX_JOB", exc_type=type(exc).__name__)
+
+    def _keep_months(self) -> None:
+        """The plan of the finished months of the budget (SPEC 16.3.5)."""
+        if self._save_months is None:
+            return
+        try:
+            self._save_months()
+        except Exception as exc:  # noqa: BLE001 - the next run keeps the months that are missing
+            log_event(_log, logging.ERROR, "E_BUDGET_JOB", exc_type=type(exc).__name__)
 
     def _fill_cache(self) -> None:
         if self._refresh_cache is None:

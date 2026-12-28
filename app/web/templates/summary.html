@@ -19,7 +19,8 @@
 {% if w.get("loan_review_soon") %}{% set _n = notices.append((_("A rate review is coming soon."), "loan_review_soon", "/loans")) %}{% endif %}
 {% if w.get("loan_review_missing") %}{% set _n = notices.append((_("A rate review has passed without its index value; the previous rate is kept."), "loan_review_missing", "/loans")) %}{% endif %}
 {% if w.get("asset_debt_over_value") %}{% set _n = notices.append((_("The debt on an asset is higher than its value."), "asset_debt_over_value", "/assets")) %}{% endif %}
-{% if w.get("loan_payments_unlinked") %}{% set _n = notices.append((ngettext("%(n)s loan payment of the last 60 days is not linked to its charge.", "%(n)s loan payments of the last 60 days are not linked to their charges.", w.loan_payments_unlinked) % {"n": w.loan_payments_unlinked}, "loan_payments_unlinked", "/loans/links")) %}{% endif %}
+{% if w.get("loan_payments_unlinked") %}{% set _n = notices.append((ngettext("%(n)s loan payment of the last 60 days is not linked to its charge.", "%(n)s loan payments of the last 60 days are not linked to their charges.", w.loan_payments_unlinked) % {"n": w.loan_payments_unlinked}, "loan_payments_unlinked", "/loans/" ~ w.loan_events_unlinked ~ "#tab-events" if w.get("loan_events_unlinked") else "/loans/links")) %}{% endif %}
+{% if w.get("advances_reopened") %}{% set _n = notices.append((ngettext("%(n)s advance that was closed no longer adds up to zero.", "%(n)s advances that were closed no longer add up to zero.", w.advances_reopened) % {"n": w.advances_reopened}, "advances_reopened", "/advances")) %}{% endif %}
 {% if w.get("index_points_in_review") %}{% set _n = notices.append((ngettext("%(n)s index point is waiting for review.", "%(n)s index points are waiting for review.", w.index_points_in_review) % {"n": w.index_points_in_review}, "index_points_in_review", "/indices")) %}{% endif %}
 {% for g in w.get("invalid_transfer_groups", []) %}{% set _n = notices.append((ERROR_TEXTS["W_TRANSFER_GROUP_INVALID"] ~ " (#" ~ g.movement_ids | join(", #") ~ ")", "invalid_transfer_groups", "/transfers/candidates?section=applied")) %}{% endfor %}
 {% set empty_install = data.get("empty") %}
@@ -113,10 +114,11 @@
 <div class="card-row summary-totals">
   {% if wealth %}
   {% call ui.card() %}{% call ui.stat(_("Net worth"), _("Financial assets plus assets minus debts")) %}<a href="{{ base_path }}/networth">{{ ui.money(wealth.net_worth, cur) }}</a>{% endcall %}
-  <p class="help">{{ _("Assets") }}: {{ ui.money(wealth.assets, cur) }} &middot; {{ _("Debts") }}: {{ ui.money(wealth.debts, cur) }}</p>{% endcall %}
+  <p class="help">{{ _("Assets") }}: {{ ui.money(wealth.assets, cur) }} &middot; {{ _("Debts") }}: {{ ui.money(wealth.debts, cur) }}</p>
+  {% if wealth.get("advances") %}<p class="help"><a href="{{ base_path }}/advances">{{ _("Advances to justify") }}</a>: {% if (wealth.advances | string).startswith("-") %}{{ _("%(amount)s owed to you, added") % {"amount": ui.money((wealth.advances | string).lstrip("-"), cur) | striptags} }}{% else %}{{ _("%(amount)s of others, taken off") % {"amount": ui.money(wealth.advances, cur) | striptags} }}{% endif %}</p>{% endif %}{% endcall %}
   {% endif %}
   {% call ui.card() %}{% call ui.stat(_("Financial net worth") if wealth else _("Net worth")) %}{{ ui.money(data.net_worth, cur) }}{% endcall %}{% endcall %}
-  {% call ui.card() %}{% call ui.stat(_("Liquidity")) %}{{ ui.money(data.liquidity, cur) }}{% endcall %}{% endcall %}
+  {% call ui.card() %}{% call ui.stat(_("Liquidity"), _("without the money of advances to justify") if data.get("liquidity_foreign") else none) %}{{ ui.money(data.liquidity, cur) }}{% endcall %}{% endcall %}
 </div>
 <div class="card-row summary-savings">
   {% set rate_hint = (_("12-month savings rate: %(r)s") % {"r": ui.pct(data.savings.rate_12m) | striptags}) if data.savings.rate_12m is not none else none %}
@@ -125,6 +127,16 @@
   {% call ui.card(id="savings-last") %}{% call ui.stat(_("Savings of the previous month"), rate_hint) %}{{ ui.money(data.savings.last_month, cur) }}{% endcall %}{% if c_last %}<p class="help">{{ caveat_links(c_last) }}</p>{% endif %}{% endcall %}
   {% call ui.card(id="savings-now") %}{% call ui.stat(_("Savings of the current month"), _("Partial: up to today")) %}{{ ui.money(data.savings.current_month, cur) }}{% endcall %}{% if now.c %}<p class="help">{{ caveat_links(now.c) }}</p>{% endif %}{% endcall %}
 </div>
+
+{% set budget = data.get("budget") %}
+{% if budget %}
+{% call ui.card(_("Budget of this month"), id="budget-month") %}
+<p>{{ _("The month would end at about %(closing)s of %(budget)s budgeted.") % {"closing": ui.money(budget.closing, cur) | striptags, "budget": ui.money(budget.budget, cur) | striptags} }}
+  {% if budget.over %}{{ ui.badge(_("Above the budget"), "bad") }}{% endif %}</p>
+{% if budget.worst %}<p><a href="{{ base_path }}/budget/{{ budget.month }}/category/{{ budget.worst.category_id or 0 }}">{{ _("%(category)s strays the most: %(amount)s above its budget.") % {"category": budget.worst.names[locale] or _("Uncategorized"), "amount": ui.money(budget.worst.excess, cur) | striptags} }}</a></p>{% endif %}
+<p><a href="{{ base_path }}/budget">{{ _("See the budget") }}</a></p>
+{% endcall %}
+{% endif %}
 
 {% set inv = data.get("investments") %}
 {% set interest = data.get("interest") %}
@@ -233,6 +245,7 @@
 {% endmacro %}
 
 <h2>{{ _("Allocation") }}</h2>
+{% if wealth and wealth.get("advances") %}<p class="help">{{ _("By holder, what is pending of the advances to justify is already taken into account; by asset class and by institution, the accounts are as the bank has them.") }}</p>{% endif %}
 <div class="grid grid-3">
   {{ allocation_card(_("By asset class"), "chart-class", "data-class", data.allocation.asset_class, true, cur) }}
   {{ allocation_card(_("By institution"), "chart-institution", "data-institution", data.allocation.institution, false, cur) }}

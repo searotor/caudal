@@ -8,11 +8,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import REAL, ColumnElement, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.advances.splits import advance_shares
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
+from app.core.calc.advances import own_part
 from app.core.calc.cashflow import amount_in_base, apply_loan_splits_counted
 from app.core.calc.model import (
     CategoryInfo,
@@ -47,14 +49,21 @@ class Counted:
 
 
 def counted_condition() -> ColumnElement[bool]:
-    """SQL form of «counted» (SPEC 5.10): categorizable and not of an `internal` category."""
+    """SQL form of «counted» (SPEC 5.10): categorizable and not of an `internal` category. The entry
+    of a linked disbursement is debt: it only counts for what was taken out of it (16.3.13)."""
     internal = select(m.Category.id).where(m.Category.kind == m.CategoryKindEnum.INTERNAL)
     linked = select(m.LoanPaymentLink.movement_id).where(
         m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
     )
+    all_debt = select(m.LoanPaymentLink.movement_id).where(
+        m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED,
+        m.LoanPaymentLink.kind == m.LoanDueKind.DISBURSEMENT,
+        cast(m.LoanPaymentLink.fee, REAL) == 0,
+    )
     closes = select(m.Deposit.close_movement_id).where(m.Deposit.close_movement_id.is_not(None))
     return and_(
         categorizable_condition(),
+        m.Movement.id.not_in(all_debt),
         or_(
             m.Movement.category_id.is_(None),
             m.Movement.category_id.not_in(internal),
@@ -219,4 +228,5 @@ def load_counted(
         rows = apply_loan_splits_counted(
             rows, splits.by_movement, splits.interest_category, splits.fees_category
         )
+    rows = own_part(rows, advance_shares(session))  # of an advance, only what is the user's
     return Counted(rows, texts, categories, first, base, fx)

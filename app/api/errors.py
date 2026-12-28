@@ -7,6 +7,7 @@ from typing import Any, Final
 
 from app.api.denials import DENIALS
 from app.cashflow.errors import SimilarCategoryError
+from app.core.calc.loans import PrepaymentTooMuchError
 from app.core.calc.model import AssetError, LoanError
 from app.logging import correlation_id
 from app.wealth.errors import WealthError
@@ -75,11 +76,17 @@ _CONFLICT: Final = frozenset(
         "E_ITEM_HAS_LINKS",
         "E_ASSET_HAS_DEBT",
         "E_LOAN_HAS_LINKS",
+        "E_LOAN_EVENT_HAS_COSTS",
+        "E_LOAN_COST_HAS_MOVEMENTS",
         "E_LOAN_LINK_CONFLICT",
         "E_LOAN_LINK_STALE",
         "E_LOAN_LINK_NOT_ELIGIBLE",
         "E_MOVEMENT_HAS_LOAN_LINK",
         "E_MOVEMENT_HAS_DEPOSIT",
+        "E_ADVANCE_MOVEMENT",
+        "E_ADVANCE_CLOSED",
+        "E_ADVANCE_STALE",
+        "E_BUDGET_STALE",
         "E_DEPOSIT_TAKEN",
         "E_INTEREST_CHARGE_TAKEN",
         "E_SERIES_IN_USE",
@@ -176,6 +183,8 @@ def domain_error(exc: BaseException) -> ApiError | None:
         value = getattr(exc, name, None)
         if value and isinstance(value, Mapping | list):
             extra[name] = value
+    if isinstance(exc, PrepaymentTooMuchError):  # worked out from what the user has just sent
+        extra["maximum"] = f"{exc.maximum:.2f}"
     retry = getattr(exc, "retry_after", None)
     headers: dict[str, str] = {}
     if isinstance(retry, int):

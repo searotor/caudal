@@ -1279,7 +1279,6 @@ antes de la fase 1.
   antes que las claves para que un primer arranque interrumpido no quede bloqueado. Empezar de cero: reinstalar el
   add-on o borrar el volumen (no se añade ninguna opción).
 
-
 ## RC2: comprobación con el banco, pendientes y desplazamiento en Safari
 
 - Las cifras tecleadas del banco se guardan como una instantánea de posiciones manual (`import_batch_id` nulo),
@@ -1588,3 +1587,67 @@ antes de la fase 1.
   sigue descartando ese cálculo.
 - **Rentabilidad del año.** El Resumen la obtiene de los valores diarios guardados, con cuatro decimales, y el sensor ahora
   también: cambia en la octava cifra y se publica con dos. Los demás datos son exactamente los mismos.
+
+## 2026-12-27 - 1.1, etapa 3: presupuesto, anticipos y préstamos
+
+- **`loan.opening_fee` se queda, siempre vacía.** La comisión de apertura pasa a la lista de gastos del préstamo. Quitar la
+  columna obligaría a rehacer `loan`, y al borrar la tabla antigua SQLite dispararía los borrados en cascada de eventos,
+  tipos y vínculos. Una columna sin uso es mejor que ese riesgo.
+- **Los vínculos de amortizaciones guardan el evento** y no el número de la cuota anterior, porque puede haber varias entre
+  dos cuotas. `loan_event` pasa a AUTOINCREMENT para que un vínculo no apunte nunca a otro evento.
+- **Vuelta atrás de la 0024.** Se niega antes de tocar nada si la versión anterior no puede guardar lo que hay:
+  amortizaciones entre cuotas o con varios cargos, y gastos que no son la comisión de apertura. Los anticipos y el
+  presupuesto se pierden, porque antes no existían.
+- **Carencia posterior a la firma (cambia cifras).** Hasta la 1.0.2, al terminar una carencia que no empezaba en la firma la
+  cuota no se recalculaba, contra 5.13.4, y la última acumulaba lo que faltaba. Se corrige por decisión del mantenedor. Es el
+  único cambio en préstamos ya creados; los demás son idénticos, comprobado con 600 préstamos al azar.
+- **Anticipos: lo que sigue como lo tiene el banco.** El patrimonio financiero y su gráfico, el reparto por clase y por
+  entidad y las rentabilidades no descuentan el dinero ajeno; el patrimonio neto, su reparto por titular y la liquidez de la
+  Previsión, sí. En MQTT pasa lo mismo: `net_worth` es el financiero y `net_worth_total` lo descuenta. La rentabilidad (TWR)
+  pondera toda entrada y salida de una cuenta, también la de un anticipo, y puede moverse algunas milésimas.
+- **Anticipo que deja de sumar cero.** Se enseña abierto y con aviso desde ese momento, y se guarda como abierto en el
+  siguiente cambio: una lectura no escribe.
+- **Estimación: qué es especial.** El importe es lo que pasa de la media de los demás meses. Un mes que se ha visto dos años y solo
+  uno es alto no es especial; una paga extra sí se pregunta si la última lo fue. Los de una categoría piden 12 meses de
+  historial; los de un pagador, no. Lo que se repite dos años no es extraordinario.
+- **Contestar «no se repite»** devuelve el gasto a lo habitual o a Imprevistos. Una paga extra rechazada queda fuera. Lo
+  extraordinario del mes en curso va a la línea de Imprevistos, y el especial pendiente baja con la curva y con lo gastado por
+  encima de lo habitual.
+- **Nada se cuenta dos veces.** Una partida se reconoce por su enlace, por su contraparte o porque Previsión propondría enlazarla;
+  si no tiene enlace ni contraparte, ver el punto siguiente. Un cargo sin enlazar como la cuota (1 %, día parecido)
+  es el pago del préstamo.
+- **Una partida sin contraparte ya no cubre toda su categoría** (cambia la regla de 5.8.2, solo en la estimación). Una paga extra
+  anual en «Nómina» borraba el sueldo, y un gimnasio de 60 € borraba 200 € de ocio. Ahora sustituye al cargo repetido que más
+  se le parece y, si es mensual y no hay ninguno, resta su importe de lo habitual de la categoría. Lo que se pierde: si es un
+  gasto nuevo de verdad, el primer año la estimación se queda corta en su importe; con la contraparte puesta no pasa.
+- **Aceptado y además planificado.** De un mes especial aceptado se descuenta lo que después tiene fecha propia. Lo que ya estaba
+  aparte al contestar no se descuenta, salvo que su importe sea casi el mismo.
+- **Un habitual aceptado que luego es un recibo** se cuenta dos veces hasta aceptar la propuesta de cambio, que solo aparece si
+  pasa de 20 €. Se deja así: lo aceptado no lo cambia Caudal.
+- **Un solo análisis por cambio de datos.** La estimación, el ritmo de cada mes y la lista de repetidos lo comparten, y si dos lo
+  piden a la vez calcula uno y el otro espera. Lo que recorre partidas y cargos usa índices por fecha e importe, con un tope de
+  parejas: con 100.000 movimientos inventados el peor caso queda en unos 10 s.
+- **Series.** El mes en curso no crea ni rompe ninguna, y no terminan mientras su cuenta no esté cargada. «Voy a cancelarla»
+  sigue contando hasta que deja de cobrarse.
+- **Previsión** toma del ritmo solo lo que queda del mes en curso. Más allá de 12 meses, partidas y préstamos siguen su propio
+  calendario. Lo habitual nunca baja de 0, y una cuenta archivada cuenta como cargada.
+- **Suelo de 150 € en los meses especiales de categoría**, el mismo que en extraordinarios y pagas (hay que pasar de 150, no
+  llegar). El «Posible anual» sigue en 50 €.
+- **Último mes sin cargar.** No entra en la ventana: un mes a medias bajaría lo habitual. Como mucho dos meses, para que una cuenta
+  abandonada no pare la estimación, y nunca dejando menos de tres, porque entonces no habría ninguna. «Sin cargar» es un hueco
+  mayor que el más largo de esa cuenta en 12 meses: exigir datos hasta el último día apartaba sin motivo un mes de cada tres.
+- **Se avisa a partir de un 5 % sobre el presupuesto.** Sin margen, casi 3 de cada 10 meses que acababan bien daban un aviso
+  falso el día 10; con él, 1 de cada 10 (hogares inventados).
+- **Lo que una partida prevista tapa.** Ante la duda, se prefiere sumar de más a quitar un sueldo o un alquiler entero: por
+  eso una partida solo sustituye a lo de su clase, desde su primera fecha, y sin contraparte solo con un 10 % de diferencia.
+  Un sueldo o un alquiler que cambia más se elige en el formulario, en «A qué sustituye»: es mejor preguntarlo que adivinarlo.
+- **Límites que se aceptan en el presupuesto.** Dos ingresos o dos gastos de la misma categoría con menos de un 10 % de
+  diferencia (y, si son anuales, a menos de 45 días), sin contraparte ni enlace, se toman por el mismo. Una partida anual
+  pagada el mes anterior al suyo vuelve a salir en su mes hasta enlazarla. En un préstamo fuera de la previsión y sin enlazar,
+  un cargo casi igual y más cercano a la fecha se toma por la cuota. Una partida mensual pagada con un importe fuera de su margen (60 previstos, 75
+  cobrados) sigue pendiente hasta enlazarla. De una amortización anticipada con capital y comisión ya cargados, los
+  intereses que falten no se esperan. Con un presupuesto aceptado, una partida mensual nueva se suma entera a su categoría
+  hasta que se acepta la propuesta de cambio, que llega el primer mes de la partida y lo corrige. Si la partida ya existía al
+  aceptar, no pasa; pero si después se borra o se retrasa, falta su importe hasta que llega el mes en que empezaba. Dos cobros
+  al mes con el mismo texto se sustituyen juntos. Una partida anual pagada antes de su mes sigue en ese mes en Presupuesto y Previsión
+  no la vuelve a restar: es la excepción a que entre ambos solo haya la diferencia del capital de préstamos y depósitos.

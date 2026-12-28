@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "budget/_month_parts.html" as bp with context %}
+{% set nav_current = "/budget" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/budget.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Month budget") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
+<div data-page="budget-review">
+{{ ui.page_header(_("Your budget for %(month)s, proposed by Caudal") % {"month": bp.month_name(data.month, locale) | string}, _("Worked out from your movements. Change only what you want; the following months are prepared with these amounts.")) }}
+{{ bp.notices(data) }}
+{{ bp.questions(data.possible, cur, cmap) }}
+{{ bp.answered(data.answered, cur, cmap) }}
+
+{% macro why(line) %}
+  {%- if line["items"] %}<p class="help">{{ _("Bills of the month:") }}</p>{{ bp.receipts(line["items"], cur) }}{% endif -%}
+  {%- if line.usual != "0.00" %}<p class="help">{{ ngettext("Usual amount: the average of the last %(n)s month, without bills or unexpected expenses.", "Usual amount: the average of the last %(n)s months, without bills or unexpected expenses.", data.history_months) % {"n": data.history_months} }}</p>{% endif -%}
+  {%- if line.special != "0.00" %}<p class="help">{{ _("This month of the year usually has %(amount)s more.") % {"amount": bp.amount(line.special, cur)} }}</p>{% endif -%}
+{% endmacro %}
+
+{% set numbers = namespace(n=0) %}
+{% macro side(lines, title, id) %}
+{% call ui.card(title, id=id) %}
+{% if not lines %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
+<ul class="list-plain budget-lines">
+  {% for line in lines %}
+  {% set i = numbers.n %}{% set numbers.n = numbers.n + 1 %}
+  {% set name = bp.category(cmap, line.category_id) | string %}
+  <li class="budget-line">
+    <div class="budget-line-head"><strong>{{ name }}</strong><span>{{ _("Proposed: %(amount)s") % {"amount": bp.amount(line.total, cur)} }}</span></div>
+    {% if is_admin %}
+    <input type="hidden" name="lines.{{ i }}.direction" value="{{ line.direction }}">
+    {% if line.category_id is not none %}<input type="hidden" name="lines.{{ i }}.category_id" value="{{ line.category_id }}">{% endif %}
+    <div class="field budget-amount"><label for="line-{{ i }}">{{ _("Usual amount besides bills, %(category)s") % {"category": name} }}</label>
+      <input type="text" id="line-{{ i }}" name="lines.{{ i }}.amount" value="{{ line.usual }}" inputmode="decimal" data-grouped autocomplete="off" pattern="([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"></div>
+    {% endif %}
+    {{ why(line) }}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endcall %}
+{% endmacro %}
+
+{% macro body() %}
+{{ side(data.income, _("Income"), "review-income") }}
+{{ side(data.expense, _("Expenses"), "review-expense") }}
+{% call ui.card(_("Unexpected expenses"), id="review-contingency") %}
+<p class="muted">{{ _("Expenses far above the usual are set apart and averaged here, so that one of them does not inflate its category.") }}</p>
+{% if is_admin %}
+{% set i = numbers.n %}
+<input type="hidden" name="lines.{{ i }}.direction" value="expense">
+<input type="hidden" name="lines.{{ i }}.kind" value="contingency">
+<div class="field budget-amount"><label for="line-contingency">{{ _("Unexpected expenses each month") }}</label>
+  <input type="text" id="line-contingency" name="lines.{{ i }}.amount" value="{{ data.contingency }}" inputmode="decimal" data-grouped autocomplete="off" pattern="([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"></div>
+{% else %}<p>{{ ui.money(data.contingency, cur) }}</p>{% endif %}
+{% endcall %}
+{% call ui.card(_("Total of the month"), id="review-total") %}
+<dl class="facts">
+  <dt>{{ _("Income") }}</dt><dd>{{ ui.money(data.totals.income, cur) }}</dd>
+  <dt>{{ _("Expenses") }}</dt><dd>{{ ui.money(data.totals.expense, cur) }}</dd>
+  {% if data.principal %}<dt>{{ _("Loan principal (not an expense)") }}</dt><dd>{{ ui.money(data.principal, cur) }}</dd>{% endif %}
+</dl>
+<p class="help">{{ _("Totals of the proposal, before your changes.") }}</p>
+{% endcall %}
+{% endmacro %}
+
+{% if is_admin %}
+{% call ui.form("/budget/accept", id="budget-accept", redirect="/budget", submit=_("Accept all"), cls="form-wide") %}
+  <input type="hidden" name="token" value="{{ data.token }}">
+  {{ body() }}
+{% endcall %}
+{% else %}
+{{ body() }}
+<p class="muted">{{ _("An administrator has to accept the budget.") }}</p>
+{% endif %}
+<p><a href="{{ base_path }}/budget/{{ data.month }}">{{ _("See how the month is going") }}</a></p>
+</div>
+{% endblock %}

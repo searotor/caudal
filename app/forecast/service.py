@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.budget.estimates import BudgetEstimates
 from app.cashflow.assignable import require_assignable
 from app.cashflow.categories import Categories
 from app.cashflow.counted import (
@@ -28,8 +29,9 @@ from app.cashflow.counted import (
     load_counted,
     with_settled,
 )
-from app.cashflow.keys import text_words
+from app.cashflow.keys import cp_key, text_key, text_words
 from app.cashflow.suggestions import Suggestions, Trained
+from app.core.calc.budget import MIN_MONTHS, MONTHLY_OVER, monthly_net, unplanned_month
 from app.core.calc.cashflow import (
     add_months,
     month_end,
@@ -41,12 +43,9 @@ from app.core.calc.forecast import (
     CALENDAR_DAYS,
     LINK_MAX_DAYS,
     RECUR_SCAN_MAX,
-    UNPLANNED_WINDOW,
     LoanSource,
     PlannedItemsSource,
-    covered_movements,
     project_scenarios,
-    unplanned_average,
 )
 from app.core.calc.fx_gaps import tolerant_calculator
 from app.core.calc.model import CountedRow, Direction, GroupKey, PlannedItemInfo
@@ -55,7 +54,7 @@ from app.core.calc.planned_links import occurrence_status
 from app.core.calc.recurring import RecurringProposal, covered_groups, detect_recurring
 from app.core.roles import require_admin, require_viewer
 from app.core.textcheck import PlainText
-from app.core.types import Actor, Scope, ScopeKind
+from app.core.types import Actor, Role, Scope, ScopeKind
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.generation_cache import GenerationCache
@@ -84,7 +83,7 @@ Group = tuple[Direction, GroupKey]
 
 class PlannedItemInput(BaseModel):
     """The editable columns of `planned_item` (`tracked_from`, `origin` and `counterparty_key`
-    are set by the service)."""
+    are set by the service, the last one from `replaces`)."""
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True, str_strip_whitespace=True)
 
@@ -107,6 +106,8 @@ class PlannedItemInput(BaseModel):
     months: list[int] | None = Field(default=None, max_length=12)
     until: date | None = None
     active: bool = True
+    # the last movement of what repeats and the item replaces; none, or what it already had
+    replaces: int | Literal["keep"] | None = "keep"
 
     @field_validator("months", mode="before")
     @classmethod
@@ -143,9 +144,11 @@ class ForecastService(PlannedAgainstReal):
         secret: bytes,
         today: Callable[[], date] | None = None,
         suggestions: Suggestions | None = None,
+        estimates: BudgetEstimates | None = None,
     ) -> None:
         super().__init__(factory, secret=secret, today=today)
         self._suggestions = suggestions
+        self._estimates = estimates or BudgetEstimates(factory, secret=secret, today=self._today)
         self._categories = Categories(factory)
         self._scenarios: GenerationCache[date, dict[str, Any]] = GenerationCache(2)
 
@@ -162,6 +165,7 @@ class ForecastService(PlannedAgainstReal):
         require_viewer(actor)
         today = self._today()
         categories = self._category_names(actor, locale)
+        repeated = self._replaceable(actor) if actor.role is Role.ADMIN else []
         with self._factory() as session:
             accounts = {i: n for i, n in session.execute(select(m.Account.id, m.Account.name))}
             holders = {i: n for i, n in session.execute(select(m.Holder.id, m.Holder.display_name))}
@@ -202,53 +206,60 @@ class ForecastService(PlannedAgainstReal):
                     "origin": row.origin.value,
                     "tracked_from": row.tracked_from,
                     "active": row.active,
+                    "replaces": next(
+                        (
+                            x["id"]
+                            for x in repeated
+                            if x["direction"] == row.direction.value
+                            and row.counterparty_key in x["keys"]
+                        ),
+                        None if row.counterparty_key is None else "keep",
+                    ),
                     # loans whose payment the user said is another expense
                     "distinct_loans": distinct.get(row.id, []),
                 }
             )
-        return {"currency": currency, "items": out, "loan_duplicates": _duplicates(loans)}
+        return {
+            "currency": currency,
+            "items": out,
+            "loan_duplicates": _duplicates(loans),
+            "repeated": [
+                {k: v for k, v in x.items() if k not in ("key", "keys")} for x in repeated
+            ],
+        }
 
     # ------------------------------------------------------------------ scenarios
 
     def scenarios(self, actor: Actor) -> dict[str, Any]:
         require_viewer(actor)
         today = self._today()
-        return self._scenarios.get(today, lambda: self._project(today))
+        return self._scenarios.get(today, lambda: self._project(today, actor))
 
-    def _project(self, today: date) -> dict[str, Any]:
+    def _project(self, today: date, actor: Actor) -> dict[str, Any]:
         with self._factory() as session:
             ledger = self._repo.load(today, session=session)
             items = self._items(session)
             horizon = liquidity_horizon_months(session)
-            counted = load_counted(
-                session,
-                self._secret,
-                text_keys=True,
-                since=add_months(month_start(today), -UNPLANNED_WINDOW),
-                until=month_end(today),
-            )
-            linked = applied_links(session)
             loans = forecast_loans(session, today)
             items = with_settled(session, items, today)
             to_link = self._received_early(session, today)
-            paid = load_splits(session).loans
             found = liquidity_with_loans(
                 session, ledger, tolerant_calculator(ledger)[1], items, loans, today, horizon
             )
         figures = found.figures
+        outlook = self._estimates.outlook(actor, months=max(horizon, 12))
+        budget = outlook.estimate
+        enough = budget.history_months >= MIN_MONTHS
+        expected = monthly_net(budget, outlook.left) if enough else None
+        unplanned_income, unplanned_expense = unplanned_month(budget)
         with calc_context():
             converted, skipped = planned_in_base_lenient(
                 items, ledger.base_currency, ledger.fx, today
             )
-            covered = covered_movements(
-                counted.rows, converted, linked, counted.categories, today, horizon_months=horizon
-            )
-            covered |= paid  # a linked loan payment is never counted twice (5.8.5)
-            average = unplanned_average(counted.rows, covered, today, counted.first_month)
             points = project_scenarios(
                 figures.liquidity,
                 [PlannedItemsSource(converted), found.loans, found.deposits],
-                average,
+                expected,
                 today,
                 horizon,
                 liquidity_cash=found.cash,
@@ -259,9 +270,9 @@ class ForecastService(PlannedAgainstReal):
             warnings.append(W_PLANNED_FX_MISSING)
         if loans.duplicated:
             warnings.append(W_LOAN_PLANNED_DUPLICATE)
-        if average is None:
+        if not enough:
             warnings.append(W_FORECAST_SHORT_HISTORY)
-        band = average is not None and any(
+        band = enough and any(
             p.income_low != p.income_high or p.expense_low != p.expense_high for p in points
         )
         return {
@@ -271,11 +282,14 @@ class ForecastService(PlannedAgainstReal):
             "coverage": money(coverage),
             "horizon_months": horizon,
             "unplanned": None
-            if average is None
+            if not enough
             else {
-                "months": average.months,
-                "income": money(average.income),
-                "expense": money(average.expense),
+                "months": budget.history_months,
+                "income": money(unplanned_income),
+                "expense": money(unplanned_expense),
+                # with amounts the user accepted in the budget, or only the proposed ones
+                "accepted": budget.contingency_accepted or any(x.accepted for x in budget.lines),
+                "provisional": budget.provisional,
             },
             "points": [
                 {
@@ -627,7 +641,7 @@ class ForecastService(PlannedAgainstReal):
                 raise ForecastError("E_PLANNED_ACCOUNT")
         if data.holder_id is not None and session.get(m.Holder, data.holder_id) is None:
             raise ForecastError("E_HOLDER_NOT_FOUND")
-        values = data.model_dump()
+        values = data.model_dump(exclude={"replaces"})
         values["direction"] = m.PlannedDirection(data.direction)
         values["amount_kind"] = m.AmountKind(data.amount_kind)
         values["recurrence"] = m.Recurrence(data.recurrence)
@@ -655,15 +669,73 @@ class ForecastService(PlannedAgainstReal):
         session.flush()
         return row.id
 
+    def _replaceable(self, actor: Actor) -> list[dict[str, Any]]:
+        """What repeats, by its last movement, for the form of an item. With no session open."""
+        last = {s.charges[-1].movement_id: s for s in self._estimates.series(actor)}
+        with self._factory() as session:
+            rows = {
+                x.id: x
+                for x in session.scalars(select(m.Movement).where(m.Movement.id.in_(sorted(last))))
+            }
+        out = []
+        for ident, s in last.items():
+            row = rows.get(ident)
+            if row is None:
+                continue
+            key = text_key(self._secret, row.counterparty, row.description)
+            if key is None and row.counterparty:
+                key = cp_key(self._secret, row.counterparty)
+            if key is not None:
+                keys = {key, s.key[1]}
+                if row.counterparty:
+                    keys.add(cp_key(self._secret, row.counterparty))
+                out.append(
+                    {
+                        "id": ident,
+                        "direction": s.direction,
+                        "name": row.counterparty or row.description or "",
+                        "amount": money(
+                            sum((c.amount for c in s.charges[-s.per_period :]), Decimal(0))
+                        ),
+                        "currency": s.currency,
+                        "monthly": s.periodicity == "monthly",
+                        "key": key,
+                        "keys": keys,
+                    }
+                )
+        return sorted(out, key=lambda x: (x["direction"], x["name"].casefold(), x["id"]))
+
+    def _replaced_key(
+        self, actor: Actor, data: PlannedItemInput
+    ) -> tuple[str | None, frozenset[str]]:
+        """The key that is stored, and all those of the same payer."""
+        if not isinstance(data.replaces, int):
+            return None, frozenset()
+        per_year = len(data.months or ()) or {"monthly": 12, "none": 0}.get(data.recurrence, 1)
+        for x in self._replaceable(actor):
+            if x["id"] == data.replaces and x["direction"] == data.direction:
+                if x["monthly"] == (per_year > MONTHLY_OVER):
+                    return x["key"], frozenset(x["keys"])
+                break
+        raise ForecastError("E_PLANNED_REPLACES")
+
     def create_item(self, data: PlannedItemInput, actor: Actor) -> int:
         require_admin(actor)
+        key, _ = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
-            return self._new_item(session, data, m.PlannedOrigin.MANUAL, None)
+            return self._new_item(session, data, m.PlannedOrigin.MANUAL, key)
 
     def update_item(self, item_id: int, data: PlannedItemInput, actor: Actor) -> None:
         require_admin(actor)
+        key, same = self._replaced_key(actor, data)
         with acting_as(actor), self._factory.begin() as session:
             row = self._item(session, item_id)
+            if data.replaces != "keep" and (key is None or row.counterparty_key not in same):
+                if key is not None:
+                    row.origin = m.PlannedOrigin.MANUAL  # the key is no longer who pays it
+                row.counterparty_key = key
+            if data.replaces == "keep" and row.direction.value != data.direction:
+                row.counterparty_key = None
             if row.direction.value != data.direction and session.scalar(
                 select(m.PlannedLink.id)
                 .where(

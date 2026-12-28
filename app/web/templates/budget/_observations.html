@@ -1,0 +1,42 @@
+{#- Observations on spending (SPEC 16.3.7): included by the month of the budget, with
+    `observations` as `Observations.top` gives them. Payees are texts of movements: always
+    through `free_text`. -#}
+{% import "_macros.html" as ui with context %}
+
+{% macro sentence(o) -%}
+{%- set category = o.names[locale] if o.category_id else "" -%}
+{%- set payee = o.label | free_text -%}
+{%- if o.kind == "growth" -%}
+{{ (_("%(category)s: %(after)s a month in the last 3 months; before, %(before)s. That is %(year)s more a year.") | e) % {"category": category, "after": ui.money(o.after, o.base), "before": ui.money(o.before, o.base), "year": ui.money(o.figure, o.base)} }}
+{%- elif o.kind == "overrun" -%}
+{{ (_("%(category)s would end at %(total)s, %(over)s over the budget.") | e) % {"category": category, "total": ui.money(o.total, o.base), "over": ui.money(o.figure, o.base)} }}
+{%- elif o.kind == "price_rise" -%}
+{{ (_("%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year.") | e) % {"name": payee, "before": ui.money(o.before, o.currency), "after": ui.money(o.after, o.currency), "date": ui.fdate(o.since), "year": ui.money(o.total, o.currency)} }}
+{%- elif o.kind == "double_charge" -%}
+{%- if o.days -%}
+{{ (ngettext("Two equal charges of %(amount)s from %(name)s, %(n)s day apart.", "Two equal charges of %(amount)s from %(name)s, %(n)s days apart.", o.days) | e) % {"amount": ui.money(o.after, o.currency), "name": payee, "n": o.days} }}
+{%- else -%}
+{{ (_("Two equal charges of %(amount)s from %(name)s on the same day.") | e) % {"amount": ui.money(o.after, o.currency), "name": payee} }}
+{%- endif -%}
+{%- elif o.kind == "small_purchases" -%}
+{{ (ngettext("%(n)s purchase under %(limit)s adds up to %(total)s.", "%(n)s purchases under %(limit)s add up to %(total)s.", o.count) | e) % {"n": o.count, "limit": ui.money("10", o.base, decimals=0), "total": ui.money(o.figure, o.base)} }}
+{%- else -%}
+{{ (_("You have paid %(total)s in bank fees this year.") | e) % {"total": ui.money(o.figure, o.base)} }}
+{%- endif -%}
+{%- endmacro %}
+
+{% if observations %}
+{% call ui.card(_("Observations"), id="observations") %}
+<ul class="observations">
+  {% for o in observations %}
+  <li>
+    <p>{{ sentence(o) }}</p>
+    <div class="page-actions">
+      <a class="btn btn-secondary btn-sm" href="{{ base_path }}{{ o.href }}">{{ _("See the movements") }}<span class="sr-only">: {{ sentence(o) | striptags }}</span></a>
+      {% if is_admin %}{{ ui.action_button("/budget/observations/dismiss", _("Do not show again"), body={"kind": o.kind, "subject": o.subject, "month": (o.month | string)[:7]}) }}{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endcall %}
+{% endif %}

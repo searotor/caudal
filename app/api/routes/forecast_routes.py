@@ -6,24 +6,34 @@ dictionary; the pages also get the option lists of the forms (`lookups`).
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Literal
+from urllib.parse import urlencode
 
 from pydantic import Field
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 
 from app.api.access import A, V
 from app.api.body import Body, Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.render import respond
-from app.api.routes.common import actor_of, created, me, ok, parse_month, path_id, run, sv
+from app.api.routes.common import (
+    actor_of,
+    created,
+    me,
+    ok,
+    parse_month,
+    path_id,
+    run,
+    see_other,
+    sv,
+)
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.core.calc.planned_links import OccurrenceRef
-from app.forecast.service import SETTLE_MAX_DAYS, Group, LinkKey, PlannedItemInput
+from app.forecast.service import Group, LinkKey, PlannedItemInput
 
-LINKS_DEFAULT_DAYS = 90
 _GROUP_KEY = r"^([0-9a-f]{64}|[0-9]{1,20})$"
 
 
@@ -222,23 +232,19 @@ class ApplyBody(Model):
     to: date | None = None
 
 
+def _to_the_month(request: Request, month: str | None) -> RedirectResponse:
+    """The month of the budget took the place of these pages: same filters, new address."""
+    shown = parse_month(month) if month else sv(request).today()
+    kept = [(k, v) for k, v in request.query_params.multi_items() if k != "month"]
+    query = f"?{urlencode(kept)}" if kept else ""
+    base = getattr(request.state, "ingress_path", "")
+    return see_other(f"{base}/budget/{shown:%Y-%m}{query}")
+
+
 @route("GET", "/forecast/actual", V)
 async def forecast_actual(request: Request) -> Response:
     query = parse_query(ActualQuery, request)
-    actor = actor_of(request)
-    svc = sv(request)
-
-    def load() -> dict[str, Any]:
-        today = svc.today()
-        month = parse_month(query.month) if query.month else today.replace(day=1)
-        start = query.from_ or today - timedelta(days=LINKS_DEFAULT_DAYS)
-        # up to the furthest date that «Already received» can link: a link is never out of sight
-        end = query.to or today + timedelta(days=SETTLE_MAX_DAYS)
-        data = svc.forecast.actual(actor, month)
-        data["links"] = svc.forecast.links(actor, start, end, query.section, query.page)
-        return _lookups(request, data)
-
-    return respond(request, await run(load), page="forecast/actual.html")
+    return await run(_to_the_month, request, query.month)
 
 
 @route("POST", "/forecast/links/apply", A)
@@ -261,13 +267,8 @@ class SettleQuery(Model):
 
 @route("GET", "/forecast/settle", A)
 async def forecast_settle_page(request: Request) -> Response:
-    query = parse_query(SettleQuery, request)
-
-    def load() -> dict[str, Any]:
-        data = sv(request).forecast.settle_options(query.item_id, query.due, actor_of(request))
-        return _lookups(request, data)
-
-    return respond(request, await run(load), page="forecast/settle.html")
+    parse_query(SettleQuery, request)
+    return await run(_to_the_month, request, None)
 
 
 @route("POST", "/forecast/settle", A)

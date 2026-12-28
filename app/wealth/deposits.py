@@ -110,7 +110,7 @@ def _withdrawal_condition() -> Any:
 
 
 def _linked_elsewhere() -> Any:
-    """Movements an applied planned link or an applied match already explains."""
+    """Movements an applied planned link, an applied match or an advance already explains."""
     return (
         select(m.PlannedLink.movement_id)
         .where(m.PlannedLink.status == m.PlannedLinkStatus.APPLIED)
@@ -120,6 +120,7 @@ def _linked_elsewhere() -> Any:
                 m.MovementMatch.status == m.MatchStatus.APPLIED,
                 m.MovementMatch.second_id.is_not(None),
             ),
+            select(m.AdvanceItem.movement_id),
         )
     )
 
@@ -265,6 +266,7 @@ class DepositsService:
                     m.Movement.account_id.in_(sorted({d.account_id for d in open_rows})),
                     m.Movement.trade_date.between(start, end),
                     m.Movement.id.not_in(_taken_closes()),
+                    m.Movement.id.not_in(select(m.AdvanceItem.movement_id)),
                 )
                 .order_by(m.Movement.trade_date, m.Movement.id)
                 .limit(5_000)

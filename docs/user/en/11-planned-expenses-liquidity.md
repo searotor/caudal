@@ -14,6 +14,10 @@ electricity bill, an annual insurance. Each item has:
 - A **first date** and how it **repeats**: once, monthly, quarterly, every six months, yearly or **chosen
   months** (for example June and December; the first date must fall in one of them).
 - **Until** (optional) and whether it is **active**.
+- **What it replaces** (optional): something that already repeats and is going to change, such as the salary or the rent.
+  Until the first date of the item the one of now still counts; from then on, only the new one, even if someone else pays
+  or charges it. Set the **category** too, so that Caudal knows the new ones. If the first one comes more than 10% away
+  from what was planned, correct the amount of the item or link it.
 
 Invented example: "Home insurance", fixed expense of 420.00 EUR, first date 15/03/2027, yearly, category
 "Housing > Insurance".
@@ -91,7 +95,10 @@ The **Projection** tab draws three lines, month by month:
 - **Planned**: adds the planned income and subtracts the planned expenses.
 - **Estimated**: adds to the planned scenario the monthly average of what is not planned, over the last full
   months (up to 12). What a planned item already covers is not counted twice. It needs at least three full
-  months of movements. A one-off or finished item does not hide the history of its category. If there are variable amounts, a range is shown too.
+  months of movements. A one-off or finished item does not hide the history of its category.
+  If the item changes something that already repeats, say so in **What it replaces**. If you do not, Caudal takes it for the repeated charge of its category with
+  almost the same amount (up to 10% apart) or, if it is monthly and there is none, for a part of what you already spend
+  there. An item that starts later changes nothing until its first month. If there are variable amounts, a range is shown too.
 
 ## Planned against actual
 

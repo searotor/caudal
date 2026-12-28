@@ -20,6 +20,24 @@ Todas las versiones notables se documentan aquí. Formato basado en
   joining those that look alike. It runs on the user's machine and stores keys, not texts.
 - Initial categories: «Taxes» becomes «Taxes and fees», with two subcategories, and «Insurance» gains five. Migration 0023
   adopts the ones the user already has with those names and moves no movement.
+- Loans: disbursements and early repayments are linked to their movements on the Events tab, with proposals, several movements
+  for one event and choosing by hand. A linked disbursement is not income; of a repayment only the interest and the fee are expense.
+- Loans: an early repayment or a full repayment on any day, with the three ways a bank charges the interest up to that day.
+- Loans: a list of fees and expenses (appraisal, notary, registry, taxes, opening fee...), linked to their charges or taken
+  out of a disbursement, with what the loan costs in total. A linked charge keeps its category; what the bank took out of a
+  disbursement counts as an expense.
+- Budget of the month: Caudal proposes it from the movements and the user accepts or changes it. It says what is spent, what is
+  usual by now, how the month would end and what is still to come, and it only proposes changes, never makes them. It takes the
+  place of «Planned against actual», whose addresses lead to it. A planned item without a payer stands for the payment of its
+  category that is most like it, not for the whole category. The form of an item has «What it replaces», for a salary or a rent
+  that changes from a date on.
+- Advances to account for: money of someone else that goes through the accounts of the user. It is left out of income,
+  expenses, savings and budget, what is pending is taken from the net worth, and the received, spent and pending amounts are
+  always in view. It works the other way round too, when the user pays first.
+- Recurring expenses: everything charged again and again, with or without a category, how often, how much a year, price
+  changes, and an answer for each one: keep it, cancel it (Caudal warns if it is charged again) or it is not recurring.
+- Observations on spending: categories that grow, price rises, double charges, small purchases and bank fees, at most five at a
+  time, each with its movements and a way to dismiss it.
 
 ### Changed
 
@@ -38,8 +56,16 @@ Todas las versiones notables se documentan aquí. Formato basado en
   had just computed.
 - The Home Assistant sensors use the calculation of the summary, instead of repeating it at the same time that a page is
   opening. What they publish does not change.
+- Forecast: the estimated scenario and the estimated monthly savings come from an estimate for each category and month, with
+  the season of the year, the recurring charges and the whole payment of the loans. The other scenarios do not change.
+  Migration 0024 adds the tables of the budget, the advances and the expenses of the loans; keeps every link of a loan
+  payment in a wider table; and turns the opening fee of a loan into the first line of its expenses.
 - SQLAlchemy 2.1 and httpx 0.29.
 - Internal tidying: unused code removed, repeated code joined and four large files split.
+
+### Fixed
+
+- Loans: the payment after a grace period that starts after the signing was not calculated again. No other loan changes.
 
 ## [1.0.2] - 2026-12-26
 

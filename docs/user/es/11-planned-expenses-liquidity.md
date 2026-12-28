@@ -15,6 +15,10 @@ recibo de la luz, un seguro anual. Cada partida tiene:
 - **Primera fecha** y **repetición**: una vez, mensual, trimestral, semestral, anual o **meses concretos**
   (por ejemplo, junio y diciembre; la primera fecha debe caer en uno de ellos).
 - **Hasta** (opcional) y si está **activa**.
+- **A qué sustituye** (opcional): algo que ya se repite y va a cambiar, como el sueldo o el alquiler. Hasta la primera fecha
+  de la partida se sigue contando el de ahora y, desde entonces, solo el nuevo, aunque lo pague o lo cobre otro. Pon
+  también la **categoría**, para que Caudal reconozca los nuevos. Si el primero llega con más de un 10 % de diferencia
+  sobre lo previsto, corrige el importe de la partida o enlázalo.
 
 Ejemplo inventado: «Seguro del hogar», gasto fijo de 420,00 EUR, primera fecha 15/03/2027, anual, categoría
 «Vivienda > Seguros».
@@ -93,7 +97,10 @@ La pestaña **Proyección** dibuja tres líneas, mes a mes:
 - **Previsto**: suma los ingresos previstos y resta los gastos previstos.
 - **Estimado**: al escenario previsto le añade la media mensual de lo que no está previsto, de los últimos
   meses completos (hasta 12). Lo que ya cubre una partida no se cuenta dos veces. Hacen falta al menos tres
-  meses completos de movimientos. Una partida puntual o ya terminada no oculta el historial de su categoría. Si hay importes variables, se muestra además una banda.
+  meses completos de movimientos. Una partida puntual o ya terminada no oculta el historial de su categoría.
+  Si la partida cambia algo que ya se repite, dilo en **A qué sustituye**. Si no lo dices, Caudal entiende que es el cargo repetido de su categoría con
+  un importe casi igual (hasta un 10 % de diferencia) o, si es mensual y no hay ninguno, una parte de lo que ya gastas
+  en ella. Una partida que empieza más adelante no cambia nada hasta su primer mes. Si hay importes variables, se muestra además una banda.
 
 ## Previsto frente a real
 

@@ -284,6 +284,17 @@ async def provider_key_delete(request: Request) -> Response:
 # ----------------------------------------------------------------------------- wipe
 
 _WIPE_ORDER: Final = (
+    m.AdvanceItem,
+    m.Advance,
+    m.BudgetMonthLine,
+    m.BudgetMonth,
+    m.BudgetSpecial,
+    m.BudgetLine,
+    m.RecurringAnswer,
+    m.ObservationDismissal,
+    m.AccountUpToDate,
+    m.LoanCostMovement,
+    m.LoanCost,  # before the disbursement it was taken out of
     m.LoanPaymentLink,
     m.LoanEvent,
     m.LoanRatePeriod,

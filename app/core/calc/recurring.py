@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal
 from functools import lru_cache
-from typing import Literal
+from typing import Final, Literal
 
 from app.core.calc.cashflow import add_months, month_start
 from app.core.calc.forecast import (
@@ -398,3 +398,292 @@ def _periodicity(run: list[tuple[Decimal, date, int]]) -> dict[int, Periodicity]
         if month in marked
         for _, movement_id in found
     }
+
+
+# ---------------------------------------------------------------- what repeats (SPEC 16.3.3)
+
+SeriesKey = tuple[Literal["group", "text"], str]  # a counterparty group or a text of its own
+
+SERIES_MONTHS: Final = 25  # complete months read: two yearly charges and their margin
+VARIABLE_MONTHS: Final = 6
+VARIABLE_MIN: Final = 4
+VARIABLE_DAYS: Final = 10
+SHIFT_DAYS: Final = 10  # a charge this near its date belongs to the month of that date
+YEARLY_DAYS: Final = 15
+CHAIN_MONTHS: Final = 3  # after a rise or an extra pay, until the new amount comes three times
+YEARLY_MAX_MONTHS: Final = 2  # with charges in more months of the year it is not a yearly one
+POSSIBLE_MIN: Final = Decimal(50)
+PERIOD_MONTHS: Final[Mapping[Periodicity, int]] = {"monthly": 1, "quarterly": 3, "yearly": 12}
+
+
+@dataclass(frozen=True)
+class Charge:
+    movement_id: int
+    on: date
+    month: date  # the one it belongs to: a charge paid a few days early or late is of its date
+    amount: Money  # without sign, in the currency of the series
+    amount_base: Money
+    account_id: int
+    category_id: int | None
+
+
+@dataclass(frozen=True)
+class PriceChange:
+    before: Money
+    after: Money
+    on: date  # the first charge at the new price
+
+
+@dataclass(frozen=True)
+class RecurringSeries:
+    """Something that is charged or received again and again."""
+
+    direction: Direction
+    key: SeriesKey
+    currency: str
+    periodicity: Periodicity
+    variable: bool  # monthly with a different amount each time
+    possible: bool  # yearly seen only once: a question, not a receipt
+    day: int  # of the month, of the monthly and quarterly ones
+    anchors: tuple[date, ...]  # quarterly: a month of its step; yearly: a date per yearly charge
+    per_period: int  # charges in each month (1 or 2); 1 if it is not monthly
+    charges: tuple[Charge, ...]  # by (date, id)
+    data_until: date  # how far there is data of the account of the last charge
+
+    @property
+    def category_id(self) -> int | None:
+        return self.charges[-1].category_id
+
+    @property
+    def account_id(self) -> int:
+        return self.charges[-1].account_id
+
+    @property
+    def last_amount(self) -> Money:
+        """The amount of the last real charge, not the median."""
+        return self.charges[-1].amount
+
+    @property
+    def per_year(self) -> int:
+        if self.periodicity == "monthly":
+            return 12 * self.per_period
+        return 4 if self.periodicity == "quarterly" else len(self.anchors)
+
+    @property
+    def price_change(self) -> PriceChange | None:
+        """The last amount is not the one before, which had come at least twice."""
+        if self.variable or self.per_period > 1 or len(self.charges) < 3:
+            return None
+        first, before, last = self.charges[-3:]
+        if first.amount != before.amount or before.amount == last.amount:
+            return None
+        return PriceChange(before.amount, last.amount, last.on)
+
+    def alive(self, on: date) -> bool:
+        """Less than a period and a half since the last charge up to `on`, or up to where there
+        is data: a statement that was not loaded does not end anything."""
+        seen = min(on, self.data_until)
+        last = self.charges[-1].on
+        if self.periodicity == "yearly":
+            return seen < add_months(last, 18)
+        step = PERIOD_MONTHS[self.periodicity]
+        return seen < add_months(last, step + step // 2) + timedelta(days=15)
+
+    def dues(self, start: date, end: date) -> list[date]:
+        """Its dates within [start, end], both included; one per charge of the period."""
+        out: list[date] = []
+        month = month_start(start)
+        while month <= end:
+            if self.periodicity == "monthly":
+                found = [_on_day(month, self.day)] * self.per_period
+            elif self.periodicity == "quarterly":
+                step = month.month - self.anchors[0].month
+                found = [_on_day(month, self.day)] if step % 3 == 0 else []
+            else:
+                found = [_on_day(month, a.day) for a in self.anchors if a.month == month.month]
+            out += [due for due in found if start <= due <= end]
+            month = add_months(month, 1)
+        return out
+
+    def next_due(self, today: date) -> date | None:
+        """The first date that the last charge has not paid, also one that is a few days late."""
+        paid = self.charges[-1].on
+        start = max(today - timedelta(days=SHIFT_DAYS), paid + timedelta(days=SHIFT_DAYS + 1))
+        found = self.dues(start, add_months(start, 13))
+        return found[0] if found else None
+
+
+def _on_day(month: date, day: int) -> date:
+    return month.replace(day=min(day, calendar.monthrange(month.year, month.month)[1]))
+
+
+def day_gap(a: int, b: int) -> int:
+    """Days between two days of the month: the 30th and the 1st are neighbours."""
+    gap = abs(a - b)
+    return min(gap, 31 - gap)
+
+
+def _usual_day(days: Sequence[int]) -> int:
+    """The day that is nearest to all the others."""
+    return min(sorted(set(days)), key=lambda d: sum(day_gap(d, x) for x in days))
+
+
+def month_of(on: date, day: int) -> date:
+    """The month of the date nearest to `on` for something that is due every `day`, if it is
+    within `SHIFT_DAYS`; else its own."""
+    own = month_start(on)
+    best, gap = own, SHIFT_DAYS + 1
+    for month in (own, add_months(own, -1), add_months(own, 1)):
+        found = abs((on - _on_day(month, day)).days)
+        if found < gap:
+            best, gap = month, found
+    return best
+
+
+def _consecutive(counts: Mapping[date, int], amounts: Mapping[date, Decimal]) -> bool:
+    """Three months in a row with one or two charges of much the same amount, and since then a
+    month like that every month up to the last one."""
+    last = max(counts)
+    for k in range(CHAIN_MONTHS + 1):
+        window = _window(add_months(last, -k), MONTHLY_MIN)
+        if all(m in amounts for m in window):
+            reference = _median([amounts[m] for m in window])
+            if all(_within(amounts[m], reference) for m in window):
+                return True
+        if add_months(last, -k) not in amounts:
+            return False
+    return False
+
+
+def _yearly_anchors(rows: Sequence[CountedRow]) -> tuple[date, ...]:
+    """The dates that come back a year later, each one the older of its last two charges."""
+    dates = sorted({r.on for r in rows})  # by day: a day may have thousands of charges
+    last = month_start(dates[-1])
+    recent = [on for on in dates if month_start(on) > add_months(last, -12)]
+    if len({month_start(on) for on in recent}) > YEARLY_MAX_MONTHS:
+        return ()
+    out: list[date] = []
+    for on in recent:
+        year_ago = add_months(on, -12)
+        older = [x for x in dates if abs((x - year_ago).days) <= YEARLY_DAYS]
+        if older:
+            out.append(min(older, key=lambda x: (abs((x - year_ago).days), x)))
+    return tuple(sorted(set(out)))
+
+
+def _near_anchor(on: date, anchors: Iterable[date]) -> bool:
+    return any(
+        abs((on - add_months(a, 12 * k)).days) <= YEARLY_DAYS for a in anchors for k in range(-1, 4)
+    )
+
+
+@in_calc_context
+def detect_series(
+    rows: Sequence[CountedRow],
+    month: date,
+    *,
+    groups: Mapping[str, str] | None = None,
+    data_until: Mapping[int, date] | None = None,
+    yearly_categories: AbstractSet[int] = frozenset(),
+    months: Mapping[int, date] | None = None,
+) -> list[RecurringSeries]:
+    """Everything that repeats, also what stopped (`RecurringSeries.alive`), by the rules of SPEC
+    16.3.3 over the complete months before `month`. What came in `month` itself never makes or
+    breaks a series, it only is its last charge: the plan of a month does not change inside it.
+
+    `groups` is `text_key` -> key of its counterparty group; `months`, the month the user chose
+    for a movement. A refund is not a series. The order of `rows` does not matter."""
+    first = add_months(month_start(month), -SERIES_MONTHS)
+    found: dict[tuple[Direction, SeriesKey, str], list[CountedRow]] = defaultdict(list)
+    for r in rows:
+        if r.text_key is None or r.value <= 0 or r.on < first:
+            continue
+        group = (groups or {}).get(r.text_key)
+        key: SeriesKey = ("text", r.text_key) if group is None else ("group", group)
+        found[(r.side, key, r.currency)].append(r)
+    out: list[RecurringSeries] = []
+    for (direction, key, currency), mine in found.items():
+        mine.sort(key=lambda r: (r.on, r.movement_id))
+        before = [r for r in mine if r.on < month_start(month)]
+        if not before:
+            continue
+        day = _usual_day([r.on.day for r in before])
+        chosen = {
+            r.movement_id: (months or {}).get(r.movement_id) or month_of(r.on, day) for r in mine
+        }
+        counts: dict[date, int] = defaultdict(int)
+        totals: dict[date, Decimal] = defaultdict(lambda: ZERO)
+        for r in before:
+            counts[chosen[r.movement_id]] += 1
+            totals[chosen[r.movement_id]] += abs(r.amount)
+        amounts = {m: totals[m] for m, n in counts.items() if n <= RECUR_MAX_PER_MONTH}
+        last = max(counts)
+        single = [
+            r
+            for r in before
+            if counts[chosen[r.movement_id]] == 1
+            and chosen[r.movement_id] > add_months(last, -VARIABLE_MONTHS)
+        ]
+        year = [m for m in counts if m > add_months(last, -12)]
+        periodicity: Periodicity
+        anchors: tuple[date, ...] = ()
+        variable = possible = False
+        per_period = 1
+        if _consecutive(counts, amounts):
+            periodicity = "monthly"
+            typical = _median([Decimal(counts[m]) for m in year])
+            per_period = 2 if typical == RECUR_MAX_PER_MONTH else 1
+        elif (
+            len(single) >= VARIABLE_MIN
+            and max(day_gap(a.on.day, b.on.day) for a in single for b in single) <= VARIABLE_DAYS
+        ):
+            periodicity, variable = "monthly", True
+        elif (
+            len(year) >= QUARTERLY_MIN
+            and all(m in amounts for m in year)
+            and len({m.month % 3 for m in year}) == 1
+        ):
+            periodicity, anchors = "quarterly", (last,)
+        elif anchors := _yearly_anchors(before):
+            periodicity = "yearly"
+            near = {on for on in {r.on for r in mine} if _near_anchor(on, anchors)}
+            mine = [r for r in mine if r.on in near]
+        elif (
+            len(before) == 1
+            and direction == "expense"
+            and before[0].category_id in yearly_categories
+            and before[0].value >= POSSIBLE_MIN
+        ):
+            periodicity, possible, anchors = "yearly", True, (before[0].on,)
+        else:
+            continue
+        charges = tuple(
+            Charge(
+                r.movement_id,
+                r.on,
+                chosen[r.movement_id],
+                abs(r.amount),
+                abs(r.amount_base),
+                r.account_id,
+                r.category_id,
+            )
+            for r in mine
+        )
+        until = (data_until or {}).get(charges[-1].account_id, date.max)
+        out.append(
+            RecurringSeries(
+                direction,
+                key,
+                currency,
+                periodicity,
+                variable,
+                possible,
+                day,
+                anchors,
+                per_period,
+                charges,
+                until,
+            )
+        )
+    out.sort(key=lambda s: (s.direction, s.key, s.currency))
+    return out

@@ -1,0 +1,94 @@
+{#- What is charged again and again (SPEC 16.3.6). Labels are texts of movements: always through
+    `free_text`. -#}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/budget/recurring" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block title %}{{ _("Recurring expenses") }}{% endblock %}
+
+{% macro name(x) -%}
+{%- if x.label %}{{ x.label | free_text }}{% else %}<span class="muted">{{ _("A text with no movements now") }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro often(x) -%}
+{%- if x.possible %}{{ _("Possible yearly") }}
+{%- elif x.periodicity == "quarterly" %}{{ _("Every three months") }}
+{%- elif x.periodicity == "yearly" %}{% if x.per_year > 1 %}{{ ngettext("%(n)s time a year", "%(n)s times a year", x.per_year) % {"n": x.per_year} }}{% else %}{{ _("Yearly") }}{% endif %}
+{%- elif x.per_period > 1 %}{{ _("Twice a month") }}
+{%- elif x.variable %}{{ _("Monthly, variable amount") }}
+{%- else %}{{ _("Monthly") }}{% endif -%}
+{%- endmacro %}
+
+{% macro answer_name(value) -%}
+{%- if value == "keep" %}{{ _("I keep it") }}
+{%- elif value == "cancel" %}{{ _("I am going to cancel it") }}
+{%- else %}{{ _("It is not recurring") }}{% endif -%}
+{%- endmacro %}
+
+{% macro ident(x) -%}
+{%- set body = {"group_kind": x.group_kind, "group_key": x.group_key, "currency": x.currency} -%}
+{{ ui.action_button("/budget/recurring/answer/undo", _("Undo"), body=body) }}
+{%- endmacro %}
+
+{% macro review(x) -%}
+<details>
+  <summary class="btn btn-secondary btn-sm">{{ _("Review") }}<span class="sr-only"> {{ (x.label or "") | free_text }}</span></summary>
+  <div class="page-actions">
+    {%- for value in ["keep", "cancel", "not_recurring"] %}
+    {{ ui.action_button("/budget/recurring/answer", answer_name(value), body={"group_kind": x.group_kind, "group_key": x.group_key, "currency": x.currency, "answer": value}) }}
+    {%- endfor %}
+  </div>
+</details>
+{%- endmacro %}
+
+{% block content %}
+{% call ui.page_header(_("Recurring expenses"), _("Everything that is charged again and again, with or without a category, the dearest a year first.")) %}
+  {% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}/budget/recurring/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}
+{% endcall %}
+
+{% for x in data.charged %}
+<div class="alert alert-warning" role="status">{{ (_("You were going to cancel %(name)s, and it has been charged again: %(amount)s on %(date)s.") | e) % {"name": name(x), "amount": ui.money(x.amount, x.currency), "date": ui.fdate(x.on)} }}</div>
+{% endfor %}
+
+{% if data["items"] %}
+{% call ui.card() %}
+{% call ui.table(_("Recurring expenses"), [(_("Name"), false), (_("How often"), false), (_("Last charge"), true), (_("A year"), true), (_("Next charge"), false), (_("Your answer"), false)], rows=data["items"] | length, cls="row-cards") %}
+  {% for x in data["items"] %}
+  <tr>
+    <td class="cell-title">{{ name(x) }}<br><span class="muted">{{ x.category or _("Uncategorised") }}</span></td>
+    <td data-label="{{ _('How often') }}"><span>{{ often(x) }}</span></td>
+    <td class="num" data-label="{{ _('Last charge') }}"><span>{{ ui.money(x.last_amount, x.currency) }}<br><span class="muted">{{ ui.fdate(x.last_on) }}</span>
+      {%- if x.price_change %}<br>{{ (_("Before: %(amount)s") | e) % {"amount": ui.money(x.price_change.before, x.currency)} }}{% endif %}</span></td>
+    <td class="num" data-label="{{ _('A year') }}">{{ ui.money(x.yearly, x.currency) }}</td>
+    <td data-label="{{ _('Next charge') }}"><span>{{ ui.fdate(x.next_due) }}</span></td>
+    <td data-label="{{ _('Your answer') }}"><span>
+      {%- if x.charged_again %}{{ ui.badge(_("Charged again"), "bad") }}
+      {%- elif x.changed %}{{ ui.badge(_("New price since you kept it"), "warn") }}
+      {%- elif x.answer %}{{ ui.badge(answer_name(x.answer), "neutral") }}
+      {%- elif x.price_change %}{{ ui.badge(_("Price change"), "warn") }}{% endif %}
+      {%- if is_admin %}
+        {%- if not x.answer or x.changed %}{{ review(x) }}{% endif %}
+        {%- if x.answer %}{{ ident(x) }}{% endif %}
+      {%- endif %}</span></td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+{% else %}
+{{ ui.empty(_("Nothing repeats yet. A monthly charge is recognised after three months, a yearly one after two years.")) }}
+{% endif %}
+
+{% if data.others %}
+{% call ui.card(_("Answers about what is not on the list"), id="recurring-others") %}
+{% call ui.table(_("Answers about what is not on the list"), [(_("Name"), false), (_("Your answer"), false), (_("Answered on"), false)], rows=data.others | length, cls="row-cards") %}
+  {% for x in data.others %}
+  <tr>
+    <td class="cell-title">{{ name(x) }}</td>
+    <td data-label="{{ _('Your answer') }}"><span>{{ answer_name(x.answer) }}{% if is_admin %} {{ ident(x) }}{% endif %}</span></td>
+    <td data-label="{{ _('Answered on') }}"><span>{{ ui.fdate(x.answered_on) }}</span></td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}
