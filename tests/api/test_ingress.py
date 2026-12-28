@@ -120,9 +120,16 @@ def test_new_user_is_guest_and_sees_only_the_home(ingress: Harness) -> None:
 
 
 def test_viewer_cannot_post_anything(ingress: Harness) -> None:
-    # SPEC 9: the loan previews write nothing and are open to `viewer`; nothing else is.
+    # SPEC 9: the loan previews and the simulations of a portfolio write nothing and are open to `viewer`;
+    # nothing else is.
     # `writes=False` only says that no figure changes: the level is checked all the same
-    previews = ["/loans/preview", "/loans/{id:int}/events/preview", "/loans/{id:int}/rates/preview"]
+    previews = [
+        "/loans/preview",
+        "/loans/{id:int}/events/preview",
+        "/loans/{id:int}/rates/preview",
+        "/portfolios/reports/sale",
+        "/portfolios/{id:int}/buy",
+    ]
     assert sorted(d.path for d in ROUTES if not d.writes and d.access.role is Role.VIEWER) == (
         previews
     )

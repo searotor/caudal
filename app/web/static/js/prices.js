@@ -112,6 +112,67 @@
     });
   };
 
+  // Past prices from a file (SPEC 16.4.9): the preview, or the profiles that could read it.
+  function showProfiles(found) {
+    const kind = ["verified", "unverified", "offered"].find(function (k) {
+      return found[k].length > 0;
+    });
+    const shown = { verified: "several" }[kind] || kind || "none";
+    const box = $("ph-result");
+    box.querySelectorAll("[data-when]").forEach(function (node) {
+      node.hidden = node.dataset.when !== shown;
+    });
+    const list = $("ph-list");
+    list.replaceChildren();
+    (kind ? found[kind] : []).forEach(function (p) {
+      const button = C.el("button", {
+        type: "button",
+        class: "btn btn-secondary btn-sm",
+        text: $("tpl-ph").content.querySelector('[data-k="' + kind + '"]').textContent,
+      });
+      button.dataset.action = "price-history-" + kind;
+      button.dataset.profileId = p.profile_id ? String(p.profile_id) : "";
+      button.dataset.ref = p.ref || "";
+      button.dataset.sha = p.sha256;
+      list.appendChild(C.el("li", {}, [C.el("span", { text: p.name + " " }), button]));
+    });
+    box.hidden = false;
+    box.focus();
+  }
+
+  function loadHistory(button, profileId) {
+    C.guarded(button, async function () {
+      const data = new FormData(document.querySelector('[data-submit="price-history"]'));
+      if (profileId) {
+        data.set("profile_id", profileId);
+      }
+      const result = await C.api("/prices/" + iid + "/history", { form: data });
+      if (result.batch_id) {
+        C.goto("/import/" + result.batch_id + "?rows_offset=0");
+        return;
+      }
+      showProfiles(result);
+    });
+  }
+
+  C.submits["price-history"] = function () {
+    loadHistory($("ph-submit"), "");
+  };
+  C.actions["price-history-verified"] = function (button) {
+    loadHistory(button, button.dataset.profileId);
+  };
+  C.actions["price-history-unverified"] = function (button) {
+    C.goto("/profiles/" + button.dataset.profileId + "/verify");
+  };
+  C.actions["price-history-offered"] = function (button) {
+    C.guarded(button, async function () {
+      const added = await C.api("/profiles/catalog/add", {
+        json: { ref: button.dataset.ref, sha256: button.dataset.sha },
+      });
+      C.goto("/profiles/" + added.profile_id + "/verify");
+    });
+  };
+
   const watch = $("watch-toggle");
   if (watch) {
     watch.addEventListener("change", function () {

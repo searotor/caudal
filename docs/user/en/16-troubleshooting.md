@@ -283,6 +283,8 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_SCAN_RANGE` | The window is not valid: the start must not be after the end and it can span at most 30 years. |
 | `E_SETTLEMENT_HAS_MATCHES` | The settlement account cannot be removed or changed: some bank charges were ignored because that account already counts them. Undo those matches in Possible transfers > Applied and try again. |
 | `W_MATCH_TRUNCATED` | Too many saved movements look similar to the rows of this file, so no transfers or internal charges are proposed here. Use Possible transfers with a shorter window. |
+| `W_PRICE_MISMATCH` | The prices in the file do not look like the ones you already have for the same days: check the instrument, the currency and whether they are adjusted for a split. |
+| `W_TRIAL_NO_INSTRUMENT` | The file does not say which instrument its prices belong to. The trial reads it; to load it, open the instrument. |
 | `W_TRIAL_NO_ACCOUNT` | Trial without an account: the file is read, but it is not compared with your movements, so no duplicates are looked for. |
 | `W_SCAN_TRUNCATED` | There are too many movements in this window to compare them. Choose a shorter window. |
 | `E_PREVIEW_STALE` | The data changed since the preview. Reload the preview and review it again. |
@@ -424,6 +426,14 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal uses this category itself (interest, withholdings, loans), so it cannot be archived. You can add subcategories to it. |
 | `E_CATEGORY_INITIAL` | An initial category cannot be deleted. You can archive it. |
 | `E_CATEGORY_USED` | The category has movements, rules, planned items or subcategories, so it cannot be deleted. You can archive it. |
+| `E_PORTFOLIO_NAME` | There is already a portfolio with that name. Choose another one. |
+| `E_PORTFOLIO_POSITION` | A position cannot be added: it is in another portfolio, it no longer exists, or this portfolio is archived. Reload the page and choose again. |
+| `E_PORTFOLIO_SCOPE_LIMIT` | There are too many positions for one report. Choose a portfolio, a holder or an institution. |
+| `E_PORTFOLIO_TARGETS` | The targets must add up to exactly 100, or all be empty. |
+| `E_PORTFOLIO_BUY_ACCOUNT` | Choose the account that would receive the instrument you do not hold yet. |
+| `E_PORTFOLIO_VALUE` | A value is not valid. Check the name, the dates, the amounts (two decimals at most in a simulation) and the percentages. |
+| `E_REFERENCE_NAME` | There is already a reference with that name. Choose another one. |
+| `E_REFERENCE_PARTS` | Write either instruments whose weights add up to 100, or a yearly rate. |
 | `E_CATEGORY_NEEDS_CHILD` | Choose a subcategory of this category. |
 | `E_CATEGORY_NO_CHILDREN` | The category has no subcategories yet: create the first one by hand. |
 | `E_COUNTERPARTY_GROUP_NOT_FOUND` | The group does not exist. Reload the page. |
@@ -441,6 +451,8 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_MOVEMENT_NOT_FOUND` | The movement does not exist. |
 | `E_DUPLICATE_POSITION` | That account already has a position in this instrument. |
 | `E_PRICE_CONFLICT` | A different price already exists for that instrument and day. |
+| `E_PRICE_INSTRUMENT_REQUIRED` | This file does not say which instrument its prices belong to. Open the instrument and load it from «Past prices from a file». |
+| `E_PRICE_PROFILE_REQUIRED` | That profile does not read prices. Choose a price profile. |
 | `E_PRICE_NEW_INSTRUMENT` | A new instrument needs its details first. |
 | `E_PROJECTION_MONTHS` | The number of months is not valid. |
 | `E_PROJECTION_RETURN` | The expected return is not valid. |

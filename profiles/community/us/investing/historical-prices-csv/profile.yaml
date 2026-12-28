@@ -1,0 +1,50 @@
+columns:
+  date:
+    header: Date
+  price:
+    header: Price
+description: Price history of one instrument downloaded from the website in English. The file does not say which instrument it is, so it is loaded from the screen of the instrument.
+file:
+  delimiter: ','
+  encoding: utf-8-sig
+  sheets:
+    index: 1
+  type: csv
+fill_down: []
+formats:
+  date:
+  - '%b %d, %Y'
+  decimal: .
+  empty_values: []
+  excel_serial_dates: false
+  month_names: en
+  negative:
+  - leading_minus
+  strip: []
+  thousands: ','
+ignore_rows: []
+kind: prices
+match:
+  cells: []
+  headers:
+  - Date
+  - Price
+  - Open
+  - High
+  - Low
+  - Change %
+name: Investing.com - historical prices (CSV, English)
+prices:
+  on_conflict: keep
+schema: 1
+skip_if_empty: []
+table:
+  data_offset: 0
+  end:
+    at: last_row
+    skip_footer_rows: 0
+  header:
+    fill: right
+    row: 1
+    rows: 1
+  order: descending

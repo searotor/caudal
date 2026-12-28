@@ -223,7 +223,7 @@ lista cerrada: `€`→EUR, `$`→USD, `£`→GBP, `CHF`).
 | `counterparty` | texto | opcional | — | opcional | — | Ordenante o beneficiario (≤ 120 tras recortar, con `W_TEXT_TRUNCATED`). Un IBAN se guarda solo como `…` y sus 4 últimos caracteres. Solo se guarda y se usa en las reglas de categorización (`SPEC.md` 5.10); no interviene en `types` ni en la resolución de cuentas. Admite `join`. |
 | `external_id` | texto | opcional | — | opcional | — | Referencia de la entidad; mejora la deduplicación. |
 | `account_ref` | texto | opcional³ | opcional³ | opcional³ | — | Se resuelve con `account_alias`. |
-| `isin` | texto | uno de los cuatro⁴ | uno de los cuatro⁴ | — | uno de los cuatro⁹ | Se valida el dígito de control. |
+| `isin` | texto | uno de los cuatro⁴ | uno de los cuatro⁴ | — | opcional⁹ | Se valida el dígito de control. |
 | `ticker` | texto | ⁴ | ⁴ | — | ⁹ | |
 | `other_code` | texto | ⁴ | ⁴ | — | ⁹ | |
 | `name` | texto | ⁴ | ⁴ | — | ⁹ | Se resuelve con `instrument_alias`. |
@@ -253,8 +253,9 @@ lista cerrada: `€`→EUR, `$`→USD, `£`→GBP, `CHF`).
    y el movimiento se guarda con `amount = 0`.
 7. O `debit` y `credit`.
 8. Desde `columns`, desde `metadata` o, por defecto, la divisa de la cuenta de destino.
-9. Al menos uno de `isin`, `ticker`, `other_code` o `name`, desde `columns` o desde `metadata`
-   (ficheros con el histórico de un solo instrumento y su ISIN en la cabecera).
+9. Uno de `isin`, `ticker`, `other_code` o `name`, desde `columns` o desde `metadata`
+   (ficheros con el histórico de un solo instrumento y su ISIN en la cabecera). Sin ninguno, el
+   perfil solo se usa desde la pantalla del instrumento (§ 16).
 10. Si se mapea, tiene que coincidir con la divisa del instrumento (`E_CURRENCY`); si no, se usa
     la del instrumento.
 
@@ -464,6 +465,13 @@ Reglas de `kind: prices`:
 - Cada fila produce un precio `(instrumento, fecha, precio)`. **No se crean instrumentos**: los
   que no se resuelven (ISIN → ticker → `other_code` → `instrument_alias`) se asocian en la vista
   previa a uno existente o sus filas se descartan.
+- El identificador puede faltar: hay webs cuyos históricos no dicen de qué instrumento son. Un
+  perfil así solo sirve desde la pantalla del instrumento («Precios antiguos desde un fichero»,
+  `SPEC.md` 16.4.9), que pone el instrumento y la divisa. En la pantalla general se rechaza con
+  `E_PRICE_INSTRUMENT_REQUIRED`; la prueba de verificación sí lo lee (`W_TRIAL_NO_INSTRUMENT`).
+- Desde esa pantalla manda la elección del usuario y no `on_conflict`: de fábrica solo se rellenan
+  los días sin precio. Si el fichero sí nombra instrumentos, las filas de los demás se saltan.
+  `W_PRICE_MISMATCH` avisa si más de uno de cada diez días comunes se separa más de un 2 %.
 - Dos filas del mismo fichero con el mismo instrumento y la misma fecha: si el precio es igual,
   la segunda es `duplicate`; si es distinto, `E_PRICE_CONFLICT` en ambas.
 - Fechas con el rango general (§ 10) y nunca futuras (`E_DATE_RANGE`).
@@ -505,7 +513,7 @@ Además del tipo y el rango de cada clave (pydantic, `extra="forbid"`, modelos i
   `header.find`; `file.delimiter`, `encoding` y `quote` solo en los tipos que los admiten;
   `sheets.name` solo en XLS y XLSX; `decimal ≠ thousands`; tipos de `types` válidos para el
   `kind`; `by_sign` solo en `cash`; claves y campos prohibidos por `kind` (§ 3 y § 9), en
-  particular, en `prices`, `date`, `price` y un identificador de instrumento obligatorios; campos de `dedupe`, `fill_down`, `skip_if_empty` e
+  particular, en `prices`, `date` y `price` obligatorios (el identificador de instrumento, no: § 16); campos de `dedupe`, `fill_down`, `skip_if_empty` e
   `ignore_rows.field` mapeados; índices ≤ `max_columns`.
 - Un perfil que no valida no se guarda; el error indica la ruta de la clave
   (p. ej. `columns.units`) y el motivo, sin repetir el valor.
@@ -633,7 +641,7 @@ solo la instantánea del último saldo (0 movimientos).
 
 Avisos: `W_AMOUNT_COMPUTED`, `W_TEXT_TRUNCATED`, `W_FORMULA_NO_VALUE`, `W_DEDUPE_ORDINAL`,
 `W_DEDUPE_HIGH`, `W_BALANCE_CHECK_SKIPPED`, `W_BIDI_CHARS`, `W_FIELD_IGNORED`, `W_PRICE_KEPT`,
-`W_PRICE_JUMP`, `W_OPENING_SKIPPED`, `W_GRID_UNAVAILABLE` (el fichero es demasiado grande para
+`W_PRICE_JUMP`, `W_PRICE_MISMATCH`, `W_TRIAL_NO_INSTRUMENT`, `W_OPENING_SKIPPED`, `W_GRID_UNAVAILABLE` (el fichero es demasiado grande para
 editarlo en la vista previa: más de 50 000 filas, 200 columnas o 32 MiB; se importa igual),
 `W_ROW_EDITED_EARLIER` (la fila se corrigió o eliminó a mano en una importación anterior de este
 fichero y cuenta como duplicada), `W_POSSIBLE_DUPLICATE` (puede ser un movimiento ya importado con

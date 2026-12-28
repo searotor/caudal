@@ -51,6 +51,30 @@
 </section>
 {% endif %}
 
+{% if data.securities %}
+{% call ui.card(_("Broker fee per order"), id="broker-fee") %}
+{% set fee = data.broker_fee %}
+<p class="help">{{ _("Used to work out orders: the larger of the minimum and the fixed fee plus the percentage of the order, in %(c)s. Funds pay none.") % {"c": data.currency} }}</p>
+{% if is_admin %}
+{% set amount = "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)" %}
+{% call ui.form("/accounts/" ~ data.id ~ "/broker-fee", id="broker-fee-form", submit=_("Save fee"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("fixed", _("Fixed fee per order"), value=fee.fixed if fee else "", id="fee-fixed", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+    {{ ui.field("pct", _("Percentage of the order (%)"), value=fee.pct if fee else "", id="fee-pct", attrs={"pattern": "[0-9]{1,2}([.,][0-9]{1,4})?", "inputmode": "decimal"}) }}
+    {{ ui.field("minimum", _("Minimum per order"), value=fee.minimum if fee else "", id="fee-minimum", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+  </div>
+  <p class="help">{{ _("Leave the three empty if you do not know the fee.") }}</p>
+{% endcall %}
+{% elif fee %}
+<dl class="kv">
+  <dt>{{ _("Fixed fee per order") }}</dt><dd>{{ ui.money(fee.fixed, data.currency) }}</dd>
+  <dt>{{ _("Percentage of the order (%)") }}</dt><dd>{{ ui.pct(fee.pct, points=true) }}</dd>
+  <dt>{{ _("Minimum per order") }}</dt><dd>{{ ui.money(fee.minimum, data.currency) }}</dd>
+</dl>
+{% else %}{{ ui.empty(_("No fee written.")) }}{% endif %}
+{% endcall %}
+{% endif %}
+
 {% set pos = [] %}{% set cash = [] %}
 {% for h in data.holdings %}{% if h.instrument_id is none %}{% set _c = cash.append(h) %}{% else %}{% set _p = pos.append(h) %}{% endif %}{% endfor %}
 {#- A cash account shows its balance above; positions only if it holds instruments all the same. -#}

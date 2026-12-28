@@ -75,6 +75,9 @@ from app.mqtt.paho_transport import PahoTransport
 from app.mqtt.service import MqttService
 from app.mqtt.snapshot import build_snapshot
 from app.mqtt.supervisor import SupervisorClient
+from app.portfolios.analysis import PortfolioAnalysis
+from app.portfolios.planning import PlanningService
+from app.portfolios.service import PortfolioService
 from app.prices.http import GuardedHttpClient
 from app.prices.keys import FileProviderKeyStore
 from app.prices.price_csv import PriceCsvImporter
@@ -133,6 +136,9 @@ class Services:
     loan_links: LoanLinksService
     deposits: DepositsService
     networth: NetWorthService
+    portfolios: PortfolioService
+    planning: PlanningService
+    analysis: PortfolioAnalysis
     secret: bytes
     prices: SqlPriceService
     keys: FileProviderKeyStore
@@ -273,6 +279,10 @@ def build_services(
         ),
     )
     reconciler.household = summary.household
+    portfolios = PortfolioService(factory, summary.engine)
+    planning = PlanningService(
+        factory, summary.engine, portfolios, today or local_today_factory(factory)
+    )
     services = Services(
         config=config,
         paths=paths,
@@ -317,6 +327,9 @@ def build_services(
         loan_links=LoanLinksService(factory, today=today),
         deposits=deposits,
         networth=NetWorthService(factory, summary.engine, today=today),
+        portfolios=portfolios,
+        planning=planning,
+        analysis=PortfolioAnalysis(factory, summary.engine, planning),
         scheduler=scheduler,
         bulk=None,  # type: ignore[arg-type]  # set below (needs the change hook)
         maintenance=None,  # type: ignore[arg-type]

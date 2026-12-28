@@ -1,0 +1,145 @@
+{#- Pieces shared by the portfolio pages. Import with context. Money arrives as decimal text. -#}
+{% import "_macros.html" as ui with context %}
+
+{#- A gain or a loss with its sign and its word: never told apart only by colour. -#}
+{%- macro gain(value, currency=none) -%}
+{%- if value is none or value == "" -%}<span class="muted">-</span>
+{%- else -%}
+{%- set text = value | string -%}
+{%- set zero = (text | replace("-", "") | replace("0", "") | replace(".", "") | length) == 0 -%}
+<span class="pf-gain">{{ ui.money(value, currency, signed=true) }}{% if not zero %} <span class="pf-word">{{ _("loss") if text.startswith("-") else _("gain") }}</span>{% endif %}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- What is not known and where it is written: with it, the figure is not given. -#}
+{%- macro missing(items, lookups, portfolio_id=none) -%}
+{%- if items %}
+{% set iname = {} %}{% for i in lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+<div class="alert alert-warning" role="status">
+  <p><strong>{{ _("Some figures cannot be given. What is missing:") }}</strong></p>
+  <ul>
+  {% for m in items %}
+    {% set p = {"instrument": iname.get(m.instrument_id, "-"), "account": aname.get(m.account_id, "-"), "date": ui.fdate(m.on) | striptags} %}
+    <li>
+    {% if m.code == "price" %}{{ _("There is no price of %(instrument)s on or before %(date)s.") % p if m.on else _("There is no price of %(instrument)s.") % p }}{% if m.instrument_id %} <a href="{{ base_path }}/prices/{{ m.instrument_id }}">{{ _("Add its prices") }}</a>{% endif %}
+    {% elif m.code == "fx" %}{{ _("An exchange rate is missing for %(account)s, so it is left out.") % p }} <a href="{{ base_path }}/settings/providers">{{ _("Price providers") }}</a>
+    {% elif m.code == "annual_cost" %}{{ _("The yearly cost of %(instrument)s is not written.") % p }}{% if m.instrument_id %} <a href="{{ base_path }}/instruments/{{ m.instrument_id }}">{{ _("Write it on its page") }}</a>{% endif %}
+    {% elif m.code == "reference" %}{{ _("The portfolio has no reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose one") }}</a>
+    {% elif m.code == "targets" %}{{ _("The portfolio has no targets.") }}{% if portfolio_id %} <a href="{{ base_path }}/portfolios/{{ portfolio_id }}#targets">{{ _("Write them") }}</a>{% endif %}
+    {% elif m.code == "history" %}{{ _("There is less than a year of values.") }}
+    {% elif m.code == "negative_units" %}{{ _("%(instrument)s shows more units taken out of %(account)s than it had.") % p }} <a href="{{ base_path }}/movements?account_id={{ m.account_id }}">{{ _("Check its movements") }}</a>
+    {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Accounts of the orders without a broker fee written: their fee was counted as 0. -#}
+{%- macro no_fee(accounts, lookups) -%}
+{%- if accounts %}
+{% set aname = {} %}{% for a in lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+<div class="alert alert-info" role="status">
+  {% for a in accounts %}<p>{{ _("No fee is written for %(account)s: it was counted as 0.") % {"account": aname.get(a, "-")} }} <a href="{{ base_path }}/accounts/{{ a }}">{{ _("Write it on the account") }}</a></p>{% endfor %}
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Buying again what was sold at a loss not long ago. -#}
+{%- macro sold_with_loss(instruments, lookups) -%}
+{%- if instruments %}
+{% set iname = {} %}{% for i in lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+<div class="alert alert-warning" role="alert">
+  {% for i in instruments %}<p>{{ _("%(name)s was recently sold at a loss: adding to it now may stop that loss counting for the moment.") % {"name": iname.get(i, "-")} }}</p>{% endfor %}
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- The choice of what a report looks at, as a plain GET form. -#}
+{%- macro scope_options(selected, portfolios, lookups) %}
+<option value="all"{% if selected == "all" %} selected{% endif %}>{{ _("Everything") }}</option>
+{% for label, items, kind in [(_("Portfolios"), portfolios | rejectattr("archived") | list, "portfolio"), (_("Holders"), lookups.holders | rejectattr("archived") | list, "holder"), (_("Institutions"), lookups.institutions, "institution")] %}
+{% if items %}<optgroup label="{{ label }}">
+  {% for x in items %}{% set v = kind ~ ":" ~ x.id %}<option value="{{ v }}"{% if selected == v %} selected{% endif %}>{{ x.name }}</option>{% endfor %}
+</optgroup>{% endif %}
+{% endfor %}
+{% endmacro -%}
+
+{%- macro filters(report, query, portfolios, lookups, period=false, references=none, reference_id=none, percent=none) %}
+<form class="card form form-wide pf-filters" method="get" action="{{ base_path }}/portfolios/reports/{{ report }}" data-clean-get aria-label="{{ _('Filters') }}">
+  <div class="form-grid">
+    <div class="field"><label for="pf-scope">{{ _("What to look at") }}</label>
+      <select id="pf-scope" name="scope">{{ scope_options(query.scope, portfolios, lookups) }}</select></div>
+    {% if period %}
+    {{ ui.select("period", _("Period"), [("ytd", _("This year")), ("1y", _("Last 12 months")), ("5y", _("Last 5 years")), ("all", _("Since the start")), ("custom", _("Between two dates"))], selected=query.period, id="pf-period") }}
+    {{ ui.field("from", _("From"), type="date", value=query.get("from_") or "", id="pf-from", help=_("Only for «between two dates».")) }}
+    {{ ui.field("to", _("To"), type="date", value=query.to or "", id="pf-to") }}
+    {% endif %}
+    {% if references is not none %}
+    <div class="field"><label for="pf-reference">{{ _("Reference") }}</label>
+      <select id="pf-reference" name="reference_id"><option value="">{{ _("The one of the portfolio") }}</option>
+        {% for r in references %}<option value="{{ r.id }}"{% if r.id == reference_id %} selected{% endif %}>{{ r.name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    {% if percent %}
+    {{ ui.field(percent.name, percent.label, value=percent.value, id="pf-percent", help=percent.help, attrs={"inputmode": "decimal", "pattern": "-?[0-9]{1,3}([.][0-9]{1,4})?"}) }}
+    {% endif %}
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Show") }}</button></div>
+</form>
+{% endmacro -%}
+
+{#- Horizontal bars: the name and the figure are text; the drawing only repeats them. A loss
+    starts at zero and goes left. -#}
+{%- macro bar_list(rows, caption) %}
+<ul class="list-plain pf-bars" aria-label="{{ caption }}">
+  {% for label, figure, bar in rows %}
+  <li><span class="pf-bar-head"><span>{{ label }}</span><span>{{ figure }}</span></span>
+    <svg class="pf-bar" aria-hidden="true" focusable="false" width="100%" height="10"><rect class="track" x="0" y="0" width="100%" height="10"></rect><rect class="value" x="{{ bar.x }}%" y="0" width="{{ bar.width }}%" height="10"></rect></svg></li>
+  {% endfor %}
+</ul>
+{% endmacro -%}
+
+{#- Weight today and target, one over the other: the target is outlined, not only coloured. -#}
+{%- macro weight_bars(rows, caption) %}
+<p class="help">{{ _("Solid bar: the weight now. Outlined bar: the target.") }}</p>
+<ul class="list-plain pf-bars" aria-label="{{ caption }}">
+  {% for label, now, target in rows %}
+  <li><span class="pf-bar-head"><span>{{ label }}</span><span>{{ _("%(now)s now, target %(target)s") % {"now": ui.pct(now, points=true) | striptags, "target": ui.pct(target, points=true) | striptags} }}</span></span>
+    <svg class="pf-bar" aria-hidden="true" focusable="false" width="100%" height="18"><rect class="track" x="0" y="0" width="100%" height="8"></rect><rect class="value" x="0" y="0" width="{{ now or 0 }}%" height="8"></rect>{% if target is not none %}<rect class="target" x="0" y="10" width="{{ target }}%" height="7"></rect>{% endif %}</svg></li>
+  {% endfor %}
+</ul>
+{% endmacro -%}
+
+{%- macro order_note() -%}
+<p class="muted">{{ _("Caudal only works it out: you place the orders with your institution, at the price of that moment.") }}</p>
+{%- endmacro -%}
+
+{#- Create or change a reference: the rows of a mix add up to 100 (static/js/portfolios.js). -#}
+{%- macro reference_form(data, ref) %}
+{% set rid = ref.id if ref else "new" %}
+{% set parts = (ref.parts.items() | list) if ref else [] %}
+{% set options = [] %}{% for i in data.lookups.instruments if not i.archived %}{% set _o = options.append((i.id, i.name)) %}{% endfor %}
+{% call ui.form("/portfolios/references/" ~ ref.id if ref else "/portfolios/references", id="reference-" ~ rid, submit=_("Save reference"), cls="form-wide") %}
+  <div class="form-grid">
+    {{ ui.field("name", _("Name"), value=ref.name if ref else "", required=true, id="ref-name-" ~ rid, attrs={"maxlength": "80"}) }}
+    {{ ui.select("kind", _("Kind"), [("mix", _("Mix of instruments")), ("fixed", _("Fixed yearly rate"))], selected=("fixed" if ref and ref.annual_rate_pct is not none else "mix"), id="ref-kind-" ~ rid) }}
+    {{ ui.field("annual_rate_pct", _("Yearly rate (%), only for a fixed one"), value=ref.annual_rate_pct if ref and ref.annual_rate_pct is not none else "", id="ref-rate-" ~ rid, attrs={"inputmode": "decimal", "pattern": "-?[0-9]{1,3}([.,][0-9]{1,4})?"}) }}
+  </div>
+  <fieldset class="field" data-pf-sum>
+    <legend>{{ _("Instruments of the mix and their weights") }}</legend>
+    {% for n in range(6) %}
+    <div class="form-grid">
+      {{ ui.select("parts." ~ n ~ ".instrument_id", _("Instrument %(n)s") % {"n": n + 1}, options, selected=(parts[n][0] if parts | length > n else none), blank=_("None"), id="ref-" ~ rid ~ "-i" ~ n) }}
+      {{ ui.field("parts." ~ n ~ ".weight", _("Weight %(n)s (%%)") % {"n": n + 1}, value=(parts[n][1] if parts | length > n else ""), id="ref-" ~ rid ~ "-w" ~ n, attrs={"inputmode": "decimal", "data-pf-part": "", "pattern": "[0-9]{1,3}([.,][0-9]{1,2})?"}) }}
+    </div>
+    {% endfor %}
+    <p class="pf-sum" data-pf-total role="status" data-text="{{ _('Sum: %(sum)s %%. Missing to 100: %(left)s %%.') }}"></p>
+  </fieldset>
+{% endcall %}
+{% endmacro -%}
+
+{#- What some switches would do: only when everything ends inside do they bring it back. -#}
+{% macro switches(n, still) %}{% if still %}{{ ngettext("%(n)s switch between funds would bring it nearer to its targets.", "%(n)s switches between funds would bring it nearer to its targets.", n) % {"n": n} }} {{ ngettext("%(n)s position would still be outside its margin.", "%(n)s positions would still be outside their margin.", still) % {"n": still} }}{% else %}{{ ngettext("%(n)s switch between funds would bring the funds back to their targets.", "%(n)s switches between funds would bring the funds back to their targets.", n) % {"n": n} }}{% endif %}{% endmacro %}

@@ -560,7 +560,9 @@ class RowParser:
             raise _RowError("E_RANGE", "price")
         instrument = ctx.instrument()
         if instrument is None:
-            raise _RowError("E_REQUIRED", "isin")
+            if ctx.c.p.names_instrument:
+                raise _RowError("E_REQUIRED", "isin")
+            instrument = InstrumentKey()  # the instrument is the one of the screen (16.4.9)
         return ParsedPrice(ctx.rec.ref, instrument, on, price, ctx.currency("currency"))
 
     def _position(self, ctx: _Ctx) -> ParsedPosition:

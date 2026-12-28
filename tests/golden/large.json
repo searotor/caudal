@@ -175,7 +175,7 @@
  "responses": {
   "/": "4fdc6279f3b52c2e161fff992facc1ecab0a1725a93854b103c39f8c86eb9eaa",
   "/accounts": "61ab55f8051328c2a49e330b111d32f1baa2dce5a132dd137085ea27637eeb91",
-  "/accounts/8": "c70e1e6c4cfc3baea3025454c8fa48da43d863ad25ac671498f41d32d830a0dd",
+  "/accounts/8": "45da748237ce83784823d0bbcd171ac146c390fa2cfaf8956aad30a834104e01",
   "/assets": "1cdb98eae61d300b9bf9127d85423f79fdd291b348b52e3890879906168a1622",
   "/assets/1": "d0d2c7f18c370b9ab69e0a72bf805b4ca3c0a9af80c805e428bee5a9e3786f6e",
   "/assets/1/series.json?range=all": "e9968ab8364b19ceda1d1f44a5321d03e59b6516aa22be6cb42fecc26c776308",

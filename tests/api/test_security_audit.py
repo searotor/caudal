@@ -37,6 +37,7 @@ from starlette.testclient import TestClient
 
 from app.api.app import create_app
 from app.api.config import AppConfig
+from app.api.edge import body_limit
 from app.api.errors import FORBIDDEN_BODY
 from app.api.render import free_text
 from app.api.routes import instruments, load_all, movements, system
@@ -93,6 +94,8 @@ VIEWER_PREVIEWS = {
     ("POST", "/loans/preview"),
     ("POST", "/loans/{id:int}/rates/preview"),
     ("POST", "/loans/{id:int}/events/preview"),
+    ("POST", "/portfolios/reports/sale"),
+    ("POST", "/portfolios/{id:int}/buy"),
 }
 
 GET_EXPORTS = sorted(
@@ -200,6 +203,9 @@ def _seed(h: Harness) -> None:
         },
     )
     assert loan.status_code == 201, loan.text
+    own = {"name": f"={MARK} portfolio"}
+    r = h.call("admin", "POST", "/portfolios", headers=JSON, json_body=own)
+    assert r.status_code == 200, r.text
 
 
 def _build(tmp: Any, mode: Mode) -> Harness:
@@ -1479,3 +1485,8 @@ def test_movement_texts_are_isolated_everywhere(mode: Mode, tmp_path: Path) -> N
         "/reports?tab=counterparties",
     } <= marked, marked
     h.services.engine.dispose()
+
+
+def test_a_file_of_past_prices_has_the_limit_of_a_file() -> None:
+    assert body_limit("POST", "/prices/7/history") == body_limit("POST", "/prices/upload")
+    assert body_limit("POST", "/prices/7/history/x") == body_limit("POST", "/settings")

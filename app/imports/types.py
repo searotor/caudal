@@ -284,6 +284,9 @@ class NewInstrument:
 class ImportTarget:
     account_id: int | None = None  # required if the profile does not map account_ref
     as_of: date | None = None  # required in positions if it does not come from the file
+    # kind prices, from the screen of an instrument (SPEC 16.4.9): only its prices are read
+    instrument_id: int | None = None
+    replace_prices: bool = False  # with instrument_id: also replace the stored ones, not manual
 
 
 @dataclass(frozen=True, slots=True)
@@ -399,6 +402,10 @@ class ImportPreview:
     ambiguous_transfers: Sequence[SourceRef | int] = ()  # several candidates: the user chooses
     accepted_transfer_pairs: Sequence[tuple[SourceRef | int, SourceRef | int]] = ()
     needs_dedupe_ack: bool = False  # W_DEDUPE_HIGH not yet acknowledged
+    price_instrument_id: int | None = None  # the instrument whose screen loaded the file
+    # with it: days also stored, and of them those whose price differs by more than 2 %
+    price_common_days: int = 0
+    price_apart_days: int = 0
     flagged_prices: int = 0  # prices that will be stored with needs_review (> 25 % jump)
     profile_id: int | None = None
     file_sha256: str = ""
@@ -486,6 +493,26 @@ class ProposedProfile:
     kind: str
     sha256: str
     adapt: bool = False  # of another file type: it is offered to be copied for this one
+
+
+@dataclass(frozen=True, slots=True)
+class OfferedProfile:
+    """A profile of the catalog that fits an uploaded file and is not installed."""
+
+    ref: str
+    name: str
+    institution: str
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class PriceProfileProposals:
+    """The ``prices`` profiles that fit a file (SPEC 16.4.9). ``offered`` only when there is no
+    installed one."""
+
+    verified: Sequence[ProposedProfile] = ()
+    unverified: Sequence[ProposedProfile] = ()
+    offered: Sequence[OfferedProfile] = ()
 
 
 @dataclass(frozen=True, slots=True)

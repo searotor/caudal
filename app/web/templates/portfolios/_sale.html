@@ -1,0 +1,52 @@
+{#- The answer to «money to take out» (SPEC 16.4.3, report 4, and 16.4.6). -#}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% set s = data.sale %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{{ pf.missing(s.missing, data.lookups) }}
+{{ pf.no_fee(s.no_fee, data.lookups) }}
+{% set usable = s.lines | rejectattr("outcome", "none") | list %}
+{% if not s.lines %}{{ ui.empty(_("There are no positions in what you are looking at.")) }}
+{% else %}
+{% if s.missing %}{# the range would leave something out: only what each one gives #}
+{% elif usable %}
+<p class="pf-answer">{{ _("To take out") }} {{ ui.money(s.amount, cur) }}, {{ _("the gain or loss goes from") }} {{ pf.gain(usable[0].outcome.gain, cur) }} {{ _("to") }} {{ pf.gain(usable[-1].outcome.gain, cur) }}, {{ _("depending on the position.") }}</p>
+{% else %}<p class="pf-answer">{{ _("No position is large enough for that amount on its own.") }}</p>{% endif %}
+<p class="help">{{ _("Realised this year so far: gains %(gains)s, losses %(losses)s, interest and dividends %(income)s.") % {"gains": ui.money(s.year.gains, cur) | striptags, "losses": ui.money(s.year.losses, cur) | striptags, "income": ui.money(s.year.income, cur) | striptags} }} {{ _("The tax looks at the whole year, so these are the figures of the holder you chose or else of the whole household, without pension plans.") }}</p>
+{% call ui.card(_("Gain or loss by position"), id="sale-chart") %}
+  {% set rows = [] %}{% for l in s.lines %}{% set _r = rows.append((iname.get(l.instrument_id, "-") ~ " · " ~ aname.get(l.account_id, "-"), pf.gain(l.outcome.gain, cur) if l.outcome else _("Not enough"), data.bars[loop.index0])) %}{% endfor %}
+  {{ pf.bar_list(rows, _("Gain or loss by position")) }}
+{% endcall %}
+{% for l in s.lines %}
+{% set name = iname.get(l.instrument_id, "-") %}
+<section class="card pf-sale" aria-labelledby="sale-{{ loop.index }}">
+  <h3 id="sale-{{ loop.index }}">{{ name }} <span class="muted">{{ aname.get(l.account_id, "-") }}</span></h3>
+  {% if l.pension_plan %}<p>{{ _("A pension plan is left out: it is not taxed on the gain.") }}</p>
+  {% elif not l.outcome %}<p>{{ _("Not enough for that amount. Available:") }} {{ ui.money(l.available, cur) }}</p>
+  {% else %}{% set o = l.outcome %}
+  <dl class="kv">
+    <dt>{{ _("Units") }}</dt><dd>{{ ui.num(o.units, 0, 6) }}</dd>
+    <dt>{{ _("Cost of those units (oldest first)") }}</dt><dd>{{ ui.money(o.cost_base, cur) }}</dd>
+    {% if l.outcome_all_accounts %}
+    <dt>{{ _("Gain or loss, order of this account") }}</dt><dd>{{ pf.gain(o.gain, cur) }}</dd>
+    <dt>{{ _("Gain or loss, order of all your accounts") }}</dt><dd>{{ pf.gain(l.outcome_all_accounts.gain, cur) }}</dd>
+    {% else %}<dt>{{ _("Gain or loss") }}</dt><dd>{{ pf.gain(o.gain, cur) }}</dd>{% endif %}
+    <dt>{{ _("Fee of the order") }}</dt><dd>{{ ui.money(l.fee, cur) }}</dd>
+    <dt>{{ _("Realised this year, after it") }}</dt><dd>{{ pf.gain(data.year_after[loop.index0], cur) }}{% if l.outcome_all_accounts %} <span class="muted">{{ _("with the larger of the two gains") }}</span>{% endif %} <span class="units-line">{{ _("before:") }} {{ pf.gain(data.year_net, cur) }}</span></dd>
+    <dt>{{ _("Estimate of the tax") }}</dt><dd>{% if l.tax is not none %}{{ ui.money(l.tax, cur) }} <span class="muted">{{ _("with your percentage; it is not your tax return") }}</span>{% else %}<span class="muted">{{ _("No estimate.") }}</span> <a href="{{ base_path }}/settings#portfolios">{{ _("Settings") }}</a>{% endif %}</dd>
+  </dl>
+  {% if l.outcome_all_accounts %}<p class="alert alert-info">{{ _("The same holders have it in several accounts. The tax office may require the order of all of them.") }}</p>{% endif %}
+  {% set price = s.prices.get(l.instrument_id | string) %}{% if price %}<p class="help">{{ _("price of %(date)s") % {"date": ui.fdate(price.price_on) | striptags} }}{% if price.stale %} {{ ui.badge(_("Old price"), "warn") }}{% endif %}</p>{% endif %}
+  {% if l.repurchases %}
+  <div class="alert alert-warning"><p>{{ _("There are acquisitions close to this date: a loss could not be used for the moment.") }}</p>
+    <ul>{% for r in l.repurchases %}<li>{{ aname.get(r.account_id, "-") }}: {{ ui.fdate(r.on) }} ({{ ngettext("window of %(n)s month", "window of %(n)s months", r.months) % {"n": r.months} }})</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% set use = s.loss_use.get(l.account_id ~ "|" ~ l.instrument_id) %}
+  {% if use %}<p>{{ _("How the loss would be used: %(gains)s against gains of the year, %(income)s against interest and dividends, %(left)s for the next four years.") % {"gains": ui.money(use.against_gains, cur) | striptags, "income": ui.money(use.against_income, cur) | striptags, "left": ui.money(use.left, cur) | striptags} }} <span class="muted">{{ _("It only counts what is recorded in Caudal.") }}</span></p>
+  {% if (l.account_id ~ "|" ~ l.instrument_id) in data.prior_used %}<p>{{ _("Losses of earlier years: %(gains)s against gains of the year, %(income)s against interest and dividends, %(left)s still left.") % {"gains": ui.money(use.prior_against_gains, cur) | striptags, "income": ui.money(use.prior_against_income, cur) | striptags, "left": ui.money(use.prior_left, cur) | striptags} }}</p>{% endif %}{% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+{{ pf.order_note() }}
+{% endif %}

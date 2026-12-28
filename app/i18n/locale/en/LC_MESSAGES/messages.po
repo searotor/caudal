@@ -68,6 +68,10 @@ msgid "%(i)s instruments, %(n)s without a confirmed source"
 msgstr "%(i)s instruments, %(n)s without a confirmed source"
 
 #, python-format
+msgid "%(instrument)s shows more units taken out of %(account)s than it had."
+msgstr "%(instrument)s shows more units taken out of %(account)s than it had."
+
+#, python-format
 msgid "%(m)s movements, %(p)s profiles"
 msgstr "%(m)s movements, %(p)s profiles"
 
@@ -336,8 +340,26 @@ msgstr[0] "%(n)s portfolio not checked with the bank lately"
 msgstr[1] "%(n)s portfolios not checked with the bank lately"
 
 #, python-format
+msgid "%(n)s position is outside its margin."
+msgid_plural "%(n)s positions are outside their margin."
+msgstr[0] "%(n)s position is outside its margin."
+msgstr[1] "%(n)s positions are outside their margin."
+
+#, python-format
+msgid "%(n)s position of %(account)s."
+msgid_plural "%(n)s positions of %(account)s."
+msgstr[0] "%(n)s position of %(account)s."
+msgstr[1] "%(n)s positions of %(account)s."
+
+#, python-format
 msgid "%(n)s position snapshots, %(d)s accounts with pending differences"
 msgstr "%(n)s position snapshots, %(d)s accounts with pending differences"
+
+#, python-format
+msgid "%(n)s position would still be outside its margin."
+msgid_plural "%(n)s positions would still be outside their margin."
+msgstr[0] "%(n)s position would still be outside its margin."
+msgstr[1] "%(n)s positions would still be outside their margin."
 
 #, python-format
 msgid "%(n)s possible transfer not matched"
@@ -444,6 +466,18 @@ msgstr[0] "%(n)s subcategory"
 msgstr[1] "%(n)s subcategories"
 
 #, python-format
+msgid "%(n)s switch between funds would bring it nearer to its targets."
+msgid_plural "%(n)s switches between funds would bring it nearer to its targets."
+msgstr[0] "%(n)s switch between funds would bring it nearer to its targets."
+msgstr[1] "%(n)s switches between funds would bring it nearer to its targets."
+
+#, python-format
+msgid "%(n)s switch between funds would bring the funds back to their targets."
+msgid_plural "%(n)s switches between funds would bring the funds back to their targets."
+msgstr[0] "%(n)s switch between funds would bring the funds back to their targets."
+msgstr[1] "%(n)s switches between funds would bring the funds back to their targets."
+
+#, python-format
 msgid "%(n)s time a year"
 msgid_plural "%(n)s times a year"
 msgstr[0] "%(n)s time a year"
@@ -484,8 +518,24 @@ msgid "%(n)s without category: applying the rules in block would fill them."
 msgstr "%(n)s without category: applying the rules in block would fill them."
 
 #, python-format
+msgid "%(name)s was recently sold at a loss: adding to it now may stop that loss counting for the moment."
+msgstr "%(name)s was recently sold at a loss: adding to it now may stop that loss counting for the moment."
+
+#, python-format
 msgid "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
 msgstr "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
+
+#, python-format
+msgid "%(now)s now, target %(target)s"
+msgstr "%(now)s now, target %(target)s"
+
+#, python-format
+msgid "%(pct)s against %(target)s"
+msgstr "%(pct)s against %(target)s"
+
+#, python-format
+msgid "%(scope)s, on %(date)s."
+msgstr "%(scope)s, on %(date)s."
 
 #, python-format
 msgid "%(target)s has been made an administrator by %(by)s."
@@ -725,6 +775,13 @@ msgstr "A guided list to load your wealth and its history. Each step is marked w
 msgid "A leg of this transfer has no positive value, so its cost cannot be shared out."
 msgstr "A leg of this transfer has no positive value, so its cost cannot be shared out."
 
+msgid ""
+"A mix of instruments with their weights, readjusted each year, or a fixed yearly rate such as a "
+"deposit. Choose one with a risk like yours."
+msgstr ""
+"A mix of instruments with their weights, readjusted each year, or a fixed yearly rate such as a "
+"deposit. Choose one with a risk like yours."
+
 msgid "A movement of cash cannot be paired with one of securities."
 msgstr "A movement of cash cannot be paired with one of securities."
 
@@ -774,8 +831,18 @@ msgstr "A parameter for the provider is not valid."
 msgid "A payer that no longer appears"
 msgstr "A payer that no longer appears"
 
+msgid "A pension plan is left out: it is not taxed on the gain."
+msgstr "A pension plan is left out: it is not taxed on the gain."
+
 msgid "A planned item needs a category of its own kind."
 msgstr "A planned item needs a category of its own kind."
+
+msgid ""
+"A position cannot be added: it is in another portfolio, it no longer exists, or this portfolio is"
+" archived. Reload the page and choose again."
+msgstr ""
+"A position cannot be added: it is in another portfolio, it no longer exists, or this portfolio is"
+" archived. Reload the page and choose again."
 
 msgid "A positive number, for example 1,234.56."
 msgstr "A positive number, for example 1,234.56."
@@ -849,6 +916,9 @@ msgstr "A simulation with constant assumptions chosen by you. It is not a foreca
 msgid "A simulation, not a forecast: it extends your recent savings at the return you choose."
 msgstr "A simulation, not a forecast: it extends your recent savings at the return you choose."
 
+msgid "A single percentage that you choose. It is an estimate to compare options, not your tax return."
+msgstr "A single percentage that you choose. It is an estimate to compare options, not your tax return."
+
 msgid "A subcategory is over its limit"
 msgstr "A subcategory is over its limit"
 
@@ -908,6 +978,13 @@ msgstr "A trial without an account cannot be imported. Choose the account and im
 msgid "A value in the profile is not valid."
 msgstr "A value in the profile is not valid."
 
+msgid ""
+"A value is not valid. Check the name, the dates, the amounts (two decimals at most in a "
+"simulation) and the percentages."
+msgstr ""
+"A value is not valid. Check the name, the dates, the amounts (two decimals at most in a "
+"simulation) and the percentages."
+
 msgid "A value is out of range."
 msgstr "A value is out of range."
 
@@ -956,6 +1033,12 @@ msgstr "About the download the profile reads"
 
 msgid "Above the budget"
 msgstr "Above the budget"
+
+msgid "Above the limit"
+msgstr "Above the limit"
+
+msgid "Above their target and not switched"
+msgstr "Above their target and not switched"
 
 msgid "Absolute amount in the currency of the balance."
 msgstr "Absolute amount in the currency of the balance."
@@ -1015,6 +1098,9 @@ msgstr "Accepted in bulk"
 msgid "Access given in advance, not used yet"
 msgstr "Access given in advance, not used yet"
 
+msgid "According to the country and the kind"
+msgstr "According to the country and the kind"
+
 msgid "Account"
 msgstr "Account"
 
@@ -1030,6 +1116,9 @@ msgstr "Account for"
 
 msgid "Account reference"
 msgstr "Account reference"
+
+msgid "Account that receives the money"
+msgstr "Account that receives the money"
 
 msgid "Account the payments are charged to"
 msgstr "Account the payments are charged to"
@@ -1110,6 +1199,9 @@ msgstr "Adapt the profile to this file"
 msgid "Add"
 msgstr "Add"
 
+msgid "Add a holder first: a loss belongs to whoever had it."
+msgstr "Add a holder first: a loss belongs to whoever had it."
+
 msgid "Add a loan"
 msgstr "Add a loan"
 
@@ -1138,11 +1230,20 @@ msgstr "Add an event"
 msgid "Add an expense"
 msgstr "Add an expense"
 
+msgid "Add an instrument you do not hold yet"
+msgstr "Add an instrument you do not hold yet"
+
 msgid "Add an official series"
 msgstr "Add an official series"
 
+msgid "Add it and test it"
+msgstr "Add it and test it"
+
 msgid "Add it as an expense taken out"
 msgstr "Add it as an expense taken out"
+
+msgid "Add its prices"
+msgstr "Add its prices"
 
 msgid "Add or change a point"
 msgstr "Add or change a point"
@@ -1176,6 +1277,9 @@ msgstr "Add to the profile"
 
 msgid "Added as not verified. Verify it before using it."
 msgstr "Added as not verified. Verify it before using it."
+
+msgid "Adding at least this much brings every position within its margin:"
+msgstr "Adding at least this much brings every position within its margin:"
 
 msgid "Adjustment"
 msgstr "Adjustment"
@@ -1220,6 +1324,12 @@ msgid ""
 msgstr ""
 "After saving, you can check the first payment and the total interest on the loan page, and link "
 "the assets it pays for."
+
+msgid "After the switches, every position would be within its margin."
+msgstr "After the switches, every position would be within its margin."
+
+msgid "After the switches, some positions would still be outside their margin."
+msgstr "After the switches, some positions would still be outside their margin."
 
 msgid "Age table"
 msgstr "Age table"
@@ -1281,6 +1391,9 @@ msgstr "All that is owed on that date"
 msgid "All the advances"
 msgstr "All the advances"
 
+msgid "All the money that came in or went out, on its own date, put into the reference you choose."
+msgstr "All the money that came in or went out, on its own date, put into the reference you choose."
+
 msgid "All time"
 msgstr "All"
 
@@ -1295,6 +1408,9 @@ msgstr "Already paid"
 
 msgid "Already received"
 msgstr "Already received"
+
+msgid "Also replace the prices I already have"
+msgstr "Also replace the prices I already have"
 
 msgid ""
 "Alternative: a Portfolio Performance XML file covers steps 1 (partly), 2 and 4 (historical "
@@ -1314,6 +1430,10 @@ msgstr "Ambiguous"
 
 msgid "Amount"
 msgstr "Amount"
+
+#, python-format
+msgid "Amount (%(c)s)"
+msgstr "Amount (%(c)s)"
 
 msgid "Amount borrowed"
 msgstr "Amount borrowed"
@@ -1341,6 +1461,9 @@ msgstr "Amount to"
 
 msgid "Amount type"
 msgstr "Amount type"
+
+msgid "Amount typed"
+msgstr "Amount typed"
 
 msgid "Amounts of assets take at most two decimals."
 msgstr "Amounts of assets take at most two decimals."
@@ -1376,6 +1499,10 @@ msgid ""
 msgstr ""
 "An empty advance is in %(currency)s. For another currency, create it from the movements "
 "themselves: select them in Movements and choose «Assign to an advance»."
+
+#, python-format
+msgid "An exchange rate is missing for %(account)s, so it is left out."
+msgstr "An exchange rate is missing for %(account)s, so it is left out."
 
 #, python-format
 msgid ""
@@ -1582,6 +1709,12 @@ msgstr "Archive institution"
 msgid "Archive instrument"
 msgstr "Archive instrument"
 
+msgid "Archive it? It lets its positions go."
+msgstr "Archive it? It lets its positions go."
+
+msgid "Archive portfolio"
+msgstr "Archive portfolio"
+
 msgid "Archive this account? Its history is kept."
 msgstr "Archive this account? Its history is kept."
 
@@ -1768,6 +1901,9 @@ msgstr "Back to reconciliation"
 msgid "Back to the account"
 msgstr "Back to the account"
 
+msgid "Back to the allocation"
+msgstr "Back to the allocation"
+
 msgid "Back to the events"
 msgstr "Back to the events"
 
@@ -1788,6 +1924,9 @@ msgstr "Back to the report"
 
 msgid "Back to the start"
 msgstr "Back to the start"
+
+msgid "Back to the targets"
+msgstr "Back to the targets"
 
 msgid "Back to users"
 msgstr "Back to users"
@@ -1826,9 +1965,15 @@ msgstr "Base currency"
 msgid "Before saving (nothing is saved yet)"
 msgstr "Before saving (nothing is saved yet)"
 
+msgid "Before taking money out: what each position would leave as gain or loss."
+msgstr "Before taking money out: what each position would leave as gain or loss."
+
 #, python-format
 msgid "Before: %(amount)s"
 msgstr "Before: %(amount)s"
+
+msgid "Below its highest"
+msgstr "Below its highest"
 
 msgid "Between -20 and 20."
 msgstr "Between -20 and 20."
@@ -1869,6 +2014,9 @@ msgstr "Breakdown"
 
 msgid "Broker"
 msgstr "Broker"
+
+msgid "Broker fee per order"
+msgstr "Broker fee per order"
 
 msgid "Brokerage"
 msgstr "Brokerage"
@@ -1938,12 +2086,18 @@ msgstr ""
 msgid "By institution"
 msgstr "By institution"
 
+msgid "By instrument"
+msgstr "By instrument"
+
 msgid "By month"
 msgstr "By month"
 
 #, python-format
 msgid "By movement date, %(v)s: some movements have another value date. Either of the two is right."
 msgstr "By movement date, %(v)s: some movements have another value date. Either of the two is right."
+
+msgid "By quotation currency"
+msgstr "By quotation currency"
 
 msgid "By the order of the file"
 msgstr "By the order of the file"
@@ -1967,6 +2121,9 @@ msgid ""
 msgstr ""
 "CSV, XLS, XLSX or HTML table. The file is read in an isolated process and deleted right after the"
 " preview is built."
+
+msgid "CSV, XLS, XLSX or HTML table. You see a preview before anything is saved."
+msgstr "CSV, XLS, XLSX or HTML table. You see a preview before anything is saved."
 
 msgid "Calendar"
 msgstr "Calendar"
@@ -1992,6 +2149,10 @@ msgstr "Car"
 msgid "Cash"
 msgstr "Cash"
 
+#, python-format
+msgid "Cash above the deposit guarantee: %(n)s cases."
+msgstr "Cash above the deposit guarantee: %(n)s cases."
+
 msgid "Cash account"
 msgstr "Cash account"
 
@@ -2006,6 +2167,13 @@ msgstr "Cash accounts"
 
 msgid "Cash amount"
 msgstr "Cash amount"
+
+msgid "Cash and deposits by holder and institution"
+msgstr "Cash and deposits by holder and institution"
+
+#, python-format
+msgid "Cash and deposits of each holder in each institution, against %(limit)s. Funds do not count."
+msgstr "Cash and deposits of each holder in each institution, against %(limit)s. Funds do not count."
 
 msgid "Cash balance (account currency)"
 msgstr "Cash balance (account currency)"
@@ -2143,6 +2311,9 @@ msgstr ""
 "Caudal only proposes. Nothing changes until an administrator applies a proposal, and every "
 "applied match can be undone."
 
+msgid "Caudal only works it out: you place the orders with your institution, at the price of that moment."
+msgstr "Caudal only works it out: you place the orders with your institution, at the price of that moment."
+
 #, python-format
 msgid ""
 "Caudal uses the category «%(name)s» itself (interest, withholdings, loans or money between your "
@@ -2174,6 +2345,10 @@ msgstr "Cell {col} of row {row}"
 
 msgid "Change"
 msgstr "Change"
+
+#, python-format
+msgid "Change %(name)s"
+msgstr "Change %(name)s"
 
 msgid "Change against other periods"
 msgstr "Change against other periods"
@@ -2211,6 +2386,9 @@ msgstr "Change the usual amount"
 
 msgid "Change the withholding"
 msgstr "Change the withholding"
+
+msgid "Changed"
+msgstr "Changed"
 
 msgid "Changes apply immediately. Empty fields keep their current value."
 msgstr "Changes apply immediately. Empty fields keep their current value."
@@ -2271,6 +2449,9 @@ msgstr "Check %(name)s"
 msgid "Check and export"
 msgstr "Check and export"
 
+msgid "Check its movements"
+msgstr "Check its movements"
+
 msgid "Check when the bank charges the interest."
 msgstr "Check when the bank charges the interest."
 
@@ -2294,6 +2475,9 @@ msgstr "Choose a file first."
 
 msgid "Choose a period of at most two years."
 msgstr "Choose a period of at most two years."
+
+msgid "Choose a reference, or a portfolio that has one."
+msgstr "Choose a reference, or a portfolio that has one."
 
 msgid "Choose a series"
 msgstr "Choose a series"
@@ -2327,6 +2511,9 @@ msgstr "Choose something that repeats, of the same type and as often as the item
 
 msgid "Choose the account for this file."
 msgstr "Choose the account for this file."
+
+msgid "Choose the account that would receive the instrument you do not hold yet."
+msgstr "Choose the account that would receive the instrument you do not hold yet."
 
 msgid "Choose the charges"
 msgstr "Choose the charges"
@@ -2415,6 +2602,9 @@ msgstr "Commercial premises"
 msgid "Commodity"
 msgstr "Commodity"
 
+msgid "Common tax regime of Spain"
+msgstr "Common tax regime of Spain"
+
 msgid "Community"
 msgstr "Community"
 
@@ -2439,6 +2629,10 @@ msgstr "Compare with your bank"
 
 msgid "Compare with your bank or broker"
 msgstr "Compare with your bank or broker"
+
+#, python-format
+msgid "Compared only up to %(date)s."
+msgstr "Compared only up to %(date)s."
 
 msgid "Compared with the previous month, the same month of last year and the 12-month average."
 msgstr "Compared with the previous month, the same month of last year and the 12-month average."
@@ -2492,6 +2686,12 @@ msgstr "Computed cash"
 
 msgid "Computed units"
 msgstr "Computed units"
+
+msgid "Concentration"
+msgstr "Concentration"
+
+msgid "Concentration limit (%)"
+msgstr "Concentration limit (%)"
 
 msgid "Concept"
 msgstr "Concept"
@@ -2567,11 +2767,29 @@ msgstr "Corrected errors"
 msgid "Cost"
 msgstr "Cost"
 
+msgid "Cost by position"
+msgstr "Cost by position"
+
+msgid "Cost of each position"
+msgstr "Cost of each position"
+
 msgid "Cost of the loan"
 msgstr "Cost of the loan"
 
 msgid "Cost of the units (optional)"
 msgstr "Cost of the units (optional)"
+
+msgid "Cost of those units (oldest first)"
+msgstr "Cost of those units (oldest first)"
+
+msgid "Cost per year"
+msgstr "Cost per year"
+
+msgid "Costs"
+msgstr "Costs"
+
+msgid "Costs of the instruments"
+msgstr "Costs of the instruments"
 
 msgid "Count again"
 msgstr "Count again"
@@ -2638,6 +2856,12 @@ msgstr "Create instrument"
 msgid "Create it from the first row"
 msgstr "Create it from the first row"
 
+msgid "Create or choose a reference"
+msgstr "Create or choose a reference"
+
+msgid "Create portfolio"
+msgstr "Create portfolio"
+
 msgid "Create rule"
 msgstr "Create rule"
 
@@ -2655,6 +2879,9 @@ msgstr "Create the planned item"
 
 msgid "Create the rule and apply it"
 msgstr "Create the rule and apply it"
+
+msgid "Create this portfolio"
+msgstr "Create this portfolio"
 
 msgid "Create user"
 msgstr "Create user"
@@ -2697,6 +2924,9 @@ msgstr "Currency (ISO code)"
 
 msgid "Currency (empty: the account's)"
 msgstr "Currency (empty: the account's)"
+
+msgid "Currency effect"
+msgstr "Currency effect"
 
 msgid "Currency of the amounts."
 msgstr "Currency of the amounts."
@@ -2875,6 +3105,9 @@ msgstr "Delete all financial data"
 msgid "Delete empties the selected cells. Ctrl+C copies and Ctrl+V pastes."
 msgstr "Delete empties the selected cells. Ctrl+C copies and Ctrl+V pastes."
 
+msgid "Delete portfolio"
+msgstr "Delete portfolio"
+
 msgid "Delete row"
 msgstr "Delete row"
 
@@ -2921,8 +3154,14 @@ msgstr "Delete this planned item?"
 msgid "Delete this point?"
 msgstr "Delete this point?"
 
+msgid "Delete this portfolio? The movements stay."
+msgstr "Delete this portfolio? The movements stay."
+
 msgid "Delete this rate?"
 msgstr "Delete this rate?"
+
+msgid "Delete this reference?"
+msgstr "Delete this reference?"
 
 msgid "Delete this rule?"
 msgstr "Delete this rule?"
@@ -2949,6 +3188,12 @@ msgstr "Deliveries to classify"
 
 msgid "Deposit"
 msgstr "Deposit"
+
+msgid "Deposit guarantee"
+msgstr "Deposit guarantee"
+
+msgid "Deposit guarantee per holder and institution"
+msgstr "Deposit guarantee per holder and institution"
 
 msgid "Deposit maturity"
 msgstr "Deposit maturity"
@@ -3007,6 +3252,9 @@ msgstr "Difference in the payment"
 #, python-format
 msgid "Difference of %(amount)s"
 msgstr "Difference of %(amount)s"
+
+msgid "Difference of the reference:"
+msgstr "Difference of the reference:"
 
 msgid "Difference:"
 msgstr "Difference:"
@@ -3098,11 +3346,17 @@ msgstr "Dismiss"
 msgid "Dismissed"
 msgstr "Dismissed"
 
+msgid "Distance from the targets"
+msgstr "Distance from the targets"
+
 msgid "Dividend"
 msgstr "Dividend"
 
 msgid "Dividends"
 msgstr "Dividends"
+
+msgid "Do I depend too much on something?"
+msgstr "Do I depend too much on something?"
 
 msgid "Do not create it"
 msgstr "Do not create it"
@@ -3282,6 +3536,9 @@ msgstr ""
 "Each loan payment can be linked to the charge of the account: only the interest then counts as an"
 " expense."
 
+msgid "Each one answers a question. None of them changes anything."
+msgstr "Each one answers a question. None of them changes anything."
+
 msgid ""
 "Each one is over 150 and over what its category usually spends in a month. Nothing is set apart "
 "until you say so."
@@ -3304,6 +3561,9 @@ msgstr ""
 "Each planned date is compared with the one movement you link to it, not with everything you spend"
 " in its category. The deviation is what really came in or went out minus what was planned; it "
 "appears when the date is linked, or when it has passed without a movement."
+
+msgid "Each position of an account is in one portfolio at most."
+msgstr "Each position of an account is in one portfolio at most."
 
 msgid "Each text apart, exactly as written."
 msgstr "Each text apart, exactly as written."
@@ -3378,6 +3638,15 @@ msgstr "Effect"
 msgid "Effective level"
 msgstr "Effective level"
 
+msgid "Empty: no tax figure is shown anywhere."
+msgstr "Empty: no tax figure is shown anywhere."
+
+msgid "Empty: not written."
+msgstr "Empty: not written."
+
+msgid "Empty: nothing is highlighted."
+msgstr "Empty: nothing is highlighted."
+
 msgid "Empty: the current one. A month as 2025-03, a quarter as 2025-q1, a year as 2025."
 msgstr "Empty: the current one. A month as 2025-03, a quarter as 2025-q1, a year as 2025."
 
@@ -3448,8 +3717,21 @@ msgstr ""
 "Errors: {errors}. Warnings: {warnings}. Edited rows: {edited}. Inserted: {inserted}. Deleted: "
 "{deleted}."
 
+msgid "Estimate of the tax"
+msgstr "Estimate of the tax"
+
 msgid "Estimated"
 msgstr "Estimated"
+
+msgid "Estimated cost"
+msgstr "Estimated cost"
+
+msgid ""
+"Estimated cost: part of the position was entered with a cost that is an estimate, so its figures "
+"are approximate."
+msgstr ""
+"Estimated cost: part of the position was entered with a cost that is an estimate, so its figures "
+"are approximate."
 
 msgid "Estimated value"
 msgstr "Estimated value"
@@ -3475,11 +3757,17 @@ msgstr "Every movement of every account. Filter, categorise and correct them her
 msgid "Every payment on the last day of the month"
 msgstr "Every payment on the last day of the month"
 
+msgid "Every position is within its margin: nothing needs to move."
+msgstr "Every position is within its margin: nothing needs to move."
+
 msgid "Every six months"
 msgstr "Every six months"
 
 msgid "Every three months"
 msgstr "Every three months"
+
+msgid "Everything"
+msgstr "Everything"
 
 msgid "Everything that is charged again and again, with or without a category, the dearest a year first."
 msgstr "Everything that is charged again and again, with or without a category, the dearest a year first."
@@ -3585,6 +3873,21 @@ msgstr "Failures"
 msgid "Fair"
 msgstr "Fair"
 
+msgid "Fall (%)"
+msgstr "Fall (%)"
+
+msgid "Fall from the highest point"
+msgstr "Fall from the highest point"
+
+msgid "Fall from the highest point over time"
+msgstr "Fall from the highest point over time"
+
+msgid "Fall of shares to try (%)"
+msgstr "Fall of shares to try (%)"
+
+msgid "Falls"
+msgstr "Falls"
+
 msgid "February"
 msgstr "February"
 
@@ -3593,6 +3896,15 @@ msgstr "Fee"
 
 msgid "Fee (optional)"
 msgstr "Fee (optional)"
+
+msgid "Fee of the next order"
+msgstr "Fee of the next order"
+
+msgid "Fee of the order"
+msgstr "Fee of the order"
+
+msgid "Fee of this order"
+msgstr "Fee of this order"
 
 msgid "Fee refund"
 msgstr "Fee refund"
@@ -3612,8 +3924,17 @@ msgstr "Fees included"
 msgid "Fees of early repayments"
 msgstr "Fees of early repayments"
 
+msgid "Fees without an instrument"
+msgstr "Fees without an instrument"
+
+msgid "Fees, 12 months"
+msgstr "Fees, 12 months"
+
 msgid "Field"
 msgstr "Field"
+
+msgid "Figures are approximate: the price of the order will be another one."
+msgstr "Figures are approximate: the price of the order will be another one."
 
 msgid "Figures of the chart"
 msgstr "Figures of the chart"
@@ -3635,6 +3956,9 @@ msgstr "File type detected:"
 
 msgid "File with a profile"
 msgstr "File with a profile"
+
+msgid "File with the prices of this instrument"
+msgstr "File with the prices of this instrument"
 
 msgid "Filled in when you create a deposit. 0 = do not estimate any."
 msgstr "Filled in when you create a deposit. 0 = do not estimate any."
@@ -3731,6 +4055,9 @@ msgstr "Fixed expenses of %(month)s"
 msgid "Fixed expenses of the last month"
 msgstr "Fixed expenses of the last month"
 
+msgid "Fixed fee per order"
+msgstr "Fixed fee per order"
+
 msgid "Fixed income"
 msgstr "Fixed income"
 
@@ -3786,6 +4113,13 @@ msgstr ""
 "For someone who has never opened Caudal: they get the «viewer» level on their first access. The "
 "administrator level is never given in advance; give it from the list once they have entered."
 
+msgid ""
+"For the prices your provider does not give, usually the oldest ones: download the history from "
+"another website and load it here. Caudal does not connect to that website."
+msgstr ""
+"For the prices your provider does not give, usually the oldest ones: download the history from "
+"another website and load it here. Caudal does not connect to that website."
+
 msgid "Forecast"
 msgstr "Forecast"
 
@@ -3826,6 +4160,10 @@ msgstr "Frequency"
 msgid "From"
 msgstr "From"
 
+#, python-format
+msgid "From %(from)s to %(to)s the result is"
+msgstr "From %(from)s to %(to)s the result is"
+
 msgid "From a file"
 msgstr "From a file"
 
@@ -3837,6 +4175,9 @@ msgstr "From amount"
 
 msgid "From an import"
 msgstr "From an import"
+
+msgid "From the currency"
+msgstr "From the currency"
 
 #, python-format
 msgid ""
@@ -3851,6 +4192,9 @@ msgstr[0] ""
 msgstr[1] ""
 "From the estimate of the budget, worked out with %(n)s full months of movements: a monthly "
 "average of what neither the planned items nor the loans cover."
+
+msgid "From the instrument"
+msgstr "From the instrument"
 
 msgid "From the sale date the asset is worth nothing. Selling does not repay its loans."
 msgstr "From the sale date the asset is worth nothing. Selling does not repay its loans."
@@ -3873,6 +4217,9 @@ msgstr "Fund"
 msgid "Fund account"
 msgstr "Fund account"
 
+msgid "Funds"
+msgstr "Funds"
+
 msgid "Funds, ETFs, shares and other instruments Caudal knows about."
 msgstr "Funds, ETFs, shares and other instruments Caudal knows about."
 
@@ -3884,6 +4231,24 @@ msgstr "Gain"
 
 msgid "Gain of the year"
 msgstr "Gain of the year"
+
+msgid "Gain or loss"
+msgstr "Gain or loss"
+
+msgid "Gain or loss by position"
+msgstr "Gain or loss by position"
+
+msgid "Gain or loss of each position"
+msgstr "Gain or loss of each position"
+
+msgid "Gain or loss, order of all your accounts"
+msgstr "Gain or loss, order of all your accounts"
+
+msgid "Gain or loss, order of this account"
+msgstr "Gain or loss, order of this account"
+
+msgid "Gain that comes out"
+msgstr "Gain that comes out"
 
 msgid "Gains on fund redemptions"
 msgstr "Gains on fund redemptions"
@@ -3961,6 +4326,9 @@ msgstr "Gross interest of the year"
 msgid "Gross interest: no withholding has been taken off."
 msgstr "Gross interest: no withholding has been taken off."
 
+msgid "Group"
+msgstr "Group"
+
 msgid "Group by"
 msgstr "Group by"
 
@@ -4001,8 +4369,15 @@ msgstr "Hide subcategories of"
 msgid "High confidence"
 msgstr "High confidence"
 
+msgid "Highest before the fall"
+msgstr "Highest before the fall"
+
 msgid "Highest month"
 msgstr "Highest month"
+
+#, python-format
+msgid "Highlighted: what is above your limit of %(pct)s."
+msgstr "Highlighted: what is above your limit of %(pct)s."
 
 msgid "Historical data, not a forecast."
 msgstr "Historical data, not a forecast."
@@ -4061,6 +4436,18 @@ msgstr "How many months ahead the planned expenses are counted when the liquidit
 msgid "How many months into the future the projection is drawn."
 msgstr "How many months into the future the projection is drawn."
 
+msgid "How much can I lose?"
+msgstr "How much can I lose?"
+
+msgid "How much depends on one instrument, institution, class or currency."
+msgstr "How much depends on one instrument, institution, class or currency."
+
+msgid "How much goes to each position to keep my targets?"
+msgstr "How much goes to each position to keep my targets?"
+
+msgid "How much goes to each position, and what would move to get back to the targets."
+msgstr "How much goes to each position, and what would move to get back to the targets."
+
 msgid "How much of the change in net worth comes from saving and how much from returns, and a projection."
 msgstr "How much of the change in net worth comes from saving and how much from returns, and a projection."
 
@@ -4073,11 +4460,22 @@ msgstr "How often"
 msgid "How the amount is given"
 msgstr "How the amount is given"
 
+#, python-format
+msgid ""
+"How the loss would be used: %(gains)s against gains of the year, %(income)s against interest and "
+"dividends, %(left)s for the next four years."
+msgstr ""
+"How the loss would be used: %(gains)s against gains of the year, %(income)s against interest and "
+"dividends, %(left)s for the next four years."
+
 msgid "How the withholding is matched"
 msgstr "How the withholding is matched"
 
 msgid "How to show the portfolios"
 msgstr "How to show the portfolios"
+
+msgid "How would the same money have done in something simpler?"
+msgstr "How would the same money have done in something simpler?"
 
 msgid "I am going to cancel it"
 msgstr "I am going to cancel it"
@@ -4163,6 +4561,17 @@ msgstr ""
 "If one is a different movement, say so here: it is imported and Caudal forgets that answer when "
 "you confirm."
 
+#, python-format
+msgid "If shares and equity funds fell %(pct)s, you would lose %(amount)s of the %(value)s of today."
+msgstr "If shares and equity funds fell %(pct)s, you would lose %(amount)s of the %(value)s of today."
+
+msgid "If shares fell"
+msgstr "If shares fell"
+
+#, python-format
+msgid "If shares fell %(pct)s, you would lose %(amount)s."
+msgstr "If shares fell %(pct)s, you would lose %(amount)s."
+
 msgid "If the interest movement carries the tax, that is its withholding."
 msgstr "If the interest movement carries the tax, that is its withholding."
 
@@ -4177,6 +4586,13 @@ msgstr ""
 "If those charges are already imported in that account, its balance counts them twice until you "
 "accept them. When you confirm this import, this page offers to accept the safe ones at once; you "
 "can also do it in Possible transfers."
+
+msgid ""
+"If you leave it unchecked, only the days without a price are filled. Prices you entered by hand "
+"never change."
+msgstr ""
+"If you leave it unchecked, only the days without a price are filled. Prices you entered by hand "
+"never change."
 
 msgid "Ignore the row"
 msgstr "Ignore the row"
@@ -4238,6 +4654,9 @@ msgstr "In %(month)s you received %(amount)s more than usual from %(what)s."
 #, python-format
 msgid "In %(month)s you spent %(amount)s more than usual on %(what)s."
 msgstr "In %(month)s you spent %(amount)s more than usual on %(what)s."
+
+msgid "In 10 years"
+msgstr "In 10 years"
 
 msgid "In Home Assistant this is the language of the interface."
 msgstr "In Home Assistant this is the language of the interface."
@@ -4316,6 +4735,9 @@ msgstr ""
 msgid "In transit"
 msgstr "In transit"
 
+msgid "In your country a switch between funds is taxed like any other sale: there is no deferral."
+msgstr "In your country a switch between funds is taxed like any other sale: there is no deferral."
+
 msgid "Inactive"
 msgstr "Inactive"
 
@@ -4377,6 +4799,9 @@ msgstr "Incoming leg"
 msgid "Incoming legs"
 msgstr "Incoming legs"
 
+msgid "Index"
+msgstr "Index"
+
 msgid "Index plus spread"
 msgstr "Index plus spread"
 
@@ -4425,11 +4850,22 @@ msgstr "Institution"
 msgid "Institutions"
 msgstr "Institutions"
 
+#, python-format
+msgid "Institutions, classes or currencies above it: %(n)s."
+msgstr "Institutions, classes or currencies above it: %(n)s."
+
 msgid "Instrument"
 msgstr "Instrument"
 
+#, python-format
+msgid "Instrument %(n)s"
+msgstr "Instrument %(n)s"
+
 msgid "Instrument (empty for cash)"
 msgstr "Instrument (empty for cash)"
+
+msgid "Instrument effect"
+msgstr "Instrument effect"
 
 msgid "Instrument name"
 msgstr "Instrument name"
@@ -4442,6 +4878,9 @@ msgstr "Instruments and price sources"
 
 msgid "Instruments matched by the file"
 msgstr "Instruments matched by the file"
+
+msgid "Instruments of the mix and their weights"
+msgstr "Instruments of the mix and their weights"
 
 msgid "Instruments the file names"
 msgstr "Instruments the file names"
@@ -4611,8 +5050,16 @@ msgstr "It chooses its sheet in a way that cannot be reproduced."
 msgid "It comes from a row corrected in the preview of import %(n)s."
 msgstr "It comes from a row corrected in the preview of import %(n)s."
 
+#, python-format
+msgid "It costs %(total)s a year."
+msgstr "It costs %(total)s a year."
+
 msgid "It counts in your income and expenses"
 msgstr "It counts in your income and expenses"
+
+#, python-format
+msgid "It counts what is recorded as equity: %(amount)s."
+msgstr "It counts what is recorded as equity: %(amount)s."
 
 msgid "It does not count yet"
 msgstr "It does not count yet"
@@ -4632,6 +5079,12 @@ msgstr "It has no charge"
 
 msgid "It has no movements yet. Select them in Movements and choose «Assign to an advance»."
 msgstr "It has no movements yet. Select them in Movements and choose «Assign to an advance»."
+
+msgid "It has not fallen"
+msgstr "It has not fallen"
+
+msgid "It has not recovered yet."
+msgstr "It has not recovered yet."
 
 msgid "It has section rows."
 msgstr "It has section rows."
@@ -4654,11 +5107,20 @@ msgstr[1] "It includes %(n)s transfers between your own accounts, which are not 
 msgid "It is"
 msgstr "It is"
 
+msgid "It is a supposition, not a forecast: nothing is added or taken out in those years."
+msgstr "It is a supposition, not a forecast: nothing is added or taken out in those years."
+
 msgid "It is a transfer between your own accounts."
 msgstr "It is a transfer between your own accounts."
 
+msgid "It is all fees without an instrument."
+msgstr "It is all fees without an instrument."
+
 msgid "It is already in an advance. Take it out of it first."
 msgstr "It is already in an advance. Take it out of it first."
+
+msgid "It is already taken off the return."
+msgstr "It is already taken off the return."
 
 msgid "It is an operation with securities."
 msgstr "It is an operation with securities."
@@ -4731,6 +5193,9 @@ msgstr ""
 msgid "It no longer adds up to zero"
 msgstr "It no longer adds up to zero"
 
+msgid "It only counts what is recorded in Caudal."
+msgstr "It only counts what is recorded in Caudal."
+
 msgid "It opens or closes a deposit. Undo the deposit first."
 msgstr "It opens or closes a deposit. Undo the deposit first."
 
@@ -4739,6 +5204,10 @@ msgstr "It reads every sheet of the file."
 
 msgid "It recognises the file by the text of a particular cell."
 msgstr "It recognises the file by the text of a particular cell."
+
+#, python-format
+msgid "It recovered on %(date)s."
+msgstr "It recovered on %(date)s."
 
 msgid "It repays the whole loan: there are no more payments."
 msgstr "It repays the whole loan: there are no more payments."
@@ -4779,6 +5248,9 @@ msgstr "Its header takes more than one row."
 
 msgid "Its movements are not deleted: they leave the advance and count again as before."
 msgstr "Its movements are not deleted: they leave the advance and count again as before."
+
+msgid "Its positions are chosen on its page."
+msgstr "Its positions are chosen on its page."
 
 msgid "January"
 msgstr "January"
@@ -4928,6 +5400,22 @@ msgstr "Latest snapshot of each account"
 msgid "Leave From empty to see the last year. A long window takes longer."
 msgstr "Leave From empty to see the last year. A long window takes longer."
 
+msgid "Leave it as it is"
+msgstr "Leave it as it is"
+
+msgid "Leave the three empty if you do not know the fee."
+msgstr "Leave the three empty if you do not know the fee."
+
+msgid ""
+"Leaving them or reducing them, side by side. An estimate of the tax needs the percentage that you"
+" type in the settings; it is not your tax return."
+msgstr ""
+"Leaving them or reducing them, side by side. An estimate of the tax needs the percentage that you"
+" type in the settings; it is not your tax return."
+
+msgid "Left in cash"
+msgstr "Left in cash"
+
 msgid "Left out for lack of an exchange rate"
 msgstr "Left out for lack of an exchange rate"
 
@@ -5051,6 +5539,9 @@ msgstr "Loans"
 msgid "Loans on this asset"
 msgstr "Loans on this asset"
 
+msgid "Look at reducing what is above its target and is not switched"
+msgstr "Look at reducing what is above its target and is not switched"
+
 msgid "Look at the"
 msgstr "Look at the"
 
@@ -5067,6 +5558,21 @@ msgid "Looks like"
 msgstr "Looks like"
 
 #, python-format
+msgid "Losses of %(year)s"
+msgstr "Losses of %(year)s"
+
+msgid "Losses of earlier years still to be used"
+msgstr "Losses of earlier years still to be used"
+
+#, python-format
+msgid ""
+"Losses of earlier years: %(gains)s against gains of the year, %(income)s against interest and "
+"dividends, %(left)s still left."
+msgstr ""
+"Losses of earlier years: %(gains)s against gains of the year, %(income)s against interest and "
+"dividends, %(left)s still left."
+
+#, python-format
 msgid "Lots of %(a)s"
 msgstr "Lots of %(a)s"
 
@@ -5078,6 +5584,9 @@ msgstr "Lowercase letters, digits and underscores. It names the Home Assistant s
 
 msgid "Lowercase letters, numbers, - and _."
 msgstr "Lowercase letters, numbers, - and _."
+
+msgid "Lowest"
+msgstr "Lowest"
 
 msgid "Lowest month"
 msgstr "Lowest month"
@@ -5117,6 +5626,18 @@ msgstr "Maps a text of the file to a movement type. The rule is added to the tex
 
 msgid "March"
 msgstr "March"
+
+msgid "Margin"
+msgstr "Margin"
+
+msgid "Margin as part of the target (%)"
+msgstr "Margin as part of the target (%)"
+
+msgid "Margin in points"
+msgstr "Margin in points"
+
+msgid "Margin over the price of shares and ETF (%)"
+msgstr "Margin over the price of shares and ETF (%)"
 
 msgid "Mark"
 msgstr "Mark"
@@ -5191,6 +5712,10 @@ msgstr "Maturity entry missing"
 msgid "Maximum (optional)"
 msgstr "Maximum (optional)"
 
+#, python-format
+msgid "Maximum cost to reduce a share or ETF (%(c)s)"
+msgstr "Maximum cost to reduce a share or ETF (%(c)s)"
+
 msgid "Maximum rate (optional, %)"
 msgstr "Maximum rate (optional, %)"
 
@@ -5199,6 +5724,9 @@ msgstr "Maximum requests per day"
 
 msgid "May"
 msgstr "May"
+
+msgid "Measured on the return, so that money paid in does not hide them."
+msgstr "Measured on the return, so that money paid in does not hide them."
 
 #, python-format
 msgid ""
@@ -5213,6 +5741,12 @@ msgstr "Menu"
 
 msgid "Minimum (optional)"
 msgstr "Minimum (optional)"
+
+msgid "Minimum amount per order"
+msgstr "Minimum amount per order"
+
+msgid "Minimum per order"
+msgstr "Minimum per order"
 
 msgid "Minimum rate (optional, %)"
 msgstr "Minimum rate (optional, %)"
@@ -5234,6 +5768,9 @@ msgstr "Missing in the file"
 
 msgid "Missing:"
 msgstr "Missing:"
+
+msgid "Mix of instruments"
+msgstr "Mix of instruments"
 
 msgid "Mixed"
 msgstr "Mixed"
@@ -5273,6 +5810,12 @@ msgstr ""
 
 msgid "Money out"
 msgstr "Money out"
+
+msgid "Money to add"
+msgstr "Money to add"
+
+msgid "Money to take out"
+msgstr "Money to take out"
 
 msgid "Month"
 msgstr "Month"
@@ -5320,6 +5863,12 @@ msgstr "Months"
 msgid "Months (include the month of the first date)"
 msgstr "Months (include the month of the first date)"
 
+msgid "Months around a loss, listed securities"
+msgstr "Months around a loss, listed securities"
+
+msgid "Months around a loss, unlisted securities"
+msgstr "Months around a loss, unlisted securities"
+
 msgid "Months for the unplanned average"
 msgstr "Months for the unplanned average"
 
@@ -5328,6 +5877,13 @@ msgstr "Months marked with * may change:"
 
 msgid "Months with the initial rate"
 msgstr "Months with the initial rate"
+
+#, python-format
+msgid "More money went out than the reference would have had: it is compared only up to %(date)s."
+msgstr "More money went out than the reference would have had: it is compared only up to %(date)s."
+
+msgid "More options"
+msgstr "More options"
 
 #, python-format
 msgid ""
@@ -5393,6 +5949,12 @@ msgstr "Movements within %(n)s days of the date, the closest amounts first."
 msgid "Movements without a category this month"
 msgstr "Movements without a category this month"
 
+msgid "Moves from"
+msgstr "Moves from"
+
+msgid "Moves to"
+msgstr "Moves to"
+
 msgid "Moving averages of savings over 3 and 12 months. The table below has the same figures."
 msgstr "Moving averages of savings over 3 and 12 months. The table below has the same figures."
 
@@ -5401,6 +5963,12 @@ msgstr "Must change password"
 
 msgid "My account"
 msgstr "My account"
+
+msgid "My broker takes fractions of a unit"
+msgstr "My broker takes fractions of a unit"
+
+msgid "My portfolios"
+msgstr "My portfolios"
 
 msgid "My sessions"
 msgstr "My sessions"
@@ -5524,8 +6092,14 @@ msgstr "New paired transfer"
 msgid "New password"
 msgstr "New password"
 
+msgid "New portfolio"
+msgstr "New portfolio"
+
 msgid "New price since you kept it"
 msgstr "New price since you kept it"
+
+msgid "New reference"
+msgstr "New reference"
 
 msgid "New rows (will be imported)"
 msgstr "New rows (will be imported)"
@@ -5618,17 +6192,33 @@ msgstr "No earlier deposit"
 msgid "No error changed."
 msgstr "No error changed."
 
+msgid "No estimate."
+msgstr "No estimate."
+
 msgid "No expenses this month."
 msgstr "No expenses this month."
 
+#, python-format
+msgid "No fee is written for %(account)s: it was counted as 0."
+msgstr "No fee is written for %(account)s: it was counted as 0."
+
+msgid "No fee written."
+msgstr "No fee written."
+
 msgid "No fixed expenses this month."
 msgstr "No fixed expenses this month."
+
+msgid "No for the Basque Country and Navarre."
+msgstr "No for the Basque Country and Navarre."
 
 msgid "No interest this year."
 msgstr "No interest this year."
 
 msgid "No key"
 msgstr "No key"
+
+msgid "No limit is written, so nothing is highlighted."
+msgstr "No limit is written, so nothing is highlighted."
 
 msgid "No model: keeps the last valuation"
 msgstr "No model: keeps the last valuation"
@@ -5655,17 +6245,30 @@ msgstr "No open position."
 msgid "No operations."
 msgstr "No operations."
 
+msgid "No position is large enough for that amount on its own."
+msgstr "No position is large enough for that amount on its own."
+
 msgid "No possible transfers are left undecided around the dates of this import."
 msgstr "No possible transfers are left undecided around the dates of this import."
 
 msgid "No price: valued at the last operation"
 msgstr "No price: valued at the last operation"
 
+msgid ""
+"No profile recognizes the header of this file, so Caudal does not guess what each column is. You "
+"can create a price profile from it; the instrument does not have to be in the file."
+msgstr ""
+"No profile recognizes the header of this file, so Caudal does not guess what each column is. You "
+"can create a price profile from it; the instrument does not have to be in the file."
+
 msgid "No profiles have been downloaded."
 msgstr "No profiles have been downloaded."
 
 msgid "No recurring income or expenses were found."
 msgstr "No recurring income or expenses were found."
+
+msgid "No references yet."
+msgstr "No references yet."
 
 msgid "No sample row can be built from its type rules."
 msgstr "No sample row can be built from its type rules."
@@ -5697,6 +6300,9 @@ msgstr "None - cash"
 msgid "None, or the file says which"
 msgstr "None, or the file says which"
 
+msgid "Not answered"
+msgstr "Not answered"
+
 msgid "Not available"
 msgstr "Not available"
 
@@ -5715,6 +6321,12 @@ msgstr "Not computable"
 msgid "Not counted as income"
 msgstr "Not counted as income"
 
+msgid "Not enough"
+msgstr "Not enough"
+
+msgid "Not enough for that amount. Available:"
+msgstr "Not enough for that amount. Available:"
+
 #, python-format
 msgid "Not enough history: it starts on %(date)s."
 msgstr "Not enough history: it starts on %(date)s."
@@ -5722,8 +6334,17 @@ msgstr "Not enough history: it starts on %(date)s."
 msgid "Not extraordinary"
 msgstr "Not extraordinary"
 
+msgid "Not held yet"
+msgstr "Not held yet"
+
 msgid "Not known"
 msgstr "Not known"
+
+msgid "Not known: a comparison is of a portfolio that has a reference."
+msgstr "Not known: a comparison is of a portfolio that has a reference."
+
+msgid "Not known: no portfolio with targets has a position here."
+msgstr "Not known: no portfolio with targets has a position here."
 
 msgid "Not linked"
 msgstr "Not linked"
@@ -5734,6 +6355,12 @@ msgstr "Not monthly"
 msgid "Not needed"
 msgstr "Not needed"
 
+msgid "Not put forward: the cost is above the maximum of the portfolio."
+msgstr "Not put forward: the cost is above the maximum of the portfolio."
+
+msgid "Not put forward: the tax is not known."
+msgstr "Not put forward: the tax is not known."
+
 msgid "Not reliable yet:"
 msgstr "Not reliable yet:"
 
@@ -5742,6 +6369,9 @@ msgstr "Not used"
 
 msgid "Not verified"
 msgstr "Not verified"
+
+msgid "Not written"
+msgstr "Not written"
 
 msgid "Not yet"
 msgstr "Not yet"
@@ -5783,6 +6413,13 @@ msgstr "Nothing is pending: it can be closed."
 
 msgid "Nothing is planned in these days."
 msgstr "Nothing is planned in these days."
+
+msgid ""
+"Nothing is saved, and the amount is not kept in the history of the browser. Pension plans are "
+"left out."
+msgstr ""
+"Nothing is saved, and the amount is not kept in the history of the browser. Pension plans are "
+"left out."
 
 msgid ""
 "Nothing is sent anywhere: it is a download. To propose the profile, attach the zip to the "
@@ -5830,6 +6467,18 @@ msgstr ""
 "Nothing was saved: on that date Caudal does not compute the units shown on the page. Reload the "
 "page or, for an earlier date, type the figures."
 
+msgid "Nothing: already at or above its target."
+msgstr "Nothing: already at or above its target."
+
+msgid "Nothing: below the minimum per order."
+msgstr "Nothing: below the minimum per order."
+
+msgid "Nothing: less than one unit."
+msgstr "Nothing: less than one unit."
+
+msgid "Nothing: there is no price."
+msgstr "Nothing: there is no price."
+
 msgid "November"
 msgstr "November"
 
@@ -5854,6 +6503,22 @@ msgstr "Observations"
 
 msgid "October"
 msgstr "October"
+
+#, python-format
+msgid ""
+"Of the %(common)s days you already have, %(apart)s have a price more than 2 %% away from the one "
+"in the file."
+msgstr ""
+"Of the %(common)s days you already have, %(apart)s have a price more than 2 %% away from the one "
+"in the file."
+
+#, python-format
+msgid ""
+"Of the amount, %(fees)s go to fees and %(left)s stay in cash; the rest is shared out among the "
+"positions below."
+msgstr ""
+"Of the amount, %(fees)s go to fees and %(left)s stay in cash; the rest is shared out among the "
+"positions below."
 
 msgid "Off"
 msgstr "Off"
@@ -5901,6 +6566,9 @@ msgstr "One category"
 msgid "One column with a sign"
 msgstr "One column with a sign"
 
+msgid "One for each securities account that has none. Change the name if you like."
+msgstr "One for each securities account that has none. Change the name if you like."
+
 msgid "One leg to one"
 msgstr "One leg to one"
 
@@ -5927,6 +6595,16 @@ msgstr "Only for an account with no earlier movements: the declared position bec
 
 msgid "Only for positions, and optional in a trial: without it, today is used."
 msgstr "Only for positions, and optional in a trial: without it, today is used."
+
+msgid "Only for «between two dates»."
+msgstr "Only for «between two dates»."
+
+msgid ""
+"Only funds that can be switched without tax move; the rest stay as they are. A switch keeps the "
+"cost and the date of acquisition."
+msgstr ""
+"Only funds that can be switched without tax move; the rest stay as they are. A switch keeps the "
+"cost and the date of acquisition."
 
 msgid "Only matters with more than one bracket."
 msgstr "Only matters with more than one bracket."
@@ -5975,6 +6653,10 @@ msgstr ""
 msgid "Only the newest withdrawals are shown. Narrow the search to see the rest."
 msgstr "Only the newest withdrawals are shown. Narrow the search to see the rest."
 
+#, python-format
+msgid "Only the ones furthest above their target. Left out: %(n)s."
+msgstr "Only the ones furthest above their target. Left out: %(n)s."
+
 msgid "Only to propose the maturity entry better. The interest always comes from the real entry."
 msgstr "Only to propose the maturity entry better. The interest always comes from the real entry."
 
@@ -6000,6 +6682,13 @@ msgstr "Only what the institution withholds when it pays; your tax return is not
 
 msgid "Only when I ask for it"
 msgstr "Only when I ask for it"
+
+msgid ""
+"Only with Spain as the default country and this answer in the affirmative does Caudal show how a "
+"loss would be used."
+msgstr ""
+"Only with Spain as the default country and this answer in the affirmative does Caudal show how a "
+"loss would be used."
 
 msgid "Open"
 msgstr "Open"
@@ -6101,6 +6790,9 @@ msgstr ""
 msgid "Optional, except in «Other»."
 msgstr "Optional, except in «Other»."
 
+msgid "Optional. It is only used to look 10 years ahead."
+msgstr "Optional. It is only used to look 10 years ahead."
+
 msgid "Or give the maturity date instead."
 msgstr "Or give the maturity date instead."
 
@@ -6140,6 +6832,9 @@ msgstr "Outgoing leg"
 
 msgid "Outgoing legs"
 msgstr "Outgoing legs"
+
+msgid "Outside the margin"
+msgstr "Outside the margin"
 
 msgid "Outside the table"
 msgstr "Outside the table"
@@ -6230,6 +6925,9 @@ msgstr "Partial: up to today"
 msgid "Password"
 msgstr "Password"
 
+msgid "Past prices from a file"
+msgstr "Past prices from a file"
+
 msgid "Payment"
 msgstr "Payment"
 
@@ -6267,6 +6965,15 @@ msgstr "People who can sign in to this Caudal. The administrator chooses the lev
 
 msgid "Percentage"
 msgstr "Percentage"
+
+msgid "Percentage of the order (%)"
+msgstr "Percentage of the order (%)"
+
+msgid "Percentage to estimate the tax on a gain (%)"
+msgstr "Percentage to estimate the tax on a gain (%)"
+
+msgid "Percentages of the whole portfolio. Leave all empty, or make them add up to exactly 100."
+msgstr "Percentages of the whole portfolio. Leave all empty, or make them add up to exactly 100."
 
 msgid "Period"
 msgstr "Period"
@@ -6322,11 +7029,27 @@ msgstr "Points of the series"
 msgid "Points to review"
 msgstr "Points to review"
 
+msgid "Portfolio"
+msgstr "Portfolio"
+
 msgid "Portfolio Performance XML file"
 msgstr "Portfolio Performance XML file"
 
+msgid "Portfolio review"
+msgstr "Portfolio review"
+
+msgid "Portfolio views"
+msgstr "Portfolio views"
+
 msgid "Portfolios"
 msgstr "Portfolios"
+
+msgid "Portfolios and reports"
+msgstr "Portfolios and reports"
+
+#, python-format
+msgid "Portfolios with targets: %(all)s. Outside their margin: %(outside)s. Not known: %(unknown)s."
+msgstr "Portfolios with targets: %(all)s. Outside their margin: %(outside)s. Not known: %(unknown)s."
 
 msgid "Position"
 msgstr "Position"
@@ -6334,11 +7057,21 @@ msgstr "Position"
 msgid "Positions"
 msgstr "Positions"
 
+#, python-format
+msgid "Positions above your limit: %(n)s."
+msgstr "Positions above your limit: %(n)s."
+
 msgid "Positions at a date"
 msgstr "Positions at a date"
 
 msgid "Positions by account"
 msgstr "Positions by account"
+
+msgid "Positions of one or several accounts, followed and with targets of their own."
+msgstr "Positions of one or several accounts, followed and with targets of their own."
+
+msgid "Positions of the portfolio"
+msgstr "Positions of the portfolio"
 
 msgid ""
 "Positive; the sign is applied by the type. For a fee, tax or adjustment type the sign as entered "
@@ -6474,6 +7207,9 @@ msgstr "Prices in the file"
 msgid "Prices of the instrument"
 msgstr "Prices of the instrument"
 
+msgid "Prices of:"
+msgstr "Prices of:"
+
 msgid "Prices to review"
 msgstr "Prices to review"
 
@@ -6498,6 +7234,9 @@ msgstr "Principal of the first payment"
 
 msgid "Principal repaid"
 msgstr "Principal repaid"
+
+msgid "Print"
+msgstr "Print"
 
 msgid "Priority"
 msgstr "Priority"
@@ -6582,6 +7321,9 @@ msgstr "Proposed categories"
 
 msgid "Proposed joins"
 msgstr "Proposed joins"
+
+msgid "Proposed portfolios"
+msgstr "Proposed portfolios"
 
 msgid "Proposed transfers"
 msgstr "Proposed transfers"
@@ -6675,6 +7417,13 @@ msgstr "Realised gains"
 msgid "Realised gains by year"
 msgstr "Realised gains by year"
 
+#, python-format
+msgid "Realised this year so far: gains %(gains)s, losses %(losses)s, interest and dividends %(income)s."
+msgstr "Realised this year so far: gains %(gains)s, losses %(losses)s, interest and dividends %(income)s."
+
+msgid "Realised this year, after it"
+msgstr "Realised this year, after it"
+
 msgid "Reason"
 msgstr "Reason"
 
@@ -6720,6 +7469,9 @@ msgstr "Record a review"
 msgid "Record the sale"
 msgstr "Record the sale"
 
+msgid "Recorded fees"
+msgstr "Recorded fees"
+
 msgid ""
 "Records both legs at once: the cost and the acquisition date of the units travel with the "
 "transfer."
@@ -6727,11 +7479,20 @@ msgstr ""
 "Records both legs at once: the cost and the acquisition date of the units travel with the "
 "transfer."
 
+msgid "Recovered"
+msgstr "Recovered"
+
 msgid "Recurring expenses"
 msgstr "Recurring expenses"
 
 msgid "Redo"
 msgstr "Redo"
+
+msgid "Reduce it"
+msgstr "Reduce it"
+
+msgid "Reduce it by"
+msgstr "Reduce it by"
 
 msgid "Reduce the payment"
 msgstr "Reduce the payment"
@@ -6761,6 +7522,12 @@ msgstr "Reference price when new (optional)"
 
 msgid "Reference shared by the two sides of a transfer between accounts; it is used to pair them."
 msgstr "Reference shared by the two sides of a transfer between accounts; it is used to pair them."
+
+msgid "Reference to compare with"
+msgstr "Reference to compare with"
+
+msgid "References to compare with"
+msgstr "References to compare with"
 
 msgid "Refuse the sale: I will record the repayment first"
 msgstr "Refuse the sale: I will record the repayment first"
@@ -6836,6 +7603,9 @@ msgstr "Reports"
 msgid "Reports of the month"
 msgstr "Reports of the month"
 
+msgid "Reports on your portfolios"
+msgstr "Reports on your portfolios"
+
 msgid "Required for adjustments."
 msgstr "Required for adjustments."
 
@@ -6872,14 +7642,34 @@ msgstr "Restore institution"
 msgid "Restore instrument"
 msgstr "Restore instrument"
 
+msgid "Restore portfolio"
+msgstr "Restore portfolio"
+
 msgid "Result"
 msgstr "Result"
+
+#, python-format
+msgid ""
+"Result and comparison: the last 12 months. Falls: all there is. The money to take out supposes "
+"%(amount)s, and the fall of shares, %(pct)s."
+msgstr ""
+"Result and comparison: the last 12 months. Falls: all there is. The money to take out supposes "
+"%(amount)s, and the fall of shares, %(pct)s."
+
+msgid "Result by position"
+msgstr "Result by position"
 
 msgid "Result of the trial"
 msgstr "Result of the trial"
 
 msgid "Resulting rate"
 msgstr "Resulting rate"
+
+msgid "Return (TWR)"
+msgstr "Return (TWR)"
+
+msgid "Return and worst fall"
+msgstr "Return and worst fall"
 
 msgid "Return it to its category"
 msgstr "Return it to its category"
@@ -7033,6 +7823,9 @@ msgstr "SHA-256"
 msgid "Sale"
 msgstr "Sale"
 
+msgid "Sale and switch"
+msgstr "Sale and switch"
+
 msgid "Sale date"
 msgstr "Sale date"
 
@@ -7069,6 +7862,9 @@ msgstr "Save changes"
 msgid "Save deposit settings"
 msgstr "Save deposit settings"
 
+msgid "Save fee"
+msgstr "Save fee"
+
 msgid "Save key"
 msgstr "Save key"
 
@@ -7081,8 +7877,17 @@ msgstr "Save movement"
 msgid "Save note"
 msgstr "Save note"
 
+msgid "Save portfolio settings"
+msgstr "Save portfolio settings"
+
+msgid "Save positions"
+msgstr "Save positions"
+
 msgid "Save projection settings"
 msgstr "Save projection settings"
+
+msgid "Save reference"
+msgstr "Save reference"
 
 msgid "Save rule"
 msgstr "Save rule"
@@ -7095,6 +7900,9 @@ msgstr "Save settings"
 
 msgid "Save suggestion settings"
 msgstr "Save suggestion settings"
+
+msgid "Save targets"
+msgstr "Save targets"
 
 msgid "Save the budget month"
 msgstr "Save the budget month"
@@ -7117,6 +7925,9 @@ msgstr "Save tolerances"
 
 msgid "Save transfer"
 msgstr "Save transfer"
+
+msgid "Save yearly cost"
+msgstr "Save yearly cost"
 
 msgid ""
 "Saved movements that look like one transfer between your accounts, like the charge of an "
@@ -7371,6 +8182,9 @@ msgstr "Set up categories and rules for income and expenses, and apply them to t
 msgid "Settings"
 msgstr "Settings"
 
+msgid "Settings of the portfolio"
+msgstr "Settings of the portfolio"
+
 msgid "Settings saved"
 msgstr "Settings saved"
 
@@ -7388,6 +8202,9 @@ msgstr "Several entries fit"
 
 msgid "Several legs to one"
 msgstr "Several legs to one"
+
+msgid "Several of your profiles can read this file. Choose one."
+msgstr "Several of your profiles can read this file. Choose one."
 
 msgid "Several possible"
 msgstr "Several possible"
@@ -7413,6 +8230,12 @@ msgstr "Share of the debt (%)"
 
 msgid "Share of the selected holder"
 msgstr "Share of the selected holder"
+
+msgid "Share-out"
+msgstr "Share-out"
+
+msgid "Shares and ETF"
+msgstr "Shares and ETF"
 
 msgid "Sheet"
 msgstr "Sheet"
@@ -7530,8 +8353,17 @@ msgstr "Sold on"
 msgid "Sold or without units"
 msgstr "Sold or without units"
 
+msgid "Solid bar: the weight now. Outlined bar: the target."
+msgstr "Solid bar: the weight now. Outlined bar: the target."
+
+msgid "Solid line: yours. Dashed line: the reference."
+msgstr "Solid line: yours. Dashed line: the reference."
+
 msgid "Solve the point above first."
 msgstr "Solve the point above first."
+
+msgid "Some are old: update them first."
+msgstr "Some are old: update them first."
 
 msgid ""
 "Some banks count the interest of the interest-only payments by actual days and the rest by "
@@ -7545,6 +8377,9 @@ msgstr "Some decisions of the preview were dropped because their rows changed. R
 
 msgid "Some exchange rates are out of date or missing."
 msgstr "Some exchange rates are out of date or missing."
+
+msgid "Some figures cannot be given. What is missing:"
+msgstr "Some figures cannot be given. What is missing:"
 
 msgid "Some of those texts are not there any more. Reload the page and choose again."
 msgstr "Some of those texts are not there any more. Reload the page and choose again."
@@ -7721,6 +8556,10 @@ msgstr "Subcategory missing"
 msgid "Subtotal"
 msgstr "Subtotal"
 
+#, python-format
+msgid "Subtotal: %(group)s"
+msgstr "Subtotal: %(group)s"
+
 msgid "Subtype"
 msgstr "Subtype"
 
@@ -7741,14 +8580,27 @@ msgstr "Sum %(sum)s; difference %(diff)s (%(pct)s)."
 msgid "Sum of the legs"
 msgstr "Sum of the legs"
 
+#, python-format
+msgid "Sum: %(sum)s %%. Missing to 100: %(left)s %%."
+msgstr "Sum: %(sum)s %%. Missing to 100: %(left)s %%."
+
 msgid "Summary"
 msgstr "Summary"
+
+msgid "Switch without being taxed"
+msgstr "Switch without being taxed"
+
+msgid "Switches between funds"
+msgstr "Switches between funds"
 
 msgid "System"
 msgstr "System"
 
 msgid "TWR"
 msgstr "TWR"
+
+msgid "TWR (%)"
+msgstr "TWR (%)"
 
 msgid ""
 "TWR is the return of the period. The XIRR weighs how long each euro was invested: with less than "
@@ -7793,8 +8645,20 @@ msgstr "Taken out of the initial disbursement"
 msgid "Taken out: the bank paid you less because it kept this expense."
 msgstr "Taken out: the bank paid you less because it kept this expense."
 
+msgid "Target"
+msgstr "Target"
+
+msgid "Target (%)"
+msgstr "Target (%)"
+
+msgid "Targets"
+msgstr "Targets"
+
 msgid "Tax"
 msgstr "Tax"
+
+msgid "Tax and fees together. With 0, only what costs nothing is put forward."
+msgstr "Tax and fees together. With 0, only what costs nothing is put forward."
 
 msgid "Tax included"
 msgstr "Tax included"
@@ -7828,6 +8692,9 @@ msgstr "Test on a file"
 
 msgid "Test on the sample"
 msgstr "Test on the sample"
+
+msgid "Test the profile"
+msgstr "Test the profile"
 
 msgid "Test the rule"
 msgstr "Test the rule"
@@ -7914,6 +8781,10 @@ msgstr "That instrument already exists."
 msgid "That instrument has no movements in this account."
 msgstr "That instrument has no movements in this account."
 
+#, python-format
+msgid "That is %(pct)s of its value."
+msgstr "That is %(pct)s of its value."
+
 msgid ""
 "That is the original name of a category you renamed. Use that one, or confirm that you want "
 "another."
@@ -7952,6 +8823,9 @@ msgstr "That password is too common."
 msgid "That price source no longer exists."
 msgstr "That price source no longer exists."
 
+msgid "That profile does not read prices. Choose a price profile."
+msgstr "That profile does not read prices. Choose a price profile."
+
 msgid "That profile is not in the catalog."
 msgstr "That profile is not in the catalog."
 
@@ -7981,6 +8855,10 @@ msgstr "That user has already opened Caudal: change their level in the list."
 
 msgid "That user name already exists."
 msgstr "That user name already exists."
+
+#, python-format
+msgid "The %(common)s days you already have match the file."
+msgstr "The %(common)s days you already have match the file."
 
 msgid "The CSV file could not be read."
 msgstr "The CSV file could not be read."
@@ -8157,6 +9035,9 @@ msgstr "The catalog at GitHub is larger than Caudal accepts. Nothing has changed
 msgid "The catalog could not be read."
 msgstr "The catalog could not be read."
 
+msgid "The catalog has a profile for this file. Add it, test it with this same file and come back here."
+msgstr "The catalog has a profile for this file. Add it, test it with this same file and come back here."
+
 msgid "The catalog has no profiles yet."
 msgstr "The catalog has no profiles yet."
 
@@ -8223,6 +9104,12 @@ msgstr "The check found possible personal data in this profile. Review it before
 
 msgid "The columns of the CSV file are not the expected ones."
 msgstr "The columns of the CSV file are not the expected ones."
+
+msgid "The cost is within the maximum of the portfolio."
+msgstr "The cost is within the maximum of the portfolio."
+
+msgid "The costs of a fund are already taken off its return: do not subtract them again."
+msgstr "The costs of a fund are already taken off its return: do not subtract them again."
 
 msgid "The currencies differ: the difference is checked when you accept."
 msgstr "The currencies differ: the difference is checked when you accept."
@@ -8385,6 +9272,10 @@ msgstr ""
 msgid "The extraordinary movements are left out of the reference too."
 msgstr "The extraordinary movements are left out of the reference too."
 
+#, python-format
+msgid "The fee is over 1 % of the order: you may prefer to wait and gather more."
+msgstr "The fee is over 1 % of the order: you may prefer to wait and gather more."
+
 msgid ""
 "The fees and expenses of the loan: opening fee, appraisal, notary, registry, agency, taxes... "
 "Interest and the fees of early repayments have their own place and are added to the cost of the "
@@ -8400,11 +9291,25 @@ msgstr "The figures cannot be calculated with the current movements. Check the m
 msgid "The file could not be read safely."
 msgstr "The file could not be read safely."
 
+msgid ""
+"The file does not say which instrument its prices belong to. To load them, open the instrument "
+"and use «Past prices from a file»."
+msgstr ""
+"The file does not say which instrument its prices belong to. To load them, open the instrument "
+"and use «Past prices from a file»."
+
 msgid "The file encoding could not be read."
 msgstr "The file encoding could not be read."
 
 msgid "The file encoding is not valid."
 msgstr "The file encoding is not valid."
+
+msgid ""
+"The file has no day in common with the prices you have, so they cannot be compared. Check that it"
+" is the same instrument and the same currency."
+msgstr ""
+"The file has no day in common with the prices you have, so they cannot be compared. Check that it"
+" is the same instrument and the same currency."
 
 msgid "The file is not a valid Portfolio Performance export."
 msgstr "The file is not a valid Portfolio Performance export."
@@ -8452,8 +9357,18 @@ msgstr "The first row is exactly this one:"
 msgid "The folder does not pass the catalog checks, so there is nothing to download."
 msgstr "The folder does not pass the catalog checks, so there is nothing to download."
 
+msgid "The fund (TWR)"
+msgstr "The fund (TWR)"
+
 msgid "The group does not exist. Reload the page."
 msgstr "The group does not exist. Reload the page."
+
+msgid ""
+"The guide of the Spanish market supervisor also speaks of two months for funds; check which "
+"applies to you."
+msgstr ""
+"The guide of the Spanish market supervisor also speaks of two months for funds; check which "
+"applies to you."
 
 msgid "The guide of the community catalog explains how to write the folder."
 msgstr "The guide of the community catalog explains how to write the folder."
@@ -8582,6 +9497,10 @@ msgid "The language is not supported."
 msgstr "The language is not supported."
 
 #, python-format
+msgid "The largest position is %(name)s, %(pct)s of the total."
+msgstr "The largest position is %(name)s, %(pct)s of the total."
+
+#, python-format
 msgid ""
 "The last month is left out of the usual amounts, because an account is not loaded to its end. "
 "Import its statement to count it."
@@ -8633,6 +9552,9 @@ msgstr "The loan has linked payments. Undo them or archive the loan."
 
 msgid "The loan has too many reviews or events."
 msgstr "The loan has too many reviews or events."
+
+msgid "The margin is the smaller of this and the next one. Exactly at the margin is within it."
+msgstr "The margin is the smaller of this and the next one. Exactly at the margin is within it."
 
 msgid "The match does not exist."
 msgstr "The match does not exist."
@@ -8741,6 +9663,9 @@ msgstr ""
 msgid "The one it already had"
 msgstr "The one it already had"
 
+msgid "The one of the portfolio"
+msgstr "The one of the portfolio"
+
 msgid "The ones you use most"
 msgstr "The ones you use most"
 
@@ -8818,6 +9743,13 @@ msgstr "The payments on the last day of the month need a first payment on the la
 msgid "The people who own the accounts. Each account says what share belongs to each holder."
 msgstr "The people who own the accounts. Each account says what share belongs to each holder."
 
+msgid ""
+"The percentage in the key information document of the product. It is already taken off the price,"
+" so nothing is subtracted again: the costs report uses it."
+msgstr ""
+"The percentage in the key information document of the product. It is already taken off the price,"
+" so nothing is subtracted again: the costs report uses it."
+
 msgid "The percentages must add up to 100, or leave every holder empty."
 msgstr "The percentages must add up to 100, or leave every holder empty."
 
@@ -8854,6 +9786,19 @@ msgstr "The planned amount must be greater than zero."
 msgid "The planned item does not exist."
 msgstr "The planned item does not exist."
 
+msgid "The portfolio (TWR)"
+msgstr "The portfolio (TWR)"
+
+msgid "The portfolio has no reference."
+msgstr "The portfolio has no reference."
+
+msgid "The portfolio has no targets."
+msgstr "The portfolio has no targets."
+
+#, python-format
+msgid "The position that weighs most in it is %(name)s, with"
+msgstr "The position that weighs most in it is %(name)s, with"
+
 msgid "The preview of this import cannot be shown (it comes from another kind of file)."
 msgstr "The preview of this import cannot be shown (it comes from another kind of file)."
 
@@ -8877,6 +9822,13 @@ msgstr "The price provider does not exist."
 
 msgid "The price provider is disabled. Enable it in Settings."
 msgstr "The price provider is disabled. Enable it in Settings."
+
+msgid ""
+"The prices in the file do not look like the ones you already have for the same days. It may be "
+"another instrument, another currency, or prices adjusted for a split."
+msgstr ""
+"The prices in the file do not look like the ones you already have for the same days. It may be "
+"another instrument, another currency, or prices adjusted for a split."
 
 msgid "The priority must be between 1 and 9."
 msgstr "The priority must be between 1 and 9."
@@ -8985,6 +9937,9 @@ msgstr "The provider took too long to answer."
 msgid "The provider tried to redirect the request."
 msgstr "The provider tried to redirect the request."
 
+msgid "The quotation currency is not the real exposure: a world fund in euros holds many dollars."
+msgstr "The quotation currency is not the real exposure: a world fund in euros holds many dollars."
+
 msgid "The range of the bulk change is not valid."
 msgstr "The range of the bulk change is not valid."
 
@@ -9008,6 +9963,9 @@ msgstr "The request is too large."
 
 msgid "The request type is not supported."
 msgstr "The request type is not supported."
+
+msgid "The result is"
+msgstr "The result is"
 
 msgid "The resulting rate is outside the range from -10 % to 100 %."
 msgstr "The resulting rate is outside the range from -10 % to 100 %."
@@ -9059,6 +10017,12 @@ msgstr "The rule text must be lower case, without extra spaces."
 
 msgid "The same as the loan"
 msgstr "The same as the loan"
+
+msgid "The same fall today"
+msgstr "The same fall today"
+
+msgid "The same holders have it in several accounts. The tax office may require the order of all of them."
+msgstr "The same holders have it in several accounts. The tax office may require the order of all of them."
 
 msgid "The sample file could not be used."
 msgstr "The sample file could not be used."
@@ -9117,6 +10081,12 @@ msgstr ""
 "The setup token is written to the log the first time Caudal starts (or taken from "
 "CAUDAL_SETUP_TOKEN)."
 
+msgid "The seven answers in one page, ready to print."
+msgstr "The seven answers in one page, ready to print."
+
+msgid "The seven answers in one page."
+msgstr "The seven answers in one page."
+
 msgid "The sheet of the profile is not in the file."
 msgstr "The sheet of the profile is not in the file."
 
@@ -9172,6 +10142,19 @@ msgstr "The table ends at a particular row, such as a totals row."
 
 msgid "The table has no header row"
 msgstr "The table has no header row"
+
+msgid "The targets belong to a portfolio: choose one to see its allocation."
+msgstr "The targets belong to a portfolio: choose one to see its allocation."
+
+msgid "The targets must add up to exactly 100, or all be empty."
+msgstr "The targets must add up to exactly 100, or all be empty."
+
+msgid ""
+"The tax looks at the whole year, so these are the figures of the holder you chose or else of the "
+"whole household, without pension plans."
+msgstr ""
+"The tax looks at the whole year, so these are the figures of the holder you chose or else of the "
+"whole household, without pension plans."
 
 msgid "The term could not be reduced, so the payment was recalculated."
 msgstr "The term could not be reduced, so the payment was recalculated."
@@ -9242,6 +10225,17 @@ msgstr ""
 "The window is not valid: the start must not be after the end, and it can span at most 30 years. "
 "Change the dates and search again."
 
+#, python-format
+msgid "The worst fall was %(pct)s, from %(peak)s to %(trough)s."
+msgstr "The worst fall was %(pct)s, from %(peak)s to %(trough)s."
+
+#, python-format
+msgid "The yearly cost of %(instrument)s is not written."
+msgstr "The yearly cost of %(instrument)s is not written."
+
+msgid "The yearly costs written on each instrument, and the fees recorded in the last 12 months."
+msgstr "The yearly costs written on each instrument, and the fees recorded in the last 12 months."
+
 msgid "The yearly return is simple, on a 365-day year, after the withholding."
 msgstr "The yearly return is simple, on a 365-day year, after the withholding."
 
@@ -9254,6 +10248,9 @@ msgstr ""
 
 msgid "Their concept is the one of a deposit already marked. Select the ones that are deposits too."
 msgstr "Their concept is the one of a deposit already marked. Select the ones that are deposits too."
+
+msgid "There are acquisitions close to this date: a loss could not be used for the moment."
+msgstr "There are acquisitions close to this date: a loss could not be used for the moment."
 
 msgid "There are already 200 withholding rules. Delete one you do not need first."
 msgstr "There are already 200 withholding rules. Delete one you do not need first."
@@ -9289,8 +10286,14 @@ msgstr "There are no movements to choose around that date."
 msgid "There are no movements to summarize yet."
 msgstr "There are no movements to summarize yet."
 
+msgid "There are no positions in what you are looking at."
+msgstr "There are no positions in what you are looking at."
+
 msgid "There are no positions of this instrument."
 msgstr "There are no positions of this instrument."
+
+msgid "There are no positions to choose from."
+msgstr "There are no positions to choose from."
 
 msgid "There are no prices."
 msgstr "There are no prices."
@@ -9350,6 +10353,9 @@ msgstr "There are too many movements: only the nearest ones are shown."
 msgid "There are too many planned items."
 msgstr "There are too many planned items."
 
+msgid "There are too many positions for one report. Choose a portfolio, a holder or an institution."
+msgstr "There are too many positions for one report. Choose a portfolio, a holder or an institution."
+
 msgid "There are too many rows to export (more than 100 000). Narrow the filters first."
 msgstr "There are too many rows to export (more than 100 000). Narrow the filters first."
 
@@ -9372,6 +10378,15 @@ msgstr[1] "There are %(n)s more undecided proposals before %(date)s, outside thi
 msgid "There is already a category with almost that name. Use that one, or confirm that you want another."
 msgstr "There is already a category with almost that name. Use that one, or confirm that you want another."
 
+msgid "There is already a portfolio with that name. Choose another one."
+msgstr "There is already a portfolio with that name. Choose another one."
+
+msgid "There is already a reference with that name. Choose another one."
+msgstr "There is already a reference with that name. Choose another one."
+
+msgid "There is less than a year of values."
+msgstr "There is less than a year of values."
+
 msgid "There is no data to chart yet."
 msgstr "There is no data to chart yet."
 
@@ -9386,6 +10401,14 @@ msgstr "There is no position to open."
 
 msgid "There is no price before the start of the period."
 msgstr "There is no price before the start of the period."
+
+#, python-format
+msgid "There is no price of %(instrument)s on or before %(date)s."
+msgstr "There is no price of %(instrument)s on or before %(date)s."
+
+#, python-format
+msgid "There is no price of %(instrument)s."
+msgstr "There is no price of %(instrument)s."
 
 msgid "There is no reference for this period: the comparison is not calculable."
 msgstr "There is no reference for this period: the comparison is not calculable."
@@ -9408,6 +10431,9 @@ msgid_plural "There were %(n)s failed sign-in attempts since your last successfu
 msgstr[0] "There was %(n)s failed sign-in attempt since your last successful sign-in."
 msgstr[1] "There were %(n)s failed sign-in attempts since your last successful sign-in."
 
+msgid "There was no money to compare in this period."
+msgstr "There was no money to compare in this period."
+
 msgid "These amounts are Caudal's proposal; nothing is accepted yet."
 msgstr "These amounts are Caudal's proposal; nothing is accepted yet."
 
@@ -9417,6 +10443,14 @@ msgid ""
 msgstr ""
 "These downloaded points change more than 25 percent from the previous one. They are not used "
 "until you accept them."
+
+#, python-format
+msgid ""
+"These funds of the reference have paid dividends, which their price leaves out, so the reference "
+"shows less than it gave: %(names)s."
+msgstr ""
+"These funds of the reference have paid dividends, which their price leaves out, so the reference "
+"shows less than it gave: %(names)s."
 
 msgid "These legs cannot form a transfer group (dates, institution, currency or number of legs)."
 msgstr "These legs cannot form a transfer group (dates, institution, currency or number of legs)."
@@ -9567,6 +10601,13 @@ msgstr ""
 "disbursement."
 
 msgid ""
+"This file does not say which instrument its prices belong to. Open the instrument and load it "
+"from «Past prices from a file»."
+msgstr ""
+"This file does not say which instrument its prices belong to. Open the instrument and load it "
+"from «Past prices from a file»."
+
+msgid ""
 "This file is not of the type the chosen profile was made for. For example, a bank's .xls is often"
 " a web page, and a profile made from the file converted to .xlsx does not read it."
 msgstr ""
@@ -9677,6 +10718,12 @@ msgstr ""
 
 msgid "This operation needs an account that tracks cash."
 msgstr "This operation needs an account that tracks cash."
+
+msgid "This portfolio has no positions yet."
+msgstr "This portfolio has no positions yet."
+
+msgid "This portfolio is archived: it has let its positions go."
+msgstr "This portfolio is archived: it has let its positions go."
 
 msgid "This preview was created before file editing existed. Upload the file again to edit it."
 msgstr "This preview was created before file editing existed. Upload the file again to edit it."
@@ -9805,6 +10852,9 @@ msgstr "To review"
 msgid "To see several at once, separate them with commas."
 msgstr "To see several at once, separate them with commas."
 
+msgid "To take out"
+msgstr "To take out"
+
 msgid "Today"
 msgstr "Today"
 
@@ -9859,6 +10909,9 @@ msgstr "Total"
 msgid "Total assets"
 msgstr "Total assets"
 
+msgid "Total cost"
+msgstr "Total cost"
+
 msgid "Total interest"
 msgstr "Total interest"
 
@@ -9880,11 +10933,17 @@ msgstr "Total of the month"
 msgid "Total of the payments"
 msgstr "Total of the payments"
 
+msgid "Total of the portfolio"
+msgstr "Total of the portfolio"
+
 msgid "Total of what is shown"
 msgstr "Total of what is shown"
 
 msgid "Total outstanding debt"
 msgstr "Total outstanding debt"
+
+msgid "Total: not known, some data are missing"
+msgstr "Total: not known, some data are missing"
 
 msgid "Totals"
 msgstr "Totals"
@@ -9962,6 +11021,16 @@ msgid_plural "Two equal charges of %(amount)s from %(name)s, %(n)s days apart."
 msgstr[0] "Two equal charges of %(amount)s from %(name)s, %(n)s day apart."
 msgstr[1] "Two equal charges of %(amount)s from %(name)s, %(n)s days apart."
 
+msgid "Two institutions of the same group may share one deposit guarantee, and Caudal does not know it."
+msgstr "Two institutions of the same group may share one deposit guarantee, and Caudal does not know it."
+
+msgid ""
+"Two institutions of the same group may share one guarantee, and the quotation currency is not the"
+" real exposure."
+msgstr ""
+"Two institutions of the same group may share one guarantee, and the quotation currency is not the"
+" real exposure."
+
 msgid "Two letters, for example ES."
 msgstr "Two letters, for example ES."
 
@@ -9970,6 +11039,13 @@ msgstr "Two lines: with the assumed return and with zero return (savings only)."
 
 msgid "Type"
 msgstr "Type"
+
+msgid ""
+"Type an amount and see how to share it out without taking anything out. Nothing is saved and the "
+"amount is not kept in the history of the browser."
+msgstr ""
+"Type an amount and see how to share it out without taking anything out. Nothing is saved and the "
+"amount is not kept in the history of the browser."
 
 msgid "Type in Caudal"
 msgstr "Type in Caudal"
@@ -10197,6 +11273,13 @@ msgstr "Use a file with invented or anonymized data if you plan to share the pro
 msgid "Use a long passphrase; length matters more than symbols."
 msgstr "Use a long passphrase; length matters more than symbols."
 
+msgid ""
+"Use accumulating funds in the reference: the price of a distributing fund leaves out its "
+"dividends."
+msgstr ""
+"Use accumulating funds in the reference: the price of a distributing fund leaves out its "
+"dividends."
+
 msgid "Use as the opening position"
 msgstr "Use as the opening position"
 
@@ -10231,6 +11314,14 @@ msgstr "Used by Caudal"
 
 msgid "Used by:"
 msgstr "Used by:"
+
+#, python-format
+msgid ""
+"Used to work out orders: the larger of the minimum and the fixed fee plus the percentage of the "
+"order, in %(c)s. Funds pay none."
+msgstr ""
+"Used to work out orders: the larger of the minimum and the fixed fee plus the percentage of the "
+"order, in %(c)s. Funds pay none."
 
 msgid "User"
 msgstr "User"
@@ -10284,6 +11375,9 @@ msgstr "Value"
 msgid "Value (%)"
 msgstr "Value (%)"
 
+msgid "Value after"
+msgstr "Value after"
+
 #, python-format
 msgid ""
 "Value and returns are in %(base)s, with the effect of the exchange rate; the price change is in "
@@ -10292,8 +11386,14 @@ msgstr ""
 "Value and returns are in %(base)s, with the effect of the exchange rate; the price change is in "
 "%(ccy)s."
 
+msgid "Value at end"
+msgstr "Value at end"
+
 msgid "Value at start"
 msgstr "Value at start"
+
+msgid "Value compared"
+msgstr "Value compared"
 
 msgid "Value date"
 msgstr "Value date"
@@ -10317,6 +11417,12 @@ msgstr "Value of the account compared with the money contributed"
 msgid "Value of the instrument compared with the money contributed"
 msgstr "Value of the instrument compared with the money contributed"
 
+msgid "Value of the portfolio and of the reference over time"
+msgstr "Value of the portfolio and of the reference over time"
+
+msgid "Value of the portfolio compared with what is invested"
+msgstr "Value of the portfolio compared with what is invested"
+
 msgid "Value, debt and equity"
 msgstr "Value, debt and equity"
 
@@ -10331,6 +11437,10 @@ msgstr "Value, unrealised gain and return of the year of every account, by insti
 
 msgid "Valued on"
 msgstr "Valued on"
+
+#, python-format
+msgid "Values from %(from)s to %(to)s."
+msgstr "Values from %(from)s to %(to)s."
 
 msgid "Values you typed"
 msgstr "Values you typed"
@@ -10404,14 +11514,42 @@ msgstr "Weak"
 msgid "Wealth"
 msgstr "Wealth"
 
+msgid "Weight"
+msgstr "Weight"
+
+#, python-format
+msgid "Weight %(n)s (%%)"
+msgstr "Weight %(n)s (%%)"
+
+msgid "Weight (%)"
+msgstr "Weight (%)"
+
+msgid "Weight before and after"
+msgstr "Weight before and after"
+
+msgid "Weight now and target of each position"
+msgstr "Weight now and target of each position"
+
+msgid "Weights and targets are of the whole portfolio."
+msgstr "Weights and targets are of the whole portfolio."
+
+msgid "What"
+msgstr "What"
+
 msgid "What changes if you take on the difference"
 msgstr "What changes if you take on the difference"
+
+msgid "What do I pay each year?"
+msgstr "What do I pay each year?"
 
 msgid "What does \"Differs\" mean?"
 msgstr "What does \"Differs\" mean?"
 
 msgid "What does the file contain?"
 msgstr "What does the file contain?"
+
+msgid "What happens if I take money out?"
+msgstr "What happens if I take money out?"
 
 msgid "What is coming in the next 60 days."
 msgstr "What is coming in the next 60 days."
@@ -10442,6 +11580,9 @@ msgstr "What the file contains"
 msgid "What the profile does"
 msgstr "What the profile does"
 
+msgid "What to look at"
+msgstr "What to look at"
+
 msgid "What you choose or remove here is kept: the automatic matching never changes it."
 msgstr "What you choose or remove here is kept: the automatic matching never changes it."
 
@@ -10453,6 +11594,9 @@ msgstr "What you have said about special months"
 
 msgid "What you have spent, whether that is usual by now and how the month would end."
 msgstr "What you have spent, whether that is usual by now and how the month would end."
+
+msgid "What you hold"
+msgstr "What you hold"
 
 msgid ""
 "What you owe and how it is repaid. The schedule is calculated by Caudal from the conditions you "
@@ -10526,11 +11670,20 @@ msgstr ""
 msgid "Where"
 msgstr "Where"
 
+msgid "Where has what I gained come from?"
+msgstr "Where has what I gained come from?"
+
 msgid "Where it comes from"
 msgstr "Where it comes from"
 
 msgid "Where it goes"
 msgstr "Where it goes"
+
+msgid "Where it is held"
+msgstr "Where it is held"
+
+msgid "Where the gain of the period comes from, sold positions and dividends included."
+msgstr "Where the gain of the period comes from, sold positions and dividends included."
 
 msgid ""
 "Where the history does not reach, import a file of positions and use it as the opening position "
@@ -10538,6 +11691,9 @@ msgid ""
 msgstr ""
 "Where the history does not reach, import a file of positions and use it as the opening position "
 "from the reconciliation screen."
+
+msgid "Where the money goes"
+msgstr "Where the money goes"
 
 msgid ""
 "Whether the oldest or the newest movement comes first. Knowing it lets Caudal check that the "
@@ -10575,6 +11731,14 @@ msgstr "Window and type"
 msgid "With a separate charge"
 msgstr "With a separate charge"
 
+#, python-format
+msgid ""
+"With a yearly return of %(pct)s before costs, the value would be %(with)s; without the costs of "
+"the instruments, %(without)s: %(less)s less because of them."
+msgstr ""
+"With a yearly return of %(pct)s before costs, the value would be %(with)s; without the costs of "
+"the instruments, %(without)s: %(less)s less because of them."
+
 msgid ""
 "With an index, the rate is the index plus the spread, kept between the minimum and the maximum of"
 " the loan (or the ARM caps). An agreed rate applies as typed."
@@ -10597,6 +11761,28 @@ msgstr "With less than 6 full months they are provisional."
 
 msgid "With one bracket from 0, that percentage applies to every payment."
 msgstr "With one bracket from 0, that percentage applies to every payment."
+
+msgid "With switches between funds"
+msgstr "With switches between funds"
+
+#, python-format
+msgid "With the same money on the same dates, the reference would be worth %(amount)s less."
+msgstr "With the same money on the same dates, the reference would be worth %(amount)s less."
+
+#, python-format
+msgid "With the same money on the same dates, the reference would be worth %(amount)s more."
+msgstr "With the same money on the same dates, the reference would be worth %(amount)s more."
+
+#, python-format
+msgid ""
+"With the same money on the same dates, the reference would be worth %(reference)s on %(date)s; "
+"yours, %(value)s."
+msgstr ""
+"With the same money on the same dates, the reference would be worth %(reference)s on %(date)s; "
+"yours, %(value)s."
+
+msgid "With the same money on the same dates, the reference would be worth the same."
+msgstr "With the same money on the same dates, the reference would be worth the same."
 
 msgid "With these conditions the payment would not cover the interest."
 msgstr "With these conditions the payment would not cover the interest."
@@ -10635,6 +11821,12 @@ msgstr "Withholding rules"
 msgid "Withholding state"
 msgstr "Withholding state"
 
+msgid "Within the limit"
+msgstr "Within the limit"
+
+msgid "Within the margin"
+msgstr "Within the margin"
+
 msgid "Without an account"
 msgstr "Without an account"
 
@@ -10653,6 +11845,9 @@ msgstr "Without suggestion"
 msgid "Without the opening fee"
 msgstr "Without the opening fee"
 
+msgid "Work it out"
+msgstr "Work it out"
+
 msgid ""
 "Worked out from the amount of the loan, its signing date and the other disbursements: it changes "
 "with them."
@@ -10666,6 +11861,10 @@ msgid ""
 msgstr ""
 "Worked out from your movements. Change only what you want; the following months are prepared with"
 " these amounts."
+
+#, python-format
+msgid "Worked out with prices from %(from)s to %(to)s."
+msgstr "Worked out with prices from %(from)s to %(to)s."
 
 msgid "Working"
 msgstr "Working"
@@ -10673,11 +11872,26 @@ msgstr "Working"
 msgid "Working..."
 msgstr "Working..."
 
+msgid "Worst fall"
+msgstr "Worst fall"
+
+msgid "Write either instruments whose weights add up to 100, or a yearly rate."
+msgstr "Write either instruments whose weights add up to 100, or a yearly rate."
+
 msgid "Write in the detail what the expense is."
 msgstr "Write in the detail what the expense is."
 
+msgid "Write it on its page"
+msgstr "Write it on its page"
+
+msgid "Write it on the account"
+msgstr "Write it on the account"
+
 msgid "Write the Home Assistant user ID (32 characters) or the username."
 msgstr "Write the Home Assistant user ID (32 characters) or the username."
+
+msgid "Write the percentage in the settings"
+msgstr "Write the percentage in the settings"
 
 msgid ""
 "Write the username with letters, digits, spaces and punctuation only, without symbols, emoji, "
@@ -10685,6 +11899,9 @@ msgid ""
 msgstr ""
 "Write the username with letters, digits, spaces and punctuation only, without symbols, emoji, "
 "invisible or full-width characters, or use the 32-character user ID."
+
+msgid "Write them"
+msgstr "Write them"
 
 msgid "Written in the movement"
 msgstr "Written in the movement"
@@ -10694,6 +11911,9 @@ msgstr "Wrong username or password."
 
 msgid "XIRR"
 msgstr "XIRR"
+
+msgid "XIRR (%)"
+msgstr "XIRR (%)"
 
 msgid "YAML of the profile"
 msgstr "YAML of the profile"
@@ -10713,14 +11933,26 @@ msgstr "Year to date"
 msgid "Yearly"
 msgstr "Yearly"
 
+msgid "Yearly cost"
+msgstr "Yearly cost"
+
+msgid "Yearly cost (%)"
+msgstr "Yearly cost (%)"
+
 msgid "Yearly rate (%)"
 msgstr "Yearly rate (%)"
+
+msgid "Yearly rate (%), only for a fixed one"
+msgstr "Yearly rate (%), only for a fixed one"
 
 msgid "Yearly rate (%, optional)"
 msgstr "Yearly rate (%, optional)"
 
 msgid "Yearly return applied to your net worth in the projection. It is an assumption, not a forecast."
 msgstr "Yearly return applied to your net worth in the projection. It is an assumption, not a forecast."
+
+msgid "Yearly return before costs that you suppose (%)"
+msgstr "Yearly return before costs that you suppose (%)"
 
 msgid "Yes"
 msgstr "Yes"
@@ -10753,6 +11985,13 @@ msgstr "You cannot change your own level."
 
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
+
+msgid ""
+"You have a profile for this file, but it is not verified yet. Test it with this same file and "
+"come back here."
+msgstr ""
+"You have a profile for this file, but it is not verified yet. Test it with this same file and "
+"come back here."
 
 #, python-format
 msgid "You have paid %(total)s in bank fees this year."
@@ -10802,6 +12041,9 @@ msgstr ""
 "Your liquid money (%(liquid)s) minus the planned expenses of the coming months (%(planned)s). "
 "Horizon in months: %(n)s. It is for the whole household: the filters of this report do not change"
 " it."
+
+msgid "Your money (XIRR)"
+msgstr "Your money (XIRR)"
 
 #, python-format
 msgid ""
@@ -10868,6 +12110,13 @@ msgstr[1] "and %(n)s more"
 msgid "and {n} more"
 msgstr "and {n} more"
 
+#, python-format
+msgid "at %(price)s"
+msgstr "at %(price)s"
+
+msgid "before:"
+msgstr "before:"
+
 msgid "by value date"
 msgstr "by value date"
 
@@ -10897,6 +12146,9 @@ msgstr "day"
 
 msgid "declared"
 msgstr "declared"
+
+msgid "depending on the position."
+msgstr "depending on the position."
 
 msgid "disabled"
 msgstr "disabled"
@@ -11046,6 +12298,10 @@ msgstr "Vehicle"
 msgid "fees"
 msgstr "fees"
 
+#, python-format
+msgid "fixed rate of %(pct)s a year"
+msgstr "fixed rate of %(pct)s a year"
+
 msgid "found:"
 msgstr "found:"
 
@@ -11053,11 +12309,25 @@ msgstr "found:"
 msgid "from %(amount)s"
 msgstr "from %(amount)s"
 
+#, python-format
+msgid "from %(peak)s to %(trough)s"
+msgstr "from %(peak)s to %(trough)s"
+
+msgid "from the value of today"
+msgstr "from the value of today"
+
+msgid "gain"
+msgstr "gain"
+
 msgid "gross"
 msgstr "gross"
 
 msgid "hidden direction characters"
 msgstr "hidden direction characters"
+
+#, python-format
+msgid "highest on %(date)s"
+msgstr "highest on %(date)s"
 
 msgid "in the period"
 msgstr "in the period"
@@ -11100,8 +12370,20 @@ msgstr "Between own accounts"
 msgid "is exactly"
 msgstr "is exactly"
 
+msgid "last 12 months"
+msgstr "last 12 months"
+
 msgid "latest data"
 msgstr "latest data"
+
+msgid "left in cash"
+msgstr "left in cash"
+
+msgid "less"
+msgstr "less"
+
+msgid "loss"
+msgstr "loss"
 
 msgid "manual"
 msgstr "manual"
@@ -11122,6 +12404,9 @@ msgstr "month"
 msgid "month name"
 msgstr "month name"
 
+msgid "more"
+msgstr "more"
+
 #, python-format
 msgid "movement #%(n)s"
 msgstr "movement #%(n)s"
@@ -11137,6 +12422,9 @@ msgstr "net refund"
 msgid "new {n}"
 msgstr "new {n}"
 
+msgid "no"
+msgstr "no"
+
 msgid "no price"
 msgstr "no price"
 
@@ -11149,6 +12437,10 @@ msgstr "number"
 #, python-format
 msgid "number %(n)s"
 msgstr "number %(n)s"
+
+#, python-format
+msgid "of it, dividends %(amount)s"
+msgstr "of it, dividends %(amount)s"
 
 #, python-format
 msgid "of which %(amount)s were taken out"
@@ -11175,6 +12467,9 @@ msgstr "per year"
 msgid "per year and institution"
 msgstr "per year and institution"
 
+msgid "per year, weighing when you paid in"
+msgstr "per year, weighing when you paid in"
+
 msgid "planned income minus planned expenses."
 msgstr "planned income minus planned expenses."
 
@@ -11184,6 +12479,13 @@ msgstr "planned, plus the usual income and expenses that are not planned."
 #, python-format
 msgid "plus %(amount)s of principal"
 msgstr "plus %(amount)s of principal"
+
+msgid "points"
+msgstr "points"
+
+#, python-format
+msgid "price of %(date)s"
+msgstr "price of %(date)s"
 
 msgid "principal"
 msgstr "principal"
@@ -11223,8 +12525,14 @@ msgstr "since"
 msgid "since %(date)s"
 msgstr "since %(date)s"
 
+msgid "since its first movement"
+msgstr "since its first movement"
+
 msgid "starts with"
 msgstr "starts with"
+
+msgid "subtracted"
+msgstr "subtracted"
 
 #, python-format
 msgid "suggested (%(percent)s %%)"
@@ -11238,6 +12546,9 @@ msgstr "text"
 
 msgid "the account"
 msgstr "the account"
+
+msgid "the gain or loss goes from"
+msgstr "the gain or loss goes from"
 
 msgid "the name of a person"
 msgstr "the name of a person"
@@ -11254,6 +12565,12 @@ msgstr "units"
 msgid "up to today"
 msgstr "up to today"
 
+#, python-format
+msgid "used by %(n)s portfolio"
+msgid_plural "used by %(n)s portfolios"
+msgstr[0] "used by %(n)s portfolio"
+msgstr[1] "used by %(n)s portfolios"
+
 msgid "username"
 msgstr "username"
 
@@ -11265,6 +12582,10 @@ msgstr "value"
 
 msgid "value date"
 msgstr "value date"
+
+#, python-format
+msgid "values at %(date)s"
+msgstr "values at %(date)s"
 
 msgid "vs 12-month average"
 msgstr "vs 12-month average"
@@ -11278,11 +12599,29 @@ msgstr "vs same month last year"
 msgid "will be deleted"
 msgstr "will be deleted"
 
+#, python-format
+msgid "window of %(n)s month"
+msgid_plural "window of %(n)s months"
+msgstr[0] "window of %(n)s month"
+msgstr[1] "window of %(n)s months"
+
+msgid "with the larger of the two gains"
+msgstr "with the larger of the two gains"
+
+msgid "with your percentage; it is not your tax return"
+msgstr "with your percentage; it is not your tax return"
+
+msgid "without the effect of when you paid in"
+msgstr "without the effect of when you paid in"
+
 msgid "without the money of advances to justify"
 msgstr "without the money of advances to justify"
 
 msgid "year"
 msgstr "year"
+
+msgid "yes"
+msgstr "yes"
 
 #, python-brace-format
 msgid "{n} new error"
@@ -11361,6 +12700,15 @@ msgstr ""
 #~ msgid "A positive number; the decimal separator can be a dot or a comma."
 #~ msgstr "A positive number; the decimal separator can be a dot or a comma."
 
+#~ msgid ""
+#~ "A value is not valid. Check the name, the "
+#~ "amounts (two decimals at most in a simulation) "
+#~ "and the percentages."
+#~ msgstr ""
+#~ "A value is not valid. Check the name, the "
+#~ "amounts (two decimals at most in a simulation) "
+#~ "and the percentages."
+
 #~ msgid "Account %(n)s"
 #~ msgstr "Account %(n)s"
 
@@ -11399,6 +12747,9 @@ msgstr ""
 #~ "Buying or selling an asset moves money but is"
 #~ " not income or expense: give that movement the"
 #~ " category «Own assets» (internal)."
+
+#~ msgid "Choose the account where you would buy the instrument you do not hold yet."
+#~ msgstr "Choose the account where you would buy the instrument you do not hold yet."
 
 #~ msgid "Coverage of planned expenses"
 #~ msgstr "Coverage of planned expenses"
@@ -11450,6 +12801,9 @@ msgstr ""
 
 #~ msgid "Enter at least one figure from your bank."
 #~ msgstr "Enter at least one figure from your bank."
+
+#~ msgid "Every euro that came in or went out, on its own date, in the reference you choose."
+#~ msgstr "Every euro that came in or went out, on its own date, in the reference you choose."
 
 #~ msgid "Found in the accounts, and on deposits known or estimated with the percentage of the settings."
 #~ msgstr "Found in the accounts, and on deposits known or estimated with the percentage of the settings."
@@ -11509,6 +12863,17 @@ msgstr ""
 
 #~ msgid "Learned only from your own categorised movements. Nothing leaves this computer."
 #~ msgstr "Learned only from your own categorised movements. Nothing leaves this computer."
+
+#~ msgid ""
+#~ "Leaving them or reducing them, side by side. "
+#~ "The estimate of the tax uses the percentage "
+#~ "you typed in the settings; it is not your "
+#~ "tax return."
+#~ msgstr ""
+#~ "Leaving them or reducing them, side by side. "
+#~ "The estimate of the tax uses the percentage "
+#~ "you typed in the settings; it is not your "
+#~ "tax return."
 
 #~ msgid "Liquidity minus planned expenses of the horizon"
 #~ msgstr "Liquidity minus planned expenses of the horizon"
@@ -11805,6 +13170,9 @@ msgstr ""
 #~ msgid "Which pending movements"
 #~ msgstr "Which pending movements"
 
+#~ msgid "With the same money on the same dates, the reference would be worth today:"
+#~ msgstr "With the same money on the same dates, the reference would be worth today:"
+
 #~ msgid "Withheld on deposits"
 #~ msgstr "Withheld on deposits"
 
@@ -11819,4 +13187,7 @@ msgstr ""
 
 #~ msgid "no category"
 #~ msgstr "no category"
+
+#~ msgid "yours are worth"
+#~ msgstr "yours are worth"
 

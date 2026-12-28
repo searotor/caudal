@@ -85,6 +85,10 @@ DEDUPE_HIGH: Final = Decimal("0.01")
 MAX_PAIR_LOOKUP: Final = 5000
 MAX_SNAPSHOT_LINES: Final = 5000  # declared lines per (account, date) snapshot (F4-B3)
 _NOREF: Final = SourceRef(0, 0, None)
+# A price is apart from the stored one of its day beyond this share of it; the file is warned
+# about when more than one in PRICE_APART_SHARE of the common days is (SPEC 16.4.9).
+PRICE_APART: Final = Decimal("0.02")
+PRICE_APART_SHARE: Final = 10
 _CHUNK: Final = 500
 
 PairSide = SourceRef | int
@@ -341,6 +345,8 @@ class Assembly:
     prices: list[PricePlan] = field(default_factory=list)
     price_counts: dict[str, int] | None = None
     flagged: int = 0
+    price_common: int = 0  # planned prices whose day already has an accepted one
+    price_apart: int = 0  # of them, those that are not alike (PRICE_APART)
     warnings: list[RowIssue] = field(default_factory=list)  # derived
     derived_errors: list[RowIssue] = field(default_factory=list)  # not stored (unresolved)
     counts: dict[str, int] = field(default_factory=dict)
@@ -1159,14 +1165,25 @@ def _prices(
 ) -> None:
     seen: dict[str, InstrumentKey] = {}
     plan_rows: list[tuple[SourceRef, int, date, Decimal | None]] = []
+    screen: int | None = state.opts.get("instrument_id")
     for it in live:
         row = _price_row(it)
-        if not _instrument_of(it, row.instrument, state, instruments, asm, seen):
+        if row.instrument == InstrumentKey():  # the file does not name it: the one of the screen
+            if state.opts.get("trial_no_instrument"):
+                continue
+            if screen is None or screen not in instruments.rows:
+                _fail(it, "E_INSTRUMENT_UNRESOLVED", "isin")
+                continue
+            it.instrument_id = screen
+        elif not _instrument_of(it, row.instrument, state, instruments, asm, seen):
             if it.status == "ok" and it.instrument_id is None:
                 asm.derived_errors.append(RowIssue(it.ref, "E_INSTRUMENT_UNRESOLVED", "isin"))
             continue
         if it.instrument_id is None:  # a "new instrument" decision is never valid for prices
             asm.derived_errors.append(RowIssue(it.ref, "E_INSTRUMENT_UNRESOLVED", "isin"))
+            continue
+        if screen is not None and it.instrument_id != screen:
+            it.status, it.error = "skipped", None  # a row of another instrument
             continue
         currency = instruments.rows[it.instrument_id].currency
         it.currency = currency
@@ -1179,6 +1196,8 @@ def _prices(
     by_ref = {it.ref: it for it in live}
     for ref in errors:
         _fail(by_ref[ref], "E_PRICE_CONFLICT", "price")
+    if screen is not None and asm.price_apart * PRICE_APART_SHARE > asm.price_common:
+        asm.warnings.insert(0, RowIssue(_NOREF, "W_PRICE_MISMATCH", "price", "warning"))
 
 
 def _price_plan(
@@ -1248,7 +1267,10 @@ def _price_plan(
         outcome = "new"
         manual = False
         if existing is not None:
-            old_price, source, _review = existing
+            old_price, source, review = existing
+            if not review:
+                asm.price_common += 1
+                asm.price_apart += int(abs(price - old_price) > old_price * PRICE_APART)
             manual = source is PriceSourceKind.MANUAL
             if (
                 manual

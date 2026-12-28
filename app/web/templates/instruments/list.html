@@ -3,6 +3,7 @@
 {% block title %}{{ _("Portfolios") }}{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% from "prices/_refresh.html" import refresh_button, refresh_result %}
+{% import "portfolios/_tabs.html" as pt with context %}
 {% block scripts %}{% if is_admin %}{% include "_page_i18n.html" %}<script src="{{ base_path }}/static/js/page.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% call ui.page_header(_("Portfolios"), _("Funds, ETFs, shares and other instruments Caudal knows about.")) %}
@@ -10,6 +11,7 @@
   {% if data.get("totals") %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/instruments/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
 {% endcall %}
 {% if is_admin %}{{ refresh_result("refresh-all-result") }}{% endif %}
+{{ pt.tabs("/instruments") }}
 {#- data: view (accounts | list), price (filter or none), price_counts, instruments (after the
     filter), groups [{account_id, name, rows [{instrument, units, price, price_date, value_base,
     cost_base, unrealized_base, flags}], total_base, totals}], totals (InvestmentTotals or none), sold, no_account, left_out, figures, fx_error, calc_error. -#}

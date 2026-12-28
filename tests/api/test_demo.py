@@ -67,6 +67,7 @@ def _fill(path: str, ids: dict[str, int]) -> str:
         "provider_id": "yahoo",
         "job_id": "abcdef0123456789",
         "scope_kind": "account",
+        "report": "result",
     }
 
     def one(match: re.Match[str]) -> str:
@@ -106,6 +107,8 @@ SKIP_GET |= {"/forecast/actual"}
 
 def test_every_get_route_answers_on_the_demo_as_admin(demo: Harness) -> None:
     ids = _ids(demo)
+    own = demo.call("admin", "POST", "/portfolios", headers=JSON, json_body={"name": "Invented"})
+    assert own.json()["id"] == 1, own.text
     failures: list[tuple[str, int, str]] = []
     for d in ROUTES:
         if d.method != "GET" or not d.exists_in(demo.mode) or d.path in SKIP_GET:

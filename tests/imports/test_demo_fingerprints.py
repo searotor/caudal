@@ -44,6 +44,8 @@ PREVIEW_TABLES = (m.ImportRow, m.ImportGridRow)  # empty again after the commit
 CLOCK = {"created_at", "updated_at", "committed_at", "rolled_back_at", "fetched_at"}
 # the fingerprints are of 1.0.2, and an import never fills these columns
 ADDED_IN_1_1 = {"note", "extraordinary", "budget_month"}
+# fields of the preview that 1.0.2 did not have, empty except from the screen of an instrument
+ADDED_TO_PREVIEW = {"price_instrument_id": None, "price_common_days": 0, "price_apart_days": 0}
 
 # counts, first preview, after the decisions, keys, tables, counts and hash of the second preview
 # (counts: ok, duplicate, skipped, ignored, error)
@@ -183,6 +185,14 @@ def _hash(value: Any) -> str:
     return sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def _preview(preview: Any) -> Any:
+    out = plain(preview)
+    for name, empty in ADDED_TO_PREVIEW.items():
+        if name in out:  # not in the preview of Portfolio Performance
+            assert out.pop(name) == empty
+    return out
+
+
 def _tables(factory: Any, models: tuple[Any, ...] = TABLES) -> dict[str, Any]:
     """Every row of the tables an import writes, without the time of the clock."""
     out: dict[str, Any] = {}
@@ -223,7 +233,7 @@ def _import_all(world: World) -> dict[str, tuple[Any, ...]]:
     out: dict[str, tuple[Any, ...]] = {}
     for name, profile, target in DEMO:
         shown = upload(name, profile, target)
-        first = _hash([plain(shown), _tables(world.factory, PREVIEW_TABLES)])
+        first = _hash([_preview(shown), _tables(world.factory, PREVIEW_TABLES)])
         decided = importer.resolve(shown.batch_id, _decisions(world, shown), ADMIN)
         if decided.group_proposals or (
             decided.transfer_proposals and not decided.accepted_transfer_pairs
@@ -234,12 +244,12 @@ def _import_all(world: World) -> dict[str, tuple[Any, ...]]:
             decided = importer.resolve(shown.batch_id, answer, ADMIN)
         importer.commit(decided.batch_id, ADMIN, expected_sha256=decided.file_sha256)
         out[name] = (
-            _counts(shown), first, _hash(plain(decided)), _keys(world.factory),
+            _counts(shown), first, _hash(_preview(decided)), _keys(world.factory),
             _hash(_tables(world.factory)),
         )  # fmt: skip
     for name, profile, target in DEMO:  # the same file again
         again = upload(name, profile, target)
-        out[name] += (_counts(again), _hash(plain(again)))
+        out[name] += (_counts(again), _hash(_preview(again)))
         importer.discard(again.batch_id, ADMIN)
     return out
 
@@ -247,7 +257,7 @@ def _import_all(world: World) -> dict[str, tuple[Any, ...]]:
 def _import_pp(env: PpEnv, demo: Path) -> tuple[Any, ...]:
     data = (demo / "pp" / "demo-portfolio.xml").read_bytes()
     preview = env.preview(data)
-    first = _hash([plain(preview), _tables(env.factory, PREVIEW_TABLES)])
+    first = _hash([_preview(preview), _tables(env.factory, PREVIEW_TABLES)])
     env.importer.commit(preview.batch_id, default_mapping(preview), ADMIN)
     stored = (_keys(env.factory), _hash(_tables(env.factory)))
     return (first, *stored, _hash(plain(env.preview(data))))

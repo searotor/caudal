@@ -1,0 +1,8 @@
+{#- The three views of Portfolios (SPEC 16.4.2). Import with context. -#}
+{%- macro tabs(current) -%}
+<nav class="tabs tabs-scroll" aria-label="{{ _('Portfolio views') }}">
+  {%- for path, label in [("/instruments", _("Positions")), ("/portfolios", _("My portfolios")), ("/portfolios/reports", _("Reports"))] %}
+  <a href="{{ base_path }}{{ path }}"{% if path == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro -%}

@@ -249,7 +249,6 @@ case("tx_requires_date", edit(TX, columns__date=DEL), INC, "columns.date")
 case("cash_requires_date", edit(CASH, columns__date=DEL), INC, "columns.date")
 case("prices_requires_date", edit(PRC, columns__date=DEL), INC, "columns.date")
 case("prices_requires_price", edit(PRC, columns__price=DEL), INC, "columns.price")
-case("prices_requires_instrument", edit(PRC, columns__isin=DEL), INC, "columns")
 case("positions_requires_instrument", edit(POS, columns__isin=DEL), INC, "columns")
 case(
     "positions_requires_units_or_value",
@@ -987,3 +986,9 @@ def test_yaml_text_of_examples_has_no_python_tags() -> None:
     for text in EXAMPLES.values():
         assert not re.search(r"!!|&\w|\*\w", text)
         assert isinstance(yaml.safe_load(text), dict)
+
+
+def test_a_prices_profile_may_not_name_the_instrument() -> None:
+    """Then it is only used from the screen of an instrument (SPEC 16.4.9)."""
+    assert ImportProfile.from_mapping(PRC).names_instrument
+    assert not ImportProfile.from_mapping(edit(PRC, columns__isin=DEL)).names_instrument

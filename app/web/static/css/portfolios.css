@@ -1,0 +1,54 @@
+/* Portfolios (SPEC 16.4). Gains and losses carry a sign and a word, never red and green. */
+/* Loaded only by the portfolio pages: no figure of theirs is coloured. */
+.content .num.pos, .content .num.neg { color: inherit; }
+.pf-word { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.pf-answer { font-size: 1.05rem; font-weight: 600; }
+.pf-bars { display: grid; gap: 0.6rem; }
+.pf-bar-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; overflow-wrap: anywhere; }
+.pf-bar { display: block; width: 100%; }
+.pf-bar .track { fill: var(--border); opacity: 0.4; }
+.pf-bar .value { fill: var(--accent); }
+.pf-bar .target { fill: none; stroke: var(--text); stroke-width: 1.5px; stroke-dasharray: 4 2; }
+.pf-report-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.pf-report-list li { margin: 0; padding: 1rem 1.25rem; }
+.pf-pair { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.pf-pair .card { margin: 0; min-width: 0; }
+.pf-inline { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; max-width: none; }
+.pf-new { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; }
+.pf-target { border-top: 1px solid var(--border); padding: 0.35rem 0; }
+.pf-target-head, .pf-target-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 0.75rem; align-items: center; margin: 0; }
+.pf-target-head { color: var(--muted); font-size: 0.85rem; }
+.pf-target-row label { overflow-wrap: anywhere; }
+.pf-target-row input { width: 100%; min-width: 0; text-align: right; }
+.pf-target details > summary { font-weight: 400; font-size: 0.9rem; }
+.pf-sum { font-weight: 600; }
+.pf-gain { overflow-wrap: anywhere; }
+dl.kv dd { overflow-wrap: anywhere; min-width: 0; }
+
+/* On a phone each row of a table is a block of «name: figure», so the page is read downwards. */
+@media (max-width: 40rem) {
+  table.stack-table, table.stack-table tbody, table.stack-table tr, table.stack-table th, table.stack-table td { display: block; }
+  table.stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack-table tr { border-bottom: 2px solid var(--border); padding: 0.35rem 0; }
+  table.data.stack-table th, table.data.stack-table td { border-bottom: 0; padding: 0.2rem 0.75rem; }
+  table.data.stack-table td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; text-align: right; }
+  table.stack-table td::before { content: attr(data-label); color: var(--muted); font-weight: 400; text-align: left; }
+  table.stack-table td:empty { display: none; }
+  table.stack-table td .units-line { flex-basis: 100%; }
+  table.stack-table .units-line.pf-wide-only { display: none; }
+}
+/* Long labels wrap; the figure keeps its column. */
+.pf-pair dl.kv, .pf-sale dl.kv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pf-pair dd, .pf-sale dd { text-align: right; }
+
+/* The page «Review» on paper: the answers alone, in one sheet. */
+@media print {
+  .topbar, .sidenav, .skip-link, .messages, .tabs, .pf-filters, .pf-no-print { display: none !important; }
+  .layout { display: block; }
+  body, .card { background: #fff; color: #000; }
+  .content { padding: 0; margin: 0; max-width: none; font-size: 10pt; }
+  .content .muted, .content .help, .pf-word, .content a { color: #222; }
+  .pf-review .card { margin: 0 0 4pt; padding: 4pt 8pt; box-shadow: none; break-inside: avoid; }
+  .pf-review h2 { font-size: 11pt; margin: 0; }
+  .pf-review p { margin: 2pt 0; }
+}

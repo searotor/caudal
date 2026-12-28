@@ -21,6 +21,7 @@ def load_all() -> None:
         masters,
         matches_routes,
         movements,
+        portfolio_routes,
         prices_routes,
         profiles_routes,
         reconciliation_routes,

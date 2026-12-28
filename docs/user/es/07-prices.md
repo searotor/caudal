@@ -122,6 +122,22 @@ anterior, con un aviso.
 - **Precios de un fichero de posiciones** o de un **perfil de precios** (ver
   [Perfiles de importación](05-import-profiles.md)).
 
+### Precios antiguos desde un fichero
+
+Si tu proveedor no da los precios más antiguos, descarga el histórico de otra web y cárgalo desde la pantalla
+del instrumento, tarjeta **Precios antiguos desde un fichero** (solo administradores). Caudal no se conecta a
+esa web.
+
+- No hace falta que el fichero diga de qué instrumento es: es el de la pantalla, en su divisa.
+- Solo se rellenan los días sin precio. Marca **Sustituir también los precios que ya tengo** para cambiar los
+  que vinieron de un proveedor o de otro fichero. Los que pusiste a mano no cambian nunca.
+- La vista previa compara los días que ya tienes y avisa si los precios no se parecen (`W_PRICE_MISMATCH`):
+  puede ser otro instrumento u otra divisa.
+- Lo lee un **perfil de precios**, que se reconoce por la cabecera exacta. El catálogo trae dos de
+  Investing.com (web en español y en inglés): la primera vez, Caudal ofrece añadirlo y lo compruebas con tu
+  propio fichero. Para otra web, crea un perfil de precios a partir del fichero.
+- Se puede revertir como cualquier importación.
+
 ### CSV de precios
 
 Un CSV de formato fijo, sin perfil. Se sube en **Datos > Importar**, botón **Importar precios de un CSV**, o

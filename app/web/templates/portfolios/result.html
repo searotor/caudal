@@ -1,0 +1,57 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Result") }}{% endblock %}
+{% block content %}
+{% set r = data.result %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{% call ui.page_header(_("Result"), _("Where the gain of the period comes from, sold positions and dividends included.")) %}
+  {% if r.lines %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/result/export?{{ (request.query_params.multi_items() + [("format", f)]) | urlencode }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("result", data.query, data.portfolios, data.lookups, period=true) }}
+{{ pf.missing(r.missing, data.lookups) }}
+{% if not r.lines and not r.missing and data.fees_only %}
+<p class="pf-answer">{{ _("From %(from)s to %(to)s the result is") % {"from": ui.fdate(r.start) | striptags, "to": ui.fdate(r.end) | striptags} }} {{ pf.gain(r.total, cur) }}. {{ _("It is all fees without an instrument.") }}</p>
+{% elif not r.lines %}
+  {{ ui.empty(_("There are no positions in what you are looking at.")) }}
+{% else %}
+{% set top = r.lines[data.top] %}
+{% if not r.missing %}
+<p class="pf-answer">{{ _("From %(from)s to %(to)s the result is") % {"from": ui.fdate(r.start) | striptags, "to": ui.fdate(r.end) | striptags} }} {{ pf.gain(r.total, cur) }}. {{ _("The position that weighs most in it is %(name)s, with") % {"name": iname.get(top.instrument_id, "-")} }} {{ pf.gain(top.gain, cur) }}.</p>
+<div class="stats">
+  {% call ui.stat(_("Gain or loss"), _("values at %(date)s") % {"date": ui.fdate(r.end) | striptags}) %}{{ pf.gain(r.total, cur) }}{% endcall %}
+  {% call ui.stat(_("The portfolio (TWR)"), _("without the effect of when you paid in")) %}{{ ui.pct(r.twr, signed=true) }}{% endcall %}
+  {% call ui.stat(_("Your money (XIRR)"), _("per year, weighing when you paid in")) %}{{ ui.pct(r.xirr, signed=true) }}{% endcall %}
+</div>
+{% endif %}
+{% call ui.card(_("Gain or loss of each position"), id="result-chart") %}
+  {% set rows = [] %}{% for l in r.lines %}{% set _r = rows.append((iname.get(l.instrument_id, "-"), pf.gain(l.gain, cur), data.bars[loop.index0])) %}{% endfor %}
+  {{ pf.bar_list(rows, _("Gain or loss of each position")) }}
+{% endcall %}
+{% call ui.card(_("Detail"), id="result-detail") %}
+{% call ui.table(_("Result by position"), [(_("Position"), false), (_("Value at start"), true), (_("Value at end"), true), (_("Money in"), true), (_("Money out"), true), (_("Gain or loss"), true), (_("From the instrument"), true), (_("From the currency"), true), (_("The fund (TWR)"), true), (_("Your money (XIRR)"), true)], cls="stack-table") %}
+  {% for l in r.lines %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/instruments/{{ l.instrument_id }}">{{ iname.get(l.instrument_id, "-") }}</a><span class="units-line">{{ aname.get(l.account_id, "-") }}</span>{% if data.estimated[loop.index0] %} {{ ui.badge(_("Estimated cost"), "warn") }}{% endif %}{% if data.stale[loop.index0] %} {{ ui.badge(_("Old price"), "warn") }}{% endif %}</th>
+    <td class="num" data-label="{{ _('Value at start') }}">{{ ui.money(l.value_start) }}</td>
+    <td class="num" data-label="{{ _('Value at end') }}">{{ ui.money(l.value_end) }}</td>
+    <td class="num" data-label="{{ _('Money in') }}">{{ ui.money(l.inflow) }}</td>
+    <td class="num" data-label="{{ _('Money out') }}">{{ ui.money(l.outflow) }}{% if l.income | replace("0", "") | replace(".", "") | replace("-", "") %}<span class="units-line">{{ _("of it, dividends %(amount)s") % {"amount": ui.money(l.income) | striptags} }}</span>{% endif %}</td>
+    <td class="num" data-label="{{ _('Gain or loss') }}">{{ pf.gain(l.gain) }}</td>
+    <td class="num" data-label="{{ _('From the instrument') }}">{{ pf.gain(l.gain_instrument) }}</td>
+    <td class="num" data-label="{{ _('From the currency') }}">{{ pf.gain(l.gain_currency) }}</td>
+    <td class="num" data-label="{{ _('The fund (TWR)') }}">{{ ui.pct(l.twr, signed=true) }}</td>
+    <td class="num" data-label="{{ _('Your money (XIRR)') }}">{{ ui.pct(l.xirr, signed=true) }}</td>
+  </tr>
+  {% endfor %}
+  <tr class="total"><th scope="row">{{ _("Fees without an instrument") }}</th><td colspan="4"></td><td class="num" data-label="{{ _('Gain or loss') }}">{{ ui.money(r.unassigned_fees) }}<span class="units-line">{{ _("subtracted") }}</span></td><td colspan="4"></td></tr>
+  <tr class="total"><th scope="row">{{ _("Total") }}</th><td colspan="4"></td><td class="num" data-label="{{ _('Gain or loss') }}">{% if r.missing %}{{ _("Not known") }}{% else %}{{ pf.gain(r.total, cur) }}{% endif %}</td><td colspan="4"></td></tr>
+{% endcall %}
+{% if true in data.estimated %}<p class="help">{{ _("Estimated cost: part of the position was entered with a cost that is an estimate, so its figures are approximate.") }}</p>{% endif %}
+<p><a href="{{ base_path }}/movements">{{ _("See the movements") }}</a></p>
+{% endcall %}
+{% endif %}
+{% endblock %}

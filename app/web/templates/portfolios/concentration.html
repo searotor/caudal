@@ -1,0 +1,55 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Concentration") }}{% endblock %}
+{% block content %}
+{% set c = data.concentration %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id | string: i.name}) %}{% endfor %}
+{% set bank = {} %}{% for i in data.lookups.institutions %}{% set _b = bank.update({i.id | string: i.name}) %}{% endfor %}
+{% set people = {} %}{% for h in data.lookups.holders %}{% set _h = people.update({h.id: h.name}) %}{% endfor %}
+{% call ui.page_header(_("Concentration"), _("How much depends on one instrument, institution, class or currency.")) %}
+  {% if c.by_instrument and not c.missing %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/concentration/export?{{ (request.query_params.multi_items() + [("format", f)]) | urlencode }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("concentration", data.query, data.portfolios, data.lookups) }}
+{{ pf.missing(c.missing, data.lookups) }}
+{% if not c.missing %}
+{% if not c.by_instrument and not c.guarantee %}
+  {{ ui.empty(_("There are no positions in what you are looking at.")) }}
+{% else %}
+{% if c.by_instrument %}{% set first = c.by_instrument[0] %}
+<p class="pf-answer">{{ _("The largest position is %(name)s, %(pct)s of the total.") % {"name": iname.get(first.key, "-"), "pct": ui.pct(first.pct, points=true) | striptags} }}</p>
+{% endif %}
+<p class="help">{% if c.limit_pct is not none %}{{ _("Highlighted: what is above your limit of %(pct)s.") % {"pct": ui.pct(c.limit_pct, points=true) | striptags} }}{% else %}{{ _("No limit is written, so nothing is highlighted.") }}{% endif %} <a href="{{ base_path }}/settings#portfolios">{{ _("Settings") }}</a></p>
+{% for key, title, lines in [("instrument", _("By instrument"), c.by_instrument), ("institution", _("By institution"), c.by_institution), ("class", _("By asset class"), c.by_class), ("currency", _("By quotation currency"), c.by_currency)] %}
+{% if lines %}
+{% call ui.card(title, id="by-" ~ key) %}
+  {% if key == "currency" %}<p class="help">{{ _("The quotation currency is not the real exposure: a world fund in euros holds many dollars.") }}</p>{% endif %}
+  {% set rows = [] %}
+  {% for x in lines %}
+    {% set label = iname.get(x.key, "-") if key == "instrument" else (bank.get(x.key, "-") if key == "institution" else (ui.asset_class(x.key) if key == "class" else x.key)) %}
+    {% set figure %}{{ ui.pct(x.pct, points=true) }} · {{ ui.money(x.value, cur) }}{% if x.over %} {{ ui.badge(_("Above the limit"), "warn") }}{% endif %}{% endset %}
+    {% set _r = rows.append((label, figure, {"x": 0, "width": x.pct})) %}
+  {% endfor %}
+  {{ pf.bar_list(rows, title) }}
+{% endcall %}
+{% endif %}
+{% endfor %}
+{{ ui.alert("info", _("Two institutions of the same group may share one deposit guarantee, and Caudal does not know it.")) }}
+{% if c.guarantee %}
+{% call ui.card(_("Deposit guarantee"), id="guarantee") %}
+<p class="help">{{ _("Cash and deposits of each holder in each institution, against %(limit)s. Funds do not count.") % {"limit": ui.money(c.guarantee_limit, cur) | striptags} }}</p>
+{% call ui.table(_("Cash and deposits by holder and institution"), [(_("Holder"), false), (_("Institution"), false), (_("Amount"), true), (_("State"), false)], cls="stack-table") %}
+  {% for g in c.guarantee %}
+  <tr><th scope="row">{{ people.get(g.holder_id, "-") }}</th>
+    <td data-label="{{ _('Institution') }}">{{ bank.get(g.institution_id | string, "-") }}</td>
+    <td class="num" data-label="{{ _('Amount') }}">{{ ui.money(g.amount, cur) }}</td>
+    <td data-label="{{ _('State') }}">{{ ui.badge(_("Above the limit"), "warn") if g.over else ui.badge(_("Within the limit"), "ok") }}</td></tr>
+  {% endfor %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

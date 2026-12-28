@@ -1,0 +1,28 @@
+{#- The answer to «money to add» (SPEC 16.4.4): a fragment, also shown as a page without JavaScript. -#}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% set b = data.buy %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{{ pf.missing(b.missing, data.lookups, data.portfolio_id) }}
+{% if b.plan %}{% set p = b.plan %}
+<p class="pf-answer">{{ _("Of the amount, %(fees)s go to fees and %(left)s stay in cash; the rest is shared out among the positions below.") % {"fees": ui.money(p.fees, cur) | striptags, "left": ui.money(p.cash_left, cur) | striptags} }}</p>
+{{ pf.sold_with_loss(b.sold_with_loss, data.lookups) }}
+{{ pf.no_fee(b.no_fee, data.lookups) }}
+{% call ui.table(_("Where the money goes"), [(_("Position"), false), (_("Amount"), true), (_("Units"), true), (_("Fee"), true), (_("Value after"), true), (_("Weight before and after"), true)], cls="stack-table") %}
+  {% for l in p.lines %}
+  <tr><th scope="row">{{ iname.get(l.instrument_id, "-") }}{% if l.account_id %}<span class="units-line">{{ aname.get(l.account_id, "-") }}</span>{% endif %}
+      {% set price = b.prices.get(l.instrument_id | string) %}{% if price %}<span class="units-line">{{ _("price of %(date)s") % {"date": ui.fdate(price.price_on) | striptags} }}{% if price.stale %} {{ ui.badge(_("Old price"), "warn") }}{% endif %}</span>{% endif %}</th>
+    <td class="num" data-label="{{ _('Amount') }}">{{ ui.money(l.amount, cur) }}
+      {% if l.not_bought %}<span class="units-line">{{ {"no_price": _("Nothing: there is no price."), "under_minimum": _("Nothing: below the minimum per order."), "under_a_unit": _("Nothing: less than one unit."), "at_target": _("Nothing: already at or above its target.")}[l.not_bought] }}</span>{% endif %}
+      {% if l.fee_is_large %}<span class="units-line">{{ _("The fee is over 1 % of the order: you may prefer to wait and gather more.") }}</span>{% endif %}</td>
+    <td class="num" data-label="{{ _('Units') }}">{% if l.units is not none %}{{ ui.num(l.units, 0, 6) }}{% if l.price %}<span class="units-line">{{ _("at %(price)s") % {"price": ui.num(l.price, 2, 6) | striptags} }}</span>{% endif %}{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td class="num" data-label="{{ _('Fee') }}">{{ ui.money(l.fee, cur) }}</td>
+    <td class="num" data-label="{{ _('Value after') }}">{{ ui.money(l.value_after, cur) }}</td>
+    <td class="num" data-label="{{ _('Weight before and after') }}"><span>{{ ui.pct(l.pct_before, points=true) }} &rarr; {{ ui.pct(l.pct_after, points=true) }}</span></td></tr>
+  {% endfor %}
+  <tr class="total"><th scope="row">{{ _("Amount typed") }}</th><td class="num" data-label="{{ _('Amount') }}">{{ ui.money(p.cash, cur) }}</td><td></td><td class="num" data-label="{{ _('Fee') }}">{{ ui.money(p.fees, cur) }}</td><td class="num" data-label="{{ _('Left in cash') }}">{{ ui.money(p.cash_left, cur) }}<span class="units-line pf-wide-only">{{ _("left in cash") }}</span></td><td></td></tr>
+{% endcall %}
+<p class="help">{{ _("Figures are approximate: the price of the order will be another one.") }}</p>
+{{ pf.order_note() }}
+{% endif %}

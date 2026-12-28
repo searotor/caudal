@@ -1,0 +1,8 @@
+{#- The frame of the portfolio pages: styles, the script and the three views. -#}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% set nav_current = "/instruments" %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/portfolios.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/portfolios.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

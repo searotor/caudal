@@ -231,7 +231,7 @@ These warnings are already in [Troubleshooting](16-troubleshooting.md), with the
 
 - `W_MATCH_TRUNCATED`: [the preview proposes no transfer](16-troubleshooting.md#the-preview-proposes-no-transfer-and-w_match_truncated-appears).
 - `W_SCAN_TRUNCATED`: [the "Possible transfers" screen calculates nothing](16-troubleshooting.md#the-possible-transfers-screen-calculates-nothing).
-- `W_TRIAL_NO_ACCOUNT` and `W_GROUP_SEARCH_LIMITED`: [table of error codes](16-troubleshooting.md#error-code-table).
+- `W_TRIAL_NO_ACCOUNT`, `W_TRIAL_NO_INSTRUMENT`, `W_PRICE_MISMATCH` and `W_GROUP_SEARCH_LIMITED`: [table of error codes](16-troubleshooting.md#error-code-table).
 - `W_PERM_…`, `W_PREMIGRATION_…`, `W_NEW_KEYS_ACCEPTED`, `W_SESSIONS_REVOKED`, `W_ACCEPT_NEW_KEYS_ON`,
   `W_SNAPSHOT_LEFTOVER` and `W_CACHE_UNUSED`: [startup codes](16-troubleshooting.md#startup-codes).
 

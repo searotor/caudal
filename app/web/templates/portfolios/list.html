@@ -1,0 +1,69 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("My portfolios") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% call ui.page_header(_("My portfolios"), _("Positions of one or several accounts, followed and with targets of their own.")) %}
+  {% if is_admin %}{{ ui.reveal_button("new-portfolio", _("New portfolio")) }}{% endif %}
+  {% if data.portfolios %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios") }}
+{% if is_admin and data.proposals %}
+{% call ui.card(_("Proposed portfolios"), id="proposals") %}
+  <p class="help">{{ _("One for each securities account that has none. Change the name if you like.") }}</p>
+  <ul class="list-plain">
+  {% for p in data.proposals %}
+  <li>{% call ui.form("/portfolios/from-account", id="proposal-" ~ p.account_id, redirect="/portfolios/{id}", submit=_("Create this portfolio"), cls="pf-inline") %}
+    <input type="hidden" name="account_id" value="{{ p.account_id }}">
+    {{ ui.field("name", _("Name"), value=aname.get(p.account_id, ""), required=true, id="proposal-name-" ~ p.account_id, attrs={"maxlength": "80"}) }}
+    <p class="help">{{ ngettext("%(n)s position of %(account)s.", "%(n)s positions of %(account)s.", p.positions) % {"n": p.positions, "account": aname.get(p.account_id, "-")} }}</p>
+  {% endcall %}</li>
+  {% endfor %}
+  </ul>
+{% endcall %}
+{% endif %}
+{% call ui.table(_("My portfolios"), [(_("Name"), false), (_("Positions"), true), (_("Invested"), true), (_("Value"), true), (_("Unrealised gain"), true), (_("Targets"), false)], rows=data.portfolios | length, cls="stack-table") %}
+  {% for r in data.portfolios %}
+  <tr>
+    <th scope="row"><a href="{{ base_path }}/portfolios/{{ r.id }}">{{ r.name }}</a>{% if r.archived %} {{ ui.badge(_("Archived")) }}{% endif %}</th>
+    <td class="num" data-label="{{ _('Positions') }}">{{ r.positions }}</td>
+    <td class="num" data-label="{{ _('Invested') }}">{{ ui.money(r.cost, cur) }}</td>
+    <td class="num" data-label="{{ _('Value') }}">{{ ui.money(r.value, cur) }}</td>
+    <td class="num" data-label="{{ _('Unrealised gain') }}">{{ pf.gain(data.gains[r.id | string], cur) }}</td>
+    <td data-label="{{ _('Targets') }}">{{ _("Yes") if r.has_targets else _("Not written") }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+
+{% if is_admin %}
+{% call ui.reveal_panel("new-portfolio") %}
+{% call ui.card(_("New portfolio"), id="new-portfolio-card", cls="mt") %}
+  {% call ui.form("/portfolios", id="portfolio-create", redirect="/portfolios/{id}", submit=_("Create portfolio"), cancel=true) %}
+    {{ ui.field("name", _("Name"), required=true, id="new-portfolio-name", attrs={"maxlength": "80"}) }}
+    <p class="help">{{ _("Its positions are chosen on its page.") }}</p>
+  {% endcall %}
+{% endcall %}
+{% endcall %}
+{% endif %}
+
+{% call ui.card(_("References to compare with"), id="references", cls="mt") %}
+<p class="help">{{ _("A mix of instruments with their weights, readjusted each year, or a fixed yearly rate such as a deposit. Choose one with a risk like yours.") }}</p>
+{% if not data.references %}{{ ui.empty(_("No references yet.")) }}{% else %}
+<ul class="list-plain">
+{% for ref in data.references %}
+<li><strong>{{ ref.name }}</strong>:
+  {% if ref.annual_rate_pct is not none %}{{ _("fixed rate of %(pct)s a year") % {"pct": ui.pct(ref.annual_rate_pct, points=true) | striptags} }}{% else %}{% for k, w in ref.parts.items() %}{{ iname.get(k | int, "-") }} {{ ui.pct(w, points=true) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+  <span class="muted">({{ ngettext("used by %(n)s portfolio", "used by %(n)s portfolios", ref.portfolios) % {"n": ref.portfolios} }})</span>
+  {% if is_admin %}{{ ui.action_button("/portfolios/references/" ~ ref.id ~ "/delete", _("Delete"), "danger", _("Delete this reference?")) }}<span class="sr-only"> ({{ ref.name }})</span>
+  <details><summary>{{ _("Change %(name)s") % {"name": ref.name} }}</summary>{{ pf.reference_form(data, ref) }}</details>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if is_admin %}<details{% if not data.references %} open{% endif %}><summary>{{ _("New reference") }}</summary>{{ pf.reference_form(data, none) }}</details>{% endif %}
+{% endcall %}
+{% endblock %}

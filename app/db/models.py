@@ -344,6 +344,11 @@ class AdvanceState(StrEnum):
     CLOSED = "closed"
 
 
+class ReferenceKind(StrEnum):
+    MIX = "mix"  # instruments with weights
+    FIXED = "fixed"  # a yearly rate
+
+
 class LoanLinkStatus(StrEnum):
     APPLIED = "applied"
     DISMISSED = "dismissed"
@@ -681,6 +686,15 @@ class Instrument(TimestampMixin, Base):
         EnumText(Pricing), nullable=False, default=Pricing.AUTO, server_default="auto"
     )
     watch: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    # What the product itself takes a year, typed by the user; NULL: not known. Inline CHECK:
+    # migration 0025 adds the column with ALTER TABLE.
+    annual_cost_pct: Mapped[Decimal | None] = mapped_column(
+        PCT,
+        _ck(
+            "annual_cost_range",
+            "annual_cost_pct IS NULL OR CAST(annual_cost_pct AS REAL) BETWEEN 0 AND 20",
+        ),
+    )
     archived_at: Mapped[str | None] = mapped_column(Text)
 
 
@@ -2050,6 +2064,146 @@ class AccountUpToDate(Base):
     on_date: Mapped[date] = mapped_column(Date, nullable=False)
 
 
+# --------------------------------------------------------------------------- portfolios
+# Migration 0025 (SPEC 16.4). Names of portfolios and references: never in logs, audit or MQTT.
+
+
+class Reference(TimestampMixin, Base):
+    """Something simpler to compare a portfolio with: a mix of instruments or a yearly rate."""
+
+    __tablename__ = "reference"
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 80)),
+        _ck("kind_enum", _in("kind", ReferenceKind)),
+        _ck("rate_iff_fixed", "(kind = 'fixed') = (annual_rate_pct IS NOT NULL)"),
+        _ck(
+            "rate_range",
+            "annual_rate_pct IS NULL OR CAST(annual_rate_pct AS REAL) BETWEEN -20 AND 100",
+        ),
+        UniqueConstraint("name"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[ReferenceKind] = mapped_column(EnumText(ReferenceKind), nullable=False)
+    annual_rate_pct: Mapped[Decimal | None] = mapped_column(PCT)
+
+
+class ReferencePart(Base):
+    """An instrument of a mix. The weights of a mix add up to 100 (the service checks it)."""
+
+    __tablename__ = "reference_part"
+    __table_args__ = (
+        _ck("weight_range", f"{_pos('weight_pct')} AND CAST(weight_pct AS REAL) <= 100"),
+        Index("ix_reference_part_instrument", "instrument_id"),
+    )
+
+    reference_id: Mapped[int] = mapped_column(_fk("reference.id", "CASCADE"), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(_fk("instrument.id"), primary_key=True)
+    weight_pct: Mapped[Decimal] = mapped_column(PCT, nullable=False)
+
+
+class Portfolio(TimestampMixin, Base):
+    """Positions of one or more accounts that are looked at, and balanced, together."""
+
+    __tablename__ = "portfolio"
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 80)),
+        _ck("band_points_range", _pct_between("band_points", 0, 100)),
+        _ck("band_ratio_range", _pct_between("band_ratio", 0, 1)),
+        _ck("max_sale_cost_nonneg", _nonneg("max_sale_cost")),
+        _ck("price_buffer_range", _pct_between("price_buffer_pct", 0, 20)),
+        UniqueConstraint("name"),
+        Index("ix_portfolio_reference", "reference_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nothing is proposed within the smaller of these points and this part of the target
+    band_points: Mapped[Decimal] = mapped_column(
+        PCT, nullable=False, default=Decimal(5), server_default="5.0000"
+    )
+    band_ratio: Mapped[Decimal] = mapped_column(
+        PCT, nullable=False, default=Decimal("0.25"), server_default="0.2500"
+    )
+    # Tax and fees, in the base currency, above which a sale is not proposed
+    max_sale_cost: Mapped[Decimal] = mapped_column(
+        MONEY, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+    # Added to the last price of what is bought in whole units
+    price_buffer_pct: Mapped[Decimal] = mapped_column(
+        PCT, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+    reference_id: Mapped[int | None] = mapped_column(_fk("reference.id", "SET NULL"))
+    archived_at: Mapped[str | None] = mapped_column(Text)
+
+
+class PortfolioPosition(Base):
+    """A position is in one portfolio at most: the key is the account and the instrument."""
+
+    __tablename__ = "portfolio_position"
+    __table_args__ = (
+        Index("ix_portfolio_position_portfolio", "portfolio_id"),
+        Index("ix_portfolio_position_instrument", "instrument_id"),
+    )
+
+    account_id: Mapped[int] = mapped_column(_fk("account.id", "CASCADE"), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(_fk("instrument.id", "CASCADE"), primary_key=True)
+    portfolio_id: Mapped[int] = mapped_column(_fk("portfolio.id", "CASCADE"), nullable=False)
+
+
+class PortfolioTarget(Base):
+    """What the user wants of an instrument in a portfolio, held or not. The targets are all
+    NULL or add up to 100 (the service checks it)."""
+
+    __tablename__ = "portfolio_target"
+    __table_args__ = (
+        _ck("target_range", "target_pct IS NULL OR " + _pct_between("target_pct", 0, 100)),
+        _ck("min_buy_nonneg", _nonneg("min_buy")),
+        _ck("fractional_bool", _bool("fractional")),
+        _ck("tax_free_switch_bool", "tax_free_switch IS NULL OR " + _bool("tax_free_switch")),
+        Index("ix_portfolio_target_instrument", "instrument_id"),
+        Index("ix_portfolio_target_account", "buy_account_id"),
+    )
+
+    portfolio_id: Mapped[int] = mapped_column(_fk("portfolio.id", "CASCADE"), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(_fk("instrument.id"), primary_key=True)
+    target_pct: Mapped[Decimal | None] = mapped_column(PCT)
+    min_buy: Mapped[Decimal] = mapped_column(
+        MONEY, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+    # The broker sells parts of a unit. Funds always do.
+    fractional: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # Switched without being taxed then; NULL: what the country and the kind say
+    tax_free_switch: Mapped[bool | None] = mapped_column(Boolean)
+    buy_account_id: Mapped[int | None] = mapped_column(_fk("account.id", "SET NULL"))
+
+
+class AccountBrokerFee(Base):
+    """What an order costs in a securities account, in its currency: the fixed part plus the
+    percentage, and never less than the minimum. Typed by the user."""
+
+    __tablename__ = "account_broker_fee"
+    __table_args__ = (
+        _ck("fixed_nonneg", _nonneg("fixed")),
+        _ck("pct_range", _pct_between("pct", 0, 100)),
+        _ck("minimum_nonneg", _nonneg("minimum")),
+    )
+
+    account_id: Mapped[int] = mapped_column(_fk("account.id", "CASCADE"), primary_key=True)
+    fixed: Mapped[Decimal] = mapped_column(
+        MONEY, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+    pct: Mapped[Decimal] = mapped_column(
+        PCT, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+    minimum: Mapped[Decimal] = mapped_column(
+        MONEY, nullable=False, default=Decimal(0), server_default="0.0000"
+    )
+
+
 # --------------------------------------------------------------------------- categories
 
 
@@ -2652,6 +2806,12 @@ AUDITED_TABLES: tuple[type[Base], ...] = (
     RecurringAnswer,
     ObservationDismissal,
     AccountUpToDate,
+    Reference,
+    ReferencePart,
+    Portfolio,
+    PortfolioPosition,
+    PortfolioTarget,
+    AccountBrokerFee,
     Deposit,
     WithholdingRule,
     InterestLink,

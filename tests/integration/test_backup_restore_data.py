@@ -249,6 +249,7 @@ def test_an_rc1_database_is_migrated_forward_after_the_restore(
         | {"declared_position"}  # 0021 adds a column
         | {"movement", "category"}  # 0023 adds two columns and seven categories
         | {"loan", "loan_event"}  # 0024 moves the opening fee and adds a column
+        | {"instrument"}  # 0025 adds a column
     )
     serve_and_check(restored, tmp_path / "restored.log", source, migrated)
     new = world.digest(restored / "caudal.db")
@@ -290,13 +291,14 @@ def test_updating_rc1_in_place_keeps_everything_and_a_copy_of_the_old_database(
         | {"declared_position"}  # 0021 adds a column
         | {"movement", "category"}  # 0023 adds two columns and seven categories
         | {"loan", "loan_event"}  # 0024 moves the opening fee and adds a column
+        | {"instrument"}  # 0025 adds a column
     )
     serve_and_check(source.data, tmp_path / "updated.log", source, migrated)
     copy = source.data / "pre-migration" / "caudal-0019.db"
     assert world.digest(copy) == old
     new = world.digest(source.data / "caudal.db")
     changed = {"alembic_version", "declared_position", "deposit", "setting", "movement"}
-    changed |= {"category", "loan", "loan_event"}
+    changed |= {"category", "loan", "loan_event", "instrument"}
     untouched = set(old) - TOUCHED_BY_USE - changed
     assert new["setting"][0] == old["setting"][0] + 1
     assert {t: new[t] for t in untouched} == {t: old[t] for t in untouched}

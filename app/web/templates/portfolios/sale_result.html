@@ -1,0 +1,8 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Sale and switch") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Sale and switch"), _("Money to take out")) }}
+<p><a href="{{ base_path }}/portfolios/reports/sale">{{ _("Back") }}</a></p>
+{% include "portfolios/_sale.html" %}
+{% endblock %}

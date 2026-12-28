@@ -1,0 +1,107 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Share-out") }}{% endblock %}
+{% block content %}
+{% set b = data.rebalance %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{{ ui.page_header(_("Share-out"), _("How much goes to each position, and what would move to get back to the targets.")) }}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("allocation", data.query, data.portfolios, data.lookups) }}
+{% if not b %}
+  <div class="alert alert-info" role="status">{{ _("The targets belong to a portfolio: choose one to see its allocation.") }}</div>
+{% else %}
+{{ pf.missing(b.missing, data.lookups, data.portfolio_id) }}
+{% call ui.card(_("Money to add"), id="add-money") %}
+  <p class="help">{{ _("Type an amount and see how to share it out without taking anything out. Nothing is saved and the amount is not kept in the history of the browser.") }}</p>
+  <form class="form" method="post" action="{{ base_path }}/portfolios/{{ data.portfolio_id }}/buy" hx-post="{{ base_path }}/portfolios/{{ data.portfolio_id }}/buy" hx-target="#buy-result" hx-swap="innerHTML" data-pf-sim>
+    {{ ui.csrf() }}
+    {{ ui.field("amount", _("Amount (%(c)s)") % {"c": cur}, required=true, id="buy-amount", attrs={"inputmode": "decimal", "data-grouped": "", "autocomplete": "off", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Work it out") }}</button></div>
+  </form>
+  <div id="buy-result" aria-live="polite"></div>
+{% endcall %}
+
+{% if b.plan %}{% set p = b.plan %}
+{% set outside = p.deviations | selectattr("outside") | list %}
+{% call ui.card(_("Back to the targets"), id="rebalance") %}
+<p class="pf-answer">
+  {% if not outside %}{{ _("Every position is within its margin: nothing needs to move.") }}
+  {% elif p.contribution is not none and not data.far %}{{ _("Adding at least this much brings every position within its margin:") }} {{ ui.money(p.contribution, cur) }}.
+  {% elif p.switches %}{{ pf.switches(p.switches | length, p.after | selectattr("outside") | list | length) }}
+  {% else %}{{ ngettext("%(n)s position is outside its margin.", "%(n)s positions are outside their margin.", outside | length) % {"n": outside | length} }}
+  {% endif %}
+</p>
+{% if b.prices %}<p class="help">{% set days = b.prices.values() | map(attribute="price_on") | list | sort %}{{ _("Worked out with prices from %(from)s to %(to)s.") % {"from": ui.fdate(days | first) | striptags, "to": ui.fdate(days | last) | striptags} }}{% if b.prices.values() | selectattr("stale") | list %} {{ _("Some are old: update them first.") }}{% endif %}</p>{% endif %}
+{% set rows = [] %}{% for d in p.deviations %}{% set _r = rows.append((iname.get(d.instrument_id, "-"), d.pct, d.target_pct)) %}{% endfor %}
+{{ pf.weight_bars(rows, _("Weight now and target of each position")) }}
+{% call ui.table(_("Distance from the targets"), [(_("Position"), false), (_("Value"), true), (_("Weight"), true), (_("Target"), true), (_("Margin"), true), (_("State"), false)], cls="stack-table") %}
+  {% for d in p.deviations %}
+  <tr><th scope="row">{{ iname.get(d.instrument_id, "-") }}</th>
+    <td class="num" data-label="{{ _('Value') }}">{{ ui.money(d.value, cur) }}</td>
+    <td class="num" data-label="{{ _('Weight') }}">{{ ui.pct(d.pct, points=true) }}</td>
+    <td class="num" data-label="{{ _('Target') }}">{{ ui.pct(d.target_pct, points=true) }}</td>
+    <td class="num" data-label="{{ _('Margin') }}"><span>{{ ui.num(d.band, 0, 2) }} {{ _("points") }}</span></td>
+    <td data-label="{{ _('State') }}">{{ ui.badge(_("Outside the margin"), "warn") if d.outside else ui.badge(_("Within the margin"), "ok") }}</td></tr>
+  {% endfor %}
+{% endcall %}
+
+{{ pf.sold_with_loss(b.sold_with_loss, data.lookups) }}
+{{ pf.no_fee(b.no_fee, data.lookups) }}
+{% if b.taxed_switches and outside %}{{ ui.alert("warning", _("In your country a switch between funds is taxed like any other sale: there is no deferral.")) }}{% endif %}
+
+{% if p.switches %}
+<h3 class="mt">{{ _("With switches between funds") }}</h3>
+<p class="help">{{ _("Only funds that can be switched without tax move; the rest stay as they are. A switch keeps the cost and the date of acquisition.") }}</p>
+{% call ui.table(_("Switches between funds"), [(_("Moves from"), false), (_("Moves to"), false), (_("Amount"), true)], cls="stack-table") %}
+  {% for s in p.switches %}
+  <tr><th scope="row">{{ iname.get(s.from_instrument_id, "-") }}<span class="units-line">{{ aname.get(s.from_account_id, "-") }}</span></th>
+    <td data-label="{{ _('Moves to') }}">{{ iname.get(s.to_instrument_id, "-") }}<span class="units-line">{{ aname.get(s.to_account_id, "-") }}</span></td>
+    <td class="num" data-label="{{ _('Amount') }}">{{ ui.money(s.amount, cur) }}</td></tr>
+  {% endfor %}
+{% endcall %}
+{% if p.after | selectattr("outside") | list %}<p class="help">{{ _("After the switches, some positions would still be outside their margin.") }}</p>{% else %}<p class="help">{{ _("After the switches, every position would be within its margin.") }}</p>{% endif %}
+{% endif %}
+
+{% if p.listed_over and data.query.sales != "1" %}
+<p><a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/allocation?scope={{ data.query.scope }}&amp;sales=1#rebalance-sales">{{ _("Look at reducing what is above its target and is not switched") }}</a></p>
+{% endif %}
+{% if b.sales %}
+<h3 class="mt" id="rebalance-sales">{{ _("Above their target and not switched") }}</h3>
+<p class="help">{{ _("Leaving them or reducing them, side by side. An estimate of the tax needs the percentage that you type in the settings; it is not your tax return.") }}</p>
+{% if b.sales_left_out %}<p class="help">{{ _("Only the ones furthest above their target. Left out: %(n)s.") % {"n": b.sales_left_out} }}</p>{% endif %}
+{% for o in b.sales %}
+{% set dev = p.deviations | selectattr("instrument_id", "equalto", o.instrument_id) | list %}
+{% set name = iname.get(o.instrument_id, "-") %}
+<h4>{{ name }} <span class="muted">{{ aname.get(o.account_id, "-") }}</span></h4>
+<div class="pf-pair">
+  <section class="card" aria-label="{{ _('Leave it as it is') }}: {{ name }}">
+    <h5>{{ _("Leave it as it is") }}</h5>
+    <dl class="kv"><dt>{{ _("Gain that comes out") }}</dt><dd>{{ ui.money("0", cur) }}</dd>
+      <dt>{{ _("Deviation") }}</dt><dd>{% if dev %}{{ _("%(pct)s against %(target)s") % {"pct": ui.pct(dev[0].pct, points=true) | striptags, "target": ui.pct(dev[0].target_pct, points=true) | striptags} }}{% else %}-{% endif %}</dd></dl>
+  </section>
+  <section class="card" aria-label="{{ _('Reduce it') }}: {{ name }}">
+    <h5>{{ _("Reduce it by") }} {{ ui.money(o.amount, cur) }}</h5>
+    <dl class="kv"><dt>{{ _("Units") }}</dt><dd>{{ ui.num(o.outcome.units, 0, 6) }}</dd>
+      {% if o.outcome_all_accounts %}
+      <dt>{{ _("Gain or loss, order of this account") }}</dt><dd>{{ pf.gain(o.outcome.gain, cur) }}</dd>
+      <dt>{{ _("Gain or loss, order of all your accounts") }}</dt><dd>{{ pf.gain(o.outcome_all_accounts.gain, cur) }}</dd>
+      {% else %}<dt>{{ _("Gain that comes out") }}</dt><dd>{{ pf.gain(o.outcome.gain, cur) }}</dd>{% endif %}
+      <dt>{{ _("Estimate of the tax") }}</dt><dd>{% if o.tax is none %}{{ _("Not known") }}{% else %}{{ ui.money(o.tax, cur) }}{% endif %}</dd>
+      <dt>{{ _("Fee of this order") }}</dt><dd>{{ ui.money(o.sale_fee, cur) }}</dd>
+      <dt>{{ _("Fee of the next order") }}</dt><dd>{{ ui.money(o.next_buy_fee, cur) }}</dd>
+      <dt>{{ _("Total cost") }}</dt><dd>{% if o.cost is none %}{{ _("Not known") }}{% else %}{{ ui.money(o.cost, cur) }}{% endif %}</dd>
+      <dt>{{ _("Deviation") }}</dt><dd>{% if dev %}{{ _("%(pct)s against %(target)s") % {"pct": ui.pct(o.pct_after, points=true) | striptags, "target": ui.pct(dev[0].target_pct, points=true) | striptags} }}{% else %}-{% endif %}</dd></dl>
+    {% if o.outcome_all_accounts %}<p class="alert alert-info">{{ _("The same holders have it in several accounts. The tax office may require the order of all of them.") }}</p>{% endif %}
+    {% if not o.proposed %}<p class="help">{% if o.cost is none %}{{ _("Not put forward: the tax is not known.") }} <a href="{{ base_path }}/settings#portfolios">{{ _("Write the percentage in the settings") }}</a>{% else %}{{ _("Not put forward: the cost is above the maximum of the portfolio.") }}{% endif %}</p>{% else %}<p class="help">{{ _("The cost is within the maximum of the portfolio.") }}</p>{% endif %}
+  </section>
+</div>
+{% endfor %}
+{% endif %}
+{{ pf.order_note() }}
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}

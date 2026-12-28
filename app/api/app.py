@@ -30,6 +30,7 @@ from app.core.calc.flags import CalcError
 from app.core.calc.model import AssetError, FxMissing, LoanError
 from app.imports.types import ImportError_
 from app.logging import log_event
+from app.portfolios.service import PortfolioError
 from app.prices.keys import KeyStoreError
 from app.prices.price_csv import PriceCsvError
 from app.prices.service import ServiceError
@@ -171,6 +172,7 @@ def create_app(config: AppConfig, *, services: Services | None = None, **options
         ProviderError,
         WealthError,
         LoanError,
+        PortfolioError,
         AssetError,
     ):
         app.add_exception_handler(cls, _on_domain_error)

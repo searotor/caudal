@@ -1,0 +1,8 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ _("Share-out") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Share-out"), _("Money to add")) }}
+<p><a href="{{ base_path }}/portfolios/reports/allocation?scope=portfolio:{{ data.portfolio_id }}">{{ _("Back to the allocation") }}</a></p>
+{% include "portfolios/_buy.html" %}
+{% endblock %}

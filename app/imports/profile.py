@@ -784,6 +784,12 @@ class ImportProfile(_M):
         return frozenset(out)
 
     @property
+    def names_instrument(self) -> bool:
+        """Whether the file says which instrument each row is about. A ``prices`` profile that
+        does not is only used from the screen of an instrument (SPEC 16.4.9)."""
+        return bool(self.available_fields() & set(_COMMON_ID))
+
+    @property
     def amount_mode(self) -> AmountMode | None:
         """Effective ``amount.mode`` (``None`` for positions and prices)."""
         if self.kind not in ("transactions", "cash"):
@@ -943,8 +949,8 @@ def _validate_profile(p: ImportProfile) -> None:
         raise _inconsistent("columns.date")
     if kind == "prices" and "price" not in cols:
         raise _inconsistent("columns.price")
-    if kind in ("positions", "prices") and not (available & set(_COMMON_ID)):
-        raise _inconsistent("columns")
+    if kind == "positions" and not (available & set(_COMMON_ID)):
+        raise _inconsistent("columns")  # prices may lack it: see names_instrument
     if kind == "positions" and "units" not in cols and "value" not in cols:
         raise _inconsistent("columns.units")
 

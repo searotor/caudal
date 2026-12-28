@@ -40,6 +40,8 @@ _CONFLICT: Final = frozenset(
         "E_BATCH_STATE",
         "E_PREVIEW_STALE",
         "E_NAME_CONFLICT",
+        "E_PORTFOLIO_NAME",
+        "E_REFERENCE_NAME",
         "E_DUPLICATE",
         "E_DUPLICATE_POSITION",
         "E_INSTRUMENT_EXISTS",

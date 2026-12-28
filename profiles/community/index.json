@@ -15,6 +15,13 @@
       "ref": "es/inversis/fondos-xlsx"
     },
     {
+      "meta_sha256": "732e7ad3c3646d2218ead0fd9eb8cec47620236205fbd7dcf459768eefe8409c",
+      "meta_size": 180,
+      "profile_sha256": "3fe2aeaa3f3d54c77caca0f3aa06b4e98647c34b2defe5babcc29ab01922667b",
+      "profile_size": 898,
+      "ref": "es/investing/historico-precios-csv"
+    },
+    {
       "meta_sha256": "76fa76505d4942b5f30de60c0c79f0384cb4b764be37c5bd7a1ca100f241e988",
       "meta_size": 141,
       "profile_sha256": "339b14b7e4a5c0e4045e035d57bd3516fa16a443bade5aa1a4c5e8cd4692b0f1",
@@ -41,6 +48,13 @@
       "profile_sha256": "0f521cbc80d298f6dcab978033a019ef0d38ed0e7483c0001fed36123caed562",
       "profile_size": 905,
       "ref": "es/santander/cuenta-xls"
+    },
+    {
+      "meta_sha256": "05caf75076d74f0f08a5cc4f67b772a8360e79f0af33571de45a035a658513bd",
+      "meta_size": 178,
+      "profile_sha256": "7529001a4ad78e2a4c80bb06c41d07420239684e7c3fcceb78d12309ade39d10",
+      "profile_size": 876,
+      "ref": "us/investing/historical-prices-csv"
     }
   ],
   "version": 1

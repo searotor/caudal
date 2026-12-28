@@ -1,0 +1,22 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Reports on your portfolios") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Reports on your portfolios"), _("Each one answers a question. None of them changes anything.")) }}
+{{ pt.tabs("/portfolios/reports") }}
+{% set about = {
+  "result": (_("Result"), _("Where has what I gained come from?")),
+  "comparison": (_("Comparison"), _("How would the same money have done in something simpler?")),
+  "allocation": (_("Share-out"), _("How much goes to each position to keep my targets?")),
+  "sale": (_("Sale and switch"), _("What happens if I take money out?")),
+  "costs": (_("Costs"), _("What do I pay each year?")),
+  "falls": (_("Falls"), _("How much can I lose?")),
+  "concentration": (_("Concentration"), _("Do I depend too much on something?"))} %}
+<p class="card pf-review-link"><a class="btn btn-primary" href="{{ base_path }}/portfolios/reports/review">{{ _("Portfolio review") }}</a> <span class="muted">{{ _("The seven answers in one page, ready to print.") }}</span></p>
+<ul class="list-plain pf-report-list">
+  {% for key in data.reports %}
+  <li class="card"><h2><a href="{{ base_path }}/portfolios/reports/{{ key }}">{{ about[key][0] }}</a></h2><p class="muted">{{ about[key][1] }}</p></li>
+  {% endfor %}
+</ul>
+{% endblock %}

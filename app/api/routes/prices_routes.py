@@ -13,7 +13,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.access import A, V
-from app.api.body import Model, parse, parse_query, read_body, read_upload
+from app.api.body import Body, Model, parse, parse_query, read_body, read_upload
 from app.api.errors import ApiError
 from app.api.render import json_response, respond
 from app.api.routes.common import actor_of, ok, path_id, run, sv
@@ -23,7 +23,7 @@ from app.core.roles import require_admin, require_viewer
 from app.db import models as m
 from app.db.audit import acting_as
 from app.db.repository import SqlLedgerRepository
-from app.imports.types import Limits
+from app.imports.types import ImportTarget, Limits
 from app.prices.price_csv import MAX_BYTES as PRICE_CSV_BYTES
 from app.prices.price_csv import MAX_ROWS as PRICE_CSV_ROWS
 
@@ -125,6 +125,37 @@ async def price_upload(request: Request) -> Response:
     name = (raw.files["file"].filename or "prices.csv")[:255]
     preview = await run(sv(request).price_csv.preview, data, name, actor_of(request))
     return json_response(preview)
+
+
+class HistoryFields(Model):
+    profile_id: int | None = Field(default=None, ge=1)
+    replace: bool = False
+
+
+@route("POST", "/prices/{instrument_id:int}/history", A)
+async def price_history(request: Request) -> Response:
+    """A file with the past prices of this instrument (SPEC 16.4.9): the preview, or the
+    profiles to choose from when it is not clear which one reads it."""
+    raw = await read_body(request)
+    fields = parse(HistoryFields, Body(fields=raw.fields))
+    data = await read_upload(raw, "file", UPLOAD_LIMIT)
+    services, actor = sv(request), actor_of(request)
+    iid = path_id(request, "instrument_id")
+    profile_id = fields.profile_id
+    if profile_id is None:
+        found = await run(services.importer.propose_price_profiles, data, services.catalog, actor)
+        if len(found.verified) != 1:
+            return json_response(found)
+        profile_id = found.verified[0].profile_id
+    preview = await run(
+        services.importer.preview,
+        data,
+        profile_id,
+        ImportTarget(instrument_id=iid, replace_prices=fields.replace),
+        actor,
+        file_name=(raw.files["file"].filename or "prices")[:255],
+    )
+    return json_response({"batch_id": preview.batch_id})
 
 
 class RefreshBody(Model):

@@ -285,6 +285,8 @@ repórtalo.
 | `E_SCAN_RANGE` | La ventana no es válida: el inicio no puede ser posterior al fin y abarca como máximo 30 años. |
 | `E_SETTLEMENT_HAS_MATCHES` | No se puede quitar ni cambiar la cuenta de liquidación: hay cargos del banco ignorados porque ya los cuenta esa cuenta. Deshaz esas correspondencias en Posibles traspasos > Aplicadas y vuelve a intentarlo. |
 | `W_MATCH_TRUNCATED` | Hay demasiados movimientos guardados parecidos a las filas de este fichero, así que aquí no se propone ningún traspaso ni cargo interno. Usa Posibles traspasos con una ventana más corta. |
+| `W_PRICE_MISMATCH` | Los precios del fichero no se parecen a los que ya tienes en los mismos días: comprueba el instrumento, la divisa y si están ajustados por un desdoblamiento. |
+| `W_TRIAL_NO_INSTRUMENT` | El fichero no dice de qué instrumento son los precios. La prueba lo lee; para cargarlo, abre el instrumento. |
 | `W_TRIAL_NO_ACCOUNT` | Prueba sin cuenta: el fichero se lee, pero no se compara con tus movimientos, así que no se buscan duplicados. |
 | `W_SCAN_TRUNCATED` | Hay demasiados movimientos en esta ventana para compararlos. Elige una ventana más corta. |
 | `E_PREVIEW_STALE` | Los datos han cambiado desde la vista previa. Recarga la vista previa y revísala de nuevo. |
@@ -426,6 +428,14 @@ repórtalo.
 | `E_CATEGORY_IN_USE_BY_CAUDAL` | Caudal usa por dentro esta categoría (intereses, retenciones, préstamos), así que no se puede archivar. Puedes añadirle subcategorías. |
 | `E_CATEGORY_INITIAL` | Una categoría inicial no se puede eliminar. Puedes archivarla. |
 | `E_CATEGORY_USED` | La categoría tiene movimientos, reglas, partidas previstas o subcategorías, así que no se puede eliminar. Puedes archivarla. |
+| `E_PORTFOLIO_NAME` | Ya hay una cartera con ese nombre. Elige otro. |
+| `E_PORTFOLIO_POSITION` | No se puede añadir una posición: está en otra cartera, ya no existe o esta cartera está archivada. Recarga la página y vuelve a elegir. |
+| `E_PORTFOLIO_SCOPE_LIMIT` | Hay demasiadas posiciones para un solo informe. Elige una cartera, un titular o una entidad. |
+| `E_PORTFOLIO_TARGETS` | Los objetivos deben sumar exactamente 100 o quedar todos vacíos. |
+| `E_PORTFOLIO_BUY_ACCOUNT` | Elige la cuenta que recibiría el instrumento que aún no tienes. |
+| `E_PORTFOLIO_VALUE` | Hay un dato no válido. Revisa el nombre, las fechas, los importes (dos decimales como mucho en una simulación) y los porcentajes. |
+| `E_REFERENCE_NAME` | Ya hay una referencia con ese nombre. Elige otro. |
+| `E_REFERENCE_PARTS` | Escribe instrumentos con pesos que sumen 100, o bien un tipo anual. |
 | `E_CATEGORY_NEEDS_CHILD` | Elige una subcategoría de esta categoría. |
 | `E_CATEGORY_NO_CHILDREN` | La categoría aún no tiene subcategorías: crea la primera a mano. |
 | `E_COUNTERPARTY_GROUP_NOT_FOUND` | El grupo no existe. Recarga la página. |
@@ -443,6 +453,8 @@ repórtalo.
 | `E_MOVEMENT_NOT_FOUND` | El movimiento no existe. |
 | `E_DUPLICATE_POSITION` | Esa cuenta ya tiene una posición en este instrumento. |
 | `E_PRICE_CONFLICT` | Ya existe un precio distinto para ese instrumento y día. |
+| `E_PRICE_INSTRUMENT_REQUIRED` | Este fichero no dice de qué instrumento son los precios. Abre el instrumento y cárgalo desde «Precios antiguos desde un fichero». |
+| `E_PRICE_PROFILE_REQUIRED` | Ese perfil no lee precios. Elige un perfil de precios. |
 | `E_PRICE_NEW_INSTRUMENT` | Un instrumento nuevo necesita primero sus datos. |
 | `E_PROJECTION_MONTHS` | El número de meses no es válido. |
 | `E_PROJECTION_RETURN` | La rentabilidad esperada no es válida. |
