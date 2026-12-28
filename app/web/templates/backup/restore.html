@@ -25,7 +25,7 @@
 <section class="card" aria-labelledby="restore-full-title">
   <h2 id="restore-full-title">{{ _("There is already data here") }}</h2>
   <p>{{ _("A copy can only be restored in an empty installation of Caudal, so that nothing you have is lost or mixed.") }}</p>
-  <p>{% if data.contents.accounts or data.contents.movements %}{{ _("This one has %(contents)s.") % {"contents": parts.holds(data.contents.accounts, data.contents.movements)} }}{% else %}{{ _("This one has portfolios, assets or loans.") }}{% endif %} {{ _("You can install Caudal somewhere else, or first delete the data of this one in Settings.") }}</p>
+  <p>{% if data.contents.accounts or data.contents.movements %}{{ _("This one has %(contents)s.") % {"contents": parts.holds(data.contents.accounts, data.contents.movements)} }}{% else %}{{ _("This one has other data of yours: institutions, holders, import profiles, budget, portfolios, assets, loans or something else.") }}{% endif %} {{ _("You can install Caudal somewhere else, or first delete the data of this one in Settings.") }}</p>
   <div class="form-actions"><a class="btn btn-secondary" href="{{ base_path }}/settings">{{ _("Go to Settings") }}</a></div>
 </section>
 {% else %}
@@ -45,14 +45,21 @@
       <dt>{{ _("Made with") }}</dt><dd>Caudal {{ seen.version }}{% if seen.version == data.here %}{{ _(", the same you have here") }}{% else %} {{ _("(here you have %(version)s)") % {"version": data.here} }}{% endif %}</dd>
       <dt>{{ _("Accounts") }}</dt><dd>{{ ui.num(seen.accounts) }}</dd>
       <dt>{{ _("Movements") }}</dt><dd>{{ ui.num(seen.movements) }}{% if seen.first %}{{ _(", from %(first)s to %(last)s") % {"first": ui.fdate(seen.first) | striptags, "last": ui.fdate(seen.last) | striptags} }}{% endif %}</dd>
-      {% if not seen.keeps_users %}<dt>{{ _("Users") }}</dt><dd>{{ ui.num(seen.users) }}</dd>{% endif %}
+      {% if seen.users %}<dt>{{ _("Users") }}</dt><dd>{{ ui.num(seen.users) }}</dd>{% endif %}
     </dl>
     {% if seen.older %}<p class="muted mt">{{ _("It is from an earlier version. Caudal will bring it up to date when restoring it.") }}</p>{% endif %}
     <h3 class="mt">{{ _("What changes here") }}</h3>
     <ul>
       <li>{{ _("All the data and settings of the copy come in.") }}</li>
-      <li>{% if seen.keeps_users %}{{ _("The copy comes from Home Assistant and has no users with a password: the users of this installation stay.") }}{% else %}{{ _("The users of this installation are replaced by those of the copy.") }}{% endif %}</li>
-      <li>{{ _("They will administer Caudal:") }} {% for a in seen.administrators[:5] %}<strong>{{ who(a) }}</strong>{% if not loop.last %}; {% endif %}{% endfor %}{% if seen.administrators | length > 5 %} {{ _("and %(n)s more") % {"n": seen.administrators | length - 5} }}{% endif %}.</li>
+      <li>{% if seen.keeps_users %}{{ _("The copy comes from Home Assistant and has no users with a password: the users of this installation stay.") }}{% elif seen.unused_users %}{{ ngettext("The copy has %(n)s user with a password, who is not used in Home Assistant: everyone enters with their Home Assistant user.", "The copy has %(n)s users with a password, who are not used in Home Assistant: everyone enters with their Home Assistant user.", seen.unused_users) % {"n": seen.unused_users} }} {{ _("The levels given in this installation are lost, except those of the administrators below.") }}{% else %}{{ _("The users of this installation are replaced by those of the copy.") }}{% endif %}</li>
+      {% if seen.replaces_categories %}<li>{{ _("The categories you created in this installation are also replaced.") }}</li>{% endif %}
+      <li>{{ _("They will administer Caudal:") }} {% for a in seen.administrators[:5] %}<strong>{{ who(a) }}</strong>{% if not loop.last %}; {% endif %}{% endfor %}.
+        {% if seen.administrators | length > 5 %}
+        <details id="restore-administrators">
+          <summary>{{ ngettext("Show %(n)s more administrator", "Show %(n)s more administrators", seen.administrators | length - 5) % {"n": seen.administrators | length - 5} }}</summary>
+          <ul>{% for a in seen.administrators[5:] %}<li>{{ who(a) }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}</li>
     </ul>
     {% if seen.asks_sensors %}
     <fieldset>

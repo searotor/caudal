@@ -15,6 +15,7 @@ import sqlite3
 import warnings
 from collections import Counter
 from collections.abc import Iterable
+from itertools import islice
 from typing import Final
 
 from alembic import command
@@ -27,7 +28,6 @@ from app.db.engine import alembic_config, create_db_engine
 _TOKEN: Final = re.compile(
     r"""'(?:[^']|'')*'|"(?:[^"]|"")*"|[A-Za-z_][A-Za-z0-9_$]*|[0-9]+|\s+|.""", re.DOTALL
 )
-MAX_STATEMENT: Final = 100_000
 _RESERVED: Final = frozenset(SQLiteIdentifierPreparer.reserved_words)
 
 Schema = Counter[tuple[str, str, str, tuple[tuple[str, ...], ...]]]
@@ -63,13 +63,14 @@ def _items(sql: str) -> tuple[tuple[str, ...], ...]:
 
 
 def _schema(rows: Iterable[tuple[object, ...]]) -> Schema | None:
+    """None if there is a row that no migration writes."""
     found: Schema = Counter()
     for kind, name, table, sql in rows:
         if not (isinstance(kind, str) and isinstance(name, str) and isinstance(table, str)):
             return None
         if sql is None:
             items: tuple[tuple[str, ...], ...] = ()
-        elif isinstance(sql, str) and len(sql) <= MAX_STATEMENT:
+        elif isinstance(sql, str):
             items = _items(sql)
         else:
             return None
@@ -78,6 +79,10 @@ def _schema(rows: Iterable[tuple[object, ...]]) -> Schema | None:
 
 
 _QUERY: Final = "SELECT type, name, tbl_name, sql FROM sqlite_master"
+# The longest statement of the migrations is under a tenth of this; a longer one is not even read.
+MAX_STATEMENT: Final = 100_000
+_TOO_LONG: Final = """SELECT 1 FROM sqlite_master WHERE length(CAST(sql AS BLOB)) > :most
+    OR length(CAST(name AS BLOB)) > 200 OR length(CAST(tbl_name AS BLOB)) > 200 LIMIT 1"""
 
 
 def known_revisions() -> frozenset[str]:
@@ -104,4 +109,8 @@ def expected_schema(revision: str) -> Schema:
 def same_schema(conn: sqlite3.Connection, revision: str) -> bool:
     """Every table, index, view and trigger of ``conn`` is one of ``revision``, and none is
     missing."""
-    return _schema(conn.execute(_QUERY)) == expected_schema(revision)
+    expected = expected_schema(revision)
+    if conn.execute(_TOO_LONG, {"most": MAX_STATEMENT}).fetchone() is not None:
+        return False
+    # one more than there should be is enough to know
+    return _schema(islice(conn.execute(_QUERY), expected.total() + 1)) == expected

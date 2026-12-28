@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from datetime import date, timedelta
 from decimal import Decimal
@@ -166,11 +167,40 @@ def test_a_key_can_be_saved_or_deleted_over_a_damaged_file(
         assert file.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("date_", ["", "yesterday", "2025-13-01T00:00:00+00:00"])
+def test_a_key_without_a_valid_date_is_a_damaged_file(
+    factory: sessionmaker[Session], tmp_path: Path, date_: str
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    entry = {"key": "k" * 20, "set_at": date_}
+    keys.path.write_text(json.dumps({"keys": {"eodhd": entry}}))
+    with pytest.raises(KeyStoreError) as e:
+        keys.is_set("eodhd")
+    assert e.value.code == "E_KEYS_INVALID"
+
+
+@pytest.mark.parametrize("kind", ["folder", "pipe"])
+def test_something_else_in_the_place_of_the_key_file(
+    factory: sessionmaker[Session], tmp_path: Path, kind: str
+) -> None:
+    keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
+    keys.path.mkdir() if kind == "folder" else os.mkfifo(keys.path)
+    before = len(list(Path("/proc/self/fd").iterdir()))
+    for _ in range(5):
+        with pytest.raises(KeyStoreError) as e:
+            keys.is_set("eodhd")
+        assert e.value.code == "E_KEYS_INVALID"
+    assert len(list(Path("/proc/self/fd").iterdir())) == before  # no descriptor is left open
+    if kind == "folder":
+        with pytest.raises(KeyStoreError) as e:
+            keys.set("eodhd", ApiKey("new-key-0123456789"), ADMIN)
+        assert e.value.code == "E_KEYS_SAVE"
+        assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".provider")] == []
+
+
 def test_a_leftover_temporary_file_does_not_block_saving(
     factory: sessionmaker[Session], tmp_path: Path
 ) -> None:
-    import os
-
     (tmp_path / f".provider_keys.json.{os.getpid()}.tmp").write_text("old")
     keys = FileProviderKeyStore(tmp_path, factory, secrets_dir=None)
     keys.set("eodhd", ApiKey("test-key-0123456789"), ADMIN)

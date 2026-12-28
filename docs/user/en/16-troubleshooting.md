@@ -342,7 +342,8 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_TAX_COUNTRY` | Choose your country in the general settings first. |
 | `E_TAX_BRACKETS` | Give from 1 to 8 brackets: the first one from 0 and each one higher than the previous one. |
 | `E_TAX_RULES_MAX` | There are already 200 withholding rules. Delete one you do not need first. |
-| `E_BACKUP_OPEN` | The copy could not be opened: the password is not right or the file is damaged. Nothing has been changed. |
+| `E_BACKUP_OPEN` | The copy could not be opened: the password is not right or the file is damaged. Nothing has been changed. If you have lost the password, make another copy in the original installation. |
+| `E_BACKUP_NO_ADMIN` | With this copy nobody could administer Caudal: it has no active administrator, or their initial password has expired or is about to. Make another copy after an administrator has changed their password. |
 | `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | The copy is from a later version. Update Caudal and try again. |
 | `E_BACKUP_NOT_EMPTY` | There is already data here. Restore in an empty installation, or first delete the data in Settings. |
 | `E_BACKUP_SPACE` | There is not enough free space. Twice the size of the database is needed, and four times if the copy is from an earlier version. |
@@ -511,6 +512,7 @@ application's responses. A code that is not listed here should not appear; if yo
 | `E_PROVIDER_COOKIE` | The provider answer is not allowed. |
 | `E_PROVIDER_INTERNAL` | The provider failed unexpectedly. |
 | `E_SOURCE_GONE` | That price source no longer exists. |
+| `E_KEYS_SAVE` | The key could not be saved. Check that there is free space and that `provider_keys.json`, in the data folder, is not a folder. |
 | `E_KEYS_INVALID` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
 | `E_KEYS_MODE` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |
 | `E_KEYS_SYMLINK` | Caudal cannot use the file of the stored keys. Enter the key again in Settings > Price providers and save it. |

@@ -20,27 +20,34 @@ Solo la hacen y la restauran los administradores.
    puede abrir la copia.
 3. Deja marcadas las claves de los proveedores de precios si quieres que vayan dentro. Si su fichero está dañado, la
    copia se hace sin ellas y la pantalla lo dice.
-4. Pulsa **Crear copia** y después **Descargar**. Guárdala fuera de ese equipo. Caudal borra su copia dentro de una hora.
+4. En Home Assistant, escribe `confirmar`. En Docker, Caudal puede pedirte otra vez la contraseña con la que entras.
+5. Pulsa **Crear copia** y después **Descargar**. Guárdala fuera de ese equipo. Caudal borra su copia dentro de una hora.
 
 Lleva todos los datos, usuarios y ajustes. No lleva las sesiones abiertas, las importaciones a medio revisar, los
-nombres de host permitidos, los certificados de `tls/` ni las opciones del add-on.
+nombres de host permitidos, los certificados de `tls/` ni las opciones del complemento.
 
 ### Restaurarla
 
-Solo se puede en una instalación **vacía**: sin cuentas, movimientos, carteras, bienes ni préstamos.
+Solo se puede en una instalación **vacía**: sin nada de lo que borra **Ajustes > Eliminar todos los datos financieros**
+(cuentas, movimientos, entidades, titulares, perfiles de importación, presupuesto, gastos previstos, carteras, bienes, préstamos...).
+Tras ese borrado siempre está vacía. Los usuarios, los ajustes y las categorías no impiden restaurar: se sustituyen por
+los de la copia, y la pantalla lo dice antes.
 
 1. En la instalación nueva, abre **Sistema > Copia y restauración > Restaurar una copia**.
 2. Elige el fichero, escribe la contraseña de la copia y pulsa **Comprobar la copia**. Todavía no se cambia nada.
 3. Revisa lo que hay dentro y quién administrará Caudal. En Home Assistant, di si seguirás usando la instalación de la
    que viene: si usas las dos, esta tendrá sus propios sensores.
-4. Escribe `RESTAURAR` y confirma. Caudal cambia todo de una vez y se reinicia.
-5. Entra de nuevo, con un usuario de la copia, y comprueba las cifras en **Resumen**.
+4. Escribe `RESTAURAR` y confirma. En Docker, Caudal puede pedirte otra vez la contraseña con la que entras. Caudal cambia todo de una vez y se reinicia.
+5. En Docker, entra de nuevo con un usuario de la copia. Comprueba las cifras en **Resumen**.
 
 Una copia de una versión anterior se pone al día sola. Una de una versión posterior no se abre: actualiza antes Caudal.
 Si se va la luz a medias, al arrancar termina el cambio. Si la instalación restaurada no arranca, vuelve la que había.
 
-Una copia de Home Assistant llevada a Docker no tiene usuarios con contraseña: se quedan los de Docker. Al revés, quien
-restaura en Home Assistant sigue siendo administrador.
+Una copia de Home Assistant llevada a Docker no tiene usuarios con contraseña: se quedan los de Docker. Al revés, los
+usuarios con contraseña de la copia no se usan en Home Assistant: cada uno entra con su usuario de Home Assistant, y quien
+restaura sigue siendo administrador.
+
+Si has perdido la contraseña de la copia, haz otra en la instalación original.
 
 ## Copia de la carpeta `/data`
 

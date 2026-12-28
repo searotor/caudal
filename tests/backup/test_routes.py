@@ -18,6 +18,7 @@ from app.auth.modes import Mode
 from app.backup import format as fmt
 from app.backup import place, service
 from app.db import models as m
+from app.logging import _FIELDS_ATTR
 from tests.api.conftest import PASSWORD, Harness
 from tests.backup import support as sup
 from tests.db import factories
@@ -401,6 +402,84 @@ def test_wrong_passwords_wait_longer_each_time(
     assert waits == sorted(waits)
     assert waits[-1] > waits[0]
     assert sup.check(h, token) is None
+
+
+# ------------------------------------------------------------------------------ who restores
+
+
+def _noted(h: Harness, root: Path, mode: Mode) -> tuple[m.AuditLog, Any]:
+    """The entry of the restoration in the installation restored, and its user with that number."""
+    h.services.engine.dispose()
+    app = sup.reopen(root, mode)
+    with app.state.services.factory() as s:
+        row = s.query(m.AuditLog).filter_by(action="backup.restore").one()
+        user = s.get(m.HaUser if mode is Mode.INGRESS else m.AppUser, int(row.actor_id))
+        s.expunge_all()
+    app.state.services.engine.dispose()
+    return row, user
+
+
+@BOTH
+def test_the_audit_and_the_log_say_who_restored(
+    h: Harness, mode: Mode, copies: dict[Mode, bytes], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    with h.services.factory() as s:
+        if mode is Mode.INGRESS:
+            me = s.query(m.HaUser).filter_by(bound_admin_name="alice").one()
+            mine, kind = me.ha_user_id, "ha"
+        else:
+            me = s.query(m.AppUser).filter_by(username="alice").one()
+            mine, kind = me.username, "user"
+        number = me.id
+    assert sup.check(h, sup.send(h, copies[mode])) is None
+    sup.confirm(h)
+    ready = next(r for r in caplog.records if r.getMessage() == "RESTORE_READY")
+    fields = getattr(ready, _FIELDS_ATTR)
+    assert (fields["actor_kind"], fields["actor_id"]) == (kind, number)
+    row, user = _noted(h, h.services.paths.root, mode)
+    assert row.actor_kind == kind
+    if mode is Mode.INGRESS:  # who restores is in the copy too, and the number is the one there
+        assert user.ha_user_id == mine
+        assert row.detail is None
+    else:  # the users are others: the number is the one of the installation replaced
+        assert int(row.actor_id) == number
+        assert "previous_installation" in str(row.detail)
+
+
+def test_who_restored_when_the_users_of_here_stay(
+    tmp_path: Path, copies: dict[Mode, bytes]
+) -> None:
+    h = sup.installation(tmp_path / "data", Mode.STANDALONE)
+    assert sup.check(h, sup.send(h, copies[Mode.INGRESS])) is None
+    sup.confirm(h)
+    row, user = _noted(h, tmp_path / "data", Mode.STANDALONE)
+    assert (row.actor_kind, user.username, row.detail) == ("user", "alice", None)
+
+
+def test_every_administrator_is_shown(tmp_path: Path) -> None:
+    source = sup.installation(tmp_path / "source", Mode.STANDALONE, data=True)
+    names = [f"extra{n}<b>" for n in range(9)]
+    with source.services.factory.begin() as s:
+        alice = s.query(m.AppUser).filter_by(username="alice").one()
+        for name in names:
+            s.add(
+                m.AppUser(
+                    username=name, password_hash=alice.password_hash, role=m.Role.ADMIN,
+                    locale="en", must_change_password=False,
+                    password_changed_at=alice.password_changed_at,
+                )
+            )  # fmt: skip
+    data = sup.make_copy(source)
+    source.services.engine.dispose()
+    h = sup.installation(tmp_path / "target", Mode.STANDALONE)
+    assert sup.check(h, sup.send(h, data)) is None
+    page = h.call("admin", "GET", "/backup/restore", headers={"Accept": "text/html"}).text
+    assert [n for n in names if n.replace("<", "&lt;").replace(">", "&gt;") not in page] == []
+    assert "<b>" not in page
+    more = page.split('<details id="restore-administrators">')[1].split("</details>")[0]
+    assert more.count("<li>") == 5  # ten in all, and five are always in sight
+    h.services.engine.dispose()
 
 
 # ------------------------------------------------------------------------------ secrets (5.e)

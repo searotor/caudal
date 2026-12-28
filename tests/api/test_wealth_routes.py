@@ -393,12 +393,12 @@ def test_audit_holds_no_names_or_amounts(h: Harness, book: dict[str, Any]) -> No
 
 
 def test_export_and_wipe_include_the_new_tables(h: Harness, book: dict[str, Any]) -> None:
-    from app.api.routes.settings_routes import _WIPE_ORDER
     from app.api.routes.system import _EXPORT_TABLES
+    from app.db.user_data import WIPE_ORDER
 
     for model in (m.Asset, m.Loan, m.LoanPaymentLink, m.ValueSeries):
         assert model in _EXPORT_TABLES
-        assert model in _WIPE_ORDER
+        assert model in WIPE_ORDER
     response = h.call("admin", "POST", "/settings/wipe", json_body={"confirmation": "confirm"})
     assert response.status_code == 200, response.text
     assert get(h, "/assets")["items"] == []
