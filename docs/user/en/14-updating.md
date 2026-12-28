@@ -6,6 +6,18 @@ You do not have to run anything by hand. Before you update, make a copy ([Backup
 To update you do not need to delete the add-on or the data folder: the update replaces the program and keeps
 your data.
 
+## From 1.0.2 to 1.1.0
+
+You update **without uninstalling**, with a copy made beforehand. Your data is kept: the database is brought up to date
+by itself. Then it is worth reviewing:
+
+- **Categories and rules**: there are new initial categories (**Taxes and fees** and more subcategories of
+  **Insurance**). A category with subcategories can no longer be assigned, and a rule that points to it assigns nothing
+  until you choose a subcategory (see [Categories](09-categories-rules.md#a-category-with-subcategories-only-adds-up)).
+- **Uncategorised movements**: the new name of the former list of pending movements.
+- **Month budget**: it takes the place of **Planned against actual** (see [Budget](25-budget.md)).
+- **Forecast**: the **Estimated** line is worked out differently and may give other figures.
+
 ## Home Assistant add-on
 
 > **If you come from 1.0.0rc1 or earlier:** your Home Assistant backups from those versions do not contain the
@@ -75,6 +87,5 @@ that version of the program.
 
 ## Notes
 
-- The application versions are those of the image or of the add-on. Version `0.x` is a development version and its
-  interface may change without notice until 1.0.
+- The application versions are those of the image or of the add-on.
 - The notes of each version are in the `CHANGELOG.md` file of the repository.

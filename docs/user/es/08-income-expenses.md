@@ -1,7 +1,7 @@
 # Ingresos y gastos
 
 La pantalla **Ingresos y gastos** responde a tres preguntas cada mes: cuánto entra, cuánto sale y cuánto
-queda. Se alimenta de tus cuentas corrientes, de ahorro y de tarjetas de crédito, y de las categorías que
+queda. Para saber si vas bien a mitad de mes, usa el [presupuesto](25-budget.md). Se alimenta de tus cuentas corrientes, de ahorro y de tarjetas de crédito, y de las categorías que
 asignas a sus movimientos (ver [Categorías y reglas](09-categories-rules.md)).
 
 ## Qué movimientos cuentan
@@ -73,6 +73,15 @@ En cada movimiento puedes escribir una observación de hasta 500 caracteres. El 
 exportación de movimientos. Nunca cambia una categoría, una regla ni una cifra. Si deshaces una importación, se pierden las
 observaciones de sus movimientos, y Caudal te dice antes cuántas son. Si emparejas un cargo con su operación, la línea del cargo y su
 observación dejan de verse; vuelven si deshaces el emparejamiento.
+
+### Elegir varios a la vez
+
+1. En **Movimientos**, marca la casilla de cada movimiento, o **Seleccionar toda la página** en la cabecera.
+2. Elige qué hacer: **Aplicar a los seleccionados** (categoría), **Marcar como extraordinarios**, **Quitar la marca**
+   o **Asignar a un anticipo**.
+
+El dinero de otra persona que pasa por tus cuentas no es ingreso ni gasto tuyo: asígnalo a un
+[anticipo a justificar](25-budget.md#anticipos-a-justificar).
 
 ## Movimientos extraordinarios
 
@@ -171,7 +180,8 @@ Resultado: ingresos 2 501,20; gastos 1 255,00; ahorro 1 246,20; tasa de ahorro 4
 
 El resumen avisa del número de movimientos sin categoría del último mes. Para revisarlos:
 
-1. Abre el enlace desde **Ingresos y gastos** o filtra **Movimientos** por «sin categoría».
+1. Abre el enlace desde **Ingresos y gastos**, o entra en **Movimientos** y, en la tarjeta **Pendientes de categoría**,
+   pulsa **Revisarlos**.
 2. Asigna categoría a cada uno o crea una regla desde el movimiento (ver
    [Categorías y reglas](09-categories-rules.md)).
 3. Repite cada mes: la revisión suele llevar menos de cinco minutos.

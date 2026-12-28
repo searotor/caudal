@@ -18,6 +18,13 @@
 | **Category** | Classification of an income or expense, in two levels. |
 | **Rule** | Text condition that assigns a category to the movements that match it. |
 | **Planned item** | An income or expense you know is coming, with a date and a recurrence. |
+| **Month budget** | What you expect to receive and spend in a month, by category. Caudal proposes it and you accept it. |
+| **Recurring expense** | A charge that repeats every month, quarter or year. |
+| **Unexpected expense** | An expense far above the usual. The budget sets it apart and averages it. |
+| **Extraordinary** | A movement you mark as a one-off; some reports can leave it out. |
+| **Advance to justify** | Money of another person or body that goes through your accounts, or that you pay for them. |
+| **Disbursement** | A part of the money of a loan that the bank hands over, sometimes in several goes. |
+| **Encrypted copy** | A single file with all your data, protected by a password, that Caudal creates and restores. |
 
 ## Import
 
@@ -50,6 +57,9 @@
 | **Savings rate** | Savings of the month divided by its income. |
 | **Wealth bridge** | Split of the change in net worth into savings, returns and other. |
 | **Projection** | Simulation of net worth with constant savings and return that you choose. |
+| **Portfolio** | Positions of one or several accounts followed together, with targets of their own. |
+| **Target and margin** | The share of the portfolio you want in each position, and how far it may stray. |
+| **Reference** | A mix of instruments or a fixed rate that you compare a portfolio with. |
 
 ## Access and add-on
 

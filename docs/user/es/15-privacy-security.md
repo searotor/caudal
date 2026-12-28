@@ -28,6 +28,11 @@ le consultas). Por eso cada proveedor se activa por separado, y los no oficiales
   contraseñas no se guardan en claro ni en registros.
 - Las claves de API de los proveedores se guardan en un fichero aparte, nunca en la base de datos ni en las
   exportaciones, y no se muestran de nuevo.
+- La [copia cifrada](13-backup-restore.md#copia-cifrada-desde-la-pantalla) lleva todos los datos y, si quieres, las
+  claves de los proveedores, protegidos con tu contraseña. Caudal borra su copia en una hora; la que descargas la
+  guardas tú.
+- Las [contrapartes](08-income-expenses.md#informes) se comparan en tu equipo. Los importes que escribes para simular
+  un aporte o una venta no se guardan ni quedan en el historial del navegador.
 - Los ficheros que subes son temporales: se guardan con permisos restringidos y se borran al terminar.
 
 ## Acceso
