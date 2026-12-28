@@ -8470,6 +8470,12 @@ msgstr "Hoja {n}"
 msgid "Show"
 msgstr "Mostrar"
 
+#, python-format
+msgid "Show %(n)s more administrator"
+msgid_plural "Show %(n)s more administrators"
+msgstr[0] "Ver %(n)s administrador más"
+msgstr[1] "Ver %(n)s administradores más"
+
 msgid "Show all the movements"
 msgstr "Ver todos los movimientos"
 
@@ -9752,6 +9758,13 @@ msgstr "La muestra inventada no se importa sin errores."
 
 msgid "The item does not exist."
 msgstr "El elemento no existe."
+
+msgid ""
+"The key could not be saved. Check that there is free space and that provider_keys.json, in the "
+"data folder of Caudal, is not a folder."
+msgstr ""
+"No se ha podido guardar la clave. Comprueba que hay espacio libre y que provider_keys.json, en la"
+" carpeta de datos de Caudal, no es una carpeta."
 
 msgid "The key format is not valid."
 msgstr "El formato de la clave no es válido."
@@ -12153,6 +12166,13 @@ msgstr "Con el mismo dinero en las mismas fechas, la referencia valdría lo mism
 
 msgid "With these conditions the payment would not cover the interest."
 msgstr "Con estas condiciones la cuota no cubriría los intereses."
+
+msgid ""
+"With this copy nobody could administer Caudal: it has no active administrator, or their initial "
+"password has expired or is about to. Nothing has been changed."
+msgstr ""
+"Con esta copia nadie podría administrar Caudal: no tiene un administrador activo, o su contraseña"
+" inicial ha caducado o está a punto. No se ha cambiado nada."
 
 msgid "Withdrawal"
 msgstr "Reintegro"

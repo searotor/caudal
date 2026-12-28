@@ -52,7 +52,13 @@
     <ul>
       <li>{{ _("All the data and settings of the copy come in.") }}</li>
       <li>{% if seen.keeps_users %}{{ _("The copy comes from Home Assistant and has no users with a password: the users of this installation stay.") }}{% else %}{{ _("The users of this installation are replaced by those of the copy.") }}{% endif %}</li>
-      <li>{{ _("They will administer Caudal:") }} {% for a in seen.administrators[:5] %}<strong>{{ who(a) }}</strong>{% if not loop.last %}; {% endif %}{% endfor %}{% if seen.administrators | length > 5 %} {{ _("and %(n)s more") % {"n": seen.administrators | length - 5} }}{% endif %}.</li>
+      <li>{{ _("They will administer Caudal:") }} {% for a in seen.administrators[:5] %}<strong>{{ who(a) }}</strong>{% if not loop.last %}; {% endif %}{% endfor %}.
+        {% if seen.administrators | length > 5 %}
+        <details id="restore-administrators">
+          <summary>{{ ngettext("Show %(n)s more administrator", "Show %(n)s more administrators", seen.administrators | length - 5) % {"n": seen.administrators | length - 5} }}</summary>
+          <ul>{% for a in seen.administrators[5:] %}<li>{{ who(a) }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}</li>
     </ul>
     {% if seen.asks_sensors %}
     <fieldset>

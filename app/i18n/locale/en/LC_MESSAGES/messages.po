@@ -8422,6 +8422,12 @@ msgstr "Sheet {n}"
 msgid "Show"
 msgstr "Show"
 
+#, python-format
+msgid "Show %(n)s more administrator"
+msgid_plural "Show %(n)s more administrators"
+msgstr[0] "Show %(n)s more administrator"
+msgstr[1] "Show %(n)s more administrators"
+
 msgid "Show all the movements"
 msgstr "Show all the movements"
 
@@ -9690,6 +9696,13 @@ msgstr "The invented sample does not import without errors."
 
 msgid "The item does not exist."
 msgstr "The item does not exist."
+
+msgid ""
+"The key could not be saved. Check that there is free space and that provider_keys.json, in the "
+"data folder of Caudal, is not a folder."
+msgstr ""
+"The key could not be saved. Check that there is free space and that provider_keys.json, in the "
+"data folder of Caudal, is not a folder."
 
 msgid "The key format is not valid."
 msgstr "The key format is not valid."
@@ -12068,6 +12081,13 @@ msgstr "With the same money on the same dates, the reference would be worth the 
 
 msgid "With these conditions the payment would not cover the interest."
 msgstr "With these conditions the payment would not cover the interest."
+
+msgid ""
+"With this copy nobody could administer Caudal: it has no active administrator, or their initial "
+"password has expired or is about to. Nothing has been changed."
+msgstr ""
+"With this copy nobody could administer Caudal: it has no active administrator, or their initial "
+"password has expired or is about to. Nothing has been changed."
 
 msgid "Withdrawal"
 msgstr "Withdrawal"
