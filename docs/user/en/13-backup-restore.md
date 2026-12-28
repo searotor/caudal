@@ -20,7 +20,8 @@ Only administrators can make it and restore it.
    copy without it.
 3. Leave the keys of the price providers ticked if you want them inside. If their file is damaged, the copy is made
    without them and the screen says so.
-4. Press **Create the copy** and then **Download**. Keep it outside that machine. Caudal deletes its own copy within an
+4. In Home Assistant, type `confirm`. In Docker, Caudal may ask again for the password you sign in with.
+5. Press **Create the copy** and then **Download**. Keep it outside that machine. Caudal deletes its own copy within an
    hour.
 
 It has all the data, users and settings. It does not have the open sessions, the imports still being reviewed, the
@@ -28,21 +29,27 @@ allowed host names, the certificates of `tls/` or the options of the add-on.
 
 ### Restoring it
 
-Only in an **empty** installation: without accounts, movements, portfolios, assets or loans.
+Only in an **empty** installation: without anything that **Settings > Delete all financial data** deletes (accounts, movements,
+institutions, holders, import profiles, budget, planned expenses, portfolios, assets, loans...). After that deletion it is
+always empty. The users, the settings and the categories do not prevent restoring: those of the copy replace them, and the
+screen says so first.
 
 1. In the new installation, open **System > Backup and restore > Restore a copy**.
 2. Choose the file, type the password of the copy and press **Check the copy**. Nothing changes yet.
 3. Review what it has and who will administer Caudal. In Home Assistant, say whether you will go on using the
    installation it comes from: if you use both, this one will have its own sensors.
-4. Type `RESTORE` and confirm. Caudal changes everything at once and restarts.
-5. Sign in again, with a user of the copy, and check the figures in **Summary**.
+4. Type `RESTORE` and confirm. In Docker, Caudal may ask again for the password you sign in with. Caudal changes everything at once and restarts.
+5. In Docker, sign in again with a user of the copy. Check the figures in **Summary**.
 
 A copy from an earlier version is brought up to date by itself. One from a later version does not open: update Caudal
 first. If the power goes off halfway, the change is finished at the next start. If the restored installation does not
 start, the one that was there comes back.
 
 A copy from Home Assistant taken to Docker has no users with a password: the ones of Docker stay. The other way round,
-whoever restores in Home Assistant goes on being an administrator.
+the users with a password of the copy are not used in Home Assistant: everyone enters with their Home Assistant user, and
+whoever restores goes on being an administrator.
+
+If you have lost the password of the copy, make another one in the original installation.
 
 ## Copy of the `/data` folder
 

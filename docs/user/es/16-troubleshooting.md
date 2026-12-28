@@ -344,7 +344,8 @@ repórtalo.
 | `E_TAX_COUNTRY` | Elige antes tu país en los ajustes generales. |
 | `E_TAX_BRACKETS` | Pon de 1 a 8 tramos: el primero desde 0 y cada uno mayor que el anterior. |
 | `E_TAX_RULES_MAX` | Ya hay 200 reglas de retención. Borra antes una que no necesites. |
-| `E_BACKUP_OPEN` | No se ha podido abrir la copia: la contraseña no es correcta o el fichero está dañado. No se ha cambiado nada. |
+| `E_BACKUP_OPEN` | No se ha podido abrir la copia: la contraseña no es correcta o el fichero está dañado. No se ha cambiado nada. Si has perdido la contraseña, haz otra copia en la instalación original. |
+| `E_BACKUP_NO_ADMIN` | Con esta copia nadie podría administrar Caudal: no tiene un administrador activo, o su contraseña inicial ha caducado o está a punto. Haz otra copia después de que un administrador haya cambiado su contraseña. |
 | `E_BACKUP_NEWER`, `E_BACKUP_NEWER_FORMAT` | La copia es de una versión posterior. Actualiza Caudal y vuelve a intentarlo. |
 | `E_BACKUP_NOT_EMPTY` | Aquí ya hay datos. Restaura en una instalación vacía o borra antes los datos en Ajustes. |
 | `E_BACKUP_SPACE` | No hay espacio libre suficiente. Hace falta dos veces el tamaño de la base de datos, y cuatro si la copia es de una versión anterior. |
@@ -513,6 +514,7 @@ repórtalo.
 | `E_PROVIDER_COOKIE` | La respuesta del proveedor no está permitida. |
 | `E_PROVIDER_INTERNAL` | El proveedor falló de forma inesperada. |
 | `E_SOURCE_GONE` | Esa fuente de precios ya no existe. |
+| `E_KEYS_SAVE` | No se ha podido guardar la clave. Comprueba que hay espacio libre y que `provider_keys.json`, en la carpeta de datos, no es una carpeta. |
 | `E_KEYS_INVALID` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
 | `E_KEYS_MODE` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |
 | `E_KEYS_SYMLINK` | Caudal no puede usar el fichero de las claves guardadas. Vuelve a escribir la clave en Ajustes > Proveedores de precios y guárdala. |

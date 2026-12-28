@@ -14,12 +14,12 @@ Add-on: copia en frío de Home Assistant, ver / cold Home Assistant backup, see
 ### Copia cifrada desde la pantalla
 
 Un solo fichero, `caudal-AAAA-MM-DD.caudal`, cifrado con una contraseña que Caudal no guarda. Lo hacen y lo
-restauran solo los administradores. Se puede llevar de un add-on a Docker y al revés.
+restauran solo los administradores. Se puede llevar de un complemento de Home Assistant a Docker y al revés.
 
 **Qué lleva.** La base de datos, `secret.key`, `pepper.key`, las claves de los proveedores (si se marcan y su
 fichero no está dañado) y el identificador de los sensores. **Qué no lleva:** sesiones abiertas, contadores de
 intentos, avisos, importaciones a medio revisar, los nombres de host permitidos, los certificados de `tls/` y las
-opciones del add-on.
+opciones del complemento.
 
 **Formato, versión 1.**
 
@@ -32,10 +32,12 @@ opciones del add-on.
 La clave sale de la contraseña (NFKC) con Argon2id: 3 pasadas, 64 MiB y 4 hilos. Cada copia tiene otra sal y, por
 tanto, otra clave.
 
-**Restaurar.** Solo donde no hay cuentas, movimientos, instrumentos, bienes ni préstamos. Todo se comprueba en
+**Restaurar.** Solo donde no hay nada de lo que borra el borrado total de Ajustes (`app/db/user_data.py`); los tipos de
+cambio descargados no cuentan. Todo se comprueba en
 `/data/tmp` antes de pedir la confirmación: contraseña, bloques, resúmenes, esquema idéntico al que crean las
 migraciones de Caudal en esa revisión (ni una tabla, vista, índice o disparador de más), `integrity_check`,
-claves ajenas, valores y un administrador que pueda entrar. Una copia anterior se pone al día ahí mismo; una
+claves ajenas, valores y un administrador que pueda entrar (a su contraseña inicial, si no la ha cambiado, le ha de
+quedar más de una hora; se mira otra vez al confirmar). Una copia anterior se pone al día ahí mismo; una
 posterior se rechaza.
 
 **El cambio.** Lo confirmado queda en `/data/restore` y la aplicación se reinicia dentro del mismo contenedor. Al
@@ -45,7 +47,8 @@ sola la de antes. Los ficheros viejos se borran cuando la nueva ya atiende petic
 La base de datos y las claves quedan con permisos `0600`.
 
 **Límites.** Base de datos de 4 GiB. La copia creada y la recibida se borran al cabo de una hora. Hace falta sitio
-libre para dos veces el tamaño de la base de datos (cuatro si la copia es de una versión anterior).
+libre para dos veces el tamaño de la base de datos (cuatro si la copia es de una versión anterior). La base recibida se
+comprueba en un proceso aparte con 768 MiB de memoria y media hora como máximo; si no le basta, la copia se rechaza.
 
 ### Copia del volumen (imagen independiente)
 
@@ -95,10 +98,12 @@ imports still being reviewed, the allowed host names, the certificates of `tls/`
 The key comes from the password (NFKC) with Argon2id: 3 passes, 64 MiB and 4 lanes. Each copy has another salt and so
 another key.
 
-**Restoring.** Only where there are no accounts, movements, instruments, assets or loans. Everything is checked in
+**Restoring.** Only where there is nothing of what the total deletion of Settings deletes (`app/db/user_data.py`);
+downloaded exchange rates do not count. Everything is checked in
 `/data/tmp` before asking for the confirmation: password, blocks, digests, a schema identical to the one the
 migrations of Caudal make at that revision (not one table, view, index or trigger more), `integrity_check`, foreign
-keys, values and an administrator who can sign in. An earlier copy is brought up to date there; a later one is refused.
+keys, values and an administrator who can sign in (their initial password, if not changed yet, has to last more than an
+hour; this is looked at again when confirming). An earlier copy is brought up to date there; a later one is refused.
 
 **The change.** What was confirmed waits in `/data/restore` and the application starts again inside the same
 container. At the start, before opening anything, it moves the old files to `restore/old` and puts the new ones in
@@ -107,7 +112,8 @@ start, the previous one comes back by itself. The old files are deleted once the
 `/data/restore`. The database and the keys end up with permissions `0600`.
 
 **Limits.** A database of 4 GiB. The copy made and the one received are deleted after an hour. Free space for twice the
-size of the database is needed (four times if the copy is of an earlier version).
+size of the database is needed (four times if the copy is of an earlier version). The database received is checked
+in a process of its own with 768 MiB of memory and half an hour at most; if that is not enough, the copy is refused.
 
 ### Copy of the volume (standalone image)
 
