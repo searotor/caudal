@@ -46,6 +46,17 @@ _log = logging.getLogger("caudal.settings")
 _PCT: Final = r"^[0-9]{1,3}(\.[0-9]{1,2})?$"
 
 
+_AMOUNT: Final = r"^[0-9]{1,12}(\.[0-9]{1,4})?$"
+# Settings that a null takes back to «not written» instead of leaving as they are.
+_CLEARABLE: Final = ("tax_estimate_pct", "tax_common_regime", "concentration_limit_pct")
+
+
+class PriorLoss(Model):
+    holder_id: int = Field(ge=1, le=2**62)
+    year: int = Field(ge=1990, le=2200)
+    amount: str | None = Field(default=None, pattern=_AMOUNT)  # blank: none left of that year
+
+
 class SettingsBody(Model):
     base_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     timezone: str | None = Field(default=None, max_length=64)
@@ -78,6 +89,14 @@ class SettingsBody(Model):
     mqtt_rounding: str | None = Field(default=None, pattern=r"^(none|1|10|100|1000)$")
     mqtt_price_move_up_pct: str | None = Field(default=None, pattern=_PCT)
     mqtt_price_move_down_pct: str | None = Field(default=None, pattern=_PCT)
+    # the settings of the portfolios (SPEC 16.4.1)
+    tax_estimate_pct: str | None = Field(default=None, pattern=_PCT)  # null = no estimate
+    tax_common_regime: bool | None = None  # null = not answered
+    repurchase_months_listed: int | None = Field(default=None, ge=0, le=24)
+    repurchase_months_unlisted: int | None = Field(default=None, ge=0, le=24)
+    prior_losses: list[PriorLoss] | None = Field(default=None, max_length=200)
+    deposit_guarantee_limit: str | None = Field(default=None, pattern=_AMOUNT)
+    concentration_limit_pct: str | None = Field(default=None, pattern=_PCT)  # null = no limit
 
     @model_validator(mode="after")
     def _check(self) -> SettingsBody:
@@ -91,6 +110,9 @@ class SettingsBody(Model):
         for pct in (self.mqtt_price_move_up_pct, self.mqtt_price_move_down_pct):
             if pct is not None and Decimal(pct) > 100:
                 raise ValueError("price_move")
+        for pct in (self.tax_estimate_pct, self.concentration_limit_pct):
+            if pct is not None and Decimal(pct) > 100:
+                raise ValueError("portfolio_pct")
         if self.mqtt_sensors is not None and not all(
             re.fullmatch(r"[a-z0-9_]{1,48}", k) for k in self.mqtt_sensors
         ):
@@ -100,7 +122,29 @@ class SettingsBody(Model):
                 ZoneInfo(self.timezone)
             except (ZoneInfoNotFoundError, ValueError, OSError):
                 raise ValueError("timezone") from None
+        losses = self.prior_losses or []
+        if len({(x.holder_id, x.year) for x in losses}) != len(losses):
+            raise ValueError("prior_losses")
         return self
+
+
+def _prior_losses(session: Session, losses: list[PriorLoss]) -> dict[str, Any]:
+    """What is stored, holder -> year -> amount, with the holders sent written anew. Those the
+    form does not show (the archived ones) keep theirs."""
+    sent = {x.holder_id for x in losses}
+    found = set(session.scalars(select(m.Holder.id).where(m.Holder.id.in_(sent))))
+    if sent - found:
+        raise ApiError(400, "E_VALIDATION", extra={"fields": ["prior_losses"]})
+    stored: dict[str, Any] = _current(session).get("prior_losses") or {}
+    for holder in sent:
+        years = {
+            str(x.year): x.amount for x in losses if x.holder_id == holder and x.amount is not None
+        }
+        if years:
+            stored[str(holder)] = years
+        else:
+            stored.pop(str(holder), None)
+    return stored
 
 
 def _current(session: Any) -> dict[str, Any]:
@@ -120,8 +164,11 @@ async def settings_page(request: Request) -> Response:
         require_admin(actor)
         with services.factory() as session:
             values = _current(session)
+        year = services.today().year
         return {
             "settings": values,
+            # a loss can be used in the four years after its own
+            "loss_years": list(range(year - 4, year)),
             "mqtt_available": services.mqtt_available,
             "mqtt_default_sensors": sorted(DEFAULT_SENSORS),
             "taxes": WithholdingService(services.factory).page(actor),
@@ -141,11 +188,17 @@ async def settings_update(request: Request) -> Response:
     body = parse(SettingsBody, await read_body(request))
     services, actor = sv(request), actor_of(request)
     changes = body.model_dump(exclude_none=True)
+    for key in _CLEARABLE:
+        if key in body.model_fields_set and getattr(body, key) is None:
+            changes[key] = None
+    changes.pop("prior_losses", None)  # merged with what is stored, inside the transaction
 
     def work() -> list[str]:
         require_admin(actor)
         with acting_as(actor), services.factory.begin() as session:
             before = _valuation_settings(session)
+            if body.prior_losses is not None:
+                changes["prior_losses"] = _prior_losses(session, body.prior_losses)
             for key, value in changes.items():
                 cfg._put(session, key, value, actor)
             after = _valuation_settings(session)
@@ -284,6 +337,12 @@ async def provider_key_delete(request: Request) -> Response:
 # ----------------------------------------------------------------------------- wipe
 
 _WIPE_ORDER: Final = (
+    m.PortfolioTarget,
+    m.PortfolioPosition,
+    m.Portfolio,
+    m.ReferencePart,
+    m.Reference,
+    m.AccountBrokerFee,
     m.AdvanceItem,
     m.Advance,
     m.BudgetMonthLine,

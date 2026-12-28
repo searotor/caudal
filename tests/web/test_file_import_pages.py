@@ -247,3 +247,62 @@ def test_pp_file_with_errors_cannot_be_confirmed(demo: Harness) -> None:  # noqa
     assert 'aria-describedby="confirm-blocked"' in response.text
     assert date(1800, 1, 1).isoformat() not in response.text
     demo.call("admin", "POST", f"/import/{batch}/discard", json_body={}, headers=JSON)
+
+
+HISTORY = '"Date","Price","Open","High","Low","Change %"\n"Mar 13, 2016","10.50","","","",""\n'
+
+
+@pytest.mark.usefixtures("in_english")
+def test_past_prices_from_the_screen_of_the_instrument(demo: Harness) -> None:  # noqa: F811
+    with demo.services.factory() as s:
+        iid = s.scalar(select(m.Instrument.id).order_by(m.Instrument.id).limit(1))
+    page = get_html(demo, "admin", f"/instruments/{iid}")
+    check_page(page)
+    assert 'data-submit="price-history"' in page.text
+    assert "price-history" not in get_html(demo, "viewer", f"/instruments/{iid}").text
+
+    path, data = f"/prices/{iid}/history", HISTORY.encode()
+    ref = "us/investing/historical-prices-csv"
+    for who in ("viewer", "guest"):
+        files = {"file": ("h.csv", data, "text/csv")}
+        assert demo.call(who, "POST", path, files=files, headers=JSON).status_code == 403
+    found = _upload(demo, path, data).json()
+    assert found["verified"] == [] and [o["ref"] for o in found["offered"]] == [ref]
+    none = _upload(demo, path, data.replace(b"Price", b"Quote")).json()
+    assert none == {"verified": [], "unverified": [], "offered": []}
+
+    added = demo.call(
+        "admin",
+        "POST",
+        "/profiles/catalog/add",
+        json_body={"ref": ref, "sha256": found["offered"][0]["sha256"]},
+        headers=JSON,
+    ).json()
+    pid = added["profile_id"]
+    assert [p["profile_id"] for p in _upload(demo, path, data).json()["unverified"]] == [pid]
+    trial = demo.call(
+        "admin",
+        "POST",
+        "/import/upload",
+        data={"profile_id": str(pid), "trial": "true"},
+        files={"file": ("h.csv", data, "text/csv")},
+        headers=JSON,
+    )
+    assert trial.status_code == 200, trial.text
+    done = demo.call(
+        "admin",
+        "POST",
+        f"/profiles/{pid}/verify",
+        json_body={"preview_batch_id": trial.json()["batch_id"]},
+        headers=JSON,
+    )
+    assert done.status_code == 200, done.text
+
+    batch = _upload(demo, path, data).json()["batch_id"]
+    shown = get_html(demo, "admin", f"/import/{batch}?rows_offset=0")
+    check_page(shown)
+    assert "Prices of:" in shown.text and f"/instruments/{iid}" in shown.text
+    assert "no day in common" in shown.text
+    assert "Prices: 1 new, 0 replaced, 0 kept." in shown.text
+    gone = demo.call("admin", "POST", f"/import/{batch}/discard", json_body={}, headers=JSON)
+    assert gone.status_code == 200, gone.text

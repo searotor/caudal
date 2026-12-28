@@ -1,0 +1,44 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Comparison") }}{% endblock %}
+{% block content %}
+{% set c = data.comparison %}{% set cur = data.currency %}
+{% call ui.page_header(_("Comparison"), _("All the money that came in or went out, on its own date, put into the reference you choose.")) %}
+  {% if c and c.points %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/comparison/export?{{ (request.query_params.multi_items() + [("format", f)]) | urlencode }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("comparison", data.query, data.portfolios, data.lookups, period=true, references=data.references, reference_id=data.reference_id) }}
+{% if not c %}
+  <div class="alert alert-info" role="status">{{ _("Choose a reference, or a portfolio that has one.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Create or choose a reference") }}</a></div>
+{% else %}
+{{ pf.missing(c.missing, data.lookups) }}
+{% if c.compared_until %}{{ ui.alert("warning", _("More money went out than the reference would have had: it is compared only up to %(date)s.") % {"date": ui.fdate(c.compared_until) | striptags}) }}{% endif %}
+{% if data.distributing %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set names = [] %}{% for i in data.distributing %}{% set _n = names.append(iname.get(i, "-")) %}{% endfor %}
+{{ ui.alert("warning", _("These funds of the reference have paid dividends, which their price leaves out, so the reference shows less than it gave: %(names)s.") % {"names": names | join(", ")}) }}
+{% endif %}
+{% if not c.missing and c.value_end is none %}{{ ui.empty(_("There was no money to compare in this period.")) }}{% endif %}
+{% if not c.missing and c.value_end is not none and c.reference_end is not none %}
+<p class="pf-answer">{{ _("With the same money on the same dates, the reference would be worth %(reference)s on %(date)s; yours, %(value)s.") % {"reference": ui.money(c.reference_end, cur) | striptags, "date": ui.fdate(c.compared_until or c.end) | striptags, "value": ui.money(c.value_end, cur) | striptags} }} {{ _("Difference of the reference:") }} {{ ui.money(data.difference, cur, signed=true) }}{% if data.difference.startswith("-") %} ({{ _("less") }}){% elif data.difference | replace("0", "") | replace(".", "") %} ({{ _("more") }}){% endif %}.</p>
+{% call ui.card(_("Value compared"), id="comparison-chart") %}
+  <figure class="chart-box"><div class="chart-canvas"><canvas id="chart-comparison" data-pf-chart="comparison" data-pf-data="comparison-data" role="img" aria-label="{{ _('Value of the portfolio and of the reference over time') }}"></canvas></div>
+    <p class="chart-status muted" role="status" hidden></p><figcaption class="muted">{{ _("Solid line: yours. Dashed line: the reference.") }}</figcaption></figure>
+  <script type="application/json" id="comparison-data" nonce="{{ nonce }}">{{ {"currency": cur, "points": c.points, "portfolio": _("What you hold"), "reference": _("Reference")} | tojson }}</script>
+{% endcall %}
+{% call ui.card(_("Detail"), id="comparison-detail") %}
+{% call ui.table(_("Return and worst fall"), [(_("What"), false), (_("Value at end"), true), (_("Return (TWR)"), true), (_("Worst fall"), true)], cls="stack-table") %}
+  {% for label, value, twr, worst in [(_("What you hold"), c.value_end, c.twr, c.worst), (_("Reference"), c.reference_end, c.reference_twr, c.reference_worst)] %}
+  <tr><th scope="row">{{ label }}</th>
+    <td class="num" data-label="{{ _('Value at end') }}">{{ ui.money(value, cur) }}</td>
+    <td class="num" data-label="{{ _('Return (TWR)') }}">{{ ui.pct(twr, signed=true) }}</td>
+    <td class="num" data-label="{{ _('Worst fall') }}">{% if worst %}{{ ui.pct(worst.pct, points=true) }}<span class="units-line">{{ _("from %(peak)s to %(trough)s") % {"peak": ui.fdate(worst.peak_on) | striptags, "trough": ui.fdate(worst.trough_on) | striptags} }}</span>{% else %}{{ _("It has not fallen") }}{% endif %}</td></tr>
+  {% endfor %}
+{% endcall %}
+<p class="help">{{ _("Values from %(from)s to %(to)s.") % {"from": ui.fdate(c.start) | striptags, "to": ui.fdate(c.compared_until or c.end) | striptags} }}{% if not data.distributing %} {{ _("Use accumulating funds in the reference: the price of a distributing fund leaves out its dividends.") }}{% endif %}</p>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}

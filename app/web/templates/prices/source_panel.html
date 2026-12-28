@@ -75,6 +75,40 @@
 {% endcall %}
 {% endif %}
 
+{% if is_admin %}
+{% call pui.card(_("Past prices from a file"), id="price-history") %}
+<p>{{ _("For the prices your provider does not give, usually the oldest ones: download the history from another website and load it here. Caudal does not connect to that website.") }}</p>
+<form class="form" data-submit="price-history">
+  <div class="field">
+    <label for="ph-file">{{ _("File with the prices of this instrument") }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="file" id="ph-file" name="file" required aria-describedby="ph-file-help">
+    <p class="help" id="ph-file-help">{{ _("CSV, XLS, XLSX or HTML table. You see a preview before anything is saved.") }}</p>
+  </div>
+  <div class="field field-check">
+    <input type="checkbox" id="ph-replace" name="replace" value="true" aria-describedby="ph-replace-help">
+    <label for="ph-replace">{{ _("Also replace the prices I already have") }}</label>
+    <p class="help" id="ph-replace-help">{{ _("If you leave it unchecked, only the days without a price are filled. Prices you entered by hand never change.") }}</p>
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-secondary" id="ph-submit">{{ _("Read the file and show the preview") }}</button></div>
+  <div id="ph-result" class="proposals" tabindex="-1" hidden>
+    <p data-when="several" hidden>{{ _("Several of your profiles can read this file. Choose one.") }}</p>
+    <p data-when="unverified" hidden>{{ _("You have a profile for this file, but it is not verified yet. Test it with this same file and come back here.") }}</p>
+    <p data-when="offered" hidden>{{ _("The catalog has a profile for this file. Add it, test it with this same file and come back here.") }}</p>
+    <div data-when="none" hidden>
+      <p>{{ _("No profile recognizes the header of this file, so Caudal does not guess what each column is. You can create a price profile from it; the instrument does not have to be in the file.") }}</p>
+      <a class="btn btn-secondary" href="{{ base_path }}/profiles/new">{{ _("Create a profile from this file") }}</a>
+    </div>
+    <ul id="ph-list"></ul>
+  </div>
+</form>
+<template id="tpl-ph">
+  <span data-k="verified">{{ _("Use this profile") }}</span>
+  <span data-k="unverified">{{ _("Test the profile") }}</span>
+  <span data-k="offered">{{ _("Add it and test it") }}</span>
+</template>
+{% endcall %}
+{% endif %}
+
 {% if review %}
 {% set review_last = review | map(attribute="on_date") | map("string") | max %}
 {% call pui.card(_("Prices to review"), id="price-review") %}

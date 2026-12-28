@@ -71,6 +71,43 @@
 {% endcall %}
 {% endcall %}
 
+{% call ui.card(_("Portfolios and reports"), id="portfolios") %}
+{% call ui.form("/settings", id="settings-portfolios", redirect="none", saved=_("Settings saved"), submit=_("Save portfolio settings"), cls="form-wide") %}
+  {% set amount = "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)" %}
+  {% set percent = "[0-9]{1,3}([.,][0-9]{1,2})?" %}
+  {% macro written(key) %}{{ S[key] if key in S and S[key] is not none else "" }}{% endmacro %}
+  <div class="form-grid">
+    {{ ui.field("tax_estimate_pct", _("Percentage to estimate the tax on a gain (%)"), value=written("tax_estimate_pct") | trim, attrs={"pattern": percent, "inputmode": "decimal", "data-send-null": ""}, help=_("Empty: no tax figure is shown anywhere."), tip=_("A single percentage that you choose. It is an estimate to compare options, not your tax return.")) }}
+    {% set regime = ("" if S.get("tax_common_regime") is none else ("true" if S["tax_common_regime"] else "false")) %}
+    {{ ui.select("tax_common_regime", _("Common tax regime of Spain"), [("true", _("Yes")), ("false", _("No"))], selected=regime, blank=_("Not answered"), attrs={"data-send-null": ""}, help=_("No for the Basque Country and Navarre."), tip=_("Only with Spain as the default country and this answer in the affirmative does Caudal show how a loss would be used.")) }}
+    {{ ui.field("repurchase_months_listed", _("Months around a loss, listed securities"), type="number", value=written("repurchase_months_listed") | trim, default="2", attrs={"min": "0", "max": "24"}) }}
+    {{ ui.field("repurchase_months_unlisted", _("Months around a loss, unlisted securities"), type="number", value=written("repurchase_months_unlisted") | trim, default="12", attrs={"min": "0", "max": "24"}, help=_("The guide of the Spanish market supervisor also speaks of two months for funds; check which applies to you.")) }}
+    {{ ui.field("deposit_guarantee_limit", _("Deposit guarantee per holder and institution"), value=written("deposit_guarantee_limit") | trim, default="100000", attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+    {{ ui.field("concentration_limit_pct", _("Concentration limit (%)"), value=written("concentration_limit_pct") | trim, attrs={"pattern": percent, "inputmode": "decimal", "data-send-null": ""}, help=_("Empty: nothing is highlighted.")) }}
+  </div>
+  <fieldset class="field">
+    <legend>{{ _("Losses of earlier years still to be used") }}</legend>
+    {% set stored = S["prior_losses"] if "prior_losses" in S and S["prior_losses"] else {} %}
+    {% set holders = data.lookups.holders | rejectattr("archived") | list %}
+    {% if not holders %}<p class="help">{{ _("Add a holder first: a loss belongs to whoever had it.") }}</p>{% endif %}
+    {% for h in holders %}
+    {% set mine = stored.get(h.id | string, {}) %}
+    {% set first = loop.index0 * (data.loss_years | length) %}
+    {% if holders | length > 1 %}<fieldset class="field"><legend>{{ h.name }}</legend>{% endif %}
+    <div class="form-grid">
+    {% for year in data.loss_years %}
+      {% set n = first + loop.index0 %}
+      <input type="hidden" name="prior_losses.{{ n }}.holder_id" value="{{ h.id }}">
+      <input type="hidden" name="prior_losses.{{ n }}.year" value="{{ year }}">
+      {{ ui.field("prior_losses." ~ n ~ ".amount", _("Losses of %(year)s") % {"year": year}, value=mine.get(year | string, ""), id="prior-loss-" ~ h.id ~ "-" ~ year, attrs={"pattern": amount, "inputmode": "decimal", "data-grouped": ""}) }}
+    {% endfor %}
+    </div>
+    {% if holders | length > 1 %}</fieldset>{% endif %}
+    {% endfor %}
+  </fieldset>
+{% endcall %}
+{% endcall %}
+
 {% if data.mqtt_available %}
 {% set chosen = S["mqtt_sensors"] if "mqtt_sensors" in S else data.mqtt_default_sensors %}
 {% set sensors = [

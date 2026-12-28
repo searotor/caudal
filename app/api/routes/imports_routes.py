@@ -356,6 +356,13 @@ async def import_batch(request: Request) -> Response:
             data["preview"] = preview_view(
                 services, actor, services.importer.get_preview(batch_id, actor)
             )
+            if (iid := data["preview"]["price_instrument_id"]) is not None:
+                with services.factory() as session:
+                    found = session.get(m.Instrument, iid)
+                    data["price_instrument"] = {
+                        "name": found.name if found else f"#{iid}",
+                        "currency": found.currency if found else "",
+                    }
             if query.rows_offset is not None:
                 data["rows"] = services.importer.preview_rows(
                     batch_id, actor, offset=query.rows_offset, limit=query.rows_limit

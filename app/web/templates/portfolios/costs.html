@@ -1,0 +1,54 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Costs") }}{% endblock %}
+{% block content %}
+{% set c = data.costs %}{% set cur = data.currency %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% set aname = {} %}{% for a in data.lookups.accounts %}{% set _a = aname.update({a.id: a.name}) %}{% endfor %}
+{% call ui.page_header(_("Costs"), _("The yearly costs written on each instrument, and the fees recorded in the last 12 months.")) %}
+  {% if c.lines %}{% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/costs/export?{{ (request.query_params.multi_items() + [("format", f)]) | urlencode }}" download>{{ f | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("costs", data.query, data.portfolios, data.lookups, percent={"name": "return_pct", "label": _("Yearly return before costs that you suppose (%)"), "value": data.query.return_pct or "", "help": _("Optional. It is only used to look 10 years ahead.")}) }}
+{{ pf.missing(c.missing, data.lookups) }}
+{{ ui.alert("info", _("The costs of a fund are already taken off its return: do not subtract them again.")) }}
+{% if not c.lines and not c.missing and not (c.unassigned_fees | replace("0", "") | replace(".", "")) %}
+  {{ ui.empty(_("There are no positions in what you are looking at.")) }}
+{% else %}
+{% if not c.missing %}
+<p class="pf-answer">{{ _("It costs %(total)s a year.") % {"total": ui.money(data.yearly, cur) | striptags} }}{% if c.pct_of_value is not none %} {{ _("That is %(pct)s of its value.") % {"pct": ui.pct(c.pct_of_value, points=true) | striptags} }}{% endif %}</p>
+<div class="stats">
+  {% call ui.stat(_("Costs of the instruments")) %}{{ ui.money(c.products, cur) }}{% endcall %}
+  {% call ui.stat(_("Recorded fees"), _("last 12 months")) %}{{ ui.money(c.fees, cur) }}{% endcall %}
+</div>
+{% endif %}
+{% if c.projection %}
+{% call ui.card(_("In 10 years"), id="costs-projection") %}
+<p>{{ _("With a yearly return of %(pct)s before costs, the value would be %(with)s; without the costs of the instruments, %(without)s: %(less)s less because of them.") % {"pct": ui.pct(c.projection.return_pct, points=true) | striptags, "with": ui.money(c.projection.with_costs, cur) | striptags, "without": ui.money(c.projection.without_costs, cur) | striptags, "less": ui.money(data.less, cur) | striptags} }}</p>
+<p class="help">{{ _("It is a supposition, not a forecast: nothing is added or taken out in those years.") }}</p>
+{% endcall %}
+{% endif %}
+{% if c.lines %}
+{% if not c.missing %}
+{% call ui.card(_("Cost of each position"), id="costs-chart") %}
+  {% set rows = [] %}{% for x in c.lines %}{% set _r = rows.append((iname.get(x.instrument_id, "-") ~ " · " ~ aname.get(x.account_id, "-"), ui.money(data.line_totals[loop.index0], cur), data.bars[loop.index0])) %}{% endfor %}
+  {{ pf.bar_list(rows, _("Cost of each position")) }}
+{% endcall %}
+{% endif %}
+{% call ui.card(_("Detail"), id="costs-detail") %}
+{% call ui.table(_("Cost by position"), [(_("Position"), false), (_("Value"), true), (_("Yearly cost (%)"), true), (_("Cost per year"), true), (_("Fees, 12 months"), true)], cls="stack-table") %}
+  {% for x in c.lines %}
+  <tr><th scope="row"><a href="{{ base_path }}/instruments/{{ x.instrument_id }}">{{ iname.get(x.instrument_id, "-") }}</a><span class="units-line">{{ aname.get(x.account_id, "-") }}</span></th>
+    <td class="num" data-label="{{ _('Value') }}">{{ ui.money(x.value, cur) }}</td>
+    <td class="num" data-label="{{ _('Yearly cost (%)') }}">{% if x.annual_cost_pct is not none %}{{ ui.pct(x.annual_cost_pct, points=true) }}{% elif x.annual_cost is none %}{{ _("Not written") }}{% else %}-{% endif %}</td>
+    <td class="num" data-label="{{ _('Cost per year') }}">{{ ui.money(x.annual_cost, cur) }}</td>
+    <td class="num" data-label="{{ _('Fees, 12 months') }}">{{ ui.money(x.fees, cur) }}</td></tr>
+  {% endfor %}
+  <tr class="total"><th scope="row">{{ _("Fees without an instrument") }}</th><td></td><td></td><td></td><td class="num" data-label="{{ _('Fees, 12 months') }}">{{ ui.money(c.unassigned_fees, cur) }}</td></tr>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -44,6 +44,7 @@ from app.db.models import (
     BatchKind,
     BatchSource,
     BatchStatus,
+    ProfileKind,
     ProfileStatus,
     RowStatus,
 )
@@ -66,7 +67,7 @@ from app.imports.assemble import (
     item_from_row,
     pair_legs,
 )
-from app.imports.catalog import import_profile_yaml
+from app.imports.catalog import CatalogItem, import_profile_yaml
 from app.imports.categorize_rows import (
     category_fingerprint,
     check_override_count,
@@ -127,6 +128,7 @@ from app.imports.rules import pairing_error
 from app.imports.store import deleted_rows
 from app.imports.tmpfiles import TmpFiles
 from app.imports.types import (
+    CatalogEntry,
     FileOptions,
     FileType,
     ImportError_,
@@ -135,11 +137,13 @@ from app.imports.types import (
     ImportTarget,
     Limits,
     NewInstrument,
+    OfferedProfile,
     ParsedCashLine,
     ParsedMovement,
     PreviewDecisions,
     PreviewReconciliation,
     PreviewRow,
+    PriceProfileProposals,
     ProposedProfile,
     RowIssue,
     SettledCash,
@@ -171,6 +175,14 @@ _NOREF: Final = SourceRef(0, 0, None)
 _KINDS: Final = frozenset(get_args(InstrumentKind))
 _ASSET_CLASSES: Final = frozenset(get_args(AssetClass))
 _SAFE_NAME = re.compile(r"[^\w .,()+@-]")
+
+
+class PriceCatalog(Protocol):
+    """What :meth:`Importer.propose_price_profiles` needs of the catalog."""
+
+    def list(self) -> Sequence[CatalogEntry]: ...
+
+    def get(self, ref: str, sha256: str | None = None) -> CatalogItem: ...
 
 
 class Sandbox(Protocol):
@@ -273,6 +285,91 @@ class Importer:
             raise ImportError_("E_PROFILE_UNVERIFIED", "sha256")
         return _LoadedProfile(row.id, row.sha256, parsed)
 
+    def propose_price_profiles(
+        self, data: bytes | TmpFile, catalog: PriceCatalog, actor: Actor
+    ) -> PriceProfileProposals:
+        """For the screen of an instrument (SPEC 16.4.9): the verified ``prices`` profiles whose
+        ``match`` fits the file and, when there is none, those installed but not verified yet or
+        else those of the catalog, so that the person can check one with this very file."""
+        tmp = data if isinstance(data, TmpFile) else None
+        try:
+            require_admin(actor)
+            if tmp is None:
+                if not isinstance(data, bytes):
+                    raise TypeError("data")
+                tmp = self._tmp.write([data], self._limits.max_bytes)
+            file_type = self._sniff(tmp)
+            if file_type is FileType.PP_XML:
+                return PriceProfileProposals()
+            with self._factory() as session:
+                rows = session.execute(
+                    select(
+                        m.ImportProfile.id,
+                        m.ImportProfile.yaml,
+                        m.ImportProfile.sha256,
+                        m.ImportProfile.status,
+                        m.ImportProfile.catalog_ref,
+                    )
+                    .where(
+                        m.ImportProfile.kind == ProfileKind.PRICES,
+                        m.ImportProfile.archived_at.is_(None),
+                    )
+                    .order_by(m.ImportProfile.name)
+                ).all()
+            books: dict[FileOptions, Workbook | None] = {}
+            found: dict[bool, list[ProposedProfile]] = {True: [], False: []}
+            for row_id, text, sha, status, _ref in rows:
+                try:
+                    profile = ImportProfile.from_yaml(text)
+                except ImportError_:
+                    continue
+                if profile.sha256() == sha and self._fits(
+                    tmp, file_type, profile, books, limits=True
+                ):
+                    found[status is ProfileStatus.VERIFIED].append(
+                        ProposedProfile(row_id, profile.name, profile.kind, sha)
+                    )
+            refs = {ref for *_, ref in rows if ref is not None}
+            offered: list[OfferedProfile] = []
+            if not found[True] and not found[False]:
+                for entry in catalog.list():
+                    if entry.kind != "prices" or entry.ref in refs:
+                        continue
+                    profile = catalog.get(entry.ref, entry.sha256).profile
+                    if self._fits(tmp, file_type, profile, books, limits=True):
+                        offered.append(
+                            OfferedProfile(entry.ref, profile.name, entry.institution, entry.sha256)
+                        )
+            return PriceProfileProposals(found[True], found[False], offered)
+        finally:
+            if tmp is not None:
+                self._tmp.delete(tmp)
+
+    def _fits(
+        self,
+        tmp: TmpFile,
+        file_type: FileType,
+        profile: ImportProfile,
+        books: dict[FileOptions, Workbook | None],
+        *,
+        limits: bool = False,
+    ) -> bool:
+        """Whether ``match`` fits the file. ``books`` keeps what each way of reading it gave.
+        With ``limits``, a file over them is an error, not one that no profile knows."""
+        if profile.match is None or profile.file.type != file_type.value:
+            return False
+        options = file_options(profile)
+        if options not in books:
+            try:
+                books[options] = self._sandbox.run(tmp, file_type, options, self._limits)
+            except ImportError_ as exc:
+                if limits and exc.code == "E_FILE_LIMIT":
+                    raise
+                log_event(_log, logging.INFO, "import.propose_read_failed", error=exc.code)
+                books[options] = None
+        book = books[options]
+        return book is not None and profile_matches(book, profile)
+
     def propose_profiles(self, data: bytes | TmpFile, actor: Actor) -> list[ProposedProfile]:
         """Verified profiles whose ``file.type`` and ``match`` fit the file (they only propose)."""
         tmp = data if isinstance(data, TmpFile) else None
@@ -312,15 +409,7 @@ class Importer:
             books: dict[FileOptions, Workbook | None] = {}
             out: list[ProposedProfile] = []
             for row_id, profile in candidates:
-                options = file_options(profile)
-                if options not in books:
-                    try:
-                        books[options] = self._sandbox.run(tmp, file_type, options, self._limits)
-                    except ImportError_ as exc:
-                        log_event(_log, logging.INFO, "import.propose_read_failed", error=exc.code)
-                        books[options] = None
-                book = books[options]
-                if book is not None and profile_matches(book, profile):
+                if self._fits(tmp, file_type, profile, books):
                     out.append(
                         ProposedProfile(row_id, profile.name, profile.kind, profile.sha256())
                     )
@@ -442,7 +531,18 @@ class Importer:
             loaded = self._load_profile(session, profile, trial=trial)
             if target.account_id is not None and session.get(m.Account, target.account_id) is None:
                 raise ImportError_("E_ACCOUNT_NOT_FOUND")
+            if (
+                target.instrument_id is not None
+                and session.get(m.Instrument, target.instrument_id) is None
+            ):
+                raise ImportError_("E_INSTRUMENT_UNKNOWN")
         prof = loaded.profile
+        by_screen = target.instrument_id is not None  # the screen of an instrument (16.4.9)
+        if by_screen and prof.kind != "prices":
+            raise ImportError_("E_PRICE_PROFILE_REQUIRED")
+        no_instrument = prof.kind == "prices" and not prof.names_instrument and not by_screen
+        if no_instrument and not trial:
+            raise ImportError_("E_PRICE_INSTRUMENT_REQUIRED")
         detected = self._sniff(tmp)  # first: the type tells which profile reads the file at all
         if detected.value != prof.file.type:
             raise UnsupportedFile("E_FILE_PROFILE_TYPE", detected.value)
@@ -470,15 +570,21 @@ class Importer:
             {
                 "trial": trial,
                 "trial_no_account": trial and no_account,
+                "trial_no_instrument": trial and no_instrument,
                 "today": today.isoformat(),
                 "as_of": None if target.as_of is None else target.as_of.isoformat(),
                 "file_type": detected.value,
             }
         )
+        if by_screen:
+            state.opts["instrument_id"] = target.instrument_id
+            state.opts["on_conflict"] = "replace" if target.replace_prices else "keep"
         state.grid["book_warnings"] = list(workbook.warnings)
         apply_result(state, result)
         if trial and no_account:
             state.warnings.append([0, 0, "W_TRIAL_NO_ACCOUNT", None])
+        if trial and no_instrument:
+            state.warnings.append([0, 0, "W_TRIAL_NO_INSTRUMENT", None])
         with acting_as(actor), self._factory.begin() as session:
             batch = m.ImportBatch(
                 source=BatchSource.PROFILE,
@@ -891,6 +997,8 @@ class Importer:
                 state = BatchState.load(batch.state)
                 if state.opts.get("trial_no_account"):  # never written, even once verified
                     raise ImportError_("E_TRIAL_NO_ACCOUNT")
+                if state.opts.get("trial_no_instrument"):
+                    raise ImportError_("E_PRICE_INSTRUMENT_REQUIRED")
                 asm, items = self._assemble(session, batch, state, strict=True)
                 if any(it.account_id == TRIAL_ACCOUNT_ID for it in items):
                     raise ImportError_("E_TRIAL_NO_ACCOUNT")  # defence: the placeholder account
@@ -1245,6 +1353,9 @@ def _build_preview(
         ambiguous_transfers=list(asm.ambiguous),
         accepted_transfer_pairs=list(asm.accepted),
         needs_dedupe_ack=asm.needs_ack,
+        price_instrument_id=state.opts.get("instrument_id"),
+        price_common_days=asm.price_common if state.opts.get("instrument_id") else 0,
+        price_apart_days=asm.price_apart if state.opts.get("instrument_id") else 0,
         flagged_prices=asm.flagged,
         profile_id=batch.profile_id,
         file_sha256=batch.file_sha256,

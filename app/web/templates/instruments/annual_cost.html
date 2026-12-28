@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% set nav_current = "/instruments" %}
+{% block title %}{{ _("Yearly cost") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(data.name) }}
+<p><a href="{{ base_path }}/instruments/{{ data.id }}">{{ _("Back") }}</a></p>
+{% include "instruments/_annual_cost.html" %}
+{% endblock %}

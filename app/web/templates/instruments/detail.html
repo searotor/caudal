@@ -40,6 +40,12 @@
 <p><a href="{{ base_path }}/settings/providers">{{ _("Price providers") }}</a></p>
 {% endif %}
 
+{% if data.kind not in ["stock", "bond"] %}
+<div hx-get="{{ base_path }}/instruments/{{ data.id }}/annual-cost" hx-trigger="load" hx-swap="outerHTML">
+  <p><a href="{{ base_path }}/instruments/{{ data.id }}/annual-cost">{{ _("Yearly cost") }}</a></p>
+</div>
+{% endif %}
+
 {% call ui.card(_("Position"), id="position") %}
 {% if blocked %}
 <p class="muted">{{ _("Not available.") }}</p>

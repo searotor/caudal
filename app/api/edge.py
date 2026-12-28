@@ -47,6 +47,7 @@ Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
 DEFAULT_BODY_LIMIT: Final = 2 * 2**20
 GRID_BODY_LIMIT: Final = GridLimits().max_body_bytes  # edit requests (SPEC 6.7)
 _GRID_PATH: Final = re.compile(r"/import/[0-9]+/grid/edits\Z")
+_HISTORY_PATH: Final = re.compile(r"/prices/[0-9]+/history\Z")  # a file too
 _TOO_LARGE: Final = b'{"error":"E_BODY_TOO_LARGE"}'
 _GRID_TOO_LARGE: Final = b'{"error":"E_GRID_LIMIT","detail":"body"}'
 UPLOAD_BODY_LIMIT: Final = 21 * 2**20  # the reader limit (20 MiB) plus multipart overhead
@@ -140,7 +141,7 @@ def body_limit(method: str, path: str) -> int:
         return DEFAULT_BODY_LIMIT
     if path == _PP_PATH:
         return PP_BODY_LIMIT
-    if path in _UPLOAD_PATHS:
+    if path in _UPLOAD_PATHS or _HISTORY_PATH.search(path):
         return UPLOAD_BODY_LIMIT
     if _GRID_PATH.search(path):
         return GRID_BODY_LIMIT

@@ -100,6 +100,12 @@
   <dt>{{ _("Ignored by the profile") }}</dt><dd class="num">{{ pv.counts.ignored }}</dd>
   <dt>{{ _("Rows with errors") }}</dt><dd class="num">{{ pv.counts.error }}</dd>
 </dl>
+{% if pv.price_instrument_id | default(none) %}
+<p>{{ _("Prices of:") }} <a href="{{ base_path }}/instruments/{{ pv.price_instrument_id }}"><strong>{{ data.price_instrument.name | free_text }}</strong></a> ({{ data.price_instrument.currency }})</p>
+{% if pv.price_apart_days %}<p>{{ _("Of the %(common)s days you already have, %(apart)s have a price more than 2 %% away from the one in the file.") % {"common": pv.price_common_days, "apart": pv.price_apart_days} }}</p>
+{% elif pv.price_common_days %}<p>{{ _("The %(common)s days you already have match the file.") % {"common": pv.price_common_days} }}</p>
+{% else %}<p>{{ _("The file has no day in common with the prices you have, so they cannot be compared. Check that it is the same instrument and the same currency.") }}</p>{% endif %}
+{% endif %}
 {% if pv.price_counts %}
 <p>{{ _("Prices: %(new)s new, %(replaced)s replaced, %(kept)s kept.") % {"new": pv.price_counts.get("new", 0), "replaced": pv.price_counts.get("replaced", 0), "kept": pv.price_counts.get("kept", 0)} }}</p>
 {% endif %}

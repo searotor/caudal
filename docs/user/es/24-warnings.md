@@ -231,7 +231,7 @@ Estos avisos ya están en [Solución de problemas](16-troubleshooting.md), con s
 
 - `W_MATCH_TRUNCATED`: [la vista previa no propone ningún traspaso](16-troubleshooting.md#la-vista-previa-no-propone-ningún-traspaso-y-aparece-w_match_truncated).
 - `W_SCAN_TRUNCATED`: [la pantalla «Posibles traspasos» no calcula nada](16-troubleshooting.md#la-pantalla-posibles-traspasos-no-calcula-nada).
-- `W_TRIAL_NO_ACCOUNT` y `W_GROUP_SEARCH_LIMITED`: [tabla de códigos de error](16-troubleshooting.md#tabla-de-códigos-de-error).
+- `W_TRIAL_NO_ACCOUNT`, `W_TRIAL_NO_INSTRUMENT`, `W_PRICE_MISMATCH` y `W_GROUP_SEARCH_LIMITED`: [tabla de códigos de error](16-troubleshooting.md#tabla-de-códigos-de-error).
 - `W_PERM_…`, `W_PREMIGRATION_…`, `W_NEW_KEYS_ACCEPTED`, `W_SESSIONS_REVOKED`, `W_ACCEPT_NEW_KEYS_ON`,
   `W_SNAPSHOT_LEFTOVER` y `W_CACHE_UNUSED`: [códigos de arranque](16-troubleshooting.md#códigos-de-arranque).
 

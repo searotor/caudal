@@ -35,6 +35,7 @@ from app.api.routes.instruments import price_state as price_state
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.cashflow.errors import CashflowDomainError
+from app.core.calc.allocation import FeeRule
 from app.core.calc.model import Holding, PerformanceSummary
 from app.core.calc.numeric import calc_context
 from app.core.calc.periods import Period, period_start
@@ -614,6 +615,9 @@ async def account_detail(request: Request) -> Response:
             totals=totals if totals.positions else None,
             check=checker.last(rid, actor),
             securities=account_is_securities(data["type"]),
+            broker_fee=services.portfolios.broker_fee(actor, rid)
+            if account_is_securities(data["type"])
+            else None,
             recent_movements=recent,
             lookups=reference_names(services, actor, locale),
         )
@@ -700,6 +704,59 @@ def account_is_cash(account_type: str) -> bool:
 def account_is_securities(account_type: str) -> bool:
     """A portfolio (the split of the list of accounts): held with a bank or a broker."""
     return account_type in _SECURITIES
+
+
+class BrokerFeeBody(Model):
+    """What the broker charges per order, in the currency of the account. All blank: not written."""
+
+    fixed: Decimal | None = Field(default=None, ge=0, le=1_000_000, decimal_places=4)
+    pct: Decimal | None = Field(default=None, ge=0, le=20, decimal_places=4)
+    minimum: Decimal | None = Field(default=None, ge=0, le=1_000_000, decimal_places=4)
+
+    def rule(self) -> FeeRule | None:
+        if self.fixed is None and self.pct is None and self.minimum is None:
+            return None
+        zero = Decimal(0)
+        return FeeRule(self.fixed or zero, self.pct or zero, self.minimum or zero)
+
+
+@route("POST", "/accounts/{id:int}/broker-fee", A)
+async def account_broker_fee(request: Request) -> Response:
+    body = parse(BrokerFeeBody, await read_body(request))
+    await run(
+        sv(request).portfolios.set_broker_fee, actor_of(request), path_id(request), body.rule()
+    )
+    return ok()
+
+
+class AnnualCostBody(Model):
+    pct: Decimal | None = Field(default=None, ge=0, le=20, decimal_places=4)
+
+
+@route("GET", "/instruments/{id:int}/annual-cost", V)
+async def instrument_annual_cost(request: Request) -> Response:
+    """Its own route: the page of the instrument loads it as a part of itself."""
+    rid = path_id(request)
+
+    def load() -> dict[str, Any]:
+        require_viewer(actor_of(request))
+        with sv(request).factory() as session:
+            row = row_or_404(session, m.Instrument, rid)
+            return {"id": row.id, "name": row.name, "annual_cost_pct": row.annual_cost_pct}
+
+    return respond(
+        request,
+        await run(load),
+        page="instruments/annual_cost.html",
+        fragment="instruments/_annual_cost.html",
+    )
+
+
+@route("POST", "/instruments/{id:int}/annual-cost", A)
+async def instrument_annual_cost_update(request: Request) -> Response:
+    body = parse(AnnualCostBody, await read_body(request))
+    await run(sv(request).portfolios.set_annual_cost, actor_of(request), path_id(request), body.pct)
+    return ok()
 
 
 def _cash_group(session: Session, account: m.Account) -> list[int]:

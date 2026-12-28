@@ -181,7 +181,7 @@ def fill_features(data: Path) -> None:
                 source="manual", code="INV-1", name="Invented index", frequency="monthly",
                 confirmed_by="test",
             )  # fmt: skip
-            s.add_all([holder, series])
+            s.add_all([holder, series, m.Reference(id=1, name="Mezcla inventada", kind="mix")])
             s.flush()
             asset = m.Asset(
                 name="Invented flat", asset_class="real_estate", subtype="home", currency="EUR",
@@ -201,6 +201,7 @@ def fill_features(data: Path) -> None:
                 recurrence="monthly", tracked_from=DAY, active=True, amount_kind="fixed",
                 origin="manual",
             )  # fmt: skip
+            s.add(m.Portfolio(id=1, name="Cartera inventada", reference_id=1))
             s.add_all([asset, loan, item])
             s.flush()
             match = m.MovementMatch(
@@ -263,6 +264,16 @@ def fill_features(data: Path) -> None:
                     ),
                     m.ObservationDismissal(kind="growth", subject="7", amount=Decimal(40)),
                     m.AccountUpToDate(account_id=account, on_date=DAY),
+                    m.ReferencePart(
+                        reference_id=1, instrument_id=instrument, weight_pct=Decimal(100)
+                    ),
+                    m.PortfolioPosition(
+                        account_id=account, instrument_id=instrument, portfolio_id=1
+                    ),
+                    m.PortfolioTarget(
+                        portfolio_id=1, instrument_id=instrument, target_pct=Decimal(100)
+                    ),
+                    m.AccountBrokerFee(account_id=account, fixed=Decimal(3)),
                     m.PlannedLink(
                         item_id=item.id, due_on=DAY, movement_id=movements[5].id,
                         status="dismissed", created_by="test",

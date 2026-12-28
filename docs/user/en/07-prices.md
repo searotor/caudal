@@ -117,6 +117,22 @@ price keeps being used, with a warning.
   manual price.
 - **Prices from a positions file** or from a **price profile** (see [Import profiles](05-import-profiles.md)).
 
+### Past prices from a file
+
+If your provider does not give the oldest prices, download the history from another website and load it from
+the screen of the instrument, card **Past prices from a file** (administrators only). Caudal does not connect
+to that website.
+
+- The file does not have to say which instrument it is: it is the one of the screen, in its currency.
+- Only the days without a price are filled. Tick **Also replace the prices I already have** to replace the
+  ones that came from a provider or another file. Prices entered by hand never change.
+- The preview compares the days you already have and warns if the prices do not look alike
+  (`W_PRICE_MISMATCH`): it may be another instrument or another currency.
+- It is read by a **price profile**, recognized by the exact header. The catalog has two for Investing.com
+  (Spanish and English website): the first time, Caudal offers to add it and you check it with your own file.
+  For another website, create a price profile from the file.
+- It can be reverted like any import.
+
 ### Price CSV
 
 A fixed-format CSV, with no profile. Upload it from **Data tools > Import**, button **Import prices from a

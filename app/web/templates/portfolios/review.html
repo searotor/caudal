@@ -1,0 +1,51 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Portfolio review") }}{% endblock %}
+{% block content %}
+{% set cur = data.currency %}{% set scope = data.query.scope %}
+{% set iname = {} %}{% for i in data.lookups.instruments %}{% set _i = iname.update({i.id: i.name}) %}{% endfor %}
+{% macro cut(v) %}{% if v.cut %} {{ _("Compared only up to %(date)s.") % {"date": ui.fdate(v.end) | striptags} }}{% endif %}{% endmacro %}
+{% set scope_name = namespace(text=_("Everything")) %}
+{% for kind, items in [("portfolio", data.portfolios), ("holder", data.lookups.holders), ("institution", data.lookups.institutions)] %}
+  {% for x in items if scope == kind ~ ":" ~ x.id %}{% set scope_name.text = x.name %}{% endfor %}
+{% endfor %}
+{{ ui.page_header(_("Portfolio review"), _("The seven answers in one page.")) }}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("review", data.query, data.portfolios, data.lookups) }}
+<p><button type="button" class="btn btn-secondary pf-no-print" data-pf-print hidden>{{ _("Print") }}</button></p>
+<p>{{ _("%(scope)s, on %(date)s.") % {"scope": scope_name.text, "date": ui.fdate(data.on) | striptags} }}</p>
+<p class="help">{{ _("Result and comparison: the last 12 months. Falls: all there is. The money to take out supposes %(amount)s, and the fall of shares, %(pct)s.") % {"amount": ui.money(data.sale_amount, cur, decimals=0) | striptags, "pct": ui.pct(data.drop_pct, 0, points=true) | striptags} }}</p>
+{% set titles = {"result": _("Result"), "comparison": _("Comparison"), "allocation": _("Share-out"), "sale": _("Sale and switch"), "costs": _("Costs"), "falls": _("Falls"), "concentration": _("Concentration")} %}
+<div class="pf-review">
+{% for l in data.lines %}
+{% set v = l["values"] %}
+<section class="card" aria-labelledby="review-{{ l.report }}">
+  <h2 id="review-{{ l.report }}"><a href="{{ base_path }}/portfolios/reports/{{ l.report }}?scope={{ scope }}">{{ titles[l.report] }}</a></h2>
+  {% if l.code == "unknown" %}
+    {% if l.report == "comparison" and l.missing and l.missing[0].code == "reference" %}<p>{{ _("Not known: a comparison is of a portfolio that has a reference.") }} <a href="{{ base_path }}/portfolios#references">{{ _("Choose one") }}</a></p>
+    {% elif l.report == "allocation" and not scope.startswith("portfolio:") %}<p>{{ _("Not known: no portfolio with targets has a position here.") }} <a href="{{ base_path }}/portfolios">{{ _("My portfolios") }}</a></p>
+    {% else %}{{ pf.missing(l.missing, data.lookups, scope.split(":")[1] if scope.startswith("portfolio:") else none) }}{% endif %}
+  {% elif l.code in ["result_gain", "result_loss"] %}<p>{{ _("The result is") }} {{ pf.gain(v.total, cur) }}.{% if v.instrument_id is not none %} {{ _("The position that weighs most in it is %(name)s, with") % {"name": iname.get(v.instrument_id, "-")} }} {{ pf.gain(v.gain, cur) }}.{% endif %}</p>
+  {% elif l.code == "comparison_reference_more" %}<p>{{ _("With the same money on the same dates, the reference would be worth %(amount)s more.") % {"amount": ui.money(v.difference, cur) | striptags} }}{{ cut(v) }}</p>
+  {% elif l.code == "comparison_reference_less" %}<p>{{ _("With the same money on the same dates, the reference would be worth %(amount)s less.") % {"amount": ui.money(v.difference, cur) | striptags} }}{{ cut(v) }}</p>
+  {% elif l.code == "comparison_same" %}<p>{{ _("With the same money on the same dates, the reference would be worth the same.") }}{{ cut(v) }}</p>
+  {% elif l.code == "allocation_inside" %}<p>{{ _("Every position is within its margin: nothing needs to move.") }}</p>
+  {% elif l.code == "allocation_outside" %}<p>{{ ngettext("%(n)s position is outside its margin.", "%(n)s positions are outside their margin.", v.outside) % {"n": v.outside} }}
+    {% if v.contribution is not none %}{{ _("Adding at least this much brings every position within its margin:") }} {{ ui.money(v.contribution, cur) }}.
+    {% elif v.switches %}{{ pf.switches(v.switches, v.still_outside) }}{% endif %}</p>
+  {% elif l.code == "allocation_portfolios" %}<p>{{ _("Portfolios with targets: %(all)s. Outside their margin: %(outside)s. Not known: %(unknown)s.") % {"all": v.portfolios, "outside": v.outside, "unknown": v.unknown} }}</p>
+  {% elif l.code == "sale_range" %}<p>{{ _("To take out") }} {{ ui.money(v.amount, cur) }}, {{ _("the gain or loss goes from") }} {{ pf.gain(v.smallest, cur) }} {{ _("to") }} {{ pf.gain(v.largest, cur) }}, {{ _("depending on the position.") }}</p>
+  {% elif l.code == "sale_short" %}<p>{{ _("No position is large enough for that amount on its own.") }}</p>
+  {% elif l.code == "costs_year" %}<p>{{ _("It costs %(total)s a year.") % {"total": ui.money(v.total, cur) | striptags} }}{% if v.pct is not none %} {{ _("That is %(pct)s of its value.") % {"pct": ui.pct(v.pct, points=true) | striptags} }}{% endif %} {{ _("It is already taken off the return.") }}</p>
+  {% elif l.code in ["falls_worst", "falls_never", "falls_short"] %}<p>{% if l.code == "falls_worst" %}{{ _("The worst fall was %(pct)s, from %(peak)s to %(trough)s.") % {"pct": ui.pct(v.pct | string | replace("-", ""), points=true) | striptags, "peak": ui.fdate(v.peak_on) | striptags, "trough": ui.fdate(v.trough_on) | striptags} }}{% elif l.code == "falls_never" %}{{ _("It has not fallen") }}.{% else %}{{ _("There is less than a year of values.") }}{% endif %}
+    {{ _("If shares fell %(pct)s, you would lose %(amount)s.") % {"pct": ui.pct(v.equity_drop_pct, points=true) | striptags, "amount": ui.money(v.equity_drop, cur) | striptags} }}</p>
+  {% elif l.code == "concentration_largest" %}<p>{% if v.instrument_id is not none %}{{ _("The largest position is %(name)s, %(pct)s of the total.") % {"name": iname.get(v.instrument_id, "-"), "pct": ui.pct(v.pct, points=true) | striptags} }}{% endif %}{% if v.over %} {{ _("Positions above your limit: %(n)s.") % {"n": v.over} }}{% endif %}{% if v.groups_over %} {{ _("Institutions, classes or currencies above it: %(n)s.") % {"n": v.groups_over} }}{% endif %}{% if v.guarantee_over %} {{ _("Cash above the deposit guarantee: %(n)s cases.") % {"n": v.guarantee_over} }}{% endif %}</p>
+    <p class="help">{{ _("Two institutions of the same group may share one guarantee, and the quotation currency is not the real exposure.") }}</p>
+  {% else %}<p>{{ _("There are no positions in what you are looking at.") }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

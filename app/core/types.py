@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -91,6 +91,8 @@ class ScopeKind(StrEnum):
     # A set of accounts, ``ref`` = their ids sorted and joined by commas ("2,7"): a portfolio
     # together with the cash account it is paid from (0.1.0.dev10). See ``accounts_scope``.
     ACCOUNTS = "accounts"
+    # Chosen positions with their weight (SPEC 16.4.2). See ``positions_scope``.
+    PORTFOLIO = "portfolio"
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +115,28 @@ def accounts_scope(account_ids: Iterable[int]) -> Scope:
 def scope_account_ids(scope: Scope) -> frozenset[int]:
     """The ids of an ``ACCOUNTS`` scope."""
     return frozenset(int(x) for x in str(scope.ref).split(","))
+
+
+POSITIONS_SCOPE_MAX: Final = 500  # positions in one ``PORTFOLIO`` scope
+
+
+def positions_scope(weights: Mapping[tuple[int, int], Decimal]) -> Scope:
+    """The scope of the positions (account, instrument) with a weight over 0 and up to 1, with a
+    canonical ``ref``: "account:instrument:weight", sorted and joined by commas."""
+    rows = sorted((a, i, w) for (a, i), w in weights.items())
+    if not rows or len(rows) > POSITIONS_SCOPE_MAX:
+        raise ValueError("a portfolio scope needs between 1 and 500 positions")
+    if any(not 0 < w <= 1 for _, _, w in rows):
+        raise ValueError("the weight of a position is over 0 and up to 1")
+    return Scope(
+        ScopeKind.PORTFOLIO, ",".join(f"{a}:{i}:{format(w.normalize(), 'f')}" for a, i, w in rows)
+    )
+
+
+def scope_positions(scope: Scope) -> dict[tuple[int, int], Decimal]:
+    """The positions of a ``PORTFOLIO`` scope and their weights."""
+    parts = (x.split(":") for x in str(scope.ref).split(","))
+    return {(int(a), int(i)): Decimal(w) for a, i, w in parts}
 
 
 class Role(StrEnum):

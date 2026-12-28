@@ -1651,3 +1651,22 @@ antes de la fase 1.
   aceptar, no pasa; pero si después se borra o se retrasa, falta su importe hasta que llega el mes en que empezaba. Dos cobros
   al mes con el mismo texto se sustituyen juntos. Una partida anual pagada antes de su mes sigue en ese mes en Presupuesto y Previsión
   no la vuelve a restar: es la excepción a que entre ambos solo haya la diferencia del capital de préstamos y depósitos.
+
+## 2026-12-28 — Etapa 4 de la 1.1: carteras
+
+- **Una posición está en una cartera como mucho.** La clave de `portfolio_position` es la cuenta y el instrumento: así las carteras
+  no se solapan y la suma de todas no cuenta nada dos veces.
+- **El motor no conoce las carteras.** Recibe las posiciones y su peso en la referencia del ámbito, y con eso salen solas las
+  entradas y las salidas. Un traspaso entre dos fondos de la misma cartera no es ni una cosa ni la otra.
+- **Los objetivos no se guardan a medias:** o todos vacíos o suman 100. Un instrumento con objetivo, o en una referencia, no se
+  puede borrar sin quitarlo antes de ahí.
+- **Las simulaciones van por `POST` y no escriben.** Llevan importes, y un importe en una dirección queda en el historial y en los
+  registros.
+- **OpenFIGI, fuera.** Se estudió para buscar instrumentos por ISIN; no aporta nada a lo que ya hay.
+- **Históricos de precios desde un fichero.** Un perfil de precios puede no decir el instrumento: lo pone la pantalla desde la que
+  se carga. Los dos perfiles de Investing.com los pidió el mantenedor, que aportó los ficheros; la muestra es inventada y de
+  aquellos solo queda la cabecera, que es pública. Como los demás del catálogo, entran sin verificar.
+- **«Revisión» no calcula ni elige por su cuenta.** Dice la misma cifra y la misma posición que el informe al que enlaza: en la
+  venta, la del orden de cada cuenta; en el resultado, la posición de mayor peso sea ganancia o pérdida.
+- **Una aportación mayor que la cartera no se propone.** Deja de ser «la próxima aportación»: no se da la cifra y se enseñan los
+  traspasos.

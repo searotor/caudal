@@ -9045,3 +9045,148 @@ Las dos tablas entran en la exportación de datos y en el borrado total. El deta
 | 3.n | Sin ningún anticipo, la foto de cifras no cambia por 16.3.10 |
 | 3.o | Una prueba recorre todos los sitios que suman ingresos, gastos o patrimonio y comprueba que un anticipo saldado no aparece en ninguno |
 | 3.k | El mes y los recurrentes cargan en menos de 1 s en caliente con el hogar de 10 años |
+
+### 16.4 Etapa 4: carteras
+
+**Objetivo:** que las carteras ayuden a decidir: de dónde viene la ganancia, si compensa, cuánto comprar o traspasar y qué pasa al vender.
+
+- Los porcentajes suman 100 **en toda la cartera**, con su información y sus gráficos completos. **Fondos** por un lado y **acciones y ETF** por otro son dos grupos separados **solo a la vista**, con su subtotal.
+- La **comisión del bróker** la escribe el usuario en cada cuenta de valores. El coste máximo de una venta suma impuesto estimado y comisión.
+
+#### 16.4.1 Migración 0025
+
+| Tabla o columna | Contenido |
+| --- | --- |
+| `portfolio` | `name` única, `band_points` (5), `band_ratio` (0,25), `max_sale_cost` (0), `price_buffer_pct` (0), `reference_id`, `archived_at` |
+| `portfolio_position` | `portfolio_id`, `account_id`, `instrument_id`. Cada pareja de cuenta e instrumento está como mucho en una cartera |
+| `portfolio_target` | `portfolio_id`, `instrument_id`, `target_pct`, `min_buy`, `fractional`, `tax_free_switch` (vacío: según país y clase), `buy_account_id` |
+| `account_broker_fee` | `account_id`, `fixed`, `pct`, `minimum`, en la divisa de la cuenta |
+| `instrument.annual_cost_pct` | Gastos anuales, de 0 a 20, vacío si no se sabe |
+| `reference`, `reference_part` | Referencia: mezcla de instrumentos con pesos que suman 100, o tipo fijo anual |
+
+Ajustes nuevos: `tax_estimate_pct` (vacío: sin estimación), `tax_common_regime` (sin contestar), `repurchase_months_listed` (2), `repurchase_months_unlisted` (12), `prior_losses` (por titular y año: una pérdida solo la aprovecha quien la tuvo), `deposit_guarantee_limit` (100.000), `concentration_limit_pct` (vacío).
+
+#### 16.4.2 Carteras propias
+
+- Una cartera reúne posiciones de varias cuentas. Al empezar se propone una por cada cuenta de valores, y el usuario la crea con un botón.
+- **Grupos a la vista:** «Fondos» (`fund`); «Acciones y ETF» (`stock`, `etf`, `etc`); «Otros» (`bond`, `pension_plan`, `other`), solo si hay. Subtotal por grupo y total de la cartera. Peso y objetivo, siempre sobre el total.
+- Objetivos: todos vacíos o suma exacta de 100,00. Se puede poner objetivo a un instrumento que aún no se tiene, con su cuenta de compra.
+- La pantalla de una cartera da invertido, valor, plusvalía, rentabilidad y la gráfica de valor, como la de una cuenta.
+- La pantalla Carteras actual se queda como está y pasa a ser la pestaña «Posiciones». Se añaden «Mis carteras» e «Informes».
+- El motor gana el ámbito `PORTFOLIO`: las posiciones elegidas, con peso 1. Una compra es entrada y una venta o un dividendo, salida. Las comisiones sin instrumento de una cuenta van en línea aparte si toda la cuenta está en la cartera.
+
+#### 16.4.3 Los siete informes
+
+Ámbito a elegir: todo, una cartera, un titular o una entidad. Primero la respuesta en una frase, luego el gráfico y después la tabla. Si falta un dato, no hay cifra: se dice qué falta y dónde ponerlo.
+
+**1. Resultado.** Ganancia de cada posición en el periodo = valor final − inicial − entradas + salidas, con lo vendido y los dividendos. La suma, menos las comisiones sin instrumento, da el total del ámbito exacto. Efecto divisa aparte, día a día: con *V* en la divisa del instrumento y *c* su cambio, efecto divisa = Σ V(t−1) × (c(t) − c(t−1)), y el resto es del instrumento; la suma de los dos es la ganancia. Al lado, TWR («el fondo») y XIRR («tu dinero»).
+
+**2. Comparación.** Cada entrada o salida de la cartera va a la referencia en su misma fecha y con su precio de ese día. Una mezcla se reajusta el primer día con precio de cada año. Un tipo fijo capitaliza por días sobre 365. Sin precio en los 7 días anteriores a un movimiento, no se calcula. Si una retirada supera lo que habría en la referencia, se avisa y se compara hasta esa fecha. Se dan juntas rentabilidad y peor caída. Avisa si un fondo de la referencia es de reparto. No hay referencia de fábrica.
+
+Ejemplo: 1.000 € a precio 10, 500 € a 12,5 y −300 € a 12: 100 + 40 − 25 = 115 participaciones. A 13 €, 1.495,00 €.
+
+**3. Reparto.** Apartados 16.4.4 y 16.4.5.
+
+**4. Venta y traspaso.** Para un importe, desde cada posición: participaciones, coste FIFO, plusvalía y comisión, y lo realizado en el año antes y después. No toca los datos.
+
+**5. Costes.** Gastos anuales escritos × valor, más comisiones registradas en los últimos 12 meses. Aviso fijo: los gastos ya están restados en la rentabilidad. Proyección a 10 años con el rendimiento que escriba el usuario.
+
+**6. Caídas.** Sobre el índice TWR, nunca sobre el valor, que las aportaciones taparían. Peor caída con fecha de máximo, mínimo y recuperación; distancia al máximo; equivalente en euros de hoy; y «si las acciones cayeran un N %». Con menos de un año, solo lo último.
+
+**7. Concentración.** Peso por instrumento, entidad, clase y divisa de cotización, destacando lo que pase del límite. Garantía de depósitos: efectivo y depósitos por titular (según su porcentaje) y entidad, frente al límite; los fondos no suman. Avisa de que dos entidades del mismo grupo pueden compartir garantía y Caudal no lo sabe.
+
+**Portada «Revisión»:** las siete respuestas en una frase, imprimible en una hoja.
+
+#### 16.4.4 Comprar
+
+Datos: importe, valores actuales y objetivos.
+
+1. **Llenar primero lo más bajo:** se busca el nivel *L* tal que Σ máx(0, L × objetivo − valor) = importe. Cada posición recibe lo que le falta para ese nivel. En una cartera vacía sale el reparto exacto.
+2. **ETF y acciones** sin fracciones: participaciones = suelo((importe − comisión) / precio). El precio se aumenta antes con el margen, si lo hay.
+3. Lo que sobra se reparte entre los fondos con la misma regla, dejando fijos los ETF. Sin fondos, queda en efectivo y se dice.
+4. Por debajo de la compra mínima, esa posición recibe 0 y se repite el cálculo sin ella.
+5. Si la comisión pasa del 1 % de la orden, se propone esperar y juntar aportaciones.
+6. Importe repartido + comisiones + efectivo sobrante = importe, al céntimo.
+
+Ejemplo: 2.000 €, comisión de 3 €, ETF a 62,50 €.
+
+| Posición | Objetivo | Hoy | Nivel | Compra final | Después |
+| --- | --: | --: | --: | --: | --: |
+| Fondo A | 50 | 5.200 | 800,00 | 813,75 | 6.013,75 |
+| Fondo B | 20 | 2.300 | 100,00 | 105,50 | 2.405,50 |
+| ETF C | 20 | 1.500 | 900,00 | 14 part. = 875,00 + 3,00 | 2.375,00 |
+| Fondo D | 10 | 1.000 | 200,00 | 202,75 | 1.202,75 |
+
+#### 16.4.5 Rebalancear
+
+- **Margen:** la menor de `band_points` y `band_ratio` × objetivo. Dentro del margen no se propone nada. El límite exacto está dentro.
+- **Orden fijo:** 1.º, con la próxima aportación, si basta; 2.º, con traspasos entre fondos; 3.º, vendiendo ETF, solo si el usuario lo pide.
+- **Aportación desmedida:** si la que haría falta pasa de lo que vale la cartera, no se da la cifra y se pasa a los traspasos. La pantalla solo dice que los fondos vuelven a sus objetivos si después no queda nada fuera del margen.
+- **Traspasos:** los ETF y acciones se quedan como están y los fondos se reparten el resto según sus objetivos. Se casa el mayor sobrante con el mayor hueco, una y otra vez. Solo entre fondos con los mismos titulares y porcentajes, y solo si se pueden traspasar sin tributar.
+
+Ejemplo: A 7.000 (objetivo 50), B 1.000 (20), ETF C 1.500 (20), D 500 (10). A se desvía 20 puntos, con margen 5; D, 5 puntos con margen 2,5; el ETF, 5, justo en su margen. Los fondos se reparten 8.500: A 5.312,50; B 2.125,00; D 1.062,50. Traspasos: de A a B, 1.125,00; de A a D, 562,50.
+
+- **Venta de un ETF:** se enseñan «dejarlo» y «vender» lado a lado, con plusvalía, impuesto estimado, comisión y desviación. Coste = impuesto + comisión de venta + comisión de la compra siguiente. Si pasa del máximo del usuario, no se propone. Con plusvalía y sin porcentaje escrito, el impuesto no se conoce: se dice y tampoco se propone.
+
+#### 16.4.6 Fiscalidad
+
+Comprobado el 27 de diciembre de 2026. Hay que volver a leer las fuentes al programar.
+
+| Regla | Qué hace Caudal | Fuente |
+| --- | --- | --- |
+| Traspaso entre fondos registrados en la CNMV: no tributa entonces; los ETF, fuera | España: `fund` sí, resto no; se corrige por posición | Guía de fiscalidad de fondos de la CNMV, 2026 |
+| Orden de compra (FIFO) por contribuyente | El manual de la AEAT habla de los valores «adquiridos en primer lugar por el contribuyente», sin citar cuentas. Que se junten todas las cuentas es una **deducción**, no una frase literal | Manual de Renta 2025, pérdidas que no se computan |
+| Clases distintas de un mismo fondo; valores en solitario y compartidos | Según fuentes secundarias que citan consultas de la DGT, no se mezclan entre sí. Sin comprobar en el original | — |
+| Recompra tras vender con pérdidas | 2 meses si cotiza, 1 año si no; ajustable. La guía de la CNMV habla de dos meses también para fondos: se explica la duda | Mismo manual y guía |
+| Pérdidas | Contra ganancias del año; luego, hasta el 25 % de intereses y dividendos; el resto, 4 años | Ayuda de Renta 2025 |
+
+- **FIFO entre cuentas (decisión):** Caudal conserva su orden por cuenta, que no se cambia. Si los mismos titulares tienen el mismo instrumento en varias cuentas, la simulación da **las dos plusvalías**, «orden de esta cuenta» y «orden de todas tus cuentas», y avisa de que Hacienda puede exigir la segunda. Ejemplo: 10 participaciones compradas a 10 en la cuenta 1 y, después, 10 a 20 en la cuenta 2; vender 10 a 30 desde la 2 da 100 por cuenta y 200 en conjunto.
+- La cuenta de pérdidas solo sale con país España y si el usuario confirma que está en régimen común. Ejemplo: pérdida 800, ganancias 300, intereses y dividendos 400: compensa 300 y 100, y quedan 400.
+- Otro país: cada cambio se trata como venta y compra, sin ventajas.
+- **Nunca** se dice que sea el impuesto a pagar, ni «compra», «vende», «compensa» o «conviene», ni se usan rojo y verde como nota. Planes de pensiones, fuera de la simulación.
+
+#### 16.4.7 Rutas
+
+`GET /portfolios`, `/portfolios/{id}`, `/portfolios/reports`, `/portfolios/reports/{report}` y sus JSON y exportación (V). Alta, edición, posiciones, objetivos, comisión, gastos y referencias (A). Las simulaciones llevan importes: van por `POST` sin escritura (`writes=False`), con nivel V, y nunca en la dirección.
+
+#### 16.4.8 Módulos
+
+| Módulo | Qué hace |
+| --- | --- |
+| `app/core/calc/{attribution,benchmark,costs,drawdown,concentration}.py` | Los informes que miran atrás, puros |
+| `app/core/calc/{allocation,sale}.py` | Comprar, rebalancear, simular una venta y usar una pérdida, puros |
+| `app/portfolios/service.py` | Carteras, posiciones, objetivos, comisiones, gastos anuales y referencias |
+| `app/portfolios/planning.py` | Une precios, lotes, titulares y ajustes con el segundo grupo |
+| `app/portfolios/analysis.py` | Lo mismo con el primero, y la portada |
+| `app/portfolios/types.py`, `settings.py` | Lo que dicen los informes y los ajustes |
+
+El ámbito `PORTFOLIO` lleva en su referencia las posiciones y su peso, «cuenta:instrumento:peso». El peso es 1, salvo en un informe por titular, que usa su porcentaje de la cuenta. La base de datos no interviene.
+
+#### 16.4.9 Históricos de precios desde un fichero
+
+Para cuando el proveedor de precios no da los antiguos: el usuario descarga el histórico de otra web y lo carga.
+
+- Se sube desde la pantalla del instrumento, de donde salen el instrumento y la divisa: el fichero no los trae. Vista previa antes de guardar.
+- De fábrica solo rellena los días sin precio. Sustituir los que vinieron de un proveedor es una opción. Los precios puestos a mano no se tocan nunca.
+- Si en los días comunes el precio no se parece al que ya hay, se avisa: puede ser otro instrumento u otra divisa.
+- Lo lee un perfil `kind: prices`, como cualquier otro fichero: no hay un lector por web. Un perfil de precios puede no traer el identificador del instrumento; entonces solo sirve desde esa pantalla.
+- El perfil se reconoce por la cabecera exacta. Con otra cabecera no se adivina nada: se dice y se ofrece crear un perfil de precios.
+- El catálogo trae dos perfiles de Investing.com, en español y en inglés, porque «45,120» es 45,12 en uno y 45.120 en el otro. Las muestras son inventadas.
+- Se admiten precios con fecha de fin de semana. Un número o una fecha que se pueda leer de dos maneras se rechaza.
+- Caudal no se conecta a esas webs.
+
+#### 16.4.10 Criterios
+
+| Nº | Criterio |
+| --- | --- |
+| 4.a | Los ejemplos de este documento dan la cifra exacta |
+| 4.b | Resultado: la suma de posiciones y comisiones es el total del motor, y divisa más instrumento es la ganancia, con cualquier libro generado al azar |
+| 4.c | Comprar y rebalancear: nada negativo, todo suma el importe, ETF en enteros, y repetir el rebalanceo con el resultado no propone más traspasos |
+| 4.d | La venta simulada coincide con la plusvalía que da el motor si se registra esa venta |
+| 4.e | Ninguna simulación escribe en la base de datos |
+| 4.f | Los traspasos solo unen fondos de los mismos titulares y conservan coste y fecha |
+| 4.g | Sin porcentaje escrito no aparece ninguna cifra de impuesto |
+| 4.h | Los grupos solo cambian la vista: pesos y gráficos son de toda la cartera |
+| 4.i | La foto de cifras no cambia |
+| 4.j | Cada informe carga en menos de 2 s en caliente con el hogar de 10 años |
+| 4.k | Una prueba busca en los textos de los dos idiomas las palabras prohibidas de 16.4.6 |

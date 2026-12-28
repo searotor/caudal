@@ -63,6 +63,11 @@ def _builders() -> dict[str, tuple[Callable[[Session], Any], Callable[[Any], Non
         s.add(o)
         return o
 
+    def portfolio(s: Session) -> m.Portfolio:
+        o = m.Portfolio(name=SENTINEL, max_sale_cost=AMOUNT)
+        s.add(o)
+        return o
+
     def deposit(s: Session) -> m.Deposit:
         a = f.account(s, f.institution(s, "Other"))
         mv = f.movement(s, a, type=MovementType.WITHDRAWAL, amount=-AMOUNT)
@@ -287,6 +292,7 @@ def _builders() -> dict[str, tuple[Callable[[Session], Any], Callable[[Any], Non
         "price": (price, set_("price", AMOUNT + 1)),
         "fx_rate": (fx, set_("per_eur", D("2"))),
         "movement": (mov, set_("amount", AMOUNT + 1)),
+        "portfolio": (portfolio, set_("max_sale_cost", AMOUNT + 1)),
         "deposit": (deposit, set_("matures_on", date(2025, 2, 3))),
         "position_snapshot": (snap, set_("complete", False)),
         "declared_position": (declared, set_("value", AMOUNT + 1)),

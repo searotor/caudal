@@ -1,0 +1,19 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Sale and switch") }}{% endblock %}
+{% block content %}
+{{ ui.page_header(_("Sale and switch"), _("Before taking money out: what each position would leave as gain or loss.")) }}
+{{ pt.tabs("/portfolios/reports") }}
+{% call ui.card(_("Money to take out"), id="take-out") %}
+  <p class="help">{{ _("Nothing is saved, and the amount is not kept in the history of the browser. Pension plans are left out.") }}</p>
+  <form class="form" method="post" action="{{ base_path }}/portfolios/reports/sale" hx-post="{{ base_path }}/portfolios/reports/sale" hx-target="#sale-result" hx-swap="innerHTML" data-pf-sim>
+    {{ ui.csrf() }}
+    <div class="field"><label for="sale-scope">{{ _("From") }}</label><select id="sale-scope" name="scope">{{ pf.scope_options(data.query.scope, data.portfolios, data.lookups) }}</select></div>
+    {{ ui.field("amount", _("Amount (%(c)s)") % {"c": data.currency}, required=true, id="sale-amount", attrs={"inputmode": "decimal", "data-grouped": "", "autocomplete": "off", "pattern": "([0-9]+([.,][0-9]{1,2})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,2})?)"}) }}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ _("Work it out") }}</button></div>
+  </form>
+{% endcall %}
+<div id="sale-result" aria-live="polite"></div>
+{% endblock %}

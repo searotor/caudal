@@ -1,0 +1,19 @@
+{
+  "counts": {
+    "duplicates": 0,
+    "ignored": 0,
+    "ignored_by_type": 0,
+    "opening": 0,
+    "rows": 5,
+    "skipped": 0,
+    "warnings": 0
+  },
+  "totals": {
+    "-": {
+      "price": {
+        "amount": "5580.611",
+        "count": 5
+      }
+    }
+  }
+}

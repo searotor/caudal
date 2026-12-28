@@ -39,6 +39,19 @@ Todas las versiones notables se documentan aquí. Formato basado en
 - Observations on spending: categories that grow, price rises, double charges, small purchases and bank fees, at most five at a
   time, each with its movements and a way to dismiss it.
 
+- Own portfolios: positions of one or several accounts followed together, with targets over the whole portfolio, and funds
+  shown apart from shares and ETFs. Migration 0025 adds the tables and changes nothing that exists.
+- Money to add: how to share out an amount so that the portfolio comes nearer to its targets without selling anything.
+- Going back to the targets: switches between funds first, for those the user can move without tax; a share or an
+  ETF above its target is only shown, kept or reduced side by side, with its gain, the fee of the broker and the estimate of the tax.
+- Money to take out: what gain or loss each position would leave, by the order of its account and by that of all the accounts
+  of the same holders. The estimate of the tax uses a percentage written by the user, and without it there is no figure.
+- Reports of the portfolios: result (how much comes from the instrument and how much from the currency), comparison with a
+  mix or a fixed rate, costs, falls and concentration, and a page with the seven answers that can be printed.
+- Fee of the broker for each securities account, and yearly cost of each fund or ETF, both written by the user.
+- Past prices of an instrument from a file, from its own page: Caudal finds the import profile, shows the prices before it
+  stores them and warns when they do not match the ones it has. Two profiles for Investing.com, in Spanish and in English.
+
 ### Changed
 
 - A main category with active subcategories can no longer be assigned: it only adds them up. What was already in one stays

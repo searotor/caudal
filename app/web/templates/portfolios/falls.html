@@ -1,0 +1,48 @@
+{% extends "portfolios/_base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "portfolios/_parts.html" as pf with context %}
+{% import "portfolios/_tabs.html" as pt with context %}
+{% block title %}{{ _("Falls") }}{% endblock %}
+{% block content %}
+{% set f = data.falls %}{% set cur = data.currency %}
+{% call ui.page_header(_("Falls"), _("Measured on the return, so that money paid in does not hide them.")) %}
+  {% if f.points %}{% for x in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary" href="{{ base_path }}/portfolios/reports/falls/export?{{ (request.query_params.multi_items() + [("format", x)]) | urlencode }}" download>{{ x | upper }}</a>{% endfor %}{% endif %}
+{% endcall %}
+{{ pt.tabs("/portfolios/reports") }}
+{{ pf.filters("falls", data.query, data.portfolios, data.lookups, period=true, percent={"name": "equity_drop_pct", "label": _("Fall of shares to try (%)"), "value": data.query.equity_drop_pct, "help": none}) }}
+{{ pf.missing(f.missing, data.lookups) }}
+{% if not data.blocked %}
+{% if not (f.value | replace("0", "") | replace(".", "")) and not f.points %}
+  {{ ui.empty(_("There are no positions in what you are looking at.")) }}
+{% else %}
+{% if f.points %}
+<p class="pf-answer">{% if f.worst %}{{ _("The worst fall was %(pct)s, from %(peak)s to %(trough)s.") % {"pct": ui.pct(f.worst.pct | string | replace("-", ""), points=true) | striptags, "peak": ui.fdate(f.worst.peak_on) | striptags, "trough": ui.fdate(f.worst.trough_on) | striptags} }} {{ _("It recovered on %(date)s.") % {"date": ui.fdate(f.worst.recovered_on) | striptags} if f.worst.recovered_on else _("It has not recovered yet.") }}{% else %}{{ _("It has not fallen") }}{% endif %}</p>
+<div class="stats">
+  {% call ui.stat(_("The same fall today"), _("from the value of today")) %}{{ ui.money(f.worst_today, cur) }}{% endcall %}
+  {% call ui.stat(_("Below its highest"), _("highest on %(date)s") % {"date": ui.fdate(f.peak_on) | striptags}) %}{{ ui.pct(f.from_peak | string | replace("-", ""), points=true) }}{% endcall %}
+</div>
+{% endif %}
+{% call ui.card(_("If shares fell"), id="falls-drop") %}
+  <p>{{ _("If shares and equity funds fell %(pct)s, you would lose %(amount)s of the %(value)s of today.") % {"pct": ui.pct(f.equity_drop_pct, points=true) | striptags, "amount": ui.money(f.equity_drop, cur) | striptags, "value": ui.money(f.value, cur) | striptags} }}</p>
+  <p class="help">{{ _("It counts what is recorded as equity: %(amount)s.") % {"amount": ui.money(f.equity, cur) | striptags} }}</p>
+{% endcall %}
+{% if f.points %}
+{% call ui.card(_("Fall from the highest point"), id="falls-chart") %}
+  <figure class="chart-box"><div class="chart-canvas"><canvas id="chart-falls" data-pf-chart="falls" data-pf-data="falls-data" role="img" aria-label="{{ _('Fall from the highest point over time') }}"></canvas></div>
+    <p class="chart-status muted" role="status" hidden></p><figcaption class="muted">{{ _("Fall from the highest point over time") }}</figcaption></figure>
+  <script type="application/json" id="falls-data" nonce="{{ nonce }}">{{ {"points": data.chart.points, "label": _("Fall (%)")} | tojson }}</script>
+{% endcall %}
+{% if f.worst %}
+{% call ui.card(_("Detail"), id="falls-detail") %}
+<dl class="kv">
+  <dt>{{ _("Highest before the fall") }}</dt><dd>{{ ui.fdate(f.worst.peak_on) }}</dd>
+  <dt>{{ _("Lowest") }}</dt><dd>{{ ui.fdate(f.worst.trough_on) }}</dd>
+  <dt>{{ _("Recovered") }}</dt><dd>{% if f.worst.recovered_on %}{{ ui.fdate(f.worst.recovered_on) }}{% else %}{{ _("Not yet") }}{% endif %}</dd>
+  <dt>{{ _("Worst fall") }}</dt><dd>{{ ui.pct(f.worst.pct, points=true) }}</dd>
+</dl>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}
