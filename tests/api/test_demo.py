@@ -111,6 +111,14 @@ def test_every_get_route_answers_on_the_demo_as_admin(demo: Harness) -> None:
     ids = _ids(demo)
     own = demo.call("admin", "POST", "/portfolios", headers=JSON, json_body={"name": "Invented"})
     assert own.json()["id"] == 1, own.text
+    trip = {
+        "name": "Invented",
+        "month": f"{demo.services.today():%Y-%m}",
+        "amount": "1",
+        "movements": [],
+    }
+    own = demo.call("admin", "POST", "/budget/one-offs", headers=JSON, json_body=trip)
+    assert own.json()["id"] == 1, own.text
     failures: list[tuple[str, int, str]] = []
     for d in ROUTES:
         if d.method != "GET" or not d.exists_in(demo.mode) or d.path in SKIP_GET:

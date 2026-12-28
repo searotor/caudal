@@ -376,7 +376,7 @@ def test_a_finished_month_keeps_what_was_wanted(h: Harness) -> None:
 
 def test_a_conversion_that_failed_is_said(h: Harness) -> None:
     accept(h)
-    text = "Restart Caudal to try again"
+    text = "Reinicia Caudal para volver a intentarlo"
     assert text not in h.call("admin", "GET", "/budget/2025-06").text
     with h.services.factory.begin() as session:
         session.execute(delete(m.Setting).where(m.Setting.key == "budget_version"))
