@@ -347,3 +347,20 @@ def test_quoted_words_of_the_language_are_not_names() -> None:
     assert schema._items("CREATE TABLE t (a DEFAULT 'X')") != schema._items(
         "CREATE TABLE t (a DEFAULT 'x')"
     )
+
+
+def test_only_what_was_inspected_is_opened_to_write() -> None:
+    """``session_on`` trusts the schema: a new caller has to run ``inspect`` first, as these do
+    (or work on a snapshot of ours, as ``create.py``)."""
+    root = Path(schema.__file__).parents[1]
+    callers = {
+        str(path.relative_to(root))
+        for path in root.rglob("*.py")
+        if "session_on(" in path.read_text("utf-8")
+    }
+    assert callers == {
+        "backup/create.py",
+        "backup/database.py",
+        "backup/examine.py",
+        "backup/restore.py",
+    }

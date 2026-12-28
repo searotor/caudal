@@ -157,7 +157,6 @@ def revision_of(path: Path) -> str:
 def _pragmas(connection: Any, _record: Any) -> None:
     cursor = connection.cursor()
     try:
-        cursor.execute("PRAGMA trusted_schema=OFF")
         cursor.execute("PRAGMA journal_mode=DELETE")  # a single file, with nothing beside it
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA secure_delete=ON")  # what is left out does not stay in free pages
@@ -168,7 +167,11 @@ def _pragmas(connection: Any, _record: Any) -> None:
 @contextmanager
 def session_on(path: Path) -> Iterator[Session]:
     """A transaction on a copy. Not the engine of the application: that one leaves a WAL beside
-    the file and tells the caches that the data of the installation changed."""
+    the file and tells the caches that the data of the installation changed.
+
+    Only for a snapshot of ours or for what ``inspect`` accepted: the schema is trusted here. With
+    ``trusted_schema=OFF`` the SQLite of the image (3.40) refuses the ``CHECK (json_valid(...))``
+    of our own tables when it opens a database to write."""
     engine = create_engine(URL.create("sqlite", database=str(path)), hide_parameters=True)
     event.listen(engine, "connect", _pragmas)
     try:
