@@ -13,7 +13,7 @@ by itself. Then it is worth reviewing:
 
 - **Categories and rules**: there are new initial categories (**Taxes and fees** and more subcategories of
   **Insurance**). A category with subcategories can no longer be assigned, and a rule that points to it assigns nothing
-  until you choose a subcategory (see [Categories](09-categories-rules.md#a-category-with-subcategories-only-adds-up)).
+  until you choose a subcategory (see [Categories](09-categories-rules.md#a-category-with-subcategories-is-only-a-total)).
 - **Uncategorised movements**: the new name of the former list of pending movements.
 - **Month budget**: it takes the place of **Planned against actual** (see [Budget](25-budget.md)).
 - **Forecast**: the **Estimated** line is worked out differently and may give other figures.
