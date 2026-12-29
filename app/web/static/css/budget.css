@@ -64,7 +64,9 @@
 .budget-name { display: flex; gap: 0.5rem; align-items: center; font-weight: 650; line-height: 1.2; min-width: 0; }
 .budget-name > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .budget-name small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
-.budget-tile .budget-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* a long word that does not fit beside the icon goes below it, whole, whatever the font */
+.budget-tile .budget-name { flex-wrap: wrap; }
+.budget-tile .budget-name > span { flex: 1 1 min-content; overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .budget-icon { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .budget-amount { margin: auto 0 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .budget-amount strong { font-size: 1.4rem; font-weight: 750; }
@@ -178,10 +180,10 @@
   .budget-hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
-  .budget-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .budget-tile { height: 10.25rem; padding: 0.7rem 0.6rem; }
-  .budget-tile .budget-name { font-size: 0.95rem; gap: 0.35rem; }
-  .budget-tile .budget-icon { width: 19px; height: 19px; }
+  .budget-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.1rem; }
+  .budget-tile { height: 10.25rem; padding: 0.7rem 0.5rem; }
+  .budget-tile .budget-name { font-size: 0.875rem; gap: 0.3rem; }
+  .budget-tile .budget-icon { width: 17px; height: 17px; }
   .budget-amount strong { font-size: 1.25rem; }
   .is-soon .budget-tile { height: 8rem; }
   .budget-key { gap: 0.5rem; }
@@ -196,7 +198,7 @@
   .budget-total .budget-headline { font-size: 1.35rem; }
   .budget-total .budget-sub { min-height: 4.5em; font-size: 0.95rem; }
 }
-@media (max-width: 24rem) {
+@media (max-width: 30rem) {
   .budget-effect { padding: 0.6rem; }
   .budget-effect b { font-size: 0.92rem; }
   .budget-effect span { font-size: 0.78rem; }

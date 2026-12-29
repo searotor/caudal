@@ -19,7 +19,7 @@ from tests.e2e.conftest import Server, Watch, _free_port, attach, sign_in
 from tests.e2e.test_accessibility import VENDOR, _violations
 
 pytestmark = [pytest.mark.slow, pytest.mark.e2e]
-WIDTHS = (390, 820, 1024, 1200, 1280, 1920)
+WIDTHS = (360, 390, 820, 1024, 1200, 1280, 1920)
 _SIDEWAYS = """() => {
   const page = document.documentElement;
   return page.scrollWidth > page.clientWidth + 1;
@@ -44,8 +44,10 @@ def _look(page: Any, name: str) -> None:
     for width in WIDTHS:
         page.set_viewport_size({"width": width, "height": 900})
         page.wait_for_timeout(150)
-        assert not page.evaluate(_SIDEWAYS), (name, width)
-        assert page.evaluate(_BROKEN) == [], (name, width)
+        for font in ("DejaVu Sans", ""):  # a wide one, and that of the machine
+            page.evaluate("(x) => { document.body.style.fontFamily = x; }", font)
+            assert not page.evaluate(_SIDEWAYS), (name, width, font)
+            assert page.evaluate(_BROKEN) == [], (name, width, font)
         page.evaluate("() => window.scrollTo(0, 0)")
         if folder and width != 1920:  # only to look at them
             page.screenshot(path=f"{folder}/{name}-{width}.png", full_page=True)
@@ -75,7 +77,9 @@ def _panel_look(page: Any, name: str) -> None:
         heights = set()
         for value in (0, top // 4, top // 2, top):
             slider.fill(str(value - value % 5))
-            assert not page.evaluate(_CUT), (name, width, value)
+            for font in ("DejaVu Sans", ""):
+                page.evaluate("(x) => { document.body.style.fontFamily = x; }", font)
+                assert not page.evaluate(_CUT), (name, width, value, font)
             heights.add(
                 page.evaluate("() => document.querySelector('[data-budget-panel]').offsetHeight")
             )
