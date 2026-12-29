@@ -9,14 +9,15 @@ import threading
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from typing import Final
+from decimal import Decimal
+from typing import Final, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.cashflow.counted import live_links_condition, load_counted
+from app.cashflow.counted import TextKey, live_links_condition, load_counted
 from app.cashflow.counterparties import effective_groups
-from app.cashflow.keys import cp_key
+from app.cashflow.keys import cp_key, text_key
 from app.core.calc.budget import (
     HISTORY_MONTHS,
     WINDOW_MONTHS,
@@ -27,6 +28,7 @@ from app.core.calc.budget import (
     LoanCharge,
     LoanPaid,
     MonthPace,
+    OneOff,
     SpecialAnswer,
     analyse,
     estimate_of,
@@ -56,7 +58,8 @@ from app.wealth.splits import BANK_FEES_KEY, LOAN_INTEREST_KEY, load_splits
 
 MONTHS: Final = 12
 MAX_MONTHS: Final = 121  # the longest horizon of the forecast and the month after it
-_KEPT: Final = 16
+_KEPT: Final = 40  # a month and those of its chart, and a few more
+PAST_SPANS: Final = (7, 32)  # months read at once: those of the chart, and all there are
 _ANALYSES: Final = 3  # the budget, and the longest horizon and other window of the forecast
 # A single charge of these may be a yearly one (16.3.3), or of a category inside them.
 YEARLY_KEYS: Final = (
@@ -91,11 +94,14 @@ class BudgetEstimates:
         *,
         secret: bytes,
         today: Callable[[], date] | None = None,
+        text_key_of: TextKey = text_key,
     ) -> None:
         self._factory = factory
         self._secret = secret
+        self._text_key_of = text_key_of
         self._today = today or local_today_factory(factory)
         self._inputs: GenerationCache[date, EstimateInput] = GenerationCache(2)
+        self._wide: GenerationCache[tuple[date, int], EstimateInput] = GenerationCache(1)
         self._analyses: GenerationCache[_Query, Analysis] = GenerationCache(_ANALYSES)
         self._estimates: GenerationCache[_Query, Estimate] = GenerationCache(_KEPT)
         self._paces: GenerationCache[tuple[date, date, int], MonthPace] = GenerationCache(_KEPT)
@@ -125,6 +131,24 @@ class BudgetEstimates:
                 today, lambda: series_of(self._analysis(today, WINDOW_MONTHS, MONTHS))
             )
 
+    def single_expenses(self, actor: Actor, since: date, until: date) -> dict[int, Decimal]:
+        """What was spent between two days (the last one out) that is no bill, planned item, loan
+        nor of an item of one month: movement -> value."""
+        require_viewer(actor)
+        today = self._today()
+        with self._building:
+            a = self._analysis(today, WINDOW_MONTHS, MONTHS)
+        known = {*a.recurring, *a.data.item_links, *a.assumed}
+        return {
+            r.movement_id: r.value
+            for r in a.rows
+            if since <= r.on < until
+            and r.side == "expense"
+            and r.part == "whole"
+            and r.value > 0
+            and r.movement_id not in known
+        }
+
     def outlook(self, actor: Actor, *, months: int, window: int = WINDOW_MONTHS) -> Outlook:
         """For the forecast: `months` from the current one, and what is left of those that have
         begun or have something paid in advance."""
@@ -140,6 +164,7 @@ class BudgetEstimates:
             *data.months_chosen.values(),
             *(month_start(due) for _, due in data.item_links.values()),
             *(month_start(x.due) for x in data.loans_paid.values()),
+            *(x.month for x in data.one_offs if x.movements),
         }
         left = {
             x: self._pace(today, x, months)
@@ -154,6 +179,29 @@ class BudgetEstimates:
         """The movements are read once for every window and horizon."""
         data = self._inputs.get(today, lambda: self._load(today, today))
         return replace(data, window=window, months=months)
+
+    def _past_input(self, month: date, today: date) -> EstimateInput:
+        """The history as it was at the end of `month`. The months of the screen are read once: the
+        last ones, or, for an older one, as far as the budget goes back."""
+        current = month_start(today)
+        back = (current.year - month.year) * 12 + current.month - month.month
+        span = next((x for x in PAST_SPANS if back <= x), back)
+        wide = self._wide.get((today, span), lambda: self._load(today, today, span))
+        plan_day = month_end(month)
+        since = add_months(month, -HISTORY_MONTHS)
+        until = min(today, plan_day + timedelta(days=SHIFT_DAYS))
+        apart = {i for x in wide.one_offs if x.month >= month for i in x.movements}
+        return replace(
+            wide,
+            today=plan_day,
+            rows=[
+                r
+                for r in wide.rows
+                if since <= r.on <= until
+                or r.movement_id in apart
+                or wide.months_chosen.get(r.movement_id) == month
+            ],
+        )
 
     def _analysis(self, today: date, window: int, months: int) -> Analysis:
         """The slow part, shared by the estimate, the pace of each month and the series."""
@@ -171,7 +219,7 @@ class BudgetEstimates:
         def build() -> MonthPace:
             current = month_start(today)
             if month < current:
-                a = analyse(replace(self._load(month_end(month), today), months=1))
+                a = analyse(replace(self._past_input(month, today), months=1))
                 return pace_of(a, estimate_of(a), month, today)
             ahead = (month.year - current.year) * 12 + month.month - current.month
             span = max(months, min(ahead + 1, MAX_MONTHS))
@@ -183,15 +231,18 @@ class BudgetEstimates:
 
     # ------------------------------------------------------------------ reading
 
-    def _load(self, plan_day: date, today: date) -> EstimateInput:
-        """The history as it was on `plan_day`, and what came up to `today` near its month."""
+    def _load(self, plan_day: date, today: date, back: int = 0) -> EstimateInput:
+        """The history as it was on `plan_day`, and what came up to `today` near its month; with
+        `back`, also that of so many months before."""
         month = month_start(plan_day)
+        since = add_months(month, -HISTORY_MONTHS - back)
         with self._factory() as session:
             counted = load_counted(
                 session,
                 self._secret,
                 text_keys=True,
-                since=add_months(month, -HISTORY_MONTHS),
+                text_key_of=self._text_key_of,
+                since=since,
                 until=min(today, month_end(plan_day) + timedelta(days=SHIFT_DAYS)),
             )
             chosen = {
@@ -203,14 +254,24 @@ class BudgetEstimates:
                 )
                 if chosen_month is not None
             }
+            one_offs = _one_offs(session)
             known = {r.movement_id for r in counted.rows}
-            # chosen for this month, however far it was paid
-            far = [i for i, x in chosen.items() if x == month and i not in known]
+            # chosen for this month, or of something that is only of it, however far it was paid
+            first = add_months(month, -back)
+            wanted = {i for i, x in chosen.items() if first <= x <= month}
+            wanted |= {i for x in one_offs if x.month >= first for i in x.movements}
+            far = sorted(wanted - known)
             rows = counted.rows
             if far:
                 rows = rows + [
                     r
-                    for r in load_counted(session, self._secret, text_keys=True, ids=far).rows
+                    for r in load_counted(
+                        session,
+                        self._secret,
+                        text_keys=True,
+                        text_key_of=self._text_key_of,
+                        ids=far,
+                    ).rows
                     if r.on <= today
                 ]
             items = SqlLedgerRepository(self._factory).load_planned_items(session=session)
@@ -226,7 +287,7 @@ class BudgetEstimates:
             loans = forecast_loans(session, today)
             charges = _loan_charges(
                 loans.rows, loans.schedules, counted.base, counted.fx, today,
-                add_months(month, -HISTORY_MONTHS), month_end(add_months(month, MAX_MONTHS)),
+                since, month_end(add_months(month, MAX_MONTHS)),
             )  # fmt: skip
             apart = _left_out(session)
             linked = set(
@@ -240,7 +301,7 @@ class BudgetEstimates:
             loans_apart = _loan_charges(
                 apart, list(loan_schedules(session, today, list(apart.values())).values()),
                 counted.base, counted.fx, today,
-                add_months(month, -HISTORY_MONTHS), month_end(add_months(month, 1)),
+                since, month_end(add_months(month, 1)),
             )  # fmt: skip
             keys = {
                 key: ident
@@ -281,6 +342,7 @@ class BudgetEstimates:
                 data_until=_data_until(session, today),
                 accepted=_accepted(session),
                 specials=_special_answers(session),
+                one_offs=one_offs,
             )
 
 
@@ -404,10 +466,30 @@ def _not_recurring(session: Session) -> frozenset[tuple[Direction, SeriesKey, st
     return frozenset((d.value, (kind.value, key), currency) for d, kind, key, currency in answers)
 
 
+_DECIDED: Final[dict[m.BudgetLineKind, Literal["usual", "contingency", "total", "month"]]] = {
+    m.BudgetLineKind.USUAL: "usual",
+    m.BudgetLineKind.CONTINGENCY: "contingency",
+    m.BudgetLineKind.TOTAL: "total",
+    m.BudgetLineKind.MONTH: "month",
+}
+
+
+def _one_offs(session: Session) -> list[OneOff]:
+    movements: dict[int, set[int]] = {}
+    for item, movement in session.execute(
+        select(m.BudgetOneOffMovement.one_off_id, m.BudgetOneOffMovement.movement_id)
+    ):
+        movements.setdefault(item, set()).add(movement)
+    return [
+        OneOff(x.id, x.month, x.amount, frozenset(movements.get(x.id, ())))
+        for x in session.scalars(select(m.BudgetOneOff).order_by(m.BudgetOneOff.id))
+    ]
+
+
 def _accepted(session: Session) -> list[AcceptedAmount]:
     return [
         AcceptedAmount(
-            "usual" if x.kind is m.BudgetLineKind.USUAL else "contingency",
+            _DECIDED[x.kind],
             x.category_id,
             x.direction.value,
             x.amount,

@@ -48,6 +48,8 @@ PAGES: tuple[str, ...] = (
     "/forecast/items",
     "/forecast/proposals",
     "/budget",
+    "/budget/adjust",
+    "/forecast/links",
     "/forecast/calendar",
     "/categories",
     "/categories/reassign",

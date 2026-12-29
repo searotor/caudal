@@ -2,7 +2,7 @@
 
 Caudal avisa cuando un dato falta, no cuadra o necesita que lo mires. Este capítulo reúne los avisos de la
 interfaz, con su texto exacto, y explica dónde sale cada uno, qué significa y qué puedes hacer. Describe la versión
-`1.1.0`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
+`1.1.1`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
 
 Un aviso no cambia tus datos: Caudal te lo muestra y decides tú. Hay tres clases:
 
@@ -69,12 +69,15 @@ Es la lista de tareas. Cada línea enlaza con la pantalla donde se resuelve.
 
 | Aviso | Dónde sale | Qué significa | Qué hacer |
 | --- | --- | --- | --- |
-| «A este ritmo el mes acabaría por encima del presupuesto.» | **Presupuesto del mes** | Con lo gastado y lo que falta por llegar, el mes se pasaría. | **Informativo.** Mira qué categorías llevan **Por encima del presupuesto**. |
-| «N movimiento parece la cuota de un préstamo y aún no está vinculado. El presupuesto ya lo cuenta como tal: solo los intereses son gasto.» | **Presupuesto del mes** | Hay un cargo que parece una cuota sin enlazar. | **Revisar.** Pulsa **Enlazar**. |
-| «Se esperaba y no ha llegado, así que ya no se cuenta:» | **Presupuesto del mes** | Un recibo previsto no ha aparecido. | **Revisar.** Comprueba que has importado el extracto. |
-| «El último mes no entra en lo habitual porque a una cuenta le falta su final. Importa su extracto para contarlo.» | **Presupuesto del mes** | Una cuenta solo tiene datos hasta mitad de mes. | **Revisar.** Importa el extracto. |
-| «Hay demasiados movimientos del mismo importe para compararlos todos con tus partidas y préstamos: algo puede contarse dos veces. Vincúlalos a mano.» | **Presupuesto del mes** | Caudal no puede emparejarlos todos solo. | **Revisar.** Enlázalos en **Enlaces con tus movimientos**. |
-| «Provisional» | **Presupuesto del mes** | Hay menos de 6 meses completos de movimientos. | **Informativo.** Las cifras se afinan con más meses. |
+| «Con este presupuesto gastarás … de tu patrimonio» o «Este mes gastarás … de tu patrimonio» | **Presupuesto del mes** | Los gastos del mes superan tus ingresos: la diferencia sale de lo que ya tenías ahorrado. | **Informativo.** Puede ser un mes caro. Si no lo es, baja algún importe. |
+| «Pasado en …» | **Presupuesto del mes**, una categoría | Ya has gastado más que su importe. | **Informativo.** Toca la categoría para ver sus gastos o cambiar el importe. |
+| «Te pasarías en …» | **Presupuesto del mes**, una categoría | A este ritmo, la categoría acabaría el mes por encima de su importe. | **Informativo.** Aún estás a tiempo de frenar. |
+| «…: sin datos desde el ….» | **Presupuesto del mes**, al final | A una cuenta le faltan días y el mes se compara solo hasta ahí. | **Revisar.** Importa su extracto o pulsa **Está al día**. |
+| «N movimiento parece la cuota de un préstamo y aún no está vinculado. El presupuesto ya lo cuenta como tal: solo los intereses son gasto.» | **Préstamos** | Hay un cargo que parece una cuota sin enlazar. | **Revisar.** Pulsa **Enlazar**. |
+| «Se esperaba y no ha llegado, así que ya no se cuenta:» | **Presupuesto del mes**, al tocar la categoría | Un recibo previsto no ha aparecido. | **Revisar.** Comprueba que has importado el extracto. |
+| «El último mes no entra en lo habitual porque a una cuenta le falta su final. Importa su extracto para contarlo.» | **Ajustar importes** | Una cuenta solo tiene datos hasta mitad de mes. | **Revisar.** Importa el extracto. |
+| «Hay demasiados movimientos del mismo importe para compararlos todos con tus partidas y préstamos: algo puede contarse dos veces. Vincúlalos a mano.» | **Ajustar importes** | Caudal no puede emparejarlos todos solo. | **Revisar.** Enlázalos en **Previsión > Previsto y real**. |
+| «Provisional» | **Ajustar importes** | Hay menos de 6 meses completos de movimientos. | **Informativo.** Las cifras se afinan con más meses. |
 | «Ibas a cancelar … y se ha vuelto a cobrar: … el ….» | **Gastos recurrentes** | Llegó un cargo que habías marcado para cancelar. | **Hay que actuar.** Reclama a la empresa o cambia tu respuesta. |
 | «Precio antiguo» | Cartera, **Dinero para aportar** | El precio usado no es reciente. | **Revisar.** Descarga los precios antes de dar la orden. |
 | «Fuera del margen» | Cartera, **Reparto** | Una posición se separa de su objetivo más que el margen. | **Informativo.** Caudal no recomienda nada: la decisión es tuya. |

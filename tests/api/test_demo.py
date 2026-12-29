@@ -101,7 +101,7 @@ def _fill(path: str, ids: dict[str, int]) -> str:
 SKIP_GET = {"/healthz", "/setup", "/login", "/reauth", "/me/password", "/export"}
 # The 308 of the phase 8a moves: the client would follow them out of the Ingress prefix.
 SKIP_GET |= {"/planned-expenses", "/planned-expenses/{id:int}", "/liquidity"}
-# The 303 to the month of the budget does the same (followed in test_budget_routes.py).
+# The 303 to the links does the same (followed in test_budget_routes.py).
 SKIP_GET |= {"/forecast/actual"}
 # The file of a copy that has to be made first (tests/backup/test_routes.py).
 SKIP_GET |= {"/backup/download"}
@@ -110,6 +110,14 @@ SKIP_GET |= {"/backup/download"}
 def test_every_get_route_answers_on_the_demo_as_admin(demo: Harness) -> None:
     ids = _ids(demo)
     own = demo.call("admin", "POST", "/portfolios", headers=JSON, json_body={"name": "Invented"})
+    assert own.json()["id"] == 1, own.text
+    trip = {
+        "name": "Invented",
+        "month": f"{demo.services.today():%Y-%m}",
+        "amount": "1",
+        "movements": [],
+    }
+    own = demo.call("admin", "POST", "/budget/one-offs", headers=JSON, json_body=trip)
     assert own.json()["id"] == 1, own.text
     failures: list[tuple[str, int, str]] = []
     for d in ROUTES:

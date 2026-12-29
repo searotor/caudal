@@ -18,7 +18,8 @@
 | **Category** | Classification of an income or expense, in two levels. |
 | **Rule** | Text condition that assigns a category to the movements that match it. |
 | **Planned item** | An income or expense you know is coming, with a date and a recurrence. |
-| **Month budget** | What you expect to receive and spend in a month, by category. Caudal proposes it and you accept it. |
+| **Month budget** | What you expect to receive and spend in a month: one amount for each category, bills included. Caudal proposes it and you accept it. |
+| **Item of a month** | An expense of one month alone, such as a trip, that you add to the budget with its amount. |
 | **Recurring expense** | A charge that repeats every month, quarter or year. |
 | **Unexpected expense** | An expense far above the usual. The budget sets it apart and averages it. |
 | **Extraordinary** | A movement you mark as a one-off; some reports can leave it out. |

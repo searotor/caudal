@@ -1914,6 +1914,25 @@ cambiados desde la 1.0.2: sin hallazgos.
 **Riesgos residuales.** Los de §8.3, con R-27 a R-30 nuevos. R-12 se reduce para quien use la copia cifrada: la exportación completa sigue
 en claro (D-03), pero ya no es la única forma de llevarse los datos. Los de la copia están al final de §4.14.
 
+### 8.15 Revisión de la 1.1.1 (2026-12-28)
+
+El presupuesto pasa a un importe total por categoría, con partidas de un solo mes, y las claves de texto dejan de usar el
+número del recibo (SPEC §16.3.14). **Sin fronteras nuevas:** no hay ficheros, salidas de red, dependencias ni niveles de
+acceso nuevos, y la CSP no cambia. El nombre de una partida es texto libre del usuario: se escribe escapado, no va en
+direcciones, registros ni auditoría, y está en la exportación, la copia cifrada y el borrado total. Las expresiones que
+buscan el número del recibo están acotadas y leen 500 caracteres como mucho.
+
+**Revisión de cierre (agente `seguridad`).** Ningún hallazgo crítico ni alto; ocho corregidos. S7-M1 (medio): una partida de
+un mes daba un error 500 al lector, y a cualquiera si su mes había pasado. S7-M2 (medio): al convertir, un mes acabado y sin
+guardar se guardaba con un recibo de más. S7-M3 (medio): la conversión podía fallar en cada arranque si dos respuestas
+acababan en la misma clave, o tras un cambio hecho después de un fallo; ahora se respeta lo que hay y la pantalla avisa.
+S7-M4 (medio): «Transferencia» y palabras así pasaban por el nombre de una empresa y juntaban pagos ajenos. S7-B1 (bajo): el
+nombre de una partida admitía caracteres de control. S7-B2 (bajo): un identificador enorme daba un error 500. S7-B3 (bajo):
+con más de 80 gastos, la partida no los enseñaba todos. S7-B4 (bajo): se podía cambiar una partida de un mes acabado.
+
+**Coste.** Con 80.000 movimientos inventados, la conversión tarda 11 s una vez, y el mes, 8 s tras un cambio y 0,1 s
+después. Sin crecimiento cuadrático.
+
 ## 9. Excepciones a las herramientas de seguridad
 
 Formato: herramienta, regla/ID, fichero, motivo, aprobada por, fecha de revisión.
@@ -1957,3 +1976,4 @@ Formato: herramienta, regla/ID, fichero, motivo, aprobada por, fecha de revisió
 | 2026-12-28 | Revisión de la etapa 4 de la 1.1 (agente `seguridad`): E4-A1 (alto, privacidad: un valor de ejemplo no era inventado; sustituido antes de publicar la rama), E4-M1 (medio: reparto con ventas sin tope ni memoria), E4-M2 (medio: precio casi cero en `_listed_order`) y E4-B1 (bajo: el límite de la carga de históricos no era el declarado); corregidos los cuatro. Segunda vuelta: E4-B2 (bajo: peticiones en espera del cerrojo; tope bajado a 25 y anotado como residual) y E4-B3 (bajo: un fichero con demasiadas filas se tomaba por desconocido), corregido. Fila nueva SUB-D10 |
 | 2026-12-28 | Revisión de la etapa 5 de la 1.1 (agente `seguridad`): E5-M1 (medio: una copia preparada de 17 MB agotaba la memoria antes de rechazarse), E5-B1 (bajo: corregido al integrar), E5-B2 (bajo: la caducidad de la contraseña inicial solo se miraba al abrir la copia), E5-B3 (bajo: un `provider_keys.json` con una fecha que no lo es, o que es una carpeta, daba un error 500), E5-B4 (bajo: la restauración se anotaba como `system`) y E5-B5 (bajo: la vista previa no enseñaba a todos los administradores); corregidos. Filas nuevas BAK-D2 y BAK-R1. Segunda vuelta: arranques sin fin por falta de memoria, textos largos fuera de usuarios y ajustes, y copia que empieza durante el borrado total; corregidos. Filas nuevas BAK-D3 y BAK-I4 |
 | 2026-12-28 | Revisión de cierre de la 1.1 (agente `seguridad`): S6-M1 (medio) y S6-B2 a S6-B4 (bajos), corregidos; §8.14 nuevo, R-27 a R-30 nuevos y siete filas de §8.3 al día |
+| 2026-12-28 | Revisión de la 1.1.1 (agente `seguridad`): S7-M1 a S7-M4 (medios) y S7-B1 a S7-B4 (bajos), corregidos; §8.15 nuevo |

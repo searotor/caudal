@@ -31,6 +31,7 @@ def _category(c: CategoryView) -> dict[str, Any]:
         "id": c.id,
         "parent_id": c.parent_id,
         "kind": str(c.kind),
+        "system_key": c.system_key,  # the drawing of the budget
         "name": c.name,
         "full_name": c.full_name,
         "archived": c.archived,

@@ -44,11 +44,11 @@ balance. For the forecast not to count it again, it needs to know which movement
 
 - If the amount is similar and it is within 7 days, Caudal proposes it and the **Projection** reminds you with **Link
   them**.
-- If not, press **Already received** or **Already paid** in **Planned items**, on the page of the [month budget](25-budget.md) or in
+- If not, press **Already received** or **Already paid** in **Planned items**, in **Planned and actual** or in
   **Calendar**, and choose the movement. Caudal shows those within 62 days of the date, the closest amounts first.
 - If you make a mistake, press **Already received** or **Already paid** again on that date and choose **Undo**. You can also do
-  it in **Links with your movements**, on the budget page, **Applied** tab, which includes the dates of the next 62 days. The pair you undo stays in
-  **Dismissed**: the Projection does not remind you of it until you press **Propose it again**.
+  it in **Planned and actual**, under **Applied**, which includes the dates of the next 62 days. The pair you undo stays
+  in **Dismissed**: the Projection does not remind you of it until you press **Propose it again**.
 
 The same goes for a loan payment made ahead of time: once you link it with its movement in the
 [payment links](20-loans.md), it is no longer planned.
@@ -108,8 +108,8 @@ changes nothing until its first month. A one-off or finished item does not hide 
 
 ## Planned and actual
 
-The former **Planned against actual** screen is gone: its addresses lead to the [month budget](25-budget.md). There,
-**Planned items of the month** shows, for each item, the planned amount, the actual one and the deviation (actual minus
+The **Planned and actual** tab says which movement paid each planned item, so that the forecast does not count it twice.
+The table of the month shows, for each item, the planned amount, the actual one and the deviation (actual minus
 planned), and **Links with your movements** holds the proposals. Each date is compared with **one movement**, the one
 you link, not with everything you spend in its category: an item "Household expenses" of 1,700.00 a month is not
 compared with the sum of your purchases. What is **Pending** has no deviation until you link it or its date passes

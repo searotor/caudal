@@ -296,9 +296,11 @@ class LoanCostPaid(StrEnum):
 
 
 class BudgetLineKind(StrEnum):
-    USUAL = "usual"
+    USUAL = "usual"  # besides the bills: what was accepted up to 1.1.0
     CONTINGENCY = "contingency"
     LIMIT = "limit"
+    TOTAL = "total"  # the whole of a normal month, bills included
+    MONTH = "month"  # the whole of that month alone
 
 
 class BudgetOrigin(StrEnum):
@@ -1926,6 +1928,36 @@ class BudgetLine(Base):
     created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
 
 
+class BudgetOneOff(Base):
+    """Something that is only of one month and nobody can foresee: a trip. In the base currency."""
+
+    __tablename__ = "budget_one_off"
+    __table_args__ = (
+        _ck("name_len", _len("name", 1, 60)),
+        _ck("amount_nonneg", _nonneg("amount")),
+        _ck("month_day", _day_one("month")),
+        Index("ix_budget_one_off_month", "month"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    month: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utc_now_text)
+
+
+class BudgetOneOffMovement(Base):
+    """A movement of a one-off item: in the budget, and only there, it leaves its category."""
+
+    __tablename__ = "budget_one_off_movement"
+    __table_args__ = (Index("ix_budget_one_off_movement_one_off", "one_off_id"),)
+
+    movement_id: Mapped[int] = mapped_column(
+        _fk("movement.id", "CASCADE"), primary_key=True, autoincrement=False
+    )
+    one_off_id: Mapped[int] = mapped_column(_fk("budget_one_off.id", "CASCADE"), nullable=False)
+
+
 class BudgetSpecial(Base):
     """A month of the year that costs (or brings) more, of a category or of a payer."""
 
@@ -2803,6 +2835,8 @@ AUDITED_TABLES: tuple[type[Base], ...] = (
     AdvanceItem,
     BudgetLine,
     BudgetSpecial,
+    BudgetOneOff,
+    BudgetOneOffMovement,
     RecurringAnswer,
     ObservationDismissal,
     AccountUpToDate,

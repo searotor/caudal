@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from app.core.calc.cashflow import add_months
+from app.core.calc.cashflow import add_months, month_end
 from app.core.types import MovementType
 from app.db import models as m
 from app.mqtt.snapshot import build_snapshot
@@ -65,12 +65,12 @@ def test_an_expense_paid_long_before_is_chosen_by_hand(ingress: Harness) -> None
     old = _move(h, account, today - timedelta(days=40), "-300.00")
     settings = _get(h, "/forecast/scenarios.json")
     assert settings["planned_expenses_horizon"] == "300.00"
-    query = f"/budget/{today:%Y-%m}?item_id={item}&due={due}"
+    query = f"/forecast/links?item_id={item}&due={due}"
     options = _get(h, query)["settle"]
     assert [x["id"] for x in options["movements"]] == [paid, other]  # the closest amount first
     page = h.call("admin", "GET", query, headers=HTML).text
     assert page.count('/forecast/settle"') == 2
-    link = f"/budget?item_id={item}&amp;due={due}#settle"
+    link = f"/forecast/links?item_id={item}&amp;due={due}#settle"
     assert link in h.call("admin", "GET", "/forecast/items", headers=HTML).text
     key = {"item_id": item, "due": due.isoformat(), "movement_id": paid}
     assert h.call("viewer", "GET", query, headers=HTML).status_code == 403
@@ -90,7 +90,7 @@ def test_an_expense_paid_long_before_is_chosen_by_hand(ingress: Harness) -> None
     assert post(h, "admin", "/forecast/settle", {**key, "movement_id": other}).status_code == 409
     assert _get(h, query)["settle"]["linked"]["id"] == paid
     # undone, it is planned again
-    applied = _get(h, f"/budget/{today:%Y-%m}?section=applied&to={due}")["links"]["rows"]
+    applied = _get(h, f"/forecast/links?section=applied&to={due}")["links"]["rows"]
     assert post(h, "admin", f"/forecast/links/{applied[0]['id']}/undo", {}).status_code == 200
     assert _get(h, "/forecast/scenarios.json")["planned_expenses_horizon"] == "300.00"
 
@@ -135,7 +135,10 @@ def test_a_loan_payment_made_early_is_not_paid_again(ingress: Harness) -> None:
         )
     data = _get(h, "/forecast/scenarios.json")
     assert data["planned_expenses_horizon"] == "1100.00"
-    assert _end(h) == 5000 - 1200
+    # the twelve of the loan, or eleven near the end of a month: the first one falls in the next
+    # month and the last one after the twelve months of the forecast
+    beyond = add_months(due, 11) > month_end(add_months(today, 11))
+    assert _end(h) == 5000 - (1100 if beyond else 1200)
     dates = [d["date"] for d in _get(h, "/forecast/calendar.json")["days"]]
     assert due.isoformat() not in dates and add_months(due, 1).isoformat() in dates
 
@@ -207,7 +210,7 @@ def test_what_is_pending_has_no_deviation(ingress: Harness) -> None:
     paid = _move(h, account, today, "-42.00")
     key = {"item_id": linked, "due": today.isoformat(), "movement_id": paid}
     assert post(h, "admin", "/forecast/settle", key).status_code == 200
-    data = _get(h, f"/budget/{today:%Y-%m}")["planned"]
+    data = _get(h, f"/forecast/links?month={today:%Y-%m}")["planned"]
     assert {x["item_id"]: x["diff"] for x in data["lines"]} == {pending: None, linked: "2.00"}
     assert data["totals"]["expense"] == {"planned": "90.00", "actual": "42.00", "diff": "2.00"}
     assert data["totals"]["net"]["diff"] == "-2.00" and data["pending"] == 1

@@ -54,7 +54,7 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[World]:
 
 
 def seal(
-    database: bytes, *, version: str = "1.0.2", revision: str = "0025", **others: bytes
+    database: bytes, *, version: str = "1.0.2", revision: str = "0026", **others: bytes
 ) -> bytes:
     files = {"secret.key": KEY, "pepper.key": KEY}
     files |= {n.replace("_json", ".json"): d for n, d in others.items()}
@@ -313,7 +313,7 @@ import sys, warnings
 from pathlib import Path
 warnings.simplefilter("ignore")
 from tests.backup.test_hostile import _database
-for revision in ("0022", "0025"):
+for revision in ("0022", "0026"):
     _database(Path(sys.argv[1]), revision)
 """
 
@@ -332,8 +332,8 @@ def test_a_database_upgraded_from_1_0_2_has_the_schema_of_a_new_one(tmp_path: Pa
         )  # fmt: skip
         with closing(sqlite3.connect(path)) as conn:
             texts.add(json.dumps(conn.execute("SELECT name, sql FROM sqlite_master").fetchall()))
-            assert schema.same_schema(conn, "0025")
-            assert not schema.same_schema(conn, "0024")
+            assert schema.same_schema(conn, "0026")
+            assert not schema.same_schema(conn, "0025")
     assert len(texts) > 1, "the texts no longer differ: the comparison could be simpler"
 
 

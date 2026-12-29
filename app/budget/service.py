@@ -1,6 +1,7 @@
-"""The budget of the month (SPEC 16.3.5): what the user accepts, the answers to the questions,
-the limits, the month a movement counts in and the plan kept of a finished month. The figures come
-from `BudgetEstimates`; only what is accepted or answered is written.
+"""The budget of the month (SPEC 16.3.5 and 16.3.14): the amount of each category, the items of
+one month, the answers to the questions, the limits, the month a movement counts in and the plan
+kept of a finished month. The figures come from `BudgetEstimates`; only what the user decides is
+written.
 """
 
 from __future__ import annotations
@@ -8,19 +9,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from itertools import pairwise
 from typing import Any, Final, cast
 
-from sqlalchemy import func, select
+from sqlalchemy import REAL, func, select
+from sqlalchemy import cast as sql_cast
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.budget.estimates import BudgetEstimates
 from app.cashflow.categories import Categories
+from app.cashflow.counted import TextKey, counted_condition
 from app.cashflow.errors import CashflowDomainError
+from app.cashflow.keys import text_key
 from app.core.calc.budget import (
     MIN_MONTHS,
     WARNING_OVER,
@@ -45,18 +49,32 @@ from app.logging import log_event
 _log = logging.getLogger("caudal.budget")
 
 ZERO: Final = Decimal(0)
+ONE: Final = Decimal(1)
 CENT: Final = Decimal("0.01")
-# a new amount is proposed when the usual one is this far from the accepted one (SPEC 16.3.5)
-CHANGE_SHARE: Final = Decimal("0.15")
-CHANGE_AMOUNT: Final = Decimal(20)
+FIXED_SHARE: Final = Decimal("0.7")  # of a category of bills (SPEC 16.3.14)
+SLIDER_STEP: Final = Decimal(50)
+CHART_BACK: Final = 6  # months before the current one on the charts
+MAX_ONE_OFFS: Final = 500
+MAX_CANDIDATES: Final = 80  # expenses to choose for an item of one month
+EARLIER_MONTHS: Final = 6  # a trip is often paid long before: the largest expenses of those
+MAX_EARLIER: Final = 40
+MAX_NAME: Final = 60
+BEHIND_DAYS: Final = 5  # without data of an account: it is said on the month
 MONTHS_BACK: Final = 24
 MONTHS_AHEAD: Final = 11
-USUAL: Final = m.BudgetLineKind.USUAL
+TOTAL: Final = m.BudgetLineKind.TOTAL
+MONTH: Final = m.BudgetLineKind.MONTH
 CONTINGENCY: Final = m.BudgetLineKind.CONTINGENCY
 LIMIT: Final = m.BudgetLineKind.LIMIT
+VERSION_SETTING: Final = "budget_version"  # of what is stored, for `app.budget.upgrade`
 
 # category (first level; None: unclassified) and side
 Key = tuple[int | None, Direction]
+
+
+def budget_version(session: Session) -> int:
+    row = session.get(m.Setting, VERSION_SETTING)
+    return int(row.value) if row is not None and row.value.isdigit() else 0
 
 
 class BudgetError(CashflowDomainError):
@@ -67,7 +85,7 @@ class BudgetError(CashflowDomainError):
 class LineInput:
     category_id: int | None
     direction: Direction
-    kind: str  # "usual" or "contingency"
+    kind: str  # "total" or "contingency"
     amount: Decimal
 
 
@@ -80,8 +98,8 @@ def _text(value: Decimal) -> str:
     return money(value) or "0.00"
 
 
-def _order(key: Key) -> tuple[bool, bool, int]:
-    return key[1] != "income", key[0] is None, key[0] or 0
+def _plan_order(key: tuple[Any, str]) -> tuple[bool, int]:
+    return not isinstance(key[0], int), key[0] if isinstance(key[0], int) else 0
 
 
 class BudgetService:
@@ -93,9 +111,11 @@ class BudgetService:
         estimates: BudgetEstimates,
         categories: Categories,
         today: Callable[[], date],
+        text_key_of: TextKey = text_key,
     ) -> None:
         self._factory = factory
         self._secret = secret
+        self._text_key_of = text_key_of
         self._estimates = estimates
         self._categories = categories
         self._today = today
@@ -110,63 +130,8 @@ class BudgetService:
     def current_month(self) -> date:
         return month_start(self._today())
 
-    def review(self, actor: Actor) -> dict[str, Any]:
-        """The proposal of the current month, line by line, with why."""
-        require_viewer(actor)
-        today = self._today()
-        month = month_start(today)
-        found = self._estimates.estimate(actor)
-        with self._factory() as session:
-            parents = self._parents(session)
-            currency = base_currency(session)
-        series = self._estimates.series(actor)
-        receipts = [r for r in found.receipts if month_start(r.due) == month]
-        views = self._receipt_views(receipts, series)
-        by_key: dict[Key, list[dict[str, Any]]] = {}
-        for r, view in zip(receipts, views, strict=True):
-            by_key.setdefault((_top(parents, r.category_id), r.direction), []).append(view)
-        out: dict[str, list[dict[str, Any]]] = {"income": [], "expense": []}
-        totals = {"income": ZERO, "expense": ZERO}
-        for line in _month_lines(found, month):
-            usual = _cents(line.usual_proposed)
-            parts = (_cents(line.receipts), _cents(line.special), usual)
-            if not any(parts):
-                continue
-            total = sum(parts, ZERO)
-            totals[line.direction] += total
-            out[line.direction].append(
-                {
-                    "category_id": line.category_id,
-                    "direction": line.direction,
-                    "receipts": _text(parts[0]),
-                    "special": _text(parts[1]),
-                    "usual": _text(usual),
-                    "total": _text(total),
-                    "items": by_key.get((line.category_id, line.direction), []),
-                }
-            )
-        contingency = _cents(found.contingency)
-        totals["expense"] += contingency
-        principal = sum((_cents(r.principal) for r in receipts), ZERO)
-        return {
-            "currency": currency,
-            "month": month_text(month),
-            "token": self._token(found, month),
-            "history_months": found.history_months,
-            "too_short": found.history_months < MIN_MONTHS,
-            "provisional": found.provisional,
-            "unloaded_months": found.unloaded_months,
-            "truncated": found.truncated,
-            "income": out["income"],
-            "expense": out["expense"],
-            "contingency": _text(contingency),
-            "totals": {k: _text(v) for k, v in totals.items()},
-            "principal": _text(principal) if principal else None,
-            "possible": self._questions(found, series),
-            "answered": self._answers(series),
-        }
-
     def month(self, actor: Actor, month: date) -> dict[str, Any]:
+        """The month: one result, what each category takes of its amount and how it is going."""
         require_viewer(actor)
         today = self._today()
         current = month_start(today)
@@ -174,59 +139,62 @@ class BudgetService:
         pace = self._estimates.pace(actor, month)
         found = self._estimates.estimate(actor)
         series = self._estimates.series(actor)
+        past = month < current
         with self._factory() as session:
             parents = self._parents(session)
             currency = base_currency(session)
-            limits = self._limits(session, month)
-            saved = self._saved(session, month) if month < current else None
-            accounts = self._accounts(session, today)
-            first_accepted = self._first_accepted(session)
-            accepted = self._accepted(session, month)
-            budget = self._plan_of(pace, saved)
-            apart = [x for x in pace.movements if x.extraordinary]
-            movements = self._movement_views(session, [x.movement_id for x in apart])
-        past = month < current
-        children = self._children_spent(pace, parents, limits)
-        sides: dict[str, dict[str, Any]] = {}
+            saved = self._saved(session, month) if past else None
+            accounts = self._accounts(session, today) if month == current else []
+            accepted = self._first_accepted(session) is not None
+            unconverted = self._unconverted(session)
+            names = self._one_off_names(session)
+            unclassified = self._unclassified(session, pace)
+        budget = self._plan_of(pace, saved)
+        planned: dict[Key, EstimateLine] = {
+            (x.category_id, x.direction): x for x in _month_lines(found, month)
+        }
+        # an old month is shown as the categories are today
+        fixed = {(x.category_id, x.direction) for x in _month_lines(found, current) if _is_fixed(x)}
+        views = self._due_views(pace, series, parents) if not past else {}
+        extras = {} if past else self._extras(found, month, series, parents)
+        lines: list[dict[str, Any]] = []
         pace_lines = {(x.category_id, x.direction): x for x in pace.lines}
-        for direction in ("income", "expense"):
-            # the kept plan also has its contingency and principal, under a name
-            keys = sorted(
-                (
-                    cast(Key, k)
-                    for k in {*pace_lines, *budget}
-                    if k[1] == direction and not isinstance(k[0], str)
-                ),
-                key=_order,
+        for key in sorted({*pace_lines, *budget}, key=_plan_order):
+            if key[1] != "expense" or isinstance(key[0], str):
+                continue
+            line = self._line(
+                cast(Key, key), pace_lines.get(cast(Key, key)), budget.get(key, ZERO), past
             )
-            lines = [
-                self._line(key, pace_lines.get(key), budget.get(key, ZERO), past) for key in keys
-            ]
-            for line in lines:
-                line["children"] = children.get((line["category_id"], direction), [])
-                line["over_limit"] = any(c["over"] for c in line["children"])
-            lines = [x for x in lines if x.pop("shown")]
-            sides[direction] = {"lines": lines}
-        planned_contingency = budget.get(("contingency", "expense"), ZERO)
+            if not line.pop("shown"):
+                continue
+            if key[0] is None and line["budget"] == "0.00":
+                continue  # what is not classified has no glass of its own: it is said in a line
+            self._describe(line, planned.get(cast(Key, key)), views, extras, fixed)
+            lines.append(line)
         contingency = self._line(
-            (None, "expense"), pace.contingency, planned_contingency, past, warn=False
-        )
+            (None, "expense"), pace.contingency, budget.get(("contingency", "expense"), ZERO),
+            past, warn=False,
+        )  # fmt: skip
         contingency.pop("shown")
-        for direction, data in sides.items():
-            rows = [*data["lines"], *([contingency] if direction == "expense" else [])]
-            # the sum of what is shown, to the cent
-            totals = {
-                k: sum((Decimal(x[k]) for x in rows), ZERO)
-                for k in ("spent", "budget", "normal", "closing")
+        contingency |= {"kind": "contingency", "fixed": False, "pending": None, "more": None}
+        one_offs = [
+            {
+                "kind": "one_off",
+                "id": x.id,
+                "name": names.get(x.id, ""),
+                "fixed": False,
+                "pending": None,
+                "more": None,
+                **self._state(
+                    _cents(x.spent), _cents(x.amount), _cents(x.closing), _cents(x.spent), past
+                ),
             }
-            data["total"] = {k: _text(v) for k, v in totals.items()}
-            data["total"]["over"] = direction == "expense" and _over(
-                totals["closing"], totals["budget"]
-            )
-            data["total"]["bar"] = _bar(totals["spent"], totals["normal"], totals["budget"])
+            for x in pace.one_offs
+        ]
+        result = self._result(pace, budget, past, month > current)
         principal = pace.principal
         repaid_budget = budget.get(("principal", "expense"), principal.budget)
-        changes = self._changes(found, accepted) if month == current else []
+        repaid = principal.spent if past else principal.closing
         return {
             "currency": currency,
             "month": month_text(month),
@@ -241,30 +209,233 @@ class BudgetService:
             "next": month_text(add_months(month, 1))
             if month < add_months(current, MONTHS_AHEAD)
             else None,
-            "accepted": first_accepted is not None,
+            "accepted": accepted,
+            "unconverted": unconverted,
             "too_short": found.history_months < MIN_MONTHS,
             "history_months": found.history_months,
             "provisional": pace.provisional,
             "unloaded_months": found.unloaded_months,
             "truncated": pace.truncated,
-            "income": sides["income"],
-            "expense": sides["expense"],
+            "result": result,
+            "chart": self._savings(actor, month, current),
+            "lines": lines,
             "contingency": contingency,
-            "apart": movements,
-            "principal": {
-                "spent": _text(principal.spent),
-                "budget": _text(repaid_budget),
-                "closing": _text(principal.closing),
+            "one_offs": one_offs,
+            "unclassified": unclassified,
+            "principal": _text(repaid) if repaid or repaid_budget else None,
+            "accounts": [x for x in accounts if (today - x["until"]).days > BEHIND_DAYS],
+        }
+
+    def _describe(
+        self,
+        line: dict[str, Any],
+        planned: EstimateLine | None,
+        views: Mapping[Key, list[dict[str, Any]]],
+        extras: Mapping[Key, dict[str, Any]],
+        fixed: Collection[Key] = (),
+    ) -> None:
+        """Whether the category is of bills, what is still to come and why it costs more."""
+        key: Key = (line["category_id"], line["direction"])
+        coming = views.get(key, [])
+        line |= {
+            "kind": "category",
+            "fixed": key in fixed,
+            "pending": {
+                "amount": _text(sum((Decimal(x["amount"]) for x in coming), ZERO)),
+                "due": coming[0]["due"],
             }
-            if repaid_budget or principal.spent
+            if coming
             else None,
-            "loans_unlinked": len(pace.assumed_loans),
-            "pending": [] if past else self._receipt_views(pace.pending, series),
-            "missing": self._receipt_views(pace.missing, series),
-            "accounts": accounts if month == current else [],
-            "changes": changes,
-            "possible": self._questions(found, series) if month == current else [],
-            "answered": self._answers(series) if month == current else [],
+            "more": extras.get(key),
+            "alone": planned is not None and planned.alone is not None,
+        }
+
+    def _due_views(
+        self,
+        pace: MonthPace,
+        series: Sequence[RecurringSeries],
+        parents: Mapping[int, int | None],
+    ) -> dict[Key, list[dict[str, Any]]]:
+        """The bills still to come of each category, by date."""
+        out: dict[Key, list[dict[str, Any]]] = {}
+        for r, view in zip(pace.pending, self._receipt_views(pace.pending, series), strict=True):
+            out.setdefault((_top(parents, r.category_id), r.direction), []).append(view)
+        return out
+
+    def _extras(
+        self,
+        found: Estimate,
+        month: date,
+        series: Sequence[RecurringSeries],
+        parents: Mapping[int, int | None],
+    ) -> dict[Key, dict[str, Any]]:
+        """What each category has this month on top of a normal one, and why. Nothing when the
+        user chose the amount of this month alone and it is not more."""
+        dated = [r for r in found.receipts if month_start(r.due) == month and not r.monthly]
+        why: dict[Key, list[dict[str, Any]]] = {}
+        for r, view in zip(dated, self._receipt_views(dated, series), strict=True):
+            why.setdefault((_top(parents, r.category_id), r.direction), []).append(view)
+        out: dict[Key, dict[str, Any]] = {}
+        for x in _month_lines(found, month):
+            more = _cents(x.budget) - _cents(x.normal)
+            if more > 0 and _cents(x.extra) > 0:
+                key: Key = (x.category_id, x.direction)
+                out[key] = {
+                    "amount": _text(more),
+                    "normal": _text(_cents(x.normal)),
+                    "receipts": why.get(key, []),
+                    # seen in the same month of other years
+                    "seasonal": x.special > 0,
+                }
+        return out
+
+    @staticmethod
+    def _result(
+        pace: MonthPace, budget: Mapping[tuple[Any, str], Decimal], past: bool, future: bool
+    ) -> dict[str, Any]:
+        """The one figure of the month: what is saved. A budget beyond the income is a decision to
+        spend it: then the budget gives it, or the pace if it is worse."""
+        with calc_context():
+            planned = sum(
+                (v for (k, side), v in budget.items() if side == "expense" and k != "principal"),
+                ZERO,
+            ) + sum((_cents(x.amount) for x in pace.one_offs), ZERO)
+            spent = _cents(pace.expense.spent)
+            income = _cents(pace.income.spent if past else pace.income.closing)
+            closing = spent if past else _cents(pace.expense.closing)
+            plan, going = income - planned, income - closing
+            by_plan = future or (not past and plan < 0 and plan <= going)
+            saving = plan if by_plan else going
+        return {
+            "saving": _text(saving),
+            "by_plan": by_plan,
+            "plan": _text(plan),
+            "pace": _text(going),
+            "gap": _text(saving - plan),
+            "income": _text(income),
+            "planned": _text(planned),
+            "spent": _text(spent),
+            "expense": _text(income - saving),
+            "left": _text(max(ZERO, income - saving - spent)),
+        }
+
+    def _month_saving(self, actor: Actor, month: date, current: date) -> dict[str, Any]:
+        pace = self._estimates.pace(actor, month)
+        past = month < current
+        budget = self._plan_of(pace, None)
+        return self._result(pace, budget, past, month > current)
+
+    def _savings(self, actor: Actor, month: date, current: date) -> list[dict[str, Any]]:
+        """What is saved in the six months before the current one, in it and in the next. For a
+        month outside them, those around it."""
+        first = add_months(current, -CHART_BACK)
+        if month < first:
+            first = month
+        elif month > add_months(current, 1):
+            first = add_months(month, -CHART_BACK - 1)
+        oldest = add_months(current, -MONTHS_BACK)
+        out = []
+        for k in range(CHART_BACK + 2):
+            at = add_months(first, k)
+            if at < oldest or at > add_months(current, MONTHS_AHEAD):
+                continue
+            out.append(
+                {
+                    "month": month_text(at),
+                    "saving": self._month_saving(actor, at, current)["saving"],
+                    "current": at == current,
+                    "future": at > current,
+                    "shown": at == month,
+                }
+            )
+        return out
+
+    def adjust(self, actor: Actor) -> dict[str, Any]:
+        """The amounts of a normal month, one by one, with what is usual. The first time, what
+        Caudal proposes."""
+        require_viewer(actor)
+        month = self.current_month()
+        found = self._estimates.estimate(actor)
+        with self._factory() as session:
+            currency = base_currency(session)
+            accepted = self._first_accepted(session) is not None
+            unconverted = self._unconverted(session)
+            known = {
+                (x.id, x.kind.value)
+                for x in session.scalars(
+                    select(m.Category).where(
+                        m.Category.parent_id.is_(None),
+                        m.Category.archived_at.is_(None),
+                        m.Category.kind == m.CategoryKindEnum.EXPENSE,
+                    )
+                )
+            }
+        rows: dict[str, list[dict[str, Any]]] = {"income": [], "daily": [], "fixed": [], "rest": []}
+        totals = {"income": ZERO, "expense": ZERO}
+        seen: set[tuple[int | None, str]] = set()
+        for line in _month_lines(found, month):
+            normal, usual = _cents(line.normal), _cents(line.normal_proposed)
+            seen.add((line.category_id, line.direction))
+            if not normal and not usual:
+                known.add((line.category_id or 0, line.direction))
+                seen.discard((line.category_id, line.direction))
+                continue
+            totals[line.direction] += normal
+            where = (
+                "income" if line.direction == "income" else "fixed" if _is_fixed(line) else "daily"
+            )
+            rows[where].append(self._adjust_row(line.category_id, line.direction, normal, usual))
+        rows["rest"] = [
+            self._adjust_row(category_id, "expense", ZERO, ZERO)
+            for category_id, side in sorted(known)
+            if side == "expense" and category_id and (category_id, side) not in seen
+        ]
+        for name in ("income", "daily", "fixed"):
+            rows[name].sort(key=lambda x: (-Decimal(x["usual"]), x["category_id"] or 0))
+        reserve = _cents(found.contingency_by_month[0])
+        totals["expense"] += reserve
+        contingency = self._adjust_row(None, "expense", reserve, _cents(found.contingency))
+        contingency["kind"] = "contingency"
+        return {
+            "currency": currency,
+            "month": month_text(month),
+            "first": not accepted,
+            "unconverted": unconverted,
+            "history_months": found.history_months,
+            "too_short": found.history_months < MIN_MONTHS,
+            "provisional": found.provisional,
+            "unloaded_months": found.unloaded_months,
+            "truncated": found.truncated,
+            **rows,
+            "contingency": contingency,
+            "totals": {k: _text(v) for k, v in totals.items()},
+            "saving": _text(totals["income"] - totals["expense"]),
+        }
+
+    @staticmethod
+    def _adjust_row(
+        category_id: int | None, direction: str, normal: Decimal, usual: Decimal
+    ) -> dict[str, Any]:
+        return {
+            "category_id": category_id,
+            "direction": direction,
+            "kind": "total",
+            "amount": _text(normal),
+            "usual": _text(usual),
+            "max": _slider_max(max(normal, usual)),
+        }
+
+    def questions(self, actor: Actor) -> dict[str, Any]:
+        """What was seen only one year, to ask, and what the user answered."""
+        require_viewer(actor)
+        found = self._estimates.estimate(actor)
+        series = self._estimates.series(actor)
+        with self._factory() as session:
+            currency = base_currency(session)
+        return {
+            "currency": currency,
+            "possible": self._questions(found, series),
+            "answered": self._answers(series),
         }
 
     def category(
@@ -276,18 +447,16 @@ class BudgetService:
         current = month_start(today)
         month = self._checked(month, current)
         pace = self._estimates.pace(actor, month)
+        found = self._estimates.estimate(actor)
         series = self._estimates.series(actor)
-        usual = None
-        if month == current:
-            wanted = (category_id, direction)
-            usual = next(
-                (
-                    _text(x.usual)
-                    for x in _month_lines(self._estimates.estimate(actor), month)
-                    if (x.category_id, x.direction) == wanted
-                ),
-                "0.00",
-            )
+        planned = next(
+            (
+                x
+                for x in _month_lines(found, month)
+                if (x.category_id, x.direction) == (category_id, direction)
+            ),
+            None,
+        )
         with self._factory() as session:
             parents = self._parents(session)
             if category_id is not None and (
@@ -323,9 +492,9 @@ class BudgetService:
             )
         by_id = {x.movement_id: x for x in mine}
         for view in movements:
-            found = by_id[view["id"]]
-            view["value"] = _text(found.value)
-            view["receipt"] = found.receipt
+            counted = by_id[view["id"]]
+            view["value"] = _text(counted.value)
+            view["receipt"] = counted.receipt
         line = next((x for x in pace.lines if (x.category_id, x.direction) == key), None)
         past = month < current
         shown = self._line(key, line, budget, past)
@@ -347,28 +516,201 @@ class BudgetService:
                         "over": limit is not None and used > limit,
                     }
                 )
-        receipts = [
-            r
-            for r in pace.pending
-            if (_top(parents, r.category_id), r.direction) == key and not past
-        ]
+
+        def of_it(receipts: Sequence[Receipt]) -> list[Receipt]:
+            return [r for r in receipts if (_top(parents, r.category_id), r.direction) == key]
+
+        extras = {} if past else self._extras(found, month, series, parents)
+        self._describe(shown, planned, {}, extras)
+        usual = ZERO if planned is None else _cents(planned.normal_proposed)
         return {
             "currency": currency,
             "month": month_text(month),
             "category_id": category_id,
             "direction": direction,
+            "current": month == current,
             "past": past,
+            "future": month > current,
+            "kind": "category",
             "line": shown,
-            "usual": usual,  # besides the bills; only the current month can be changed
+            "result": self._result(pace, self._plan_of(pace, saved), past, month > current),
+            "usual": _text(usual),
+            "normal": _text(ZERO if planned is None else _cents(planned.normal)),
+            # the same month of the year before, for one that costs more
+            "year_ago": self._year_ago(actor, month, key) if shown["more"] else None,
+            "history": self._history(actor, month, current, key),
             "subcategories": rows,
             "direct": _text(spent.get(category_id, ZERO)),
             "movements": movements,
-            "pending": self._receipt_views(receipts, series),
+            "pending": [] if past else self._receipt_views(of_it(pace.pending), series),
+            "missing": self._receipt_views(of_it(pace.missing), series),
+            "questions": [
+                q
+                for q in (self._questions(found, series) if month >= current else [])
+                if q["direction"] == direction and _top(parents, q["category_id"]) == category_id
+            ],
             "chart": self._chart(month, today, line, budget, mine),
+            "slider_max": _slider_max(max(budget, usual, _cents(line.spent) if line else ZERO)),
         }
 
+    def reserve(self, actor: Actor, month: date) -> dict[str, Any]:
+        """What is kept for the unexpected: its amount and what has been set apart."""
+        require_viewer(actor)
+        today = self._today()
+        current = month_start(today)
+        month = self._checked(month, current)
+        pace = self._estimates.pace(actor, month)
+        found = self._estimates.estimate(actor)
+        past = month < current
+        with self._factory() as session:
+            currency = base_currency(session)
+            saved = self._saved(session, month) if past else None
+            plan = self._plan_of(pace, saved)
+            movements = self._movement_views(
+                session, [x.movement_id for x in pace.movements if x.extraordinary]
+            )
+        values = {x.movement_id: x.value for x in pace.movements}
+        for view in movements:
+            view["value"] = _text(values[view["id"]])
+        budget = plan.get(("contingency", "expense"), ZERO)
+        shown = self._line((None, "expense"), pace.contingency, budget, past, warn=False)
+        shown.pop("shown")
+        usual = _cents(found.contingency)
+        return {
+            "currency": currency,
+            "month": month_text(month),
+            "category_id": None,
+            "direction": "expense",
+            "current": month == current,
+            "past": past,
+            "future": month > current,
+            "kind": "contingency",
+            "line": {**shown, "more": None, "fixed": False},
+            "result": self._result(pace, plan, past, month > current),
+            "usual": _text(usual),
+            "normal": _text(budget),
+            "history": self._history(actor, month, current, None),
+            "movements": movements,
+            "pending": [],
+            "missing": [],
+            "questions": [],
+            "subcategories": [],
+            "slider_max": _slider_max(max(budget, usual)),
+        }
+
+    def _history(
+        self, actor: Actor, month: date, current: date, key: Key | None
+    ) -> list[dict[str, Any]]:
+        """What was spent in the six months before (of the current one, for one to come). `None`:
+        the unexpected."""
+        out = []
+        for k in range(CHART_BACK, 0, -1):
+            at = add_months(min(month, current), -k)
+            if at < add_months(current, -MONTHS_BACK - CHART_BACK):
+                continue
+            pace = self._estimates.pace(actor, at)
+            if key is None:
+                value = pace.contingency.spent
+            else:
+                value = next(
+                    (x.spent for x in pace.lines if (x.category_id, x.direction) == key), ZERO
+                )
+            out.append({"month": month_text(at), "value": _text(max(ZERO, _cents(value)))})
+        return out
+
+    def _year_ago(self, actor: Actor, month: date, key: Key) -> str | None:
+        at = add_months(month, -12)
+        pace = self._estimates.pace(actor, at)
+        value = next((x.spent for x in pace.lines if (x.category_id, x.direction) == key), ZERO)
+        return _text(value) if value > 0 else None
+
+    def one_off(self, actor: Actor, item_id: int | None, month: date) -> dict[str, Any]:
+        """An item of one month, or the form of a new one, with the expenses that may be its own:
+        those of its month and of the current one that are not a bill, and the largest of the
+        months before."""
+        require_viewer(actor)
+        today = self._today()
+        current = month_start(today)
+        with self._factory() as session:
+            currency = base_currency(session)
+            row = None if item_id is None else session.get(m.BudgetOneOff, item_id)
+            if item_id is not None and row is None:
+                raise BudgetError("E_NOT_FOUND")
+            item = (
+                None
+                if row is None
+                else {"id": row.id, "name": row.name, "amount": _text(row.amount)}
+            )
+            if row is not None:
+                month = row.month
+            chosen = set(
+                session.scalars(
+                    select(m.BudgetOneOffMovement.movement_id).where(
+                        m.BudgetOneOffMovement.one_off_id == item_id
+                    )
+                )
+            )
+        month = self._checked(month, current)
+        past = month < current
+        pace = self._estimates.pace(actor, month)
+        with self._factory() as session:
+            saved = self._saved(session, month) if past else None
+        values: dict[int, Decimal] = {}
+        largest: list[int] = []
+        for at in {min(month, current), current} if month >= current else {month}:
+            for x in self._estimates.pace(actor, at).movements:
+                if x.direction == "expense" and not x.receipt and x.value > 0:
+                    values[x.movement_id] = x.value
+        if month >= current:
+            earlier = self._estimates.single_expenses(
+                actor, add_months(current, -EARLIER_MONTHS), current
+            )
+            largest = sorted(earlier, key=lambda i: (-earlier[i], -i))[:MAX_EARLIER]
+            values |= {i: earlier[i] for i in largest if i not in values}
+        with self._factory() as session:
+            movements = self._movement_views(session, [*values, *chosen])
+        for view in movements:
+            view["chosen"] = view["id"] in chosen
+            view["value"] = (
+                _text(values[view["id"]])
+                if view["id"] in values
+                else _text(abs(Decimal(view["amount"])))
+            )
+        movements.sort(key=lambda x: (not x["chosen"], -x["date"].toordinal(), -x["id"]))
+        # all the chosen ones: saving the form sends the whole list
+        near = [x["id"] for x in movements if x["id"] not in chosen and x["id"] not in largest]
+        shown = {*chosen, *largest, *near[:MAX_CANDIDATES]}
+        mine = next((x for x in pace.one_offs if x.id == item_id), None)
+        amount = ZERO if mine is None else _cents(mine.amount)
+        return {
+            "currency": currency,
+            "month": month_text(month),
+            "kind": "one_off",
+            "item": item,
+            "current": month == current,
+            "past": past,
+            "future": month > current,
+            "months": [month_text(add_months(current, k)) for k in range(MONTHS_AHEAD + 1)],
+            "line": None
+            if mine is None
+            else {
+                **self._state(
+                    _cents(mine.spent), amount, _cents(mine.closing), _cents(mine.spent), past
+                ),
+                "more": None,
+                "fixed": False,
+            },
+            "result": self._result(pace, self._plan_of(pace, saved), past, month > current),
+            "movements": [x for x in movements if x["id"] in shown],
+            "slider_max": _slider_max(amount) if amount else "1500",
+        }
+
+    def loans_unlinked(self, actor: Actor) -> int:
+        """The movements of this month that look like the payment of a loan and are not linked."""
+        return len(self._estimates.pace(actor, self.current_month()).assumed_loans)
+
     def home(self, actor: Actor) -> dict[str, Any] | None:
-        """For the Summary: how the month will end and the category that strays most. None until
+        """For the Summary: what the month would save and the category that strays most. None until
         the user has accepted a budget."""
         require_viewer(actor)
         with self._factory() as session:
@@ -376,8 +718,7 @@ class BudgetService:
                 return None
         month = self.current_month()
         pace = self._estimates.pace(actor, month)
-        budget = pace.expense.budget
-        closing = pace.expense.closing
+        result = self._result(pace, self._plan_of(pace, None), False, False)
         with calc_context():
             over = [
                 x
@@ -387,13 +728,7 @@ class BudgetService:
             worst = max(
                 over, key=lambda x: (x.closing - x.budget, -(x.category_id or 0)), default=None
             )
-        out: dict[str, Any] = {
-            "month": month_text(month),
-            "closing": _text(closing),
-            "budget": _text(budget),
-            "over": _over(closing, budget),
-            "worst": None,
-        }
+        out: dict[str, Any] = {"month": month_text(month), **result, "worst": None}
         if worst is not None:
             names: dict[str, str | None] = {}
             for locale in ("es", "en"):
@@ -410,64 +745,171 @@ class BudgetService:
 
     # ------------------------------------------------------------------ writing
 
-    def accept(self, actor: Actor, token: str, lines: Sequence[LineInput]) -> int:
-        """«Accept all»: the whole proposal from the current month on, with what the user
-        changed. Refused if the proposal is not the one the user saw."""
-        require_admin(actor)
-        month = self.current_month()
-        found = self._estimates.estimate(actor)
-        if not hmac.compare_digest(token, self._token(found, month)):
-            raise BudgetError("E_BUDGET_STALE")
-        proposed: dict[tuple[int | None, Direction, str], Decimal] = {
-            (x.category_id, x.direction, "usual"): _cents(x.usual_proposed)
-            for x in _month_lines(found, month)
-        }
-        proposed[(None, "expense", "contingency")] = _cents(found.contingency)
-        amounts = dict(proposed)
-        for line in lines:
-            key = (line.category_id, line.direction, line.kind)
-            if key not in proposed:
-                raise BudgetError("E_BUDGET_CATEGORY")
-            amounts[key] = _cents(line.amount)
-        with acting_as(actor), self._factory.begin() as session:
-            for (category_id, direction, kind), amount in amounts.items():
-                origin = (
-                    m.BudgetOrigin.PROPOSED
-                    if amount == proposed[(category_id, direction, kind)]
-                    else m.BudgetOrigin.EDITED
-                )
-                self._put_from(
-                    session, found, category_id, direction, m.BudgetLineKind(kind), amount, origin
-                )
-        log_event(_log, logging.INFO, "budget.accept", n=len(amounts))
-        return len(amounts)
-
     def set_lines(self, actor: Actor, lines: Sequence[LineInput]) -> int:
-        """Change amounts from the current month on."""
+        """The amounts of a normal month from the current one on. What does not change of what was
+        already decided is left as it is."""
         require_admin(actor)
         month = self.current_month()
         found = self._estimates.estimate(actor)
-        proposed = {
-            (x.category_id, x.direction): _cents(x.usual_proposed)
-            for x in _month_lines(found, month)
-        }
+        now = {(x.category_id, x.direction): x for x in _month_lines(found, month)}
+        n = 0
         with acting_as(actor), self._factory.begin() as session:
+            parents = self._parents(session)
             for line in lines:
-                kind = m.BudgetLineKind(line.kind)
-                if kind is CONTINGENCY:
+                amount = _cents(line.amount)
+                if line.kind == "contingency":
                     if line.category_id is not None or line.direction != "expense":
                         raise BudgetError("E_BUDGET_CATEGORY")
-                    was = _cents(found.contingency)
+                    if found.contingency_accepted and amount == _cents(
+                        found.contingency_by_month[0]
+                    ):
+                        continue
+                    self._put(
+                        session, None, "expense", CONTINGENCY, amount,
+                        _origin(amount, _cents(found.contingency)), month,
+                    )  # fmt: skip
+                    n += 1
+                    continue
+                key: Key = (line.category_id, line.direction)
+                self._check_category(session, line.category_id, line.direction, first=True)
+                was = now.get(key)
+                if was is not None and was.decided == "total" and amount == _cents(was.normal):
+                    continue
+                self._put_from(session, found, parents, key, amount)
+                n += 1
+        log_event(_log, logging.INFO, "budget.lines", n=n)
+        return n
+
+    def set_amount(
+        self, actor: Actor, key: Key, month: date, amount: Decimal, *, alone: bool
+    ) -> None:
+        """All of a category in `month`: of that month alone, or from it on, where what the month
+        has on top of a normal one is not part of the others. An amount between that of a normal
+        month and that of this one only takes from what this one has on top, and one below a
+        normal month is that of every month."""
+        require_admin(actor)
+        current = self.current_month()
+        month = month_start(month)
+        if not current <= month <= add_months(current, MONTHS_AHEAD) or (
+            not alone and month != current
+        ):
+            raise BudgetError("E_MONTH_RANGE")
+        found = self._estimates.estimate(actor)
+        line = next(
+            (x for x in _month_lines(found, month) if (x.category_id, x.direction) == key), None
+        )
+        amount = _cents(amount)
+        extra = ZERO if line is None else line.extra
+        with acting_as(actor), self._factory.begin() as session:
+            self._check_category(session, key[0], key[1], first=True)
+            self._delete(session, key, MONTH, since=month, until=month)
+            with calc_context():
+                if alone:
+                    same = line is not None and amount == _cents(line.normal + extra)
                 else:
-                    self._check_category(session, line.category_id, line.direction, first=True)
-                    was = proposed.get((line.category_id, line.direction), ZERO)
-                amount = _cents(line.amount)
-                origin = m.BudgetOrigin.PROPOSED if amount == was else m.BudgetOrigin.EDITED
-                self._put_from(
-                    session, found, line.category_id, line.direction, kind, amount, origin
+                    usual = ZERO if line is None else line.normal
+                    normal = _cents(
+                        amount - extra if extra <= 0 else max(min(amount, usual), amount - extra)
+                    )
+                    same = amount == _cents(normal + extra)
+                    self._put_from(session, found, self._parents(session), key, normal)
+            if not same:
+                self._put(session, key[0], key[1], MONTH, amount, m.BudgetOrigin.EDITED, month)
+        log_event(_log, logging.INFO, "budget.amount", alone=alone)
+
+    def set_reserve(self, actor: Actor, amount: Decimal) -> None:
+        """What is kept each month for the unexpected, from the current one on."""
+        self.set_lines(actor, [LineInput(None, "expense", "contingency", amount)])
+
+    # ------------------------------------------------------------------ items of one month
+
+    def add_one_off(
+        self, actor: Actor, name: str, month: date, amount: Decimal, movements: Sequence[int]
+    ) -> int:
+        require_admin(actor)
+        month = self._future(month)
+        with acting_as(actor), self._factory.begin() as session:
+            if (session.scalar(select(func.count(m.BudgetOneOff.id))) or 0) >= MAX_ONE_OFFS:
+                raise BudgetError("E_BUDGET_ONE_OFF_LIMIT")
+            row = m.BudgetOneOff(name=_name(name), month=month, amount=_cents(amount))
+            session.add(row)
+            session.flush()
+            self._give(session, row.id, movements)
+            ident = row.id
+        log_event(_log, logging.INFO, "budget.one_off_add", n=len(movements))
+        return ident
+
+    def edit_one_off(
+        self,
+        actor: Actor,
+        item_id: int,
+        name: str,
+        month: date | None,
+        amount: Decimal,
+        movements: Sequence[int],
+    ) -> None:
+        """With all its movements: those that are no longer in it go back to their category."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            row = session.get(m.BudgetOneOff, item_id)
+            if row is None:
+                raise BudgetError("E_NOT_FOUND")
+            self._future(row.month)  # the plan of a month that has ended does not change
+            if month is not None and month_start(month) != row.month:
+                row.month = self._future(month)
+            row.name = _name(name)
+            row.amount = _cents(amount)
+            self._give(session, item_id, movements)
+        log_event(_log, logging.INFO, "budget.one_off_edit", n=len(movements))
+
+    def delete_one_off(self, actor: Actor, item_id: int) -> None:
+        """Its movements count again in their category."""
+        require_admin(actor)
+        with acting_as(actor), self._factory.begin() as session:
+            row = session.get(m.BudgetOneOff, item_id)
+            if row is None:
+                raise BudgetError("E_NOT_FOUND")
+            self._give(session, item_id, [])
+            session.delete(row)
+        log_event(_log, logging.INFO, "budget.one_off_delete")
+
+    def _future(self, month: date) -> date:
+        month, current = month_start(month), self.current_month()
+        if not current <= month <= add_months(current, MONTHS_AHEAD):
+            raise BudgetError("E_MONTH_RANGE")
+        return month
+
+    @staticmethod
+    def _give(session: Session, item_id: int, movements: Sequence[int]) -> None:
+        """The movements of the item are exactly those. Each one is of one item only, and only an
+        expense can be: nothing else leaves its category."""
+        wanted = set(movements)
+        mine = {
+            x.movement_id: x
+            for x in session.scalars(
+                select(m.BudgetOneOffMovement).where(m.BudgetOneOffMovement.one_off_id == item_id)
+            )
+        }
+        for ident, row in mine.items():
+            if ident not in wanted:
+                session.delete(row)
+        session.flush()
+        new = sorted(wanted - set(mine))
+        if not new:
+            return
+        fit = set(
+            session.scalars(
+                select(m.Movement.id).where(
+                    m.Movement.id.in_(new),
+                    counted_condition(),
+                    sql_cast(m.Movement.amount, REAL) < 0,
+                    m.Movement.id.not_in(select(m.BudgetOneOffMovement.movement_id)),
                 )
-        log_event(_log, logging.INFO, "budget.lines", n=len(lines))
-        return len(lines)
+            )
+        )
+        if fit != set(new):
+            raise BudgetError("E_BUDGET_ONE_OFF_MOVEMENT")
+        session.add_all(m.BudgetOneOffMovement(movement_id=i, one_off_id=item_id) for i in new)
 
     def set_limit(self, actor: Actor, category_id: int, amount: Decimal | None) -> None:
         """A limit of a subcategory from the current month on; none or zero removes it."""
@@ -589,7 +1031,9 @@ class BudgetService:
     def _save_month(self, actor: Actor, month: date) -> None:
         end = month_end(month)
         # the estimate as that month saw it, as `pace` computes it for a past month
-        then = BudgetEstimates(self._factory, secret=self._secret, today=lambda: end)
+        then = BudgetEstimates(
+            self._factory, secret=self._secret, today=lambda: end, text_key_of=self._text_key_of
+        )
         found = then.outlook(actor, months=1).estimate
         rows: list[m.BudgetMonthLine] = []
 
@@ -600,9 +1044,10 @@ class BudgetService:
             receipts: Decimal,
             usual: Decimal,
             special: Decimal,
+            budget: Decimal | None = None,
         ) -> None:
             with calc_context():
-                total = receipts + usual + special
+                total = receipts + usual + special if budget is None else budget
             rows.append(
                 m.BudgetMonthLine(
                     month=month,
@@ -624,6 +1069,7 @@ class BudgetService:
                 _cents(x.receipts),
                 _cents(x.usual),
                 _cents(x.special),
+                _cents(x.budget),  # what was wanted, also below what had a date
             )
         row(
             m.BudgetMonthLineKind.CONTINGENCY,
@@ -657,22 +1103,21 @@ class BudgetService:
         }
 
     @staticmethod
+    def _unconverted(session: Session) -> bool:
+        """Whether the amounts of 1.1.0 are still to be converted, because it failed at the start
+        (`app.budget.upgrade`): a bill may be counted twice until then."""
+        return budget_version(session) < 1 and (
+            session.scalar(
+                select(m.BudgetLine.id).where(m.BudgetLine.kind == m.BudgetLineKind.USUAL).limit(1)
+            )
+            is not None
+        )
+
+    @staticmethod
     def _first_accepted(session: Session) -> date | None:
         return session.scalar(
             select(func.min(m.BudgetLine.valid_from)).where(m.BudgetLine.kind != LIMIT)
         )
-
-    @staticmethod
-    def _accepted(session: Session, month: date) -> dict[tuple[int | None, str, str], Decimal]:
-        """The accepted amounts in force in `month`."""
-        out: dict[tuple[int | None, str, str], Decimal] = {}
-        for x in session.scalars(
-            select(m.BudgetLine)
-            .where(m.BudgetLine.kind != LIMIT, m.BudgetLine.valid_from <= month)
-            .order_by(m.BudgetLine.valid_from, m.BudgetLine.id)
-        ):
-            out[(x.category_id, x.direction.value, x.kind.value)] = x.amount
-        return out
 
     @staticmethod
     def _limits(session: Session, month: date) -> dict[int, Decimal]:
@@ -713,8 +1158,9 @@ class BudgetService:
         out[("contingency", "expense")] = _cents(pace.contingency.budget)
         return out
 
-    @staticmethod
+    @classmethod
     def _line(
+        cls,
         key: Key,
         line: PaceLine | None,
         budget: Decimal,
@@ -725,47 +1171,63 @@ class BudgetService:
         spent = ZERO if line is None else _cents(line.spent)
         normal = ZERO if line is None else _cents(line.normal)
         closing = ZERO if line is None else _cents(line.closing)
-        if past:  # nothing more is to come
-            normal, closing = budget, spent
         return {
             "category_id": key[0],
             "direction": key[1],
-            "spent": _text(spent),
-            "budget": _text(budget),
-            "normal": _text(normal),
-            "closing": _text(closing),
-            "over": warn and key[1] == "expense" and _over(closing, budget),
-            "bar": _bar(spent, normal, budget),
+            **cls._state(spent, budget, closing, normal, past, warn=warn),
             "shown": any((spent, budget, closing)),
         }
 
     @staticmethod
-    def _children_spent(
-        pace: MonthPace, parents: Mapping[int, int | None], limits: Mapping[int, Decimal]
-    ) -> dict[Key, list[dict[str, Any]]]:
-        spent: dict[int, Decimal] = {}
+    def _state(
+        spent: Decimal,
+        budget: Decimal,
+        closing: Decimal,
+        normal: Decimal,
+        past: bool,
+        *,
+        warn: bool = True,
+    ) -> dict[str, Any]:
+        """`over`: more than the amount is spent; `fast`: it would be; `free`: without an amount
+        the spending is only followed."""
+        if past:  # nothing more is to come
+            normal, closing = budget, spent
         with calc_context():
-            for x in pace.movements:
-                if (
-                    x.category_id is not None
-                    and parents.get(x.category_id) is not None
-                    and not x.extraordinary
-                    and x.direction == "expense"
-                ):
-                    spent[x.category_id] = spent.get(x.category_id, ZERO) + x.value
-        out: dict[Key, list[dict[str, Any]]] = {}
-        for ident in sorted({*spent, *(i for i in limits if parents.get(i) is not None)}):
-            used = _cents(spent.get(ident, ZERO))
-            limit = limits.get(ident)
-            out.setdefault((parents[ident], "expense"), []).append(
-                {
-                    "category_id": ident,
-                    "spent": _text(used),
-                    "limit": None if limit is None else _text(limit),
-                    "over": limit is not None and used > limit,
-                }
-            )
-        return out
+            if budget == 0:
+                state, gap = "free", spent
+            elif spent > budget:
+                state, gap = "over", spent - budget
+            elif warn and not past and _over(closing, budget):
+                state, gap = "fast", closing - budget
+            else:
+                state, gap = "ok", budget - spent
+        return {
+            "spent": _text(spent),
+            "budget": _text(budget),
+            "normal": _text(normal),
+            "closing": _text(closing),
+            "state": state,
+            "gap": _text(gap),
+        }
+
+    @staticmethod
+    def _one_off_names(session: Session) -> dict[int, str]:
+        return {
+            ident: name
+            for ident, name in session.execute(select(m.BudgetOneOff.id, m.BudgetOneOff.name))
+        }
+
+    @staticmethod
+    def _unclassified(session: Session, pace: MonthPace) -> dict[str, Any] | None:
+        """The expenses of the month without a category."""
+        found = [
+            x.value
+            for x in pace.movements
+            if x.category_id is None and x.direction == "expense" and not x.extraordinary
+        ]
+        if not found:
+            return None
+        return {"n": len(found), "amount": _text(sum(found, ZERO))}
 
     def _check_category(
         self, session: Session, category_id: int | None, direction: str, *, first: bool
@@ -784,43 +1246,58 @@ class BudgetService:
         self,
         session: Session,
         found: Estimate,
-        category_id: int | None,
-        direction: Direction,
-        kind: m.BudgetLineKind,
+        parents: Mapping[int, int | None],
+        key: Key,
         amount: Decimal,
-        origin: m.BudgetOrigin,
     ) -> None:
-        """An amount from the current month on. A planned item that begins or ends later changes
-        the usual spending from then on, by the same as in the proposal: without this, what the
-        item already counts would be in both."""
+        """The amount of a normal month from the current one on. When something that comes every
+        month begins or ends later, a planned item or a loan, the amount changes then by the same
+        as what is usual."""
         month = found.months[0]
-        later = session.scalars(
+        for kind in (TOTAL, m.BudgetLineKind.USUAL):
+            self._delete(session, key, kind, since=month)
+        # with a conversion half done each month still has its own, which nobody gave (`upgrade`)
+        halfway = budget_version(session) == 1
+        self._delete(session, key, MONTH, since=month, until=None if halfway else month)
+        steps = [
+            (x.month, _cents(x.usual_proposed), _cents(x.normal_proposed))
+            for x in found.lines
+            if (x.category_id, x.direction) == key
+        ]
+        proposed = steps[0][2] if steps else ZERO
+        self._put(session, key[0], key[1], TOTAL, amount, _origin(amount, proposed), month)
+        each = _every_month(found, parents, key)
+        for (before, usual, _), (since, usual_then, normal_then) in pairwise(steps):
+            if each.get(before) == each.get(since) and usual == usual_then:
+                continue
+            with calc_context():
+                then = max(ZERO, amount + normal_then - proposed)
+            self._put(session, key[0], key[1], TOTAL, then, _origin(then, normal_then), since)
+
+    @staticmethod
+    def _delete(
+        session: Session,
+        key: Key,
+        kind: m.BudgetLineKind,
+        *,
+        since: date,
+        until: date | None = None,
+    ) -> None:
+        category_id, direction = key
+        rows = session.scalars(
             select(m.BudgetLine).where(
                 m.BudgetLine.category_id.is_(None)
                 if category_id is None
                 else m.BudgetLine.category_id == category_id,
                 m.BudgetLine.direction == m.PlannedDirection(direction),
                 m.BudgetLine.kind == kind,
-                m.BudgetLine.valid_from > month,
+                m.BudgetLine.valid_from >= since,
+                m.BudgetLine.valid_from <= (until or date.max),
             )
         )
-        for row in later.all():
+        for row in rows.all():
             session.delete(row)  # one by one: each goes to the audit log
         session.flush()
-        self._put(session, category_id, direction, kind, amount, origin, month)
-        if kind is not m.BudgetLineKind.USUAL:
-            return
-        steps = [
-            (x.month, _cents(x.usual_proposed))
-            for x in found.lines
-            if (x.category_id, x.direction) == (category_id, direction)
-        ]
-        first = steps[0][1] if steps else ZERO
-        for (_, was), (since, now) in pairwise(steps):
-            if now != was:
-                with calc_context():
-                    then = max(ZERO, amount + now - first)
-                self._put(session, category_id, direction, kind, then, origin, since)
 
     @staticmethod
     def _put(
@@ -854,16 +1331,6 @@ class BudgetService:
         row.amount = amount
         row.origin = origin
         session.flush()
-
-    def _token(self, found: Estimate, month: date) -> str:
-        """Changes when what the review shows changes."""
-        parts = [month_text(month), str(_cents(found.contingency))]
-        for x in _month_lines(found, month):
-            parts.append(
-                f"{x.category_id} {x.direction} {_cents(x.receipts)} {_cents(x.special)}"
-                f" {_cents(x.usual_proposed)}"
-            )
-        return hmac.new(self._secret, "\n".join(parts).encode(), hashlib.sha256).hexdigest()
 
     def _question_id(self, possible: Any) -> int:
         """A stable number for a question that is not stored: never a text in an address."""
@@ -1000,49 +1467,6 @@ class BudgetService:
             out.append(view)
         return out
 
-    def _changes(
-        self, found: Estimate, accepted: Mapping[tuple[int | None, str, str], Decimal]
-    ) -> list[dict[str, Any]]:
-        """The amounts to propose again, after something was accepted."""
-        if not accepted:
-            return []
-        month = self.current_month()
-        rows: list[tuple[int | None, Direction, str, Decimal | None, Decimal]] = [
-            (
-                x.category_id,
-                x.direction,
-                "usual",
-                accepted.get((x.category_id, x.direction, "usual")),
-                _cents(x.usual_proposed),
-            )
-            for x in _month_lines(found, month)
-        ]
-        rows.append(
-            (
-                None,
-                "expense",
-                "contingency",
-                accepted.get((None, "expense", "contingency")),
-                _cents(found.contingency),
-            )
-        )
-        out = []
-        for category_id, direction, kind, was, now in rows:
-            with calc_context():
-                gap = abs(now - (was or ZERO))
-                far = gap > CHANGE_AMOUNT and gap > CHANGE_SHARE * (was or ZERO)
-            if far:
-                out.append(
-                    {
-                        "category_id": category_id,
-                        "direction": direction,
-                        "kind": kind,
-                        "from": None if was is None else _text(was),
-                        "to": _text(now),
-                    }
-                )
-        return out
-
     @staticmethod
     def _accounts(session: Session, today: date) -> list[dict[str, Any]]:
         """Up to when each account that counts has its data."""
@@ -1144,14 +1568,40 @@ def _over(closing: Decimal, budget: Decimal) -> bool:
         return budget > 0 and closing > budget * (1 + WARNING_OVER)
 
 
-def _bar(spent: Decimal, normal: Decimal, budget: Decimal) -> dict[str, str]:
-    """Positions in percent of the drawing; the longest of the three takes it whole."""
-    scale = max(spent, normal, budget, CENT)
+def _is_fixed(line: EstimateLine) -> bool:
+    """Most of what is usual comes in bills with their date: there is little to decide each day."""
     with calc_context():
-        return {
-            name: str(max(ZERO, value * 100 / scale).quantize(CENT))
-            for name, value in (("spent", spent), ("normal", normal), ("budget", budget))
-        }
+        return line.monthly > 0 and line.monthly >= FIXED_SHARE * line.normal_proposed
+
+
+def _every_month(
+    found: Estimate, parents: Mapping[int, int | None], key: Key
+) -> dict[date, frozenset[tuple[str, str]]]:
+    """What comes in each month of all that comes every month: a series, an item or a loan."""
+    out: dict[date, set[tuple[str, str]]] = {x: set() for x in found.months}
+    for r in found.receipts:
+        if r.monthly and (_top(parents, r.category_id), r.direction) == key:
+            ref = r.ref.split(":")[0] if r.source == "loan" else r.ref
+            out[month_start(r.due)].add((r.source, ref))
+    return {k: frozenset(v) for k, v in out.items()}
+
+
+def _origin(amount: Decimal, proposed: Decimal) -> m.BudgetOrigin:
+    return m.BudgetOrigin.PROPOSED if amount == proposed else m.BudgetOrigin.EDITED
+
+
+def _slider_max(amount: Decimal) -> str:
+    """Twice the amount, to the next 50."""
+    with calc_context():
+        steps = max(ONE, (amount * 2 / SLIDER_STEP).to_integral_value(ROUND_CEILING))
+        return str(int(steps * SLIDER_STEP))
+
+
+def _name(value: str) -> str:
+    text = " ".join(value.split())
+    if not 1 <= len(text) <= MAX_NAME:
+        raise BudgetError("E_BUDGET_ONE_OFF_NAME")
+    return text
 
 
 __all__ = ["BudgetError", "BudgetService", "LineInput"]

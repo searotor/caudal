@@ -1,6 +1,6 @@
 # Home Assistant add-on of Caudal (SPEC 11; THREAT_MODEL ING-S1, ING-E1, CON-E1, MQT-S1).
 name: Caudal
-version: "1.1.0"
+version: "1.1.1"
 slug: caudal
 description: Local tracking of household investments and savings. No bank connections.
 url: https://github.com/searotor/caudal

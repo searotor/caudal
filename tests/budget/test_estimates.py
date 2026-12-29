@@ -23,6 +23,7 @@ from app.cashflow.keys import cp_key, text_key
 from app.cashflow.service import CashflowService
 from app.core.calc.budget import Analysis, Estimate, EstimateInput, EstimateLine, analyse
 from app.core.calc.cashflow import add_months
+from app.core.calc.model import Direction
 from app.core.types import SYSTEM_ACTOR, Actor, MovementType, Role
 from app.db import models as m
 from app.db.engine import create_db_engine, make_session_factory, upgrade_to_head
@@ -358,10 +359,12 @@ def test_a_name_that_pays_and_is_paid(world: World) -> None:
         world.factory, secret=SECRET, estimates=estimates,
         categories=Categories(world.factory), today=lambda: TODAY,
     )  # fmt: skip
-    pending = budget.month(VIEWER, TODAY)["pending"]
-    assert {(x["direction"], x["amount"], x["monthly"]) for x in pending} == {
-        ("income", "2000.00", None), ("expense", "120.00", "10.00"),
-    }  # fmt: skip
+    income: tuple[str, Direction] = ("income.salary", "income")
+    expense: tuple[str, Direction] = ("expense.insurance", "expense")
+    for (key, side), expected in ((income, ("2000.00", None)), (expense, ("120.00", "10.00"))):
+        ident = world.categories[key]
+        [pending] = budget.category(VIEWER, TODAY, ident, side)["pending"]
+        assert (pending["amount"], pending["monthly"]) == expected
 
 
 def test_who_asks_at_the_same_time_waits_for_one_calculation(

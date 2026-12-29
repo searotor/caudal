@@ -248,6 +248,18 @@ def fill_features(data: Path) -> None:
                         direction="expense", kind="contingency", amount=Decimal(50),
                         origin="proposed", valid_from=DAY.replace(day=1),
                     ),
+                    m.BudgetLine(
+                        category_id=category, direction="expense", kind="total",
+                        amount=Decimal(400), origin="edited", valid_from=DAY.replace(day=1),
+                    ),
+                    m.BudgetLine(
+                        category_id=category, direction="expense", kind="month",
+                        amount=Decimal(450), origin="edited", valid_from=DAY.replace(day=1),
+                    ),
+                    m.BudgetOneOff(
+                        id=1, name="Viaje inventado", month=DAY.replace(day=1), amount=Decimal(600)
+                    ),
+                    m.BudgetOneOffMovement(movement_id=movements[5].id, one_off_id=1),
                     m.BudgetSpecial(
                         category_id=category, direction="expense", month_of_year=12,
                         amount=Decimal(300), state="possible", valid_from=DAY.replace(day=1),

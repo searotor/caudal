@@ -474,7 +474,11 @@ async def loans_list(request: Request) -> Response:
     services, actor = sv(request), actor_of(request)
 
     def load() -> dict[str, Any]:
-        return {"items": services.loans.list(actor), **_lookups(request)}
+        return {
+            "items": services.loans.list(actor),
+            "unlinked": services.budget.loans_unlinked(actor),
+            **_lookups(request),
+        }
 
     return respond(request, await run(load), page="loans/list.html")
 

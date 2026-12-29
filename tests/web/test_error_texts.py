@@ -15,6 +15,7 @@ INTERNAL: dict[str, str] = {
     "E_USER_DISABLED": "container CLI refusal (reset-password on a disabled user)",
     "E_INDEX_JOB": "log code of the daily price-index job (no HTTP path)",
     "E_BUDGET_JOB": "log code of the daily job that keeps the finished months (no HTTP path)",
+    "E_BUDGET_UPGRADE": "log code of the conversion of 1.1.0 budgets at start-up (no HTTP path)",
     "E_ADDON_OPTIONS": "add-on options validated at start-up",
     "E_ALLOWED_HOSTS_INVALID": "configuration error at start-up",
     "E_ALLOWED_HOSTS_WILDCARD": "configuration error at start-up",

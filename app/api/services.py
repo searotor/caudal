@@ -35,6 +35,7 @@ from app.budget.estimates import BudgetEstimates
 from app.budget.observations import Observations
 from app.budget.recurring import RecurringService
 from app.budget.service import BudgetService
+from app.budget.upgrade import upgrade_budget
 from app.cashflow.categories import Categories
 from app.cashflow.counterparties import CounterpartiesService
 from app.cashflow.service import CashflowService
@@ -220,6 +221,17 @@ def _setting_hosts(factory: sessionmaker[Session]) -> list[str] | None:
     return None
 
 
+def _upgrade_budget(
+    factory: sessionmaker[Session], secret: bytes, today: Callable[[], date] | None
+) -> None:
+    """A budget that cannot be converted now (a missing exchange rate) does not stop the start:
+    it is tried again at the next one."""
+    try:
+        upgrade_budget(factory, secret, today)
+    except Exception as exc:  # noqa: BLE001 - logged by its type; never the figures
+        log_event(_log, logging.ERROR, "E_BUDGET_UPGRADE", exc_type=type(exc).__name__)
+
+
 def build_services(
     config: AppConfig,
     *,
@@ -246,6 +258,7 @@ def build_services(
     record_key_checks(factory, paths)
     discard_old_values(factory)
     secret = _read_key(paths.secret_key)
+    _upgrade_budget(factory, secret, today)
     pepper = _read_key(paths.pepper_key)
     hasher = hasher or Argon2PasswordHasher(pepper)
     hosts = config.effective_hosts(_setting_hosts(factory))

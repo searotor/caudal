@@ -2,6 +2,7 @@
     `free_text`. -#}
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
+{% import "budget/_month_parts.html" as bp with context %}
 {% set nav_current = "/budget/recurring" %}
 {% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block title %}{{ _("Recurring expenses") }}{% endblock %}
@@ -42,13 +43,19 @@
 {%- endmacro %}
 
 {% block content %}
+{% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
 {% call ui.page_header(_("Recurring expenses"), _("Everything that is charged again and again, with or without a category, the dearest a year first.")) %}
   {% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}/budget/recurring/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}
 {% endcall %}
 
+{{ bp.questions(data.possible, data.base_currency, cmap) }}
+
 {% for x in data.charged %}
 <div class="alert alert-warning" role="status">{{ (_("You were going to cancel %(name)s, and it has been charged again: %(amount)s on %(date)s.") | e) % {"name": name(x), "amount": ui.money(x.amount, x.currency), "date": ui.fdate(x.on)} }}</div>
 {% endfor %}
+
+{% set observations = data.observations %}
+{% include "budget/_observations.html" %}
 
 {% if data["items"] %}
 {% call ui.card() %}
@@ -91,4 +98,6 @@
 {% endcall %}
 {% endcall %}
 {% endif %}
+
+{{ bp.answered(data.answered, data.base_currency, cmap) }}
 {% endblock %}

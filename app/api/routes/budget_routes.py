@@ -1,4 +1,4 @@
-"""The budget of the month (SPEC 16.3.5): `/budget*`.
+"""The budget of the month (SPEC 16.3.5 and 16.3.14): `/budget*`.
 
 Reading is `viewer`, every `POST` is `admin` with CSRF. A `GET` never writes. Amounts travel in
 the body; the month, the category and ids are the only things in an address.
@@ -6,9 +6,10 @@ the body; the month, the category and ids are the only things in an address.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import urlencode
 
 from pydantic import Field, field_validator
 from starlette.convertors import Convertor, register_url_convertor
@@ -19,14 +20,23 @@ from app.api.access import A, V
 from app.api.body import Model, parse, parse_query, read_body
 from app.api.errors import ApiError
 from app.api.render import respond
-from app.api.routes.common import actor_of, me, ok, parse_month, path_id, run, sv
+from app.api.routes.common import (
+    actor_of,
+    created,
+    me,
+    ok,
+    parse_month,
+    path_id,
+    run,
+    see_other,
+    sv,
+)
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
+from app.budget import drawing
 from app.budget.service import LineInput
-from app.core.calc.cashflow import add_months, month_start
-from app.forecast.actual import ACTUAL_MONTHS_BACK, SETTLE_MAX_DAYS
+from app.core.textcheck import PlainText
 
-LINKS_DEFAULT_DAYS = 90
 MAX_LINES = 500
 MAX_AMOUNT = Decimal("1000000000000")
 
@@ -46,13 +56,13 @@ class _MonthConvertor(Convertor[str]):
 register_url_convertor("month", _MonthConvertor())
 
 
-class MonthQuery(Model):
-    # the links between planned dates and movements (SPEC 5.8.4)
+class PlannedQuery(Model):
+    """What the links with the planned items had here: they are in `/forecast/links` now."""
+
     from_: date | None = Field(default=None, alias="from")
     to: date | None = None
-    section: Literal["proposals", "ambiguous", "applied", "dismissed"] = "proposals"
-    page: int = Field(default=1, ge=1, le=10_000)
-    # «Already received / paid»: the planned date to choose a movement for
+    section: Literal["proposals", "ambiguous", "applied", "dismissed"] | None = None
+    page: int | None = Field(default=None, ge=1, le=10_000)
     item_id: int | None = Field(default=None, ge=1, le=2**62)
     due: date | None = None
 
@@ -64,20 +74,38 @@ class CategoryQuery(Model):
 class LineBody(Model):
     category_id: int | None = Field(default=None, ge=1, le=2**62)
     direction: Literal["income", "expense"]
-    kind: Literal["usual", "contingency"] = "usual"
+    kind: Literal["total", "contingency"] = "total"
     amount: Decimal = Field(default=Decimal(0), ge=0, le=MAX_AMOUNT, decimal_places=4)
 
     def line(self) -> LineInput:
         return LineInput(self.category_id, self.direction, self.kind, self.amount)
 
 
-class AcceptBody(Model):
-    token: str = Field(pattern=r"^[0-9a-f]{64}$")
-    lines: list[LineBody] = Field(default_factory=list, max_length=MAX_LINES)
-
-
 class LinesBody(Model):
     lines: list[LineBody] = Field(min_length=1, max_length=MAX_LINES)
+
+
+class AmountBody(Model):
+    category_id: int | None = Field(default=None, ge=1, le=2**62)
+    direction: Literal["income", "expense"] = "expense"
+    amount: Decimal = Field(ge=0, le=MAX_AMOUNT, decimal_places=4)
+
+
+class ReserveBody(Model):
+    amount: Decimal = Field(ge=0, le=MAX_AMOUNT, decimal_places=4)
+
+
+class OneOffBody(Model):
+    name: PlainText = Field(min_length=1, max_length=200)
+    month: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}$")
+    amount: Decimal = Field(ge=0, le=MAX_AMOUNT, decimal_places=4)
+    movements: list[Annotated[int, Field(ge=1, le=2**62)]] = Field(
+        default_factory=list, max_length=MAX_LINES
+    )
+
+
+class OneOffQuery(Model):
+    month: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}$")
 
 
 class EmptyBody(Model):
@@ -108,75 +136,201 @@ def _names(request: Request, data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "lookups": lookups}
 
 
-def _month_data(request: Request, month: date, query: MonthQuery) -> dict[str, Any]:
-    """The month, with what «Planned against actual» showed (SPEC 16.3.5)."""
-    services, actor = sv(request), actor_of(request)
-    data = services.budget.month(actor, month)
-    today = services.today()
-    current = month_start(today)
-    start = query.from_ or today - timedelta(days=LINKS_DEFAULT_DAYS)
-    # up to the furthest date that «Already received» can link: a link is never out of sight
-    end = query.to or today + timedelta(days=SETTLE_MAX_DAYS)
-    data["planned"] = (
-        services.forecast.actual(actor, month)
-        if add_months(current, -ACTUAL_MONTHS_BACK) <= month <= current
-        else None
-    )
-    data["links"] = services.forecast.links(actor, start, end, query.section, query.page)
-    data["settle"] = (
-        services.forecast.settle_options(query.item_id, query.due, actor)
-        if query.item_id is not None and query.due is not None
-        else None
-    )
-    data["observations"] = services.observations.top(actor, month)
-    return _names(request, data)
+def _month(request: Request, month: date) -> dict[str, Any]:
+    data = sv(request).budget.month(actor_of(request), month)
+    return _names(request, {**data, "drawing": drawing.month(data)})
+
+
+def _panel(request: Request, data: dict[str, Any]) -> dict[str, Any]:
+    drawn = {
+        **drawing.history(data),
+        "line": drawing.shown(data["line"]),
+        "less": drawing.less(data.get("year_ago") or data["usual"]),
+    }
+    return _names(request, {**data, "drawing": drawn})
+
+
+def _moved(request: Request, month: str | None = None) -> Response | None:
+    """An address kept from before, with what is in `/forecast/links` now."""
+    parse_query(PlannedQuery, request)
+    kept = [(k, v) for k, v in request.query_params.multi_items() if v]
+    if not kept:
+        return None
+    if month is not None:
+        kept.append(("month", month))
+    base = getattr(request.state, "ingress_path", "")
+    anchor = "settle" if "item_id" in request.query_params else "links"
+    return see_other(f"{base}/forecast/links?{urlencode(kept)}#{anchor}")
 
 
 @route("GET", "/budget", V)
 async def budget_page(request: Request) -> Response:
-    """The proposal until something is accepted; after that, the current month."""
-    query = parse_query(MonthQuery, request)
+    """The current month; the first time, the amounts that Caudal proposes."""
+    if (moved := _moved(request)) is not None:
+        return moved
     services, actor = sv(request), actor_of(request)
 
     def load() -> tuple[bool, dict[str, Any]]:
         if services.budget.accepted_any(actor):
-            return True, _month_data(request, services.budget.current_month(), query)
-        return False, _names(request, services.budget.review(actor))
+            return True, _month(request, services.budget.current_month())
+        return False, _names(request, services.budget.adjust(actor))
 
     accepted, data = await run(load)
-    return respond(request, data, page="budget/month.html" if accepted else "budget/review.html")
+    return respond(request, data, page="budget/month.html" if accepted else "budget/adjust.html")
+
+
+@route("GET", "/budget/adjust", V)
+async def budget_adjust_page(request: Request) -> Response:
+    def load() -> dict[str, Any]:
+        return _names(request, sv(request).budget.adjust(actor_of(request)))
+
+    return respond(request, await run(load), page="budget/adjust.html")
 
 
 @route("GET", "/budget/{month:month}", V)
 async def budget_month_page(request: Request) -> Response:
-    query = parse_query(MonthQuery, request)
+    if (moved := _moved(request, request.path_params["month"])) is not None:
+        return moved
     month = parse_month(request.path_params["month"])
-    data = await run(_month_data, request, month, query)
-    return respond(request, data, page="budget/month.html")
+
+    def load() -> dict[str, Any]:
+        return _month(request, month)
+
+    return respond(request, await run(load), page="budget/month.html")
 
 
 @route("GET", "/budget/{month:month}/category/{id:int}", V)
 async def budget_category_page(request: Request) -> Response:
-    """Category 0 is what has no category."""
+    """Category 0 is what has no category. The month shows it in a panel."""
     query = parse_query(CategoryQuery, request)
     month = parse_month(request.path_params["month"])
     category_id = path_id(request) or None
-    services, actor = sv(request), actor_of(request)
 
     def load() -> dict[str, Any]:
-        data = services.budget.category(actor, month, category_id, query.direction)
-        return _names(request, data)
+        found = sv(request).budget.category
+        return _panel(request, found(actor_of(request), month, category_id, query.direction))
 
-    return respond(request, await run(load), page="budget/_category.html")
-
-
-@route("POST", "/budget/accept", A)
-async def budget_accept(request: Request) -> Response:
-    body = parse(AcceptBody, await read_body(request))
-    n = await run(
-        sv(request).budget.accept, actor_of(request), body.token, [x.line() for x in body.lines]
+    return respond(
+        request, await run(load), page="budget/category.html", fragment="budget/_panel.html"
     )
-    return ok(accepted=n)
+
+
+@route("GET", "/budget/{month:month}/unexpected", V)
+async def budget_reserve_page(request: Request) -> Response:
+    month = parse_month(request.path_params["month"])
+
+    def load() -> dict[str, Any]:
+        return _panel(request, sv(request).budget.reserve(actor_of(request), month))
+
+    return respond(
+        request, await run(load), page="budget/category.html", fragment="budget/_panel.html"
+    )
+
+
+@route("POST", "/budget/{month:month}/amount", A)
+async def budget_amount(request: Request) -> Response:
+    """From the current month on."""
+    return await _set_amount(request, alone=False)
+
+
+@route("POST", "/budget/{month:month}/amount/alone", A)
+async def budget_amount_alone(request: Request) -> Response:
+    return await _set_amount(request, alone=True)
+
+
+async def _set_amount(request: Request, *, alone: bool) -> Response:
+    body = parse(AmountBody, await read_body(request))
+    month = parse_month(request.path_params["month"])
+
+    def save() -> None:
+        sv(request).budget.set_amount(
+            actor_of(request), (body.category_id, body.direction), month, body.amount, alone=alone
+        )
+
+    await run(save)
+    return ok()
+
+
+@route("POST", "/budget/unexpected", A)
+async def budget_reserve(request: Request) -> Response:
+    body = parse(ReserveBody, await read_body(request))
+    await run(sv(request).budget.set_reserve, actor_of(request), body.amount)
+    return ok()
+
+
+# ----------------------------------------------------------------------------- items of one month
+
+
+def _one_off(request: Request, data: dict[str, Any]) -> dict[str, Any]:
+    line = data["line"]
+    return _names(
+        request, {**data, "drawing": {"line": None if line is None else drawing.shown(line)}}
+    )
+
+
+@route("GET", "/budget/one-offs/new", A)
+async def budget_one_off_new(request: Request) -> Response:
+    query = parse_query(OneOffQuery, request)
+
+    def load() -> dict[str, Any]:
+        budget = sv(request).budget
+        month = parse_month(query.month) if query.month else budget.current_month()
+        return _one_off(request, budget.one_off(actor_of(request), None, month))
+
+    return respond(
+        request, await run(load), page="budget/category.html", fragment="budget/_panel.html"
+    )
+
+
+@route("GET", "/budget/one-offs/{id:int}", V)
+async def budget_one_off_page(request: Request) -> Response:
+    def load() -> dict[str, Any]:
+        budget = sv(request).budget
+        found = budget.one_off(actor_of(request), path_id(request), budget.current_month())
+        return _one_off(request, found)
+
+    return respond(
+        request, await run(load), page="budget/category.html", fragment="budget/_panel.html"
+    )
+
+
+@route("POST", "/budget/one-offs", A)
+async def budget_one_off_add(request: Request) -> Response:
+    body = parse(OneOffBody, await read_body(request))
+    ident = await run(
+        sv(request).budget.add_one_off,
+        actor_of(request),
+        body.name,
+        parse_month(body.month),
+        body.amount,
+        body.movements,
+    )
+    return created(id=ident)
+
+
+@route("POST", "/budget/one-offs/{id:int}", A)
+async def budget_one_off_edit(request: Request) -> Response:
+    body = parse(OneOffBody, await read_body(request))
+    await run(
+        sv(request).budget.edit_one_off,
+        actor_of(request),
+        path_id(request),
+        body.name,
+        parse_month(body.month),
+        body.amount,
+        body.movements,
+    )
+    return ok()
+
+
+@route("POST", "/budget/one-offs/{id:int}/delete", A)
+async def budget_one_off_delete(request: Request) -> Response:
+    parse(EmptyBody, await read_body(request))
+    await run(sv(request).budget.delete_one_off, actor_of(request), path_id(request))
+    return ok()
+
+
+# ----------------------------------------------------------------------------- the rest
 
 
 @route("POST", "/budget/lines", A)

@@ -5,8 +5,10 @@ no database, no network, no clock.
 
 per first-level category `c`, side and month `m`, and a contingency for the household. Every
 amount is a `Decimal` in the base currency, computed with 34 digits and never quantized. The
-budget and the forecast read the same estimate; of a loan, `Receipt.amount` is only the interest
-and the fees, and `Receipt.principal` what the forecast also takes from the account.
+budget and the forecast read the same estimate. What the user decides for a category is the whole
+of a normal month, bills included, or of one month alone (16.3.14); of a loan, `Receipt.amount` is
+only the interest and the fees, and `Receipt.principal` what the forecast also takes from the
+account.
 
 Import `app.core.calc.budget`.
 """
@@ -109,13 +111,26 @@ class LoanPaid:
 
 @dataclass(frozen=True)
 class AcceptedAmount:
-    """What the user accepted a month for a category (`usual`) or for the contingency."""
+    """What the user decided a month from `valid_from` on: for a category, all of a normal month
+    (`total`), all of that month alone (`month`) or, up to 1.1.0, what is usual besides the bills
+    (`usual`); or for the contingency."""
 
-    kind: Literal["usual", "contingency"]
+    kind: Literal["usual", "contingency", "total", "month"]
     category_id: int | None
     direction: Direction
     amount: Money
     valid_from: date
+
+
+@dataclass(frozen=True)
+class OneOff:
+    """Something of one month that nobody can foresee, a trip: its amount and the movements the
+    user put in it, which leave their category, whatever their date."""
+
+    id: int
+    month: date
+    amount: Money
+    movements: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -154,6 +169,7 @@ class EstimateInput:
     data_until: Mapping[int, date] = field(default_factory=dict)  # by account
     accepted: Sequence[AcceptedAmount] = ()
     specials: Sequence[SpecialAnswer] = ()
+    one_offs: Sequence[OneOff] = ()
     window: int = WINDOW_MONTHS
     months: int = 12
 
@@ -182,6 +198,7 @@ class Receipt:
     account_id: int | None = None
     keys: frozenset[str] = frozenset()  # texts of the movements that pay it
     part: Literal["whole", "fee"] = "whole"
+    monthly: bool = False  # it comes in a normal month: the others are on top of it
 
 
 @dataclass(frozen=True)
@@ -206,11 +223,43 @@ class EstimateLine:
     usual: Money
     special: Money
     usual_proposed: Money
-    accepted: bool  # `usual` is what the user accepted
+    accepted: bool  # the amount is what the user decided
+    monthly: Money = ZERO  # of the receipts, those of a normal month
+    decided: Literal["usual", "total"] | None = None
+    amount: Money | None = None  # what was decided for every month: that of `decided`
+    alone: Money | None = None  # what was decided for this month alone
 
     @property
     def total(self) -> Money:
+        """What is expected: never less than what has a date."""
         return self.receipts + self.usual + self.special
+
+    @property
+    def extra(self) -> Money:
+        """What this month has on top of a normal one."""
+        return self.receipts - self.monthly + self.special
+
+    @property
+    def budget(self) -> Money:
+        """What the user wants to spend: it may be less than what has a date."""
+        if self.alone is not None:
+            return self.alone
+        if self.amount is not None and self.decided == "total":
+            return self.amount + self.extra
+        return self.total
+
+    @property
+    def normal(self) -> Money:
+        """The budget of a normal month."""
+        if self.amount is not None and self.decided == "total":
+            return self.amount
+        if self.amount is not None:
+            return self.monthly + self.amount
+        return self.normal_proposed
+
+    @property
+    def normal_proposed(self) -> Money:
+        return self.monthly + self.usual_proposed
 
 
 @dataclass(frozen=True)
@@ -227,15 +276,18 @@ class Estimate:
     contingency_accepted: bool
     unloaded_months: int = 0  # the last ones, left out because an account lacks their end
     truncated: bool = False  # something may count twice: too much alike to look at all of it
+    one_offs: tuple[OneOff, ...] = ()  # of those months
 
     @in_calc_context
     def total(self, month: date, direction: Direction) -> Money:
-        """All the categories, what has none and, of the expenses, the contingency."""
+        """All the categories, what has none and, of the expenses, the contingency and what is
+        only of that month."""
         out = sum(
             (x.total for x in self.lines if x.month == month and x.direction == direction), ZERO
         )
         if direction == "expense":
             out += self.contingency_by_month[self.months.index(month)]
+            out += sum((x.amount for x in self.one_offs if x.month == month), ZERO)
         return out
 
     @in_calc_context
@@ -264,6 +316,15 @@ class PaceTotal:
 
 
 @dataclass(frozen=True)
+class OneOffPace:
+    id: int
+    amount: Money
+    spent: Money
+    closing: Money
+    movements: tuple[int, ...]  # up to today
+
+
+@dataclass(frozen=True)
 class PaceMovement:
     """A movement that counts in the month, maybe paid in another one."""
 
@@ -282,7 +343,7 @@ class MonthPace:
     lines: tuple[PaceLine, ...]
     contingency: PaceLine
     income: PaceTotal
-    expense: PaceTotal  # with the contingency
+    expense: PaceTotal  # with the contingency and what is only of this month
     principal: PaceTotal  # of the loans, apart: it is not an expense
     movements: tuple[PaceMovement, ...]
     pending: tuple[Receipt, ...]
@@ -290,6 +351,7 @@ class MonthPace:
     provisional: bool
     assumed_loans: tuple[int, ...] = ()  # movements taken for the payment of a loan, not linked
     truncated: bool = False  # as in the estimate
+    one_offs: tuple[OneOffPace, ...] = ()
 
 
 # ---------------------------------------------------------------- the shared analysis
@@ -589,6 +651,11 @@ class Analysis:
     """What the history says, once, for the estimate and for the pace."""
 
     def __init__(self, data: EstimateInput) -> None:
+        apart = {i for x in data.one_offs for i in x.movements}
+        # what is only of one month says nothing of the others, nor of its category
+        self.apart = {r.movement_id: r for r in data.rows if r.movement_id in apart}
+        if apart:
+            data = replace(data, rows=[r for r in data.rows if r.movement_id not in apart])
         self.data = data
         self.month = month_start(data.today)
         self.history = self._history()
@@ -1405,6 +1472,7 @@ class Analysis:
                             self.series_amount(s, month),
                             account_id=s.account_id,
                             keys=frozenset({s.key[1]}),
+                            monthly=s.periodicity == "monthly",
                         )
                     )
         accounts = {
@@ -1426,44 +1494,71 @@ class Analysis:
                     p.amount,
                     account_id=p.account_id or accounts.get(p.id),
                     keys=frozenset(self.item_keys.get(p.id, ())),
+                    monthly=_is_monthly(p),
                 )
                 for due in planned_occurrences(p, start, end)
             ]
+        monthly = _monthly_loans(data.loans)
         for x in data.loans:
             if not start <= x.due <= end:
                 continue
+            each = x.ref[1] == "installment" and x.ref[0] in monthly
             ref = ":".join(map(str, x.ref))
             keys = frozenset(self.loan_keys.get(x.ref[0], ()))
             out.append(
                 Receipt(
                     "loan", ref, "expense", data.interest_category, x.due, x.interest,
-                    x.principal, x.account_id, keys,
+                    x.principal, x.account_id, keys, monthly=each,
                 )
             )  # fmt: skip
             if x.fee:
                 out.append(
                     Receipt(
                         "loan", ref, "expense", data.fees_category, x.due, x.fee,
-                        account_id=x.account_id, keys=keys, part="fee",
+                        account_id=x.account_id, keys=keys, part="fee", monthly=each,
                     )
                 )  # fmt: skip
         out.sort(key=lambda r: (r.due, r.source, r.ref, r.part))
         return out
 
-    # -- accepted amounts
+    # -- what the user decided
 
-    def accepted(self, month: date) -> tuple[dict[Line, Money], Money | None]:
-        """What the user accepted that is in force in `month`: (usual amounts, contingency)."""
-        usual: dict[Line, Money] = {}
+    def accepted(
+        self, month: date
+    ) -> tuple[dict[Line, AcceptedAmount], dict[Line, Money], Money | None]:
+        """What is in force in `month`: (the decision of each line, that of the month alone,
+        contingency). The last one wins; of the same month, the whole over what was accepted
+        besides the bills."""
+        lines: dict[Line, AcceptedAmount] = {}
+        alone: dict[Line, Money] = {}
         contingency: Money | None = None
-        for a in sorted(self.data.accepted, key=lambda a: a.valid_from):
+        for a in sorted(self.data.accepted, key=lambda a: (a.valid_from, a.kind != "usual")):
             if a.valid_from > month:
                 break
             if a.kind == "contingency":
                 contingency = a.amount
-            elif self.top(a.category_id) == a.category_id:  # still a first level
-                usual[(a.category_id, a.direction)] = a.amount
-        return usual, contingency
+            elif self.top(a.category_id) != a.category_id:  # no longer a first level
+                continue
+            elif a.kind != "month":
+                lines[(a.category_id, a.direction)] = a
+            elif a.valid_from == month:
+                alone[(a.category_id, a.direction)] = a.amount
+        return lines, alone, contingency
+
+
+def _monthly_loans(loans: Iterable[LoanCharge]) -> set[int]:
+    """The loans with an installment each month: that of a quarterly one is not of every month."""
+    dues: dict[int, list[date]] = defaultdict(list)
+    for x in loans:
+        if x.ref[1] == "installment":
+            dues[x.ref[0]].append(x.due)
+    out: set[int] = set()
+    for loan, found in dues.items():
+        months = sorted({(d.year * 12 + d.month) for d in found})
+        steps = [b - a for a, b in pairwise(months)]
+        if not steps or min(steps) == 1:
+            out.add(loan)
+    return out
 
 
 def is_extra_pay(paid: Money, base: Money) -> bool:
@@ -1493,6 +1588,11 @@ def estimate_of(a: Analysis) -> Estimate:
     by_line = _sum_by(
         (((a.top(r.category_id), r.direction), month_start(r.due)), r.amount) for r in receipts
     )
+    monthly_by_line = _sum_by(
+        (((a.top(r.category_id), r.direction), month_start(r.due)), r.amount)
+        for r in receipts
+        if r.monthly
+    )
     special = _sum_by(
         (((a.top(s.category_id), s.direction), s.month_of_year), s.amount) for s in a.specials
     )
@@ -1503,23 +1603,38 @@ def estimate_of(a: Analysis) -> Estimate:
         *(line for line, _ in by_line),
         *(line for line, _ in special),
         *a.usual,
-        *(line for usual, _ in accepted_now for line in usual),
+        *(line for decided, alone, _ in accepted_now for line in (*decided, *alone)),
     }
     ordered = sorted(keys, key=lambda x: (x[1] != "income", x[0] is None, x[0] or 0))
-    for month, (usual, contingency) in zip(months, accepted_now, strict=True):
+    for month, (decided, alone, contingency) in zip(months, accepted_now, strict=True):
         contingencies.append(a.contingency if contingency is None else contingency)
         for line in ordered:
-            proposed = a.usual_in(line, month)
+            proposed = usual = a.usual_in(line, month)
+            dated = by_line.get((line, month), ZERO)
+            monthly = monthly_by_line.get((line, month), ZERO)
+            more = special.get((line, month.month), ZERO)
+            choice = decided.get(line)
+            if choice is not None:
+                usual = choice.amount
+                if choice.kind == "total":
+                    usual = max(ZERO, usual - monthly)
+            only = alone.get(line)
+            if only is not None:
+                usual = max(ZERO, only - dated - more)
             lines.append(
                 EstimateLine(
                     line[0],
                     line[1],
                     month,
-                    by_line.get((line, month), ZERO),
-                    usual.get(line, proposed),
-                    special.get((line, month.month), ZERO),
+                    dated,
+                    usual,
+                    more,
                     proposed,
-                    line in usual,
+                    choice is not None or only is not None,
+                    monthly,
+                    None if choice is None else "usual" if choice.kind == "usual" else "total",
+                    None if choice is None else choice.amount,
+                    only,
                 )
             )
     return Estimate(
@@ -1532,9 +1647,10 @@ def estimate_of(a: Analysis) -> Estimate:
         a.window < CURVE_MONTHS,
         tuple(a.specials),
         tuple(contingencies),
-        accepted_now[0][1] is not None,
+        accepted_now[0][2] is not None,
         a.unloaded,
         a.truncated,
+        tuple(x for x in data.one_offs if x.month in months),
     )
 
 
@@ -1565,7 +1681,13 @@ def unplanned_month(found: Estimate) -> tuple[Money, Money]:
     year = found.months[:12]
     out: dict[Direction, Decimal] = {
         "income": ZERO,
-        "expense": sum(found.contingency_by_month[: len(year)], ZERO),
+        "expense": sum(
+            (
+                *found.contingency_by_month[: len(year)],
+                *(x.amount for x in found.one_offs if x.month in year),
+            ),
+            ZERO,
+        ),
     }
     for x in found.lines:
         if x.month in year:
@@ -1905,7 +2027,7 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
                 key[0],
                 key[1],
                 spent,
-                ZERO if line is None else line.total,
+                ZERO if line is None else line.budget,
                 sum((x.amount for x in dated if x.due <= seen(x.account_id)), ZERO)
                 + (usual + extra) * elapsed,
                 spent + to_come[key] + usual * (ONE - elapsed) + left,
@@ -1930,15 +2052,34 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
         tuple(reserve * Decimal(d) / Decimal(days) for d in range(1, days + 1)),
     )
 
+    one_offs: list[OneOffPace] = []
+    for item in plan.one_offs:
+        if item.month != month:
+            continue
+        theirs = [a.apart[i] for i in sorted(item.movements) if i in a.apart]
+        theirs = [r for r in theirs if r.on <= today]
+        gone_on = sum((r.value for r in theirs), ZERO)
+        one_offs.append(
+            OneOffPace(
+                item.id,
+                item.amount,
+                gone_on,
+                gone_on if today > end else max(gone_on, item.amount),
+                tuple(r.movement_id for r in theirs),
+            )
+        )
+
     def total(direction: Direction) -> PaceTotal:
         found = [x for x in lines if x.direction == direction]
+        apart_here = one_offs if direction == "expense" else []
         if direction == "expense":
             found.append(contingency)
+        apart_spent = sum((x.spent for x in apart_here), ZERO)
         return PaceTotal(
-            sum((x.spent for x in found), ZERO),
-            sum((x.budget for x in found), ZERO),
-            sum((x.normal for x in found), ZERO),
-            sum((x.closing for x in found), ZERO),
+            sum((x.spent for x in found), ZERO) + apart_spent,
+            sum((x.budget for x in found), ZERO) + sum((x.amount for x in apart_here), ZERO),
+            sum((x.normal for x in found), ZERO) + apart_spent,
+            sum((x.closing for x in found), ZERO) + sum((x.closing for x in apart_here), ZERO),
         )
 
     repaid = sum(
@@ -1984,4 +2125,5 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
         plan.provisional,
         tuple(r.movement_id for r in here if r.movement_id in a.assumed),
         a.truncated or paid.truncated,
+        tuple(one_offs),
     )

@@ -12,6 +12,7 @@
 {% if is_admin %}{{ ui.reveal_button("loan-panel", _("Add a loan")) }}{% endif %}
 {% endcall %}
 {{ wp.warnings(data.get("warnings")) }}
+{% if data.get("unlinked") %}<div class="alert alert-info" role="status">{{ ngettext("%(n)s movement looks like the payment of a loan and is not linked yet. The budget already counts it as one: only the interest is an expense.", "%(n)s movements look like payments of a loan and are not linked yet. The budget already counts them as such: only the interest is an expense.", data.unlinked) % {"n": data.unlinked} }} <a href="{{ base_path }}/loans/links">{{ _("Link them") }}</a></div>{% endif %}
 {% call ui.card(_("Loans"), id="loan-list") %}
 {% call ui.table(_("Loans"), [(_("Name"), false), (_("Borrowed"), true), (_("Outstanding"), true), (_("Repaid"), true), (_("Current payment"), true), (_("Next review"), false), (_("Assets"), false)], rows=data["items"] | length) %}
 {% for l in data["items"] %}

@@ -1,127 +1,115 @@
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
 {% import "budget/_month_parts.html" as bp with context %}
-{% import "forecast/_parts.html" as fp with context %}
-{% import "reports/_parts.html" as rp with context %}
-{% from "_error_texts.html" import ERROR_TEXTS with context %}
+{% import "budget/_drawing.html" as bd with context %}
 {% set nav_current = "/budget" %}
-{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/data_screens.css?v={{ asset_v }}" nonce="{{ nonce }}"><link rel="stylesheet" href="{{ base_path }}/static/css/budget.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ base_path }}/static/css/budget.css?v={{ asset_v }}" nonce="{{ nonce }}">{% endblock %}
 {% block title %}{{ _("Month budget") }}{% endblock %}
 {% block content %}
 {% set cur = data.currency %}
 {% set cmap = {} %}{% for c in data.lookups.categories + data.lookups.archived_categories %}{% set _c = cmap.update({c.id: c}) %}{% endfor %}
-{% set amap = {} %}{% for a in data.lookups.accounts %}{% set _a = amap.update({a.id: a.name}) %}{% endfor %}
+{% set R = data.result %}{% set D = data.drawing %}
+{% set word = bp.month_word(data.month) | string %}
+{% set negative = R.saving.startswith("-") %}
+{% set figure = ui.whole(R.saving.lstrip("-"), cur) | string %}
+{% set names = namespace(off=[], why=[]) %}
+{% for i in D.off %}{% set names.off = names.off + [bp.category(cmap, i) | string] %}{% endfor %}
+{% for i in D.why %}{% set names.why = names.why + [bp.category(cmap, i) | string] %}{% endfor %}
 <div data-page="budget-month">
-{% call ui.page_header(_("Budget of %(month)s") % {"month": bp.month_name(data.month, locale) | string}, _("What you have spent, whether that is usual by now and how the month would end.")) %}
+{{ bd.defs() }}
+{% call ui.page_header(_("Budget of %(month)s") % {"month": bp.month_name(data.month, locale) | string}) %}
   {% if data.prev %}<a class="btn btn-secondary" href="{{ base_path }}/budget/{{ data.prev }}" rel="prev">{{ _("Previous month") }}</a>{% endif %}
   {% if data.next %}<a class="btn btn-secondary" href="{{ base_path }}/budget/{{ data.next }}" rel="next">{{ _("Next month") }}</a>{% endif %}
+  {% if not data.past %}<a class="btn btn-primary" id="budget-adjust-link" href="{{ base_path }}/budget/adjust">{{ _("Adjust amounts") }}</a>{% endif %}
 {% endcall %}
 
-{% if data.settle %}{{ bp.settle(data, amap) }}{% endif %}
-
-{% if not data.accepted %}<div class="alert alert-info" role="status">{{ _("These amounts are Caudal's proposal; nothing is accepted yet.") }} <a href="{{ base_path }}/budget">{{ _("Review and accept them") }}</a></div>{% endif %}
+{% if not data.accepted %}<div class="alert alert-info" role="status">{{ _("These amounts are Caudal's proposal; nothing is accepted yet.") }} <a href="{{ base_path }}/budget/adjust">{{ _("Review and accept them") }}</a></div>{% endif %}
 {{ bp.notices(data) }}
-{% if data.past and data.accepted and not data.saved %}<p class="muted">{{ _("The plan of this month is not saved yet.") }}</p>{% elif data.saved %}<p class="muted">{{ _("The month is over: its budget is kept as it was.") }}</p>{% endif %}
-{% if data.loans_unlinked %}<div class="alert alert-info" role="status">{{ ngettext("%(n)s movement looks like the payment of a loan and is not linked yet. The budget already counts it as one: only the interest is an expense.", "%(n)s movements look like payments of a loan and are not linked yet. The budget already counts them as such: only the interest is an expense.", data.loans_unlinked) % {"n": data.loans_unlinked} }} <a href="{{ base_path }}/loans/links">{{ _("Link them") }}</a></div>{% endif %}
-{% if data.expense.total.over and not data.past and not data.future %}{{ ui.alert("warning", _("At this pace the month would end above the budget.")) }}{% endif %}
-{% if data.missing %}
-<div class="alert alert-warning" role="status"><p>{{ _("Expected and not arrived, so it is no longer counted:") }}</p>{{ bp.receipts(data.missing, cur) }}</div>
-{% endif %}
 
-{% if data.changes %}
-{% call ui.card(_("Your usual amounts have changed"), id="budget-changes") %}
-<p class="muted">{{ _("Nothing changes until you accept it.") }}</p>
-<ul class="list-plain">
-  {% for c in data.changes %}
-  {% set what = _("Unexpected expenses") if c.kind == "contingency" else bp.category(cmap, c.category_id) | string %}
-  {% set p = {"what": what, "from": bp.amount(c["from"], cur) if c["from"] is not none else "", "to": bp.amount(c.to, cur)} %}
-  {% set body = {"lines.0.direction": c.direction, "lines.0.kind": c.kind, "lines.0.amount": c.to} %}
-  {% if c.category_id is not none %}{% set _b = body.update({"lines.0.category_id": c.category_id}) %}{% endif %}
-  <li class="budget-question"><p>{% if c["from"] is none %}{{ _("%(what)s is new: usually %(to)s a month.") % p }}{% else %}{{ _("What is usual on %(what)s has gone from %(from)s to %(to)s.") % p }}{% endif %}</p>
-    {% if is_admin %}{{ ui.action_button("/budget/lines", _("Update to %(amount)s") % {"amount": p.to}, "secondary", body=body) }}{% endif %}</li>
-  {% endfor %}
-</ul>
-{% endcall %}
-{% endif %}
+<section class="card budget-hero" id="budget-result" aria-labelledby="budget-headline">
+  <div>
+    <h2 class="budget-headline" id="budget-headline">
+      {%- if negative and data.past %}{{ _("In %(month)s you spent %(amount)s of your net worth") % {"month": word, "amount": figure} }}
+      {%- elif negative and data.future %}{{ _("In %(month)s you would spend %(amount)s of your net worth") % {"month": word, "amount": figure} }}
+      {%- elif negative and R.by_plan %}{{ _("With this budget you will spend %(amount)s of your net worth") % {"amount": figure} }}
+      {%- elif negative %}{{ _("This month you will spend %(amount)s of your net worth") % {"amount": figure} }}
+      {%- elif data.past %}{{ _("In %(month)s you saved %(amount)s") % {"month": word, "amount": figure} }}
+      {%- elif data.future %}{{ _("In %(month)s you would save %(amount)s") % {"month": word, "amount": figure} }}
+      {%- else %}{{ _("At this pace you will save %(amount)s") % {"amount": figure} }}{% endif -%}
+    </h2>
+    <p class="budget-sub">
+      {%- if negative and R.by_plan and data.current %}{{ _("You have planned to spend %(planned)s, %(more)s more than your income. So far you have spent %(spent)s.") % {"planned": ui.whole(R.planned, cur) | string, "more": figure, "spent": ui.whole(R.spent, cur) | string} }}
+      {%- elif negative %}{{ _("The expenses, %(expense)s, are more than your income, %(income)s. The difference comes out of what you had already saved.") % {"expense": ui.whole(R.expense, cur) | string, "income": ui.whole(R.income, cur) | string} }}
+      {%- elif data.future and names.why %}{{ _("%(amount)s more spending than in a normal month, from what your bills and other years say: %(names)s. You can change it.") % {"amount": ui.whole(D.more, cur) | string, "names": bp.join_names(names.why) | string} }}
+      {%- elif data.future %}{{ _("With the amounts of a normal month.") }}
+      {%- else %}{% set gap = D.gap %}
+        {%- if ui.whole(gap, cur) | string in (ui.whole("0", cur) | string,) %}{{ _("Just as planned.") }}
+        {%- elif gap.startswith("-") %}{{ _("%(amount)s less than the %(plan)s of your budget.") % {"amount": ui.whole(gap[1:], cur) | string, "plan": ui.whole(R.plan, cur) | string} }}
+        {%- else %}{{ _("%(amount)s more than the %(plan)s of your budget.") % {"amount": ui.whole(gap, cur) | string, "plan": ui.whole(R.plan, cur) | string} }}{% endif %}
+        {%- if data.current and gap.startswith("-") and names.off %} {{ _("What strays the most: %(names)s.") % {"names": bp.join_names(names.off) | string} }}{% endif %}
+      {%- endif -%}
+    </p>
+    {% set label = (_("Income %(income)s, spent %(spent)s, still to spend %(left)s, out of your net worth %(amount)s") if negative else _("Income %(income)s, spent %(spent)s, still to spend %(left)s, saved %(amount)s")) % {"income": ui.whole(R.income, cur) | string, "spent": ui.whole(R.spent, cur) | string, "left": ui.whole(D.left, cur) | string, "amount": figure} %}
+    {{ bd.flow(D.flow, label, _("Your income: %(amount)s") % {"amount": ui.whole(R.income, cur) | string}) }}
+    <dl class="budget-key">
+      {% if not data.future %}<div><dt><i class="is-spent"></i>{{ _("Spent") }}</dt><dd>{{ ui.whole(R.spent, cur) }}</dd></div>{% endif %}
+      {% if not data.past %}<div><dt><svg width="11" height="11" aria-hidden="true" focusable="false"><rect width="11" height="11" rx="3" fill="url(#budget-rest)"/></svg>{{ _("Budget") if data.future else _("Budget not spent yet") if R.by_plan else _("Still to spend") }}</dt><dd>{{ ui.whole(D.left, cur) }}</dd></div>{% endif %}
+      <div><dt>{% if negative %}<svg width="11" height="11" aria-hidden="true" focusable="false"><rect width="11" height="11" rx="3" fill="url(#budget-out)"/></svg>{{ _("Of it, out of your net worth") }}{% else %}<i class="is-saved"></i>{{ _("Savings") }}{% endif %}</dt><dd>{{ figure }}</dd></div>
+    </dl>
+  </div>
+  <div>
+    <h2>{{ _("Savings of each month") }}</h2>
+    {% set S = D.savings %}
+    <ul class="budget-months">
+      {% for p in data.chart %}{% set b = S.bars[loop.index0] %}
+      {% set text = ui.whole(p.saving, "") | trim | string %}
+      <li><a href="{{ base_path }}/budget/{{ p.month }}"{% if p.shown %} aria-current="page"{% endif %}>
+        <svg width="100%" height="{{ S.height }}" aria-hidden="true" focusable="false">
+          {% if S.zero %}<line class="zero" x1="0" x2="100%" y1="{{ S.zero }}" y2="{{ S.zero }}"/>{% endif %}
+          <svg x="50%" overflow="visible"><rect class="{{ 'out' if b.below else 'saved' }}{{ ' is-next' if p.future }}" x="-10" width="20" y="{{ b.y }}" height="{{ b.height }}" rx="3"{% if p.current %} fill="url(#budget-now{{ '-out' if b.below }})"{% endif %}/>
+          <text class="{{ 'is-longer' if text | length > 6 else 'is-long' if text | length > 4 }}" y="{{ b.text }}" text-anchor="middle">{{ text }}</text></svg>
+        </svg>
+        {{ month_label(p.month, locale)[:3] }}<span class="sr-only"> {{ p.month[:4] }}: {{ ui.whole(p.saving, cur) }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
 
-{{ bp.questions(data.possible, cur, cmap) }}
-{{ bp.answered(data.answered, cur, cmap) }}
-
-{% set e = data.expense.total %}
-<div class="stats">
-  {% call ui.stat(_("Spent")) %}{{ ui.money(e.spent, cur) }}{% endcall %}
-  {% call ui.stat(_("Budget")) %}{{ ui.money(e.budget, cur) }}{% endcall %}
-  {% if not data.past and not data.future %}
-  {% call ui.stat(_("Usual by now")) %}{{ ui.money(e.normal, cur) }}{% endcall %}
-  {% call ui.stat(_("Expected at the end of the month")) %}{{ ui.money(e.closing, cur) }}{% endcall %}
+<ul class="budget-notes" id="budget-notes">
+  {% if data.past %}
+  <li>{% if data.saved %}{{ _("The month is over: its budget is kept as it was.") }}{% elif data.accepted %}{{ _("The plan of this month is not saved yet.") }}{% else %}{{ _("The month is over.") }}{% endif %}</li>
+  {% elif data.future %}<li>{{ _("It has not started yet.") }}</li>
   {% endif %}
-</div>
-
-{% set observations = data.observations %}
-{% include "budget/_observations.html" %}
-
-{% call ui.card(_("Expenses"), id="budget-expense") %}
-{% if not data.future %}<p class="help">{{ _("Bar: what is spent. Solid mark: what is usual by now. Dashed mark: the budget.") }}</p>{% endif %}
-<ul class="list-plain budget-lines">
-  {% for line in data.expense.lines %}{{ bp.line_row(line, data, cmap) }}{% endfor %}
-  {% if data.contingency.budget != "0.00" or data.contingency.spent != "0.00" %}{{ bp.line_row(data.contingency, data, cmap, name=_("Unexpected expenses"), link=false) }}{% endif %}
+  <li>{% if data.past %}{{ _("Income: %(amount)s") % {"amount": ui.whole(R.income, cur) | string} }}{% else %}{{ _("Expected income: %(amount)s") % {"amount": ui.whole(R.income, cur) | string} }}{% endif %}</li>
+  {% if data.principal %}<li>{{ _("Loan principal, which is not an expense: %(amount)s") % {"amount": ui.whole(data.principal, cur) | string} }}</li>{% endif %}
+  {% for a in data.accounts %}
+  <li>{{ _("%(account)s: without data since %(date)s.") % {"account": a.name, "date": ui.fdate(a["until"]) | striptags} }}
+    {% if is_admin %}<a href="{{ base_path }}/import">{{ _("Import") }}<span class="sr-only"> ({{ a.name }})</span></a> · {{ ui.action_button("/budget/accounts/" ~ a.id ~ "/up-to-date", _("It is up to date"), "link") }}{% endif %}</li>
+  {% endfor %}
+  {% if data.unclassified %}<li>{{ ngettext("%(n)s expense without category (%(amount)s).", "%(n)s expenses without category (%(amount)s).", data.unclassified.n) % {"n": data.unclassified.n, "amount": ui.whole(data.unclassified.amount, cur) | string} }}
+    <a href="{{ base_path }}/movements?uncategorized=expense&amp;from={{ data.month }}-01">{{ _("Classify") }}</a></li>{% endif %}
 </ul>
-{% if data.expense.lines | selectattr("category_id", "none") | list %}
-<p><a href="{{ base_path }}/movements?uncategorized=expense&amp;from={{ data.month }}-01">{{ _("Classify the movements without category") }}</a></p>
-{% endif %}
-{% if data.apart %}
-<details><summary>{{ _("Movements set apart as unexpected") }}</summary>
-  <ul class="list-plain">
-    {% for mv in data.apart %}
-    <li>{{ ui.fdate(mv.date) }} &middot; {{ mv.account }} &middot; {{ (mv.description or mv.counterparty or "") | free_text }} &middot; {{ ui.money(mv.amount, mv.currency, signed=true) }}
-      {% if is_admin %}{{ ui.action_button("/movements/extraordinary", _("Return it to its category"), body={"ids.0": mv.id, "value": "no"}) }}{% endif %}</li>
-    {% endfor %}
-  </ul>
+
+<section aria-labelledby="budget-daily-title">
+<div class="budget-section"><h2 id="budget-daily-title">{{ _("Day to day") }}</h2>
+  {% if not data.past %}<p class="muted">{% if data.current %}{{ _("Dashed line: what you usually have spent by today.") }} {% endif %}{{ _("Choose a category to change it.") if is_admin else _("Choose a category to see it.") }}</p>{% endif %}</div>
+<ul class="budget-tiles{{ ' is-soon' if data.future }}" id="budget-daily">
+  {% for line in D.tiles %}{{ bd.tile(line, data, cmap) }}{% endfor %}
+  {% if is_admin and not data.past %}<li><a class="budget-tile is-new" id="budget-add" {{ bd.opens("/budget/one-offs/new?month=" ~ data.month) }}><span aria-hidden="true">+</span>{{ _("Add an item") }}</a></li>{% endif %}
+</ul>
+</section>
+
+{% if D.fixed %}
+{% set F = D.fixed_total %}
+<details class="card budget-fixed" id="budget-fixed"{% if F.off %} open{% endif %}>
+  <summary><span class="budget-fixed-title">{{ _("Fixed expenses") }}</span>{% if data.future %}<span></span>{% else %}{{ bd.hbar(F.bar) }}{% endif %}
+    <span class="budget-figure">{% if data.future %}{{ ui.whole(F.budget, cur) }}{% else %}{{ ui.whole(F.spent, cur) }} {{ _("of %(amount)s") % {"amount": ui.whole(F.budget, cur) | string} }}{% endif %}</span></summary>
+  <ul class="budget-rows">{% for line in D.fixed %}{{ bd.row(line, data, cmap) }}{% endfor %}</ul>
 </details>
 {% endif %}
-{% if data.principal %}<p>{{ _("Loan principal (not an expense): %(paid)s paid of %(planned)s planned.") % {"paid": bp.amount(data.principal.spent, cur), "planned": bp.amount(data.principal.budget, cur)} }}</p>{% endif %}
-{% endcall %}
-
-{% call ui.card(_("Income"), id="budget-income") %}
-{% if not data.income.lines %}{{ ui.empty(_("Nothing to show.")) }}{% else %}
-<ul class="list-plain budget-lines">
-  {% for line in data.income.lines %}{{ bp.line_row(line, data, cmap) }}{% endfor %}
-</ul>
-{% set t = data.income.total %}
-<p><strong>{{ _("Total") }}</strong>: {{ bp.sentence({"direction": "income", "spent": t.spent, "budget": t.budget, "normal": t.normal, "closing": t.closing}, cur, data.past, data.future) }}</p>
-{% endif %}
-{% endcall %}
-
-{% if data.pending %}
-{% call ui.card(_("Still to come"), id="budget-pending") %}{{ bp.receipts(data.pending, cur) }}{% endcall %}
-{% endif %}
-
-{% if data.accounts %}
-{% call ui.card(_("Data by account"), id="budget-accounts") %}
-<p class="muted">{{ _("Each account is compared with what is usual up to its last data: a statement not imported yet does not look like saving. If an account has nothing newer, say that it is up to date.") }}</p>
-<ul class="list-plain">
-  {% for a in data.accounts %}
-  <li class="budget-account"><span><strong>{{ a.name }}</strong>: {{ _("data up to") }} {{ ui.fdate(a["until"]) }}</span>
-    {% if a.behind and is_admin %}{{ ui.action_button("/budget/accounts/" ~ a.id ~ "/up-to-date", _("It is up to date")) }}<span class="sr-only"> ({{ a.name }})</span>{% endif %}</li>
-  {% endfor %}
-</ul>
-{% endcall %}
-{% endif %}
-
-{% if is_admin and data.current %}
-{% call ui.card(_("Set the usual amount of a category"), id="budget-set") %}
-{% call ui.form("/budget/lines", id="budget-set-form", submit=_("Save amount")) %}
-  <input type="hidden" name="lines.0.direction" value="expense">
-  <div class="field"><label for="set-category">{{ _("Category") }}</label>
-    <select id="set-category" name="lines.0.category_id" required>
-      {% for c in data.lookups.categories if c.kind == "expense" and c.parent_id is none %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-    </select></div>
-  {{ ui.field("lines.0.amount", _("Usual amount besides bills"), required=true, id="set-amount", attrs={"inputmode": "decimal", "data-grouped": "", "autocomplete": "off", "pattern": "([0-9]+([.,][0-9]{1,4})?|[1-9][0-9]{0,2}([.,][0-9]{3})+([.,][0-9]{1,4})?)"}) }}
-{% endcall %}
-{% endcall %}
-{% endif %}
-
-{{ bp.planned(data, amap) }}
+<p><a href="{{ base_path }}/budget/recurring">{{ _("Recurring expenses and questions") }}</a> · <a href="{{ base_path }}/forecast/links">{{ _("Planned and actual") }}</a> · <a href="{{ base_path }}/reports">{{ _("Reports") }}</a></p>
+<dialog class="budget-dialog" id="budget-panel" aria-labelledby="panel-title"></dialog>
 </div>
+{{ bd.texts() }}
 {% endblock %}
-{% block scripts %}<script src="{{ base_path }}/static/js/reports.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ base_path }}/static/js/budget.js?v={{ asset_v }}" nonce="{{ nonce }}" defer></script>{% endblock %}

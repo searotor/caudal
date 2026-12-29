@@ -10,7 +10,7 @@ import pytest
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
-from app.cashflow.keys import cp_key, text_key, text_words
+from app.cashflow.keys import cp_key, text_key, text_key_before, text_words
 from app.core.suggest import significant_words
 from app.core.textnorm import normalize_text
 
@@ -83,3 +83,44 @@ def test_the_other_groupings_are_not_the_same() -> None:
     one, two = "Recibo café 4411", "Recibo cafe 99"
     assert text_key(SECRET, None, one) == text_key(SECRET, None, two)
     assert cp_key(SECRET, one, field="desc") != cp_key(SECRET, two, field="desc")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Recibo Aguas Inventadas Nº Recibo {} Ref. Mandato ZX000999",
+        "Recibo Aguas Inventadas Nº Recibo: {}, referencia mandato ZX000999",
+        "RECIBO AGUAS INVENTADAS N.º de recibo {} MANDATO ZX000999",
+        "Recibo Aguas Inventadas Núm. factura {}",
+        "Aguas Inventadas receipt no {} mandate ZX000999",
+        "Aguas Inventadas invoice number {}",
+    ],
+)
+def test_the_letters_of_a_receipt_number_do_not_tell_a_bill_apart(text: str) -> None:
+    """The bank writes another number in each bill, with a group of letters that changes too."""
+    months = [text.format(x) for x in ("0012 4410 BBKQ", "0012 5820 CCMR", "0013 0077 DDPLT 9")]
+    assert len({text_key(SECRET, None, x) for x in months}) == 1
+    assert len({text_key(SECRET, x, "RECIBO") for x in months}) == 1
+    assert len({text_key_before(SECRET, None, x) for x in months}) == 3
+    other = text.format("0012 4410 BBKQ").replace("Aguas", "Luces").replace("AGUAS", "LUCES")
+    assert text_key(SECRET, None, other) != text_key(SECRET, None, months[0])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mercado Ejemplo compra tarjeta",
+        "No recibo la revista Inventada",  # no number after it: it says something else
+        "Recibo Gimnasio Inventado 0099",
+        "Transferencia recibida de Ana Muestra",
+    ],
+)
+def test_other_texts_keep_their_key(text: str) -> None:
+    assert text_key(SECRET, None, text) == text_key_before(SECRET, None, text)
+
+
+@pytest.mark.parametrize("start", ["Transferencia", "Compra tarjeta", "Cuota", "Abono", "Bizum"])
+def test_a_kind_of_operation_is_not_the_name_of_a_company(start: str) -> None:
+    a = text_key(SECRET, None, f"{start} Nº factura AB12 Taller Demo")
+    assert a != text_key(SECRET, None, f"{start} Nº factura CD34 Dentista Muestra")
+    assert a == text_key(SECRET, None, f"{start} Nº factura EF56 Taller Demo")

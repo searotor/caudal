@@ -330,6 +330,7 @@ def test_the_data_of_the_selector(ingress: Harness) -> None:
         assert found[category] == {
             "id": category, "parent_id": None, "kind": "expense", "name": "Compras",
             "full_name": "Compras", "archived": False, "assignable": True, "recent_uses": 2,
+            "system_key": "expense.shopping",
         }  # fmt: skip
         assert found[_seed(h, "expense.taxes")]["assignable"] is False
         assert found[_seed(h, "expense.taxes.taxes")]["assignable"] is True

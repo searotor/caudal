@@ -65,6 +65,8 @@ SCREENS = (
     "/forecast/items",
     "/forecast/proposals",
     "/budget",
+    "/budget/adjust",
+    "/forecast/links",
     "/forecast/calendar",
     "/prices/{instrument}",
     "/settings/providers",

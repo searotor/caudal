@@ -23,6 +23,7 @@
   {% endfor %}
 </nav>
 {% if tab != "networth" %}{% include "reports/_filters.html" %}{% endif %}
+{% if observations is defined %}{% include "budget/_observations.html" %}{% endif %}
 {% include "reports/_" ~ tab ~ ".html" %}
 </div>
 {% endblock %}

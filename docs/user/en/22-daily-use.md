@@ -119,8 +119,8 @@ the horizon) is in **Budget > Reports > Savings rate**.
 
 ### Budget
 
-In **Budget > Month budget** you see what you have spent and how the month would end. Before you look, check under
-**Data by account** that no statement is missing. While there, review **Recurring expenses** and **Advances to
+In **Budget > Month budget** you see how much you will save this month and which categories go over. Before you
+look, import your statements: if an account lacks data, the end of the page says so. While there, review **Recurring expenses** and **Advances to
 justify** (see [Budget](25-budget.md)).
 
 ### Portfolios

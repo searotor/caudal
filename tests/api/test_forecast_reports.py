@@ -175,8 +175,8 @@ def test_scenarios_calendar_and_pages(harness: Harness, world: dict[str, int]) -
         assert get(harness, path, "guest").status_code == 403
     for bad in (
         "/forecast/actual?month=2025-13",
-        f"/budget/{THIS:%Y-%m}?from=2000-01-01&to=2025-01-01",
-        f"/budget/{THIS:%Y-%m}?section=x",
+        "/forecast/links?from=2000-01-01&to=2025-01-01",
+        "/forecast/links?section=x",
         "/forecast/proposals?other=1",
     ):
         assert get(harness, bad).status_code == 400, bad
@@ -236,7 +236,7 @@ def test_links_apply_undo_restore_dismiss(harness: Harness, world: dict[str, int
         row.tracked_from = add_months(THIS, -7)
         row.first_due = add_months(THIS, -6).replace(day=3)
     window = f"from={add_months(THIS, -3).isoformat()}&to={TODAY.isoformat()}"
-    links = get(harness, f"/budget/{THIS:%Y-%m}?{window}").json()["links"]
+    links = get(harness, f"/forecast/links?{window}").json()["links"]
     assert links["counts"]["proposals"] >= 2
     first = links["rows"][0]
     key = {k: first[k] for k in ("item_id", "due", "movement_id")}
@@ -245,12 +245,12 @@ def test_links_apply_undo_restore_dismiss(harness: Harness, world: dict[str, int
     assert r.status_code == 200, r.text
     assert post(harness, "/forecast/links/apply", {"links": [key]}).status_code == 409
     assert _follow(harness, f"/movements?planned_item={item}") == Decimal("-800.00")
-    applied = get(harness, f"/budget/{THIS:%Y-%m}?{window}&section=applied").json()["links"]["rows"]
+    applied = get(harness, f"/forecast/links?{window}&section=applied").json()["links"]["rows"]
     link = applied[0]["id"]
     assert post(harness, f"/forecast/links/{link}/undo", who="viewer").status_code == 403
     assert post(harness, f"/forecast/links/{link}/undo").status_code == 200
     assert post(harness, f"/forecast/links/{link}/restore", who="viewer").status_code == 403
-    dismissed = get(harness, f"/budget/{THIS:%Y-%m}?{window}&section=dismissed").json()["links"]
+    dismissed = get(harness, f"/forecast/links?{window}&section=dismissed").json()["links"]
     [gone] = dismissed["rows"]
     assert post(harness, f"/forecast/links/{gone['id']}/restore").status_code == 200
     assert post(harness, "/forecast/links/dismiss", key, who="viewer").status_code == 403
@@ -261,7 +261,7 @@ def test_links_apply_undo_restore_dismiss(harness: Harness, world: dict[str, int
     assert r.json()["applied"] >= 1
     for bad in ({}, {"all": "1"}, {"links": []}, {**all_body, "links": [key]}):
         assert post(harness, "/forecast/links/apply", bad).status_code == 400, bad
-    month = get(harness, f"/budget/{LAST:%Y-%m}").json()
+    month = get(harness, f"/forecast/links?month={LAST:%Y-%m}").json()
     assert month["month"] == f"{LAST:%Y-%m}"
     assert month["planned"]["totals"]["expense"]["planned"] == "800.00"
 
@@ -639,7 +639,7 @@ def test_a_proposal_of_a_foreign_account_keeps_its_currency_and_links(harness: H
         row.tracked_from = add_months(THIS, -6)
         row.first_due = add_months(THIS, -5).replace(day=4)
     window = f"from={add_months(THIS, -5).isoformat()}&to={TODAY.isoformat()}"
-    links = get(harness, f"/budget/{THIS:%Y-%m}?{window}").json()["links"]
+    links = get(harness, f"/forecast/links?{window}").json()["links"]
     assert links["counts"]["proposals"] >= 4
     assert {r["currency"] for r in links["rows"]} == {"USD"}
 
