@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  var SVG = "http://www.w3.org/2000/svg";
   var locale = document.body.getAttribute("data-locale") || "en";
   var whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: "always" });
   var texts = {};
@@ -243,7 +242,8 @@
   /* ------------------------------------------------------------------ the water that spills */
 
   function shape(name, attributes, parent) {
-    var el = document.createElementNS(SVG, name);
+    // the glasses are drawn by the page: the namespace is theirs
+    var el = document.createElementNS(document.querySelector("svg").namespaceURI, name);
     Object.keys(attributes).forEach(function (k) { el.setAttribute(k, String(attributes[k])); });
     if (parent) { parent.appendChild(el); }
     return el;
