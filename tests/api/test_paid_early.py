@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from app.core.calc.cashflow import add_months
+from app.core.calc.cashflow import add_months, month_end
 from app.core.types import MovementType
 from app.db import models as m
 from app.mqtt.snapshot import build_snapshot
@@ -135,7 +135,10 @@ def test_a_loan_payment_made_early_is_not_paid_again(ingress: Harness) -> None:
         )
     data = _get(h, "/forecast/scenarios.json")
     assert data["planned_expenses_horizon"] == "1100.00"
-    assert _end(h) == 5000 - 1200
+    # the twelve of the loan, or eleven near the end of a month: the first one falls in the next
+    # month and the last one after the twelve months of the forecast
+    beyond = add_months(due, 11) > month_end(add_months(today, 11))
+    assert _end(h) == 5000 - (1100 if beyond else 1200)
     dates = [d["date"] for d in _get(h, "/forecast/calendar.json")["days"]]
     assert due.isoformat() not in dates and add_months(due, 1).isoformat() in dates
 
