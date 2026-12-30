@@ -93,6 +93,11 @@ Un gasto que no se repite, como una reforma o un viaje, deforma el mes y la medi
 - **Posibles gastos extraordinarios**: Caudal propone los gastos que superan ellos solos 150 y lo que su categoría suele
   gastar en un mes, según los 12 meses anteriores a ese gasto. Con menos de 3 meses de datos no propone nada, y tampoco propone lo que se repite cada mes con un importe parecido, como un alquiler que sube. No aparta ninguno hasta que lo digas; con **No lo
   es** deja de proponerlo.
+- **Posibles ingresos extraordinarios**, en la misma pestaña de **Tasa de ahorro**: lo mismo con lo que entra, como un premio
+  o una herencia. No propone lo que paga quien te ingresa cada mes, ni lo que vuelve cada medio año o cada año, como una
+  paga extra.
+- Un ingreso marcado **no cuenta en el presupuesto**: ni en lo que se espera este mes ni en los siguientes. La página del mes
+  lo dice aparte.
 - La marca no cambia los saldos ni el patrimonio.
 
 ## Asignar categorías

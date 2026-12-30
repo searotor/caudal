@@ -357,7 +357,12 @@
     } else if (fetched) {
       lines.push(ui("refresh_done").replace("{n}", String(fetched)));
     } else {
-      lines.push(ui("refresh_none_new"));
+      const failed = Object.keys(report.failures || {}).length > 0;
+      if (!report.asked) {
+        lines.push(ui("refresh_none_asked"));
+      } else if (!failed) {
+        lines.push(ui("refresh_none_new"));
+      }
     }
     if (report.flagged_for_review) {
       lines.push(ui("refresh_review").replace("{n}", String(report.flagged_for_review)));
@@ -374,6 +379,16 @@
             .join("; ")
       );
     }
+    const reasons = { disabled: "refresh_off_provider", waiting: "refresh_waiting", kept: "refresh_kept" };
+    const notAsked = report.not_asked || {};
+    Object.keys(reasons).forEach(function (why) {
+      const names = Object.keys(notAsked).filter(function (p) {
+        return notAsked[p] === why;
+      });
+      if (names.length) {
+        lines.push(ui(reasons[why]) + " " + names.map(providerName).join(", "));
+      }
+    });
     const budget = report.budget_exhausted || [];
     if (budget.length) {
       lines.push(ui("refresh_budget") + " " + budget.map(providerName).join(", "));

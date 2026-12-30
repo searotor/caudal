@@ -96,6 +96,11 @@ An expense that does not repeat, such as building work or a trip, distorts the m
 - **Possible extraordinary expenses**: Caudal proposes the expenses that are, on their own, over 150 and over what their
   category usually spends in a month, going by the 12 months before that expense. With less than 3 months of data it proposes nothing, and neither does it propose what repeats every month for a similar amount, such as a rent that goes up. None is set aside until you
   say so; with **It is not** it stops proposing it.
+- **Possible extraordinary income**, on the same **Savings rate** tab: the same for money coming in, such as a prize or an
+  inheritance. It does not propose what someone who pays you every month pays, nor what comes back every six months or every
+  year, such as an extra pay.
+- Income with the mark **does not count in the budget**: neither in what is expected this month nor in the next ones. The
+  page of the month tells it apart.
 - The mark does not change balances or net worth.
 
 ## Assigning categories

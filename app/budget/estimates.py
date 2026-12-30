@@ -6,7 +6,7 @@ It writes nothing. The budget and the forecast read the same estimate.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
@@ -16,8 +16,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cashflow.counted import TextKey, live_links_condition, load_counted
-from app.cashflow.counterparties import effective_groups
-from app.cashflow.keys import cp_key, text_key
+from app.cashflow.counterparties import dismissed_pairs, effective_groups
+from app.cashflow.keys import cp_key, naming_words, text_key
 from app.core.calc.budget import (
     HISTORY_MONTHS,
     WINDOW_MONTHS,
@@ -43,7 +43,7 @@ from app.core.calc.cashflow import (
 )
 from app.core.calc.loan_links import loan_dues
 from app.core.calc.loans import Schedule
-from app.core.calc.model import CategoryInfo, Direction, FxMissing, FxSeries
+from app.core.calc.model import CategoryInfo, CountedRow, Direction, FxMissing, FxSeries
 from app.core.calc.numeric import ONE, ZERO, calc_context
 from app.core.calc.recurring import SHIFT_DAYS, RecurringSeries, SeriesKey
 from app.core.roles import require_viewer
@@ -130,6 +130,19 @@ class BudgetEstimates:
             return self._series.get(
                 today, lambda: series_of(self._analysis(today, WINDOW_MONTHS, MONTHS))
             )
+
+    def followed(self, actor: Actor) -> dict[str, int]:
+        """`text_key` -> the group whose monthly bill it goes on with, not kept in it yet."""
+        require_viewer(actor)
+        today = self._today()
+        with self._building:
+            found = self._analysis(today, WINDOW_MONTHS, MONTHS).followed
+        if not found:
+            return {}
+        with self._factory() as session:
+            groups = _group_keys(session, self._secret)
+        ids = {key: ident for ident, key in groups.items()}
+        return {text: ids[key] for text, key in found.items() if key in ids}
 
     def single_expenses(self, actor: Actor, since: date, until: date) -> dict[int, Decimal]:
         """What was spent between two days (the last one out) that is no bill, planned item, loan
@@ -311,12 +324,7 @@ class BudgetEstimates:
                     )
                 )
             }
-            groups = {
-                ident: cp_key(self._secret, group_text(ident, created), field="text")
-                for ident, created in session.execute(
-                    select(m.CounterpartyGroup.id, m.CounterpartyGroup.created_at)
-                )
-            }
+            groups = _group_keys(session, self._secret)
             return EstimateInput(
                 today=plan_day,
                 rows=rows,
@@ -331,6 +339,8 @@ class BudgetEstimates:
                 interest_category=keys.get(LOAN_INTEREST_KEY),
                 fees_category=keys.get(BANK_FEES_KEY),
                 groups={text: groups[ident] for text, ident in effective_groups(session).items()},
+                words=_words(rows, counted.texts),
+                told_apart=dismissed_pairs(session),
                 not_recurring=_not_recurring(session),
                 yearly_categories=_with_children(
                     counted.categories, {keys[k] for k in YEARLY_KEYS if k in keys}
@@ -344,6 +354,26 @@ class BudgetEstimates:
                 specials=_special_answers(session),
                 one_offs=one_offs,
             )
+
+
+def _group_keys(session: Session, secret: bytes) -> dict[int, str]:
+    return {
+        ident: cp_key(secret, group_text(ident, created), field="text")
+        for ident, created in session.execute(
+            select(m.CounterpartyGroup.id, m.CounterpartyGroup.created_at)
+        )
+    }
+
+
+def _words(
+    rows: Sequence[CountedRow], texts: Mapping[int, tuple[str | None, str | None]]
+) -> dict[str, tuple[str, ...]]:
+    """text_key -> the words that name it, to compare them (SPEC 16.3.15). Only in memory."""
+    out: dict[str, tuple[str, ...]] = {}
+    for r in rows:
+        if r.text_key is not None and r.text_key not in out and r.movement_id in texts:
+            out[r.text_key] = naming_words(*texts[r.movement_id])
+    return out
 
 
 def _with_children(categories: dict[int, CategoryInfo], wanted: set[int]) -> frozenset[int]:

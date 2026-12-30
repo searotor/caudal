@@ -2,7 +2,7 @@
 
 Caudal avisa cuando un dato falta, no cuadra o necesita que lo mires. Este capítulo reúne los avisos de la
 interfaz, con su texto exacto, y explica dónde sale cada uno, qué significa y qué puedes hacer. Describe la versión
-`1.1.1`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
+`1.1.2`. Las letras «N» y «…» ocupan el lugar de un número, un nombre o una fecha.
 
 Un aviso no cambia tus datos: Caudal te lo muestra y decides tú. Hay tres clases:
 
@@ -43,6 +43,7 @@ Cada aviso enlaza con la pantalla donde se resuelve. Si trata de instrumentos, p
 | «Hay N precios pendientes de revisión.» | Resumen, recuadro **Avisos** | Un precio nuevo se aleja más de un 25 % del anterior. No se usa mientras no decidas. | **Hay que actuar.** Compáralo con la fuente y acéptalo o descártalo en **Precios por revisar**. Ver [Precios en revisión](07-prices.md#precios-en-revisión). |
 | «Hay N importaciones esperando en la vista previa.» | Resumen, recuadro **Avisos** | Subiste un fichero y no lo confirmaste ni lo descartaste. No se ha guardado ningún movimiento suyo. | **Hay que actuar.** Ábrelo en **Datos > Importar**, en el historial, y confirma o descarta. |
 | «Hay N fuentes de precios con fallos.» | Resumen, recuadro **Avisos** | El último intento de descarga de esa fuente falló. Se sigue usando el último precio bueno. | **Revisar.** Espera un día. Si sigue, mira el código en la ficha del instrumento y consulta [Un precio no se actualiza](16-troubleshooting.md#un-precio-no-se-actualiza). |
+| «N instrumentos no se actualizan porque su proveedor de precios está desactivado.» | Resumen, recuadro **Avisos** | Tienen fuente, pero su proveedor está apagado. | **Hay que actuar.** Actívalo en **Sistema > Proveedores de precios**, o pon otra fuente. |
 | «Hay N conciliaciones con diferencias pendientes.» | Resumen, recuadro **Avisos** | La última comprobación de una cuenta con el banco no cuadra. | **Hay que actuar.** Ábrela en **Datos > Conciliación** y sigue [Resolver una diferencia](06-reconciliation.md#resolver-una-diferencia). |
 | «Se acerca una revisión de tipo.» | Resumen, lista y ficha del préstamo | Faltan menos días de los que pusiste en el préstamo para avisarte de su revisión de tipo. | **Informativo.** Cuando la entidad te comunique el tipo, anótalo en la pestaña **Revisiones**. |
 | «Ha pasado una revisión de tipo sin el valor del índice; se mantiene el tipo anterior.» | Resumen, lista y ficha del préstamo | La fecha de la revisión ya pasó y no has escrito el índice ni el tipo nuevo. Las cuotas y la deuda se calculan con el anterior. | **Hay que actuar.** Anota la revisión. Ver [Revisiones de tipo](20-loans.md#revisiones-de-tipo). |
@@ -90,10 +91,15 @@ Es la lista de tareas. Cada línea enlaza con la pantalla donde se resuelve.
 | «Sin precio: valorada con la última operación» | Ficha del instrumento | No hay ningún precio y se usa el de tu última compra o venta. | **Hay que actuar.** Asocia un proveedor o escribe un precio. |
 | «Tipo de cambio antiguo» | Ficha del instrumento | El tipo de cambio tiene más de 7 días. | **Revisar.** Activa el Banco Central Europeo en **Sistema > Proveedores de precios**, o espera a la siguiente descarga. Ver [Precios](07-prices.md). |
 | «Con fallos»<br>«Sin fuente» | Carteras, columna **Fuente de precios** | «Con fallos»: todas las fuentes del instrumento fallan. «Sin fuente»: no tiene ninguna. | **Revisar.** Usa los filtros de la parte superior para verlos juntos. Un instrumento sin fuente admite precios a mano o por CSV. |
+| «Proveedor desactivado»<br>«Precio antiguo» | Carteras, columna **Fuente de precios** | «Proveedor desactivado»: nadie descarga sus precios. «Precio antiguo»: la fuente contesta, pero sin precios recientes. | **Revisar.** Activa el proveedor. Si el precio es antiguo, espera unos días o añade una segunda fuente. |
 | «Pendiente de confirmación» | Ficha del instrumento, **Fuentes de precios** | Hay una fuente propuesta que no se usa hasta que un administrador la confirma. | **Hay que actuar.** Comprueba que es el mismo producto y la misma divisa, y confírmala. |
 | «N precios saltan más de un 25 por ciento y esperan tu revisión en la página de su instrumento.» | Tras descargar precios | Esos precios se guardan aparte y no se usan. | **Hay que actuar.** Revísalos en la ficha de cada instrumento. |
 | «Algunos proveedores han fallado:»<br>«Se alcanzó el límite diario de peticiones de:» | Tras descargar precios | El proveedor no respondió bien, o has llegado al máximo diario de peticiones. | **Informativo.** Vuelve a probar mañana. El límite está en **Proveedores de precios**. |
-| «No hay precios nuevos: ya se preguntó hoy a los proveedores por estos instrumentos, o no tienen nada más reciente.» | Tras descargar precios | Ya tienes lo último que ofrecen. | **Informativo.** Nada. |
+| «No hay precios nuevos: los proveedores han contestado, pero no tienen nada más reciente.» | Tras descargar precios | Ya tienes lo último que ofrecen. | **Informativo.** Nada. |
+| «No se ha descargado ningún precio: no se ha podido preguntar a ningún proveedor.» | Tras descargar precios | Debajo dice el motivo de cada proveedor. | **Revisar.** Mira las tres filas siguientes. |
+| «No se ha preguntado porque el proveedor está desactivado. Actívalo en Sistema > Proveedores de precios: …» | Tras descargar precios | El proveedor está apagado, o Caudal lo apagó porque rechazó la clave. | **Hay que actuar.** Actívalo; si rechazó la clave, escríbela otra vez. |
+| «Todavía no se pregunta por algunos instrumentos porque ha fallado varias veces seguidas: …» | Tras descargar precios | Caudal espera unos días antes de insistir. | **Revisar.** Mira el fallo en la ficha del instrumento. |
+| «No se vuelve a preguntar hoy, para dejar peticiones a la descarga diaria: …» | Tras descargar precios | Quedan pocas peticiones de tu plan. | **Informativo.** La descarga diaria preguntará. |
 | «Nada que descargar: un instrumento solo se descarga con una fuente de precios confirmada y activa, y con una posición abierta o en la lista de seguimiento.» | Tras descargar precios | Ningún instrumento cumple las condiciones para descargarse. | **Revisar.** Confirma una fuente, o pon el instrumento en seguimiento. |
 | «La descarga de precios está desactivada. Actívala en los ajustes.» | Tras descargar precios | La descarga está apagada en Ajustes. | **Hay que actuar.** Actívala si quieres precios automáticos. |
 | «Interfaz no oficial»<br>«Sin clave» | **Proveedores de precios** | El proveedor no ofrece una interfaz oficial y puede dejar de funcionar, o exige una clave que no has puesto. | **Informativo.** Escribe la clave si vas a usarlo. |

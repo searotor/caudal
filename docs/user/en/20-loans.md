@@ -95,7 +95,9 @@ Nothing is linked until you accept it. Once linked:
 
 - the credit of a **disbursement** no longer counts as income, because it is money of the loan. You do not have to give
   it a category;
-- of the charges of an **early repayment**, whole or partial, only the interest and the fee count as expense.
+- of the charges of an **early repayment**, whole or partial, only the interest and the fee count as expense;
+- none of them, nor the linked payments, shows as **Uncategorized**: **Movements** says **Not needed** and why. You can still
+  give them a category.
 
 **Choose others** replaces the linked movements and **Undo** removes the link of all those of that event. A linked disbursement
 or early repayment cannot be deleted until you undo its link.

@@ -882,3 +882,46 @@ def test_a_trip_leaves_the_category_of_its_movements() -> None:
     data = book("2025-06-15", rows, one_offs=[trip])
     ended = month_pace(PaceInput(data, date(2025, 6, 1), date(2025, 7, 3)))
     assert ended.one_offs[0].closing == 400
+
+
+# ---------------------------------------------------------------- extraordinary income (1.1.2)
+
+
+def test_marked_income_is_in_no_figure_of_the_month() -> None:
+    """A salary of 2000 on the 28th and 5000 of an inheritance on 5 June, of the same payer or
+    not. June still expects 2000: before the mark, 7000."""
+    past = every_month("2025-01-01", 5, 28, "2000", SALARY, "job")
+    for payer in ("job", "heir"):
+        plain = row("2025-06-05", "5000", SALARY, payer)
+        marked = replace(plain, extraordinary=True)
+        found = pace("2025-06-10", [*past, marked])
+        assert (found.income.spent, found.income.closing, found.income.budget) == (0, 2000, 2000)
+        assert found.extra_income == 5000
+        assert [x.movement_id for x in found.movements if x.extraordinary] == [marked.movement_id]
+        assert [r.amount for r in found.pending] == [2000]  # it did not pay the salary
+        # nor is it in any of the months to come
+        year = estimate(book("2025-06-10", [*past, marked]))
+        assert {year.total(x, "income") for x in year.months} == {D(2000)}
+        later = estimate(book("2025-07-10", [*past, marked]))
+        assert later.total(date(2025, 8, 1), "income") == 2000
+    assert pace("2025-06-10", [*past, plain]).income.closing == 7000
+
+
+def test_marked_income_that_was_planned_is_in_the_plan() -> None:
+    past = every_month("2025-01-01", 5, 28, "2000", SALARY, "job")
+    marked = row("2025-06-05", "5000", SALARY, "heir", extraordinary=True)
+    planned = item(1, "5000", "2025-06-05", "none", direction="income", category_id=SALARY)
+    found = pace(
+        "2025-06-10", [*past, marked], items=[planned],
+        item_links={marked.movement_id: (1, date(2025, 6, 5))},
+    )  # fmt: skip
+    assert (found.income.spent, found.income.closing, found.extra_income) == (5000, 7000, 0)
+
+
+def test_a_salary_that_varies_is_not_its_highest_month_for_ever() -> None:
+    """1500, 1900, 1600, 1850, none in November and 3400 with the extra pay of December: the
+    middle one is 1850. With the last charge, 3400 every month."""
+    amounts = {7: "1500", 8: "1900", 9: "1600", 10: "1850", 12: "3400"}
+    rows = [row(date(2025, n, 28), amount, SALARY, "job") for n, amount in amounts.items()]
+    found = estimate(book("2026-01-10", rows))
+    assert {found.total(x, "income") for x in found.months} == {D(1850)}

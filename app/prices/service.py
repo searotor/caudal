@@ -9,7 +9,7 @@ import asyncio
 import logging
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -34,6 +34,7 @@ from app.prices.types import (
     FxProvider,
     FxQuote,
     InstrumentRef,
+    NotAsked,
     PriceProvider,
     PriceQuote,
     ProviderAuthError,
@@ -48,6 +49,7 @@ _log = logging.getLogger("caudal.prices")
 RELOAD_BUSINESS_DAYS = 5  # corrections window (SPEC 7.5)
 FAILURES_BEFORE_BACKOFF = 5
 MAX_BACKOFF_DAYS = 30
+JOB_WINDOW_MINUTES = 30  # the random window of the daily job (`app.prices.scheduler`)
 WATCH_HISTORY_DAYS = 365
 BACKFILL_SLACK_DAYS = 7  # a first movement this close to the oldest price is not a gap
 FX_MARGIN_DAYS = 10
@@ -98,6 +100,11 @@ class _Run:
     budget_exhausted: set[str] = field(default_factory=set)
     disabled_by_auth: set[str] = field(default_factory=set)
     history: bool = False  # the one-off history button: past the once-a-day rule
+    manual: bool = False  # a button: it may ask again what was already asked today
+    asked: int = 0  # requests for prices sent to the providers (without retries)
+    # a button that asks again leaves this many requests of each provider for the daily job
+    reserve: Mapping[str, int] = field(default_factory=dict)
+    not_asked: dict[str, NotAsked] = field(default_factory=dict)
     changed: dict[int, date] = field(default_factory=dict)  # instrument -> earliest change
 
     def touch(self, instrument_id: int, on: date) -> None:
@@ -117,6 +124,14 @@ def instrument_ref(ins: m.Instrument) -> InstrumentRef:
     )
 
 
+def _waits(src: m.InstrumentPriceSource, today: date) -> bool:
+    """It failed several times in a row, and the wait until the next request is not over."""
+    over = src.consecutive_failures - FAILURES_BEFORE_BACKOFF
+    if over < 0 or src.last_attempt_on is None:
+        return False
+    return (today - src.last_attempt_on).days < min(2**over, MAX_BACKOFF_DAYS)
+
+
 class SqlPriceService:
     def __init__(
         self,
@@ -127,20 +142,33 @@ class SqlPriceService:
         today: Callable[[], date] | None = None,
         providers: Sequence[type[PriceProvider]] = PROVIDERS,
         fx_providers: Sequence[type[FxProvider]] = FX_PROVIDERS,
+        now: Callable[[], datetime] | None = None,
     ) -> None:
+        """`now` is the time of the household, to know whether the daily job is still to come;
+        with a fixed `today` and no `now`, it is until it runs."""
         self._factory = factory
         self._http = http
         self._keys = keys
         self._today = today or cfg.local_today_factory(factory)
+        self._now = now or (self._local_now if today is None else None)
         self._providers: dict[str, PriceProvider] = {p.id: p(http) for p in providers}
         self._fx: dict[str, FxProvider] = {p.id: p(http) for p in fx_providers}
         # Last "download now" press: one key for the whole portfolio (None), one per instrument.
         self._last_manual_refresh: dict[int | None, datetime] = {}
         self._lock = asyncio.Lock()
+        # What the daily job has asked, and on which day. Kept apart from `last_attempt_on` so that
+        # a button pressed in the morning does not cancel the download of the evening. A restart
+        # forgets it: at worst, one more request each, within the daily budget.
+        self._job_asked: tuple[date, set[tuple[int, str]]] = (date.min, set())
+        self._job_done: date | None = None  # the last day the job got to its end
         # (instrument, provider) -> (monotonic time, {symbol: currency}) of the last resolve
         self._candidates: dict[tuple[int, str], tuple[float, dict[str, str | None]]] = {}
 
     # ------------------------------------------------------------------ helpers
+
+    def _local_now(self) -> datetime:
+        with self._factory() as session:
+            return datetime.now(cfg.zone(session))
 
     def _key(self, provider_id: str) -> ApiKey | None:
         return self._keys.get(provider_id) if self._keys is not None else None
@@ -154,11 +182,14 @@ class SqlPriceService:
             session.flush()
         return row
 
-    def _take_budget(self, provider: str, budget: int, run: _Run, n: int = 1) -> bool:
+    def _take_budget(
+        self, provider: str, budget: int, run: _Run, n: int = 1, *, keep: int = 0
+    ) -> bool:
         """Reserve `n` requests of today's budget (committed before any request is sent).
 
         The budget is the provider's code ceiling or the lower figure the administrator set
-        for a small plan (`provider_daily_budget`).
+        for a small plan (`provider_daily_budget`). With `keep`, it refuses to go into the last
+        `keep` requests: they are for the daily job.
         """
         with self._factory.begin() as session:
             if provider in PROVIDER_IDS:
@@ -166,6 +197,9 @@ class SqlPriceService:
             usage = self._usage(session, provider, run.today)
             if usage.requests + n > budget:
                 run.budget_exhausted.add(provider)
+                return False
+            if usage.requests + n > budget - keep:
+                run.not_asked[provider] = "kept"
                 return False
             usage.requests += n
         return True
@@ -200,7 +234,7 @@ class SqlPriceService:
     # ------------------------------------------------------------------ eligibility
 
     @staticmethod
-    def _open_units(session: Session, until: date) -> dict[int, Decimal]:
+    def open_units(session: Session, until: date) -> dict[int, Decimal]:
         totals: dict[int, Decimal] = defaultdict(Decimal)
         stmt = select(NotNullable(m.Movement.instrument_id), NotNullable(m.Movement.units)).where(
             m.Movement.instrument_id.is_not(None),
@@ -267,14 +301,20 @@ class SqlPriceService:
             enabled = cfg.enabled_providers(session)
             if not manual:
                 enabled -= cfg.manual_only_providers(session)
-            run = _Run(today=today, enabled=enabled, history=history)
+            by_hand_only = cfg.manual_only_providers(session)
+            run = _Run(today=today, enabled=enabled, history=history, manual=manual)
+        job_to_come = manual and self._job_to_come(today)
         plan: list[tuple[int, list[tuple[str, str, int]], date, date]] = []
         try:
             if instrument_ids is None:  # one instrument's button leaves the rates to "all"
-                await self._refresh_fx(until, run)
+                await self._refresh_fx(until, run, keep=1 if job_to_come else 0)
             plan = self._plan(until, instrument_ids, history=history)
+            if job_to_come and not history:
+                run.reserve = self._job_reserve(until, today, enabled - by_hand_only)
             for instrument_id, sources, start, end in plan:
                 await self._refresh_instrument(instrument_id, sources, start, end, run)
+            if not manual and instrument_ids is None:
+                self._job_done = today
         finally:
             # Also on timeout or cancellation: every committed price invalidates the cache.
             self._invalidate(run)
@@ -288,6 +328,8 @@ class SqlPriceService:
             budget_exhausted=frozenset(run.budget_exhausted),
             disabled_by_auth=frozenset(run.disabled_by_auth),
             instruments=len(plan),
+            asked=run.asked,
+            not_asked=dict(run.not_asked),
         )
         total = sum(run.fetched.values())
         log_event(
@@ -309,8 +351,9 @@ class SqlPriceService:
         Without `instrument_id` it downloads every instrument and the exchange rates (the
         portfolio button); with it, only that instrument (the button of its page): pressing
         several in a row must not spend the daily budget of the ECB. The two limits are separate,
-        so downloading several funds one after another is not held back, while the per-provider
-        daily rules (one request per instrument and day, the daily budget) still apply.
+        so downloading several funds one after another is not held back, while the daily budget of
+        each provider still applies. A button asks again what was already asked today (the price
+        may have come out since), except with the requests that the daily job still needs.
         """
         if instrument_id is not None:
             with self._factory.begin() as session:
@@ -329,6 +372,39 @@ class SqlPriceService:
         ids = None if instrument_id is None else frozenset({instrument_id})
         return await self.refresh(until, instrument_ids=ids, manual=True, history=history)
 
+    def _job_to_come(self, today: date) -> bool:
+        """The daily job of today has not run yet: neither here nor before a restart."""
+        if self._job_done == today:
+            return False
+        if self._now is None:
+            return True
+        with self._factory() as session:
+            hour, minute = cfg.daily_job_time(session)
+        now = self._now()
+        latest = 60 * hour + minute + JOB_WINDOW_MINUTES
+        return 60 * now.hour + now.minute <= latest
+
+    def _job_reserve(self, until: date, today: date, providers: frozenset[str]) -> dict[str, int]:
+        """Requests the daily job may still need today from each provider."""
+        done = self._asked_by_job(today)
+        out: dict[str, int] = defaultdict(int)
+        plan = self._plan(until, None)
+        with self._factory.begin() as session:
+            for instrument_id, sources, _start, _end in plan:
+                for provider_id, _symbol, _priority in sources:
+                    if (
+                        provider_id in providers
+                        and (instrument_id, provider_id) not in done
+                        and not _waits(self._source_row(session, instrument_id, provider_id), today)
+                    ):
+                        out[provider_id] += 1
+        return out
+
+    def _asked_by_job(self, today: date) -> set[tuple[int, str]]:
+        if self._job_asked[0] != today:
+            self._job_asked = (today, set())
+        return self._job_asked[1]
+
     def _plan(
         self, until: date, instrument_ids: frozenset[int] | None, *, history: bool = False
     ) -> list[tuple[int, list[tuple[str, str, int]], date, date]]:
@@ -340,7 +416,7 @@ class SqlPriceService:
         ``history`` (the one-off button, SPEC 7.5) also asks the instruments no longer held, from
         their first to their last movement, for the past evolution."""
         with self._factory.begin() as session:
-            units = self._open_units(session, until)
+            units = self.open_units(session, until)
             first = self._first_movement(session)
             last_move = self._last_movement(session) if history else {}
             stmt = select(m.Instrument).where(
@@ -418,15 +494,18 @@ class SqlPriceService:
             return False
         with self._factory.begin() as session:
             src = self._source_row(session, instrument_id, provider)
-            if src.last_attempt_on == run.today and not run.history:
-                return False  # at most one request per instrument, provider and day
-            if src.consecutive_failures >= FAILURES_BEFORE_BACKOFF and src.last_attempt_on:
-                wait = min(
-                    2 ** (src.consecutive_failures - FAILURES_BEFORE_BACKOFF), MAX_BACKOFF_DAYS
-                )
-                if (run.today - src.last_attempt_on).days < wait:
-                    return False
+            if not run.manual and (instrument_id, provider) in self._asked_by_job(run.today):
+                return False  # the job: at most one request per instrument, provider and day
+            if _waits(src, run.today):
+                run.not_asked.setdefault(provider, "waiting")
+                return False
         return True
+
+    def _keep(self, instrument_id: int, provider: str, run: _Run) -> int:
+        """What a button leaves for the daily job when it asks the same again on the same day."""
+        with self._factory.begin() as session:
+            asked = self._source_row(session, instrument_id, provider).last_attempt_on
+        return run.reserve.get(provider, 0) if asked == run.today else 0
 
     async def _fetch_source(
         self,
@@ -454,11 +533,17 @@ class SqlPriceService:
             start = max(start, until - timedelta(days=provider.max_history_days))
         if start > until:
             return None  # nothing to ask (a sold instrument already priced up to its end)
-        if not self._take_budget(provider_id, provider.daily_request_budget, run):
+        keep = self._keep(instrument_id, provider_id, run)
+        if not self._take_budget(provider_id, provider.daily_request_budget, run, keep=keep):
             return None
+        run.asked += 1
+        if not run.manual:
+            self._asked_by_job(run.today).add((instrument_id, provider_id))
         sent_before = self._http.requests_sent
         with self._factory.begin() as session:
-            self._source_row(session, instrument_id, provider_id).last_attempt_on = run.today
+            src = self._source_row(session, instrument_id, provider_id)
+            again = src.last_attempt_on == run.today and src.consecutive_failures > 0
+            src.last_attempt_on = run.today
             currency = session.get(m.Instrument, instrument_id).currency  # type: ignore[union-attr]
         error: str | None = None
         quotes: list[PriceQuote] = []
@@ -487,7 +572,8 @@ class SqlPriceService:
                 if quotes:
                     src.last_ok_on = max(q.on for q in quotes)
             else:
-                src.consecutive_failures += 1
+                if not again:  # one a day: insisting with a button must not stop the daily job
+                    src.consecutive_failures += 1
                 src.last_error = error
         self._charge_extra(provider_id, run, sent_before, 1)
         if error == "E_PROVIDER_QUOTA":
@@ -591,6 +677,8 @@ class SqlPriceService:
         until: date,
         run: _Run,
     ) -> None:
+        if run.manual and not any(provider in run.enabled for provider, *_ in sources):
+            run.not_asked.update({provider: "disabled" for provider, *_ in sources})
         primary, fallbacks = sources[0], sources[1:]
         provider_id, symbol, priority = primary
         start = self._range_start(instrument_id, provider_id, first)
@@ -599,9 +687,13 @@ class SqlPriceService:
             self._write(instrument_id, provider_id, priority, quotes, run)
         if not fallbacks:
             return  # no implicit fallback: nothing else learns this instrument (D-19)
-        # Gaps only (D-19, PRE-D2): when the primary answered, the days after its last quote are
-        # not gaps yet (a fund's value comes a day later); they are when it failed.
-        end = max(q.on for q in quotes) if quotes else until
+        # Gaps only (D-19, PRE-D2): when the primary answered, today is not a gap yet (a fund's
+        # value comes a day later), but an earlier business day is: a primary that answers with
+        # late prices must not leave the instrument without them (1.1.2). Its own price replaces
+        # the one of the fallback when it comes.
+        end = until
+        if quotes:
+            end = max(minus_business_days(until, 1), *(q.on for q in quotes))
         missing = self._missing(instrument_id, start, end)
         for fb_provider, fb_symbol, fb_priority in fallbacks:
             missing = self._not_asked(instrument_id, fb_provider, missing)
@@ -618,18 +710,23 @@ class SqlPriceService:
             missing = self._missing(instrument_id, start, end)
 
     def _not_asked(self, instrument_id: int, provider_id: str, days: list[date]) -> list[date]:
-        """Drop days a fallback was already asked about (a holiday stays a gap; ask once)."""
+        """Drop days a fallback was already asked about (a holiday stays a gap; ask once). The
+        days after the newest price of all are no holiday: nobody has published them yet, and a
+        fallback may be late as well (1.1.2)."""
+        if not days:
+            return days
         with self._factory.begin() as session:
             src = self._source_row(session, instrument_id, provider_id)
             asked, ok = src.last_attempt_on, src.last_error is None
-        if asked is None or not ok:
+            newest = self._newest_price_date(session, instrument_id, date.max)
+        if asked is None or not ok or newest is None:
             return days
-        known = minus_business_days(asked, 2)  # late values: keep the last two business days
+        known = min(newest, minus_business_days(asked, 2))  # late values: the last two days too
         return [d for d in days if d > known]
 
     # ------------------------------------------------------------------ exchange rates
 
-    async def _refresh_fx(self, until: date, run: _Run) -> None:
+    async def _refresh_fx(self, until: date, run: _Run, *, keep: int = 0) -> None:
         with self._factory.begin() as session:
             base = cfg.base_currency(session)
             currencies = {
@@ -682,7 +779,7 @@ class SqlPriceService:
             start = (needed if behind else min(stored[c][1] for c in currencies)) - margin
             if start > until:
                 continue
-            if not self._take_budget(fx_id, provider.daily_request_budget, run):
+            if not self._take_budget(fx_id, provider.daily_request_budget, run, keep=keep):
                 continue
             sent_before = self._http.requests_sent
             try:

@@ -7,7 +7,7 @@ import asyncio
 import json
 import os
 import time
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -23,7 +23,7 @@ from app.prices import settings as cfg
 from app.prices.keys import FileProviderKeyStore, KeyStoreError
 from app.prices.price_csv import PriceCsvImporter
 from app.prices.scheduler import DailyJob
-from app.prices.service import ServiceError, SqlPriceService
+from app.prices.service import ServiceError, SqlPriceService, business_days
 from app.prices.types import ApiKey, RefreshReport
 from tests.prices.fakes import FakeMarket, Series
 from tests.prices.test_service import (
@@ -300,9 +300,9 @@ def test_refresh_now_of_one_instrument_asks_only_for_it(
     assert mk.count("ecb.europa.eu") == ecb  # one instrument's button asks for no rates
     calls = mk.count("query1.finance.yahoo.com")
     everything = run(svc.refresh_now(TODAY))
-    assert everything.instruments == 2
-    # Both were already asked today: no new request (one per instrument, provider and day).
-    assert mk.count("query1.finance.yahoo.com") == calls
+    assert (everything.instruments, everything.asked) == (2, 2)
+    # Both were already asked today: a button asks again, the price may have come out since.
+    assert mk.count("query1.finance.yahoo.com") == calls + 2
     with pytest.raises(ServiceError) as e:
         run(svc.refresh_now(TODAY))
     assert e.value.code == "E_REFRESH_TOO_SOON"
@@ -383,12 +383,183 @@ def test_fallback_fills_a_gap_once_and_does_not_ask_again_for_it(
     svc, etf = _etf_with_fallback(factory, mk)
     run(svc.refresh(TODAY))
     assert mk.count("eodhd.com") == 1
+    for on in (date(2026, 1, 1), date(2026, 1, 2)):  # the primary goes on, up to date
+        mk.yahoo["QZETF1.DE"].prices[on] = D("101")
     for day in (date(2026, 1, 2), date(2026, 1, 5)):
         mk.requests.clear()
         svc._today = lambda day=day: day
         run(svc.refresh(day))
         assert mk.count("eodhd.com") == 0
     assert hole not in prices(factory, etf)
+
+
+def test_a_late_primary_does_not_leave_the_instrument_without_prices(
+    factory: sessionmaker[Session],
+) -> None:
+    """1.1.2. The primary answers, but its last value is of four business days ago: the second one
+    is asked for the days after it, and gives way as soon as the primary has them."""
+    late = {d: v for d, v in SERIES.items() if d < date(2025, 12, 24)}
+    mk = market()
+    mk.yahoo["QZETF1.DE"] = Series("EUR", dict(late), isin=ISIN_ETF)
+    mk.eodhd["QZFIC0000113.XETRA"] = Series("EUR", {d: v + 1 for d, v in SERIES.items()},
+                                            isin=ISIN_ETF)  # fmt: skip
+    svc, etf = _etf_with_fallback(factory, mk)
+    run(svc.refresh(TODAY))
+    got = prices(factory, etf)
+    missing = [d for d in SERIES if date(2025, 12, 24) <= d < TODAY]
+    assert missing
+    assert all(got[d].price == SERIES[d] + 1 for d in missing)
+    assert all(got[d].price == SERIES[d] for d in late if d in got)
+    mk.yahoo["QZETF1.DE"].prices.update({d: SERIES[d] for d in missing})
+    svc._today = lambda: TODAY + timedelta(days=1)
+    run(svc.refresh(TODAY + timedelta(days=1)))
+    got = prices(factory, etf)
+    assert all(got[d].price == SERIES[d] for d in missing)
+
+
+# ---------------------------------------------------------------------- the button (1.1.2)
+
+
+def test_a_button_in_the_morning_does_not_cancel_the_job_of_the_evening(
+    factory: sessionmaker[Session],
+) -> None:
+    ids = seed(factory, watch=True)
+    enable(factory, "yahoo")
+    mk = market()
+    mk.yahoo["QZETF1.DE"] = Series(
+        "EUR", {d: v for d, v in SERIES.items() if d < TODAY}, isin=ISIN_ETF
+    )
+    svc = service(factory, mk)
+    confirm(svc, ids["etf"], "yahoo", "QZETF1.DE", 1)
+    assert run(svc.refresh_now(TODAY)).asked == 1
+    assert TODAY not in prices(factory, ids["etf"])
+    mk.yahoo["QZETF1.DE"].prices[TODAY] = SERIES[TODAY]  # it comes out in the afternoon
+    assert run(svc.refresh(TODAY)).asked == 1
+    assert prices(factory, ids["etf"])[TODAY].price == SERIES[TODAY]
+    assert run(svc.refresh(TODAY)).asked == 0  # the job itself, once a day
+
+
+def test_a_repeated_button_leaves_the_requests_of_the_job(factory: sessionmaker[Session]) -> None:
+    """A daily limit of three: the first press spends one, the second one, and the last one is
+    for the job."""
+    ids = seed(factory, watch=True)
+    enable(factory, "yahoo")
+    with factory.begin() as s:
+        cfg.set_daily_budget(s, "yahoo", 3, ADMIN)
+    mk = market()
+    svc = service(factory, mk)
+    confirm(svc, ids["etf"], "yahoo", "QZETF1.DE", 1)
+    assert usage(factory, "yahoo") == 0
+    for asked, reason in ((1, {}), (1, {}), (0, {"yahoo": "kept"})):
+        svc._last_manual_refresh.clear()  # not the five minutes, which are another rule
+        report = run(svc.refresh_now(TODAY))
+        assert (report.asked, dict(report.not_asked)) == (asked, reason)
+        assert report.budget_exhausted == frozenset()
+    assert run(svc.refresh(TODAY)).asked == 1
+    svc._last_manual_refresh.clear()
+    assert run(svc.refresh_now(TODAY)).budget_exhausted == {"yahoo"}
+
+
+def test_a_button_says_why_nothing_was_asked(factory: sessionmaker[Session]) -> None:
+    ids = seed(factory, watch=True)
+    enable(factory, "yahoo")
+    mk = market()
+    svc = service(factory, mk)
+    confirm(svc, ids["etf"], "yahoo", "QZETF1.DE", 1)
+    with factory.begin() as s:
+        cfg.disable_provider(s, "yahoo", ADMIN)
+    report = run(svc.refresh_now(TODAY))
+    assert (report.asked, dict(report.not_asked)) == (0, {"yahoo": "disabled"})
+    assert dict(run(svc.refresh(TODAY)).not_asked) == {}  # the job says nothing
+    enable(factory, "yahoo")
+    with factory.begin() as s:
+        row = s.get(m.InstrumentPriceSource, (ids["etf"], "yahoo"))
+        assert row is not None
+        row.consecutive_failures, row.last_attempt_on = 6, TODAY - timedelta(days=1)
+    svc._last_manual_refresh.clear()
+    assert dict(run(svc.refresh_now(TODAY)).not_asked) == {"yahoo": "waiting"}
+
+
+def test_a_fallback_that_is_late_too_is_asked_again(factory: sessionmaker[Session]) -> None:
+    """The primary is stuck and the fallback publishes three business days later: each day comes
+    in the end, and none is taken for a holiday before it is published."""
+    mk = market()
+    mk.today = date(2026, 1, 20)
+    stuck = {d: v for d, v in SERIES.items() if d < date(2025, 12, 24)}
+    mk.yahoo["QZETF1.DE"] = Series("EUR", stuck, isin=ISIN_ETF)
+    mk.eodhd["QZFIC0000113.XETRA"] = Series("EUR", {}, isin=ISIN_ETF)
+    late = mk.eodhd["QZFIC0000113.XETRA"].prices
+    late.update({d: D("90") for d in SERIES if d < date(2025, 12, 24)})
+    svc, etf = _etf_with_fallback(factory, mk)
+    days = business_days(date(2025, 12, 24), date(2026, 1, 20))
+    for n, day in enumerate(days):
+        if day < TODAY:
+            continue
+        late.update({d: D("90") for d in days[: n - 2]})
+        svc._today = lambda day=day: day
+        run(svc.refresh(day))
+    got = prices(factory, etf)
+    assert all(d in got for d in days[:-3])
+
+
+def test_insisting_with_the_button_does_not_stop_the_job(factory: sessionmaker[Session]) -> None:
+    """Five presses while the provider fails are one failure of the day, not five."""
+    ids = seed(factory, watch=True)
+    enable(factory, "yahoo")
+    mk = market()
+    mk.override = lambda request: httpx.Response(500)
+    svc = service(factory, mk)
+    confirm(svc, ids["etf"], "yahoo", "QZETF1.DE", 1)
+    for _ in range(6):
+        svc._last_manual_refresh.clear()
+        run(svc.refresh_now(TODAY))
+    with factory() as s:
+        row = s.get(m.InstrumentPriceSource, (ids["etf"], "yahoo"))
+        assert row is not None
+        assert row.consecutive_failures == 1
+    mk.override = None
+    assert run(svc.refresh(TODAY)).asked == 1
+    assert prices(factory, ids["etf"])
+
+
+def test_nothing_is_kept_once_the_job_has_run(factory: sessionmaker[Session]) -> None:
+    """Also when it ran before a restart: then the time of the job says it."""
+    ids = seed(factory, watch=True)
+    enable(factory, "yahoo")
+    with factory.begin() as s:
+        cfg.set_daily_budget(s, "yahoo", 3, ADMIN)
+    mk = market()
+    svc = service(factory, mk)
+    confirm(svc, ids["etf"], "yahoo", "QZETF1.DE", 1)
+    assert run(svc.refresh(TODAY)).asked == 1
+    assert run(svc.refresh_now(TODAY)).asked == 1
+    again = service(factory, mk)
+    again._now = lambda: datetime(2026, 1, 2, 23, 5, tzinfo=UTC)  # the job is at 22:30
+    assert run(again.refresh_now(TODAY)).asked == 1
+    again._last_manual_refresh.clear()
+    assert run(again.refresh_now(TODAY)).budget_exhausted == {"yahoo"}
+    assert not again._job_to_come(TODAY)
+    again._now = lambda: datetime(2026, 1, 2, 22, 45, tzinfo=UTC)
+    assert again._job_to_come(TODAY)
+
+
+def test_the_rates_of_the_job_are_kept_too(factory: sessionmaker[Session]) -> None:
+    seed(factory)
+    with factory.begin() as s:
+        s.add(m.Asset(name="Invented boat", asset_class=m.AssetClass.REAL_ESTATE,
+                      subtype=m.AssetSubtype.HOME, currency="NOK",
+                      acquired_on=date(2025, 6, 1), acquisition_price=D(1),
+                      model=m.ValuationModelKind.NONE))  # fmt: skip
+    mk = market()
+    svc = service(factory, mk)
+    for _ in range(12):
+        svc._last_manual_refresh.clear()
+        report = run(svc.refresh_now(TODAY))
+    assert dict(report.not_asked) == {"ecb": "kept"}
+    before = mk.count("data-api.ecb.europa.eu")
+    assert before == 9
+    run(svc.refresh(TODAY))
+    assert mk.count("data-api.ecb.europa.eu") == before + 1
 
 
 # ---------------------------------------------------------------------- reloads

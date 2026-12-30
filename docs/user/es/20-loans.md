@@ -94,7 +94,9 @@ Nada se vincula sin que lo aceptes. Una vez vinculado:
 
 - el abono de una **disposición** deja de contar como ingreso, porque es dinero del préstamo. No hace falta que le pongas
   ninguna categoría;
-- de los cargos de una **amortización** o de una **cancelación**, solo los intereses y la comisión cuentan como gasto.
+- de los cargos de una **amortización** o de una **cancelación**, solo los intereses y la comisión cuentan como gasto;
+- ninguno de ellos, ni las cuotas vinculadas, sale como **Sin categorizar**: en **Movimientos** dice **No hace falta** y por
+  qué. Puedes ponerles una categoría si quieres.
 
 **Elegir otros** sustituye los movimientos vinculados y **Deshacer** quita el vínculo de todos los de ese evento. Una disposición
 o una amortización vinculada no se puede eliminar sin deshacer antes el vínculo.

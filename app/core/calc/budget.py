@@ -25,8 +25,17 @@ from datetime import date, timedelta
 from decimal import Decimal
 from functools import partial
 from itertools import pairwise
+from statistics import median
 from typing import Final, Literal
 
+from app.core.calc.alike import (
+    MonthlyGuess,
+    Pair,
+    dearer_next_charges,
+    follow_groups,
+    joined_bills,
+    monthly_guesses,
+)
 from app.core.calc.cashflow import (
     RECURRENCE_MONTHS,
     add_months,
@@ -46,6 +55,7 @@ from app.core.calc.numeric import ONE, ZERO, in_calc_context
 from app.core.calc.planned_links import MATCH_PAIR_BUDGET, link_relation
 from app.core.calc.recurring import (
     SHIFT_DAYS,
+    VARIABLE_MONTHS,
     RecurringSeries,
     SeriesKey,
     day_gap,
@@ -162,7 +172,11 @@ class EstimateInput:
     interest_category: int | None = None
     fees_category: int | None = None
     groups: Mapping[str, str] = field(default_factory=dict)  # text_key -> key of its group
+    # text_key -> the words that name it, to find the same bill with another text (16.3.15)
+    words: Mapping[str, Sequence[str]] = field(default_factory=dict)
+    told_apart: AbstractSet[Pair] = frozenset()  # texts the user said are not the same
     not_recurring: AbstractSet[tuple[Direction, SeriesKey, str]] = frozenset()  # with currency
+    # when it was said, by the same key: it was not of what has come every month since then
     yearly_categories: AbstractSet[int] = frozenset()  # where one charge may be a yearly one
     ordinary: AbstractSet[int] = frozenset()  # movements the user said are not extraordinary
     months_chosen: Mapping[int, date] = field(default_factory=dict)  # movement -> budget month
@@ -277,6 +291,7 @@ class Estimate:
     unloaded_months: int = 0  # the last ones, left out because an account lacks their end
     truncated: bool = False  # something may count twice: too much alike to look at all of it
     one_offs: tuple[OneOff, ...] = ()  # of those months
+    monthly_guesses: tuple[MonthlyGuess, ...] = ()  # to ask: one bill with several texts?
 
     @in_calc_context
     def total(self, month: date, direction: Direction) -> Money:
@@ -333,7 +348,7 @@ class PaceMovement:
     category_id: int | None  # its own, not that of its line
     direction: Direction
     value: Money
-    extraordinary: bool  # in the contingency line instead of that of its category
+    extraordinary: bool  # in the contingency line, or income apart from the budget
     receipt: bool
 
 
@@ -352,6 +367,7 @@ class MonthPace:
     assumed_loans: tuple[int, ...] = ()  # movements taken for the payment of a loan, not linked
     truncated: bool = False  # as in the estimate
     one_offs: tuple[OneOffPace, ...] = ()
+    extra_income: Money = Decimal(0)  # extraordinary: in the month, and in none of its totals
 
 
 # ---------------------------------------------------------------- the shared analysis
@@ -665,13 +681,30 @@ class Analysis:
         self.truncated = False  # there was too much alike to look for what pays each thing
         self._split_apart()
         self.unloaded = self._unloaded()
-        found = detect_series(
-            [r for r in self.rows if not r.extraordinary],
-            self.month,
-            groups=data.groups,
-            data_until=data.data_until,
-            yearly_categories=data.yearly_categories,
-            months=data.months_chosen,
+        regular = [r for r in self.rows if not r.extraordinary]
+        by_id = {r.movement_id: r for r in regular}
+        found = self._detect(regular)
+        # the next charge of a bill whose texts the user joined, with yet another text
+        self.followed = follow_groups(
+            [r for r in data.rows if not r.extraordinary],
+            found,
+            data.groups,
+            data.words,
+            data.told_apart,
+        )
+        if self.followed:
+            data = replace(data, groups={**data.groups, **self.followed})
+            self.data = replace(self.data, groups=data.groups)
+            found = self._detect(regular)
+        guesses, repeated = monthly_guesses(
+            regular, self.month, found, data.groups, data.words, data.told_apart
+        )
+        bills = [*guesses, *joined_bills(found, data.groups, data.words)]
+        repeated |= dearer_next_charges(
+            [by_id[s.charges[0].movement_id] for s in found if s.possible],
+            bills,
+            {g.movements[-1]: by_id[g.movements[-1]].on for g in bills},
+            data.words,
         )
         self.answers = self._latest_answers()
         self.series = [
@@ -679,6 +712,7 @@ class Analysis:
             for s in found
             if (s.direction, s.key, s.currency) not in data.not_recurring
             and not (s.possible and self._declined(None, s.key[1], s.direction, s.anchors[0].month))
+            and not (s.possible and s.charges[0].movement_id in repeated)
         ]
         self.recurring = {c.movement_id for s in self.series for c in s.charges}
         self.loan_keys: dict[int, set[str]] = defaultdict(set)  # loan -> texts of its charges
@@ -688,6 +722,9 @@ class Analysis:
         self._replace_by_loans()
         self.assumed = self._assume_loans()
         self.covered = self._cover_by_items()
+        # what an item or a loan already counts is no question
+        counted = self.covered | self.assumed
+        self.monthly_guesses = [g for g in guesses if counted.isdisjoint(g.movements)]
         self.once = _Once(self)
         self.extra_pays, possible_pays = self._extra_pays()
         self.extraordinary: dict[int, CountedRow] = {}  # of the window
@@ -700,6 +737,17 @@ class Analysis:
         )
 
     # -- helpers
+
+    def _detect(self, rows: Sequence[CountedRow]) -> list[RecurringSeries]:
+        data = self.data
+        return detect_series(
+            rows,
+            self.month,
+            groups=data.groups,
+            data_until=data.data_until,
+            yearly_categories=data.yearly_categories,
+            months=data.months_chosen,
+        )
 
     def _latest_answers(self) -> dict[AnswerKey, SpecialAnswer]:
         last = add_months(self.month, self.data.months - 1)
@@ -1091,6 +1139,10 @@ class Analysis:
                 whole = sorted(totals)  # one of them has not come for two months
             return min(totals[m] for m in whole[-2:]) / Decimal(s.per_period)
         earlier = [c for c in s.charges if c.on < self.month]
+        if s.direction == "income" and s.variable:
+            # its last one may carry an extra pay: the middle one of the last months does not
+            totals = self._month_totals(s)
+            return median(totals[m] for m in sorted(totals)[-VARIABLE_MONTHS:])
         if s.per_period > 1:
             both = Counter(c.month for c in earlier)
             last = max((m for m, n in both.items() if n == s.per_period), default=None)
@@ -1651,6 +1703,7 @@ def estimate_of(a: Analysis) -> Estimate:
         a.unloaded,
         a.truncated,
         tuple(x for x in data.one_offs if x.month in months),
+        tuple(a.monthly_guesses),
     )
 
 
@@ -1902,6 +1955,17 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
     chosen = data.plan.months_chosen
     past = [r for r in data.plan.rows if r.on <= data.today]
     rows = [r for r in past if r.on >= since or r.movement_id in chosen]
+    # income set apart as extraordinary pays nothing that was expected and is not in the budget,
+    # unless the user planned it
+    gifts = [
+        r
+        for r in rows
+        if r.extraordinary and r.side == "income" and r.movement_id not in data.plan.item_links
+    ]
+    given = {r.movement_id for r in gifts}
+    if given:
+        rows = [r for r in rows if r.movement_id not in given]
+    gifts = [r for r in gifts if a.month_of_row(r) == month]
 
     # what is paid, with the months around: a receipt may be paid in the month before or after
     receipts = a.receipts(add_months(month, -1), month_end(add_months(month, 1)))
@@ -2115,10 +2179,10 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
                 r.category_id,
                 r.side,
                 r.value,
-                r.movement_id in apart,
+                r.movement_id in apart or r.movement_id in given,
                 r.movement_id in paid.movements,
             )
-            for r in here
+            for r in [*here, *gifts]
         ),
         tuple(pending),
         tuple(missing),
@@ -2126,4 +2190,5 @@ def pace_of(a: Analysis, plan: Estimate, month: date, today: date) -> MonthPace:
         tuple(r.movement_id for r in here if r.movement_id in a.assumed),
         a.truncated or paid.truncated,
         tuple(one_offs),
+        sum((r.value for r in gifts), ZERO),
     )

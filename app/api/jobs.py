@@ -141,6 +141,7 @@ class Maintenance:
         indices: IndicesService | None = None,
         expire_copies: Callable[[], None] | None = None,
         save_months: Callable[[], int] | None = None,
+        follow_bills: Callable[[], int] | None = None,
     ) -> None:
         self._factory = factory
         self._daily = daily
@@ -151,6 +152,7 @@ class Maintenance:
         self._indices = indices
         self._expire_copies = expire_copies
         self._save_months = save_months
+        self._follow_bills = follow_bills
 
     async def run(self) -> None:
         await self._daily.run()
@@ -170,13 +172,15 @@ class Maintenance:
             log_event(_log, logging.ERROR, "E_INDEX_JOB", exc_type=type(exc).__name__)
 
     def _keep_months(self) -> None:
-        """The plan of the finished months of the budget (SPEC 16.3.5)."""
-        if self._save_months is None:
-            return
-        try:
-            self._save_months()
-        except Exception as exc:  # noqa: BLE001 - the next run keeps the months that are missing
-            log_event(_log, logging.ERROR, "E_BUDGET_JOB", exc_type=type(exc).__name__)
+        """The new texts of the bills the user joined (SPEC 16.3.15) and the plan of the finished
+        months of the budget (SPEC 16.3.5)."""
+        for job in (self._follow_bills, self._save_months):
+            if job is None:
+                continue
+            try:
+                job()
+            except Exception as exc:  # noqa: BLE001 - the next run does what is missing
+                log_event(_log, logging.ERROR, "E_BUDGET_JOB", exc_type=type(exc).__name__)
 
     def _fill_cache(self) -> None:
         if self._refresh_cache is None:

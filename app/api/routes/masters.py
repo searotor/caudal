@@ -31,7 +31,6 @@ from app.api.routes.common import (
     sv,
 )
 from app.api.routes.instruments import _position_view as _position_view  # the old place of these
-from app.api.routes.instruments import price_state as price_state
 from app.api.routes.lookups import reference_names
 from app.api.routing import route
 from app.cashflow.errors import CashflowDomainError

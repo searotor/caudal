@@ -26,6 +26,7 @@ from app.cashflow.errors import CashflowDomainError
 from app.core.calc.cashflow import add_months, month_end, month_start
 from app.core.calc.extraordinary import suggest_extraordinary
 from app.core.calc.fx_gaps import tolerant_calculator
+from app.core.calc.model import Direction
 from app.core.calc.numeric import calc_context
 from app.core.calc.periods import Period, period_start
 from app.core.calc.reports import (
@@ -850,46 +851,58 @@ class ReportsService:
         with self._factory() as session:
             # The year each expense is compared with, and one more to know if the data is older.
             counted = load_counted(
-                session, self._secret, since=add_months(start, -24), until=month_end(end)
+                session,
+                self._secret,
+                since=add_months(start, -24),
+                until=month_end(end),
+                text_keys=True,
             )
             weights, _ = self._weights(session, AccountQuery())
             decided = set(
                 session.scalars(select(m.Movement.id).where(m.Movement.extraordinary.is_not(None)))
             )
         rows = [r for r in counted.rows if r.account_id in weights]
-        usual = suggest_extraordinary(rows, counted.categories)
-        found: dict[int, dict[str, Any]] = {}
-        for r in rows:
-            if (
-                r.movement_id in usual
-                and r.movement_id not in decided
-                and r.side == "expense"
-                and start <= r.on <= month_end(end)
-                and loaded.filter.weights.get(r.account_id)
-            ):
-                party, concept = counted.texts[r.movement_id]
-                entry = found.setdefault(
-                    r.movement_id,
-                    {
-                        "id": r.movement_id,
-                        "date": r.on,
-                        "category": loaded.full_names.get(r.category_id or 0),
-                        "text": party or concept,
-                        "value": ZERO,
-                        "usual": money(usual[r.movement_id]),
-                    },
-                )
-                entry["value"] += r.value
-        candidates = sorted(found.values(), key=lambda c: (c["date"], c["id"]), reverse=True)
-        for c in candidates:
-            c["value"] = money(c["value"])
+
+        def candidates(side: Direction) -> tuple[list[dict[str, Any]], int]:
+            usual = suggest_extraordinary(rows, counted.categories, side=side)
+            found: dict[int, dict[str, Any]] = {}
+            for r in rows:
+                if (
+                    r.movement_id in usual
+                    and r.movement_id not in decided
+                    and r.side == side
+                    and start <= r.on <= month_end(end)
+                    and loaded.filter.weights.get(r.account_id)
+                ):
+                    party, concept = counted.texts[r.movement_id]
+                    entry = found.setdefault(
+                        r.movement_id,
+                        {
+                            "id": r.movement_id,
+                            "date": r.on,
+                            "category": loaded.full_names.get(r.category_id or 0),
+                            "text": party or concept,
+                            "value": ZERO,
+                            "usual": money(usual[r.movement_id]),
+                        },
+                    )
+                    entry["value"] += r.value
+            out = sorted(found.values(), key=lambda c: (c["date"], c["id"]), reverse=True)
+            for c in out:
+                c["value"] = money(c["value"])
+            return out[:CANDIDATES_SHOWN], max(0, len(out) - CANDIDATES_SHOWN)
+
+        expenses, more = candidates("expense")
+        income, more_income = candidates("income")
         return {
             "currency": counted.base,
             "heaviest": None
             if heaviest is None
             else {"month": month_text(heaviest.month), "rate": percent(heaviest.rate)},
-            "candidates": candidates[:CANDIDATES_SHOWN],
-            "more": max(0, len(candidates) - CANDIDATES_SHOWN),
+            "candidates": expenses,
+            "more": more,
+            "income": income,
+            "more_income": more_income,
         }
 
     def _linked_recurring(self) -> frozenset[int]:

@@ -345,16 +345,8 @@ def _check_locale(locale: str) -> CatalogLocale:
 
 def pending_condition() -> ColumnElement[bool]:
     """A movement nobody has decided about: categorizable, no category and no source (a category
-    removed by hand stays removed), and not a payment linked to a loan installment."""
-    return and_(
-        uncategorized_condition(),
-        m.Movement.category_source.is_(None),
-        m.Movement.id.not_in(
-            select(m.LoanPaymentLink.movement_id).where(
-                m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
-            )
-        ),
-    )
+    removed by hand stays removed)."""
+    return and_(uncategorized_condition(), m.Movement.category_source.is_(None))
 
 
 # --------------------------------------------------------------------------- service

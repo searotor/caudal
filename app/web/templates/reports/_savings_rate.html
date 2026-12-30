@@ -25,13 +25,14 @@
 {% endcall %}
 {% endif %}
 {% endcall %}
-{% if notes is defined and notes.candidates %}
-{% call ui.card(_("Possible extraordinary expenses"), id="candidates") %}
-<p class="muted">{{ _("Each one is over 150 and over what its category usually spends in a month. Nothing is set apart until you say so.") }}</p>
-{% set headers = [(_("Date"), false), (_("Category"), false), (_("Description"), false), (_("Amount"), true), (_("Usual month"), true)] %}
+{% macro candidates(title, id, list, more, help, usual) %}
+{% if list %}
+{% call ui.card(title, id=id) %}
+<p class="muted">{{ help }}</p>
+{% set headers = [(_("Date"), false), (_("Category"), false), (_("Description"), false), (_("Amount"), true), (usual, true)] %}
 {% if is_admin %}{% set headers = headers + [(_("Actions"), false)] %}{% endif %}
-{% call ui.table(_("Possible extraordinary expenses"), headers) %}
-{% for c in notes.candidates %}
+{% call ui.table(title, headers) %}
+{% for c in list %}
 <tr><th scope="row" class="nowrap">{{ ui.fdate(c.date) }}</th><td>{{ c.category }}</td><td class="movement-text">{{ (c.text or "") | free_text }}</td>
   <td class="num">{{ ui.money(c.value, notes.currency) }}</td><td class="num">{{ ui.money(c.usual, notes.currency) }}</td>
   {% if is_admin %}<td><div class="row row-actions">
@@ -48,7 +49,12 @@
 </tr>
 {% endfor %}
 {% endcall %}
-{% if notes.more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": notes.more} }}</p>{% endif %}
+{% if more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": more} }}</p>{% endif %}
 {% endcall %}
+{% endif %}
+{% endmacro %}
+{% if notes is defined %}
+{{ candidates(_("Possible extraordinary expenses"), "candidates", notes.candidates, notes.more, _("Each one is over 150 and over what its category usually spends in a month. Nothing is set apart until you say so."), _("Usual month")) }}
+{{ candidates(_("Possible extraordinary income"), "income-candidates", notes.income, notes.more_income, _("Each one is over 150 and over what its category usually brings in a month. Once marked, it is left out of the income that the budget expects."), _("Usual month")) }}
 {% endif %}
 {{ rp.export_links("savings_rate", export_query) }}

@@ -3,6 +3,7 @@ complete months before its own."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -135,3 +136,40 @@ def test_what_is_never_proposed() -> None:
         row(4, date(2025, 3, 5), "-900"),  # a refund
     ]
     assert suggest_extraordinary(rows, CATEGORIES) == {}
+
+
+# ---------------------------------------------------------------- income (1.1.2)
+
+
+def paid(ident: int, month: date, value: str, who: str | None = None) -> CountedRow:
+    return replace(row(ident, month, value, SALARY, side="income"), text_key=who)
+
+
+def salary(count: int = 12, value: str = "2000") -> list[CountedRow]:
+    return [paid(100 + k, m, value, "job") for k, m in enumerate(months(date(2024, 4, 28), count))]
+
+
+def income(rows: list[CountedRow]) -> dict[int, Decimal]:
+    assert suggest_extraordinary(rows, CATEGORIES) == {}  # the budget only asks for expenses
+    return suggest_extraordinary(rows, CATEGORIES, side="income")
+
+
+def test_income_out_of_the_ordinary() -> None:
+    """A salary of 2000 and one entry of 5000 of someone who never paid before."""
+    assert income([*salary(), paid(1, date(2025, 3, 20), "5000", "heir")]) == {1: D(2000)}
+    assert income([*salary(), paid(1, date(2025, 3, 20), "2000", "heir")]) == {}
+    assert income([*salary(), paid(1, date(2025, 3, 20), "5000")]) == {1: D(2000)}
+
+
+def test_an_extra_pay_is_not_out_of_the_ordinary() -> None:
+    # of the usual payer, whatever it pays
+    assert income([*salary(), paid(1, date(2025, 3, 20), "5000", "job")]) == {}
+    # or of another text, with one alike six months or a year before
+    for before in (date(2024, 9, 20), date(2024, 4, 2)):
+        found = income([*salary(), paid(1, date(2025, 3, 20), "2500"), paid(2, before, "2400")])
+        assert found == {}
+    # four months before says nothing
+    found = income(
+        [*salary(), paid(1, date(2025, 3, 20), "2500"), paid(2, date(2024, 11, 20), "2400")]
+    )
+    assert 1 in found

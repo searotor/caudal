@@ -15,7 +15,7 @@ from __future__ import annotations
 import threading
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Iterable, Iterator, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import combinations, product
 from typing import Any, Final
@@ -200,13 +200,14 @@ def _pair(a: str, b: str) -> tuple[str, str]:
     return (a, b) if a < b else (b, a)
 
 
-def _dismissed(session: Session) -> set[tuple[str, str]]:
+def dismissed_pairs(session: Session) -> set[tuple[str, str]]:
+    """The texts the user said are not the same, each pair in order."""
     rows = session.execute(select(m.CounterpartyDismissal.key_a, m.CounterpartyDismissal.key_b))
     return {(a, b) for a, b in rows}
 
 
 def _dismiss(session: Session, pairs: Iterable[tuple[str, str]]) -> int:
-    new = {_pair(a, b) for a, b in pairs} - _dismissed(session)
+    new = {_pair(a, b) for a, b in pairs} - dismissed_pairs(session)
     session.add_all(m.CounterpartyDismissal(key_a=a, key_b=b) for a, b in sorted(new))
     return len(new)
 
@@ -269,7 +270,7 @@ class CounterpartiesService:
             )
             names = {ident: name for ident, name in rows}
             nested = set(session.scalars(select(m.CounterpartyGroup.parent_id)))
-            dismissed = _dismissed(session)
+            dismissed = dismissed_pairs(session)
         groups: dict[int, list[str]] = {ident: [] for ident in names}
         for key, group in members.items():
             groups[group].append(key)
@@ -500,6 +501,42 @@ class CounterpartiesService:
                 raise CounterpartyError(E_UNKNOWN)
             added = _dismiss(session, product(a, b))
             _audit(session, AuditAction.COUNTERPARTY_DISMISS, actor, None, pairs=added)
+
+    def tell_apart(self, actor: Actor, keys: Collection[str]) -> None:
+        """«They are not the same bill»: none of ``keys`` with any other, but those already
+        joined."""
+        require_admin(actor)
+        wanted = set(keys)
+        if len(wanted) < 2:
+            raise CounterpartyError(E_UNKNOWN)
+        with acting_as(actor), self._factory.begin() as session:
+            members = effective_groups(session)
+            units: dict[object, set[str]] = {}
+            for key in wanted:
+                units.setdefault(members.get(key, key), set()).add(key)
+            added = _dismiss(session, _across(list(units.values())))
+            _audit(session, AuditAction.COUNTERPARTY_DISMISS, actor, None, pairs=added)
+
+    def follow(self, actor: Actor, texts: Mapping[str, int]) -> int:
+        """Keep in their group the new texts of a bill the user joined before (SPEC 16.3.15);
+        how many. They can be taken out like any other, and then they are not added again."""
+        require_admin(actor)
+        if not texts:
+            return 0
+        done = 0
+        with acting_as(actor), self._factory.begin() as session:
+            tree = _Tree(session)
+            taken = set().union(*tree.own.values())
+            size = {g: len(tree.keys(g)) for g in tree.own if tree.parent[g] is None}
+            for text, group in sorted(texts.items()):
+                if text in taken or not 0 < size.get(group, 0) < MAX_GROUP_KEYS:
+                    continue
+                session.add(m.CounterpartyGroupKey(text_key=text, group_id=group))
+                size[group] += 1
+                done += 1
+            if done:
+                _audit(session, AuditAction.COUNTERPARTY_MERGE, actor, None, keys=done)
+        return done
 
     def _known(self, keys: set[str]) -> set[str]:
         """Those of ``keys`` that are in a group or in a movement. The book is read here, before

@@ -223,6 +223,9 @@ class BudgetService:
             "one_offs": one_offs,
             "unclassified": unclassified,
             "principal": _text(repaid) if repaid or repaid_budget else None,
+            # it came in, but it is in none of the figures above
+            "monthly_guesses": len(found.monthly_guesses) if month == current else 0,
+            "extra_income": _text(pace.extra_income) if pace.extra_income else None,
             "accounts": [x for x in accounts if (today - x["until"]).days > BEHIND_DAYS],
         }
 
@@ -567,7 +570,12 @@ class BudgetService:
             saved = self._saved(session, month) if past else None
             plan = self._plan_of(pace, saved)
             movements = self._movement_views(
-                session, [x.movement_id for x in pace.movements if x.extraordinary]
+                session,
+                [
+                    x.movement_id
+                    for x in pace.movements
+                    if x.extraordinary and x.direction == "expense"
+                ],
             )
         values = {x.movement_id: x.value for x in pace.movements}
         for view in movements:

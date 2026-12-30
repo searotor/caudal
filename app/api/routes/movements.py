@@ -249,12 +249,7 @@ def movement_conditions(session: Session, query: MovementsQuery) -> list[ColumnE
     if query.uncategorized in ("income", "expense"):
         sign = cast(m.Movement.amount, REAL)
         wanted = sign > 0 if query.uncategorized == "income" else sign < 0
-        unlinked = m.Movement.id.not_in(
-            select(m.LoanPaymentLink.movement_id).where(
-                m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
-            )
-        )
-        chosen.append(and_(uncategorized_condition(), wanted, unlinked))
+        chosen.append(and_(uncategorized_condition(), wanted))
     elif query.uncategorized in ("true", "1"):
         out.append(uncategorized_condition())
     if chosen:
@@ -596,7 +591,8 @@ async def movements_list(request: Request) -> Response:
                         **({} if kind == "installment" else {"kind": kind}),
                     }
                 )
-                if kind == "disbursement":  # all of it is debt: there is no category to ask for
+                # what a loan or a deposit already counts: there is no category to ask for
+                if item["loan_link"] is not None or item["deposit"] is not None:
                     item["categorizable"] = False
                 part = part_of(r.id)
                 item["counted_amount"] = r.amount if part is None else part

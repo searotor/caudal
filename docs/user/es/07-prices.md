@@ -8,16 +8,17 @@ no sea un proveedor funciona sin conexión.
 ## Cómo se actualizan
 
 - Una **tarea diaria** descarga los precios a la hora que indiques en **Ajustes** (hora de la
-  actualización diaria), dentro de una ventana aleatoria. Cada instrumento se pide como mucho **una vez
-  al día** a cada proveedor.
+  actualización diaria), dentro de una ventana aleatoria. Cada tarea pide cada instrumento como mucho **una
+  vez** a cada proveedor.
 - Solo se consultan los instrumentos con precio automático, fuente confirmada y **posición abierta** o marcados
 como **seguimiento**.
 - **Descargar todos los precios** (en **Carteras** y en **Sistema > Proveedores de precios**) lanza a mano la
   descarga de todos los instrumentos. **Descargar los precios de este instrumento** (en la pantalla de cada
   instrumento) descarga solo ese. Cada botón se puede pulsar como mucho una vez cada 5 minutos, y el de cada
-  instrumento cuenta aparte, así que puedes descargar varios fondos seguidos. La regla de una consulta al día
-  por instrumento y proveedor se mantiene: si ya se consultó hoy, el botón no gasta otra petición. Al terminar,
-  Caudal resume cuántos precios ha descargado y qué proveedores han fallado.
+  instrumento cuenta aparte, así que puedes descargar varios fondos seguidos. El botón vuelve a preguntar aunque ya
+  se preguntara hoy, por si el precio se ha publicado después, y no quita la descarga diaria. Al repetir, guarda las
+  peticiones que necesita la descarga diaria; con un plan pequeño, la primera pulsación del día sí puede gastarlas. Al terminar, Caudal resume cuántos precios ha descargado y, si no
+  ha preguntado a un proveedor, por qué: está desactivado, ha fallado varias veces seguidas o quedan pocas peticiones.
 - **Con un plan pequeño** (por ejemplo, 20 peticiones al día), indica ese límite en el proveedor. Caudal pide
   primero los instrumentos cuyo último precio es más antiguo, así que todos tienen su turno, y cada petición trae
   todos los días que faltaban desde el último precio: si tienes 40 fondos, cada uno se actualiza cada dos días
@@ -87,16 +88,21 @@ En la pantalla de un instrumento, pestaña de precios:
 3. Si cambias el identificador, la confirmación se pierde y hay que volver a confirmar.
 
 Cada fuente tiene una prioridad. Con varias fuentes, Caudal usa la 1 y solo recurre a las demás para
-las fechas que la principal no da.
+las fechas que la principal no da. Si la principal contesta con precios atrasados, Caudal pide a la siguiente los días que
+faltan, salvo el último, porque el valor de un fondo suele publicarse un día o más después. Cuando la principal da esos
+días, su precio sustituye al otro.
 
 ## Ver la fuente de precios en Carteras
 
 **Carteras** indica en cada instrumento el estado de su fuente de precios y la fecha del último precio:
 
 - **Sin fuente**: precio automático, pero ninguna fuente activa. Asóciale un proveedor.
+- **Proveedor desactivado**: tiene fuente, pero su proveedor está apagado. Actívalo en **Sistema > Proveedores de precios**.
 - **Pendiente**: la fuente aún no está confirmada o todavía no ha respondido.
 - **Con fallos**: todas las fuentes confirmadas fallaron en su última consulta.
-- **Al día**: una fuente confirmada respondió en su última consulta.
+- **Precio antiguo**: la fuente responde, pero su último precio tiene más días que los que indicas en Ajustes. En festivos
+  y a final de año es habitual que un fondo tarde más en publicar.
+- **Al día**: una fuente confirmada respondió en su última consulta y su precio es reciente.
 - **Manual**: los precios se introducen o importan a mano.
 
 Los botones de encima de la lista filtran por estado; por ejemplo, **Sin fuente** muestra solo los

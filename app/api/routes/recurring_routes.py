@@ -10,6 +10,7 @@ from starlette.responses import Response
 
 from app.api.access import A, V
 from app.api.body import Model, parse, parse_query, read_body
+from app.api.errors import ApiError
 from app.api.render import respond
 from app.api.routes.common import actor_of, me, ok, parse_month, run, run_export, sv
 from app.api.routes.lookups import reference_names
@@ -28,6 +29,10 @@ class SeriesBody(Model):
 
 class AnswerBody(SeriesBody):
     answer: Reply
+
+
+class MonthlyBody(Model):
+    answer: Literal["yes", "no"]
 
 
 class DismissBody(Model):
@@ -50,6 +55,7 @@ async def recurring_page(request: Request) -> Response:
         data = services.recurring.report(actor, locale)
         questions = services.budget.questions(actor)
         data["possible"], data["answered"] = questions["possible"], questions["answered"]
+        data["monthly"], data["monthly_more"] = services.recurring.monthly_questions(actor)
         data["base_currency"] = questions["currency"]
         data["observations"] = services.observations.top(
             actor, services.budget.current_month(), kinds=CHARGES
@@ -89,6 +95,18 @@ async def recurring_undo(request: Request) -> Response:
     body = parse(SeriesBody, await read_body(request))
     undo = sv(request).recurring.undo
     await run(undo, actor_of(request), body.group_kind, body.group_key, body.currency)
+    return ok()
+
+
+@route("POST", "/budget/recurring/monthly/{id:int}", A)
+async def recurring_monthly(request: Request) -> Response:
+    """Whether several texts are one monthly bill (SPEC 16.3.15)."""
+    body = parse(MonthlyBody, await read_body(request))
+    number = int(request.path_params["id"])
+    if number > 2**62:
+        raise ApiError(404, "E_NOT_FOUND")
+    answer = sv(request).recurring.answer_monthly
+    await run(answer, actor_of(request), number, body.answer == "yes")
     return ok()
 
 

@@ -5,6 +5,32 @@ Todas las versiones notables se documentan aquí. Formato basado en
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-30
+
+### Added
+
+- Recurring expenses asks «Is it the same monthly bill?» about the exact same amount charged three months in a row with a text
+  that changes a little. A «yes» joins the texts, and the next ones are recognised even if the text changes again; a «no» is not
+  asked again. Two equal charges in the same month are two bills.
+- Possible extraordinary income, next to the possible extraordinary expenses in Reports > Savings rate.
+- Portfolio: the states «Provider disabled» and «Old price», and a notice in the Summary for the instruments whose provider is
+  disabled.
+
+### Changed
+
+- The download buttons ask again on the same day, as a price may come out later. When they repeat a request, they keep those
+  that the daily download still needs. Several failures of a source in a day count as one. The message says why a provider was not asked.
+- Income of a changing amount is expected to be the middle one of its last six months, and not the last one.
+
+### Fixed
+
+- Prices that did not come up to date. A first source that answered with late prices kept the second one from being asked, and a
+  button pressed in the morning cancelled the daily download of that day. A second source that was late too lost those days.
+- Movements linked to a loan were shown and counted as «Uncategorized» in Movements and in the Summary.
+- Income marked as extraordinary was counted in what was received and expected in the current month of the budget, and could be
+  proposed as recurring income in Forecast.
+- Monthly bills whose text changes were asked about as possible yearly expenses.
+
 ## [1.1.1] - 2026-12-29
 
 ### Changed

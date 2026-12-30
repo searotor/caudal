@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ import pytest
 
 from app.cashflow.service import CashflowService
 from app.core.types import Actor, Role
+from app.db import models as m
 from tests.api.conftest import Harness
 from tests.api.extra_book import TODAY, book, get_json, harness_at_today
 from tests.web.pagecheck import check_page
@@ -178,3 +180,34 @@ def _series() -> Any:
     from app.reports.service import SeriesQuery
 
     return SeriesQuery()
+
+
+def test_the_list_of_possible_extraordinary_income(harness: Harness, ids: dict[str, int]) -> None:
+    """1.1.2. A bonus of 5000, over the 2000 of a usual month, is proposed. The payroll never is."""
+    page = harness.call("admin", "GET", "/reports?tab=savings_rate", headers=HTML)
+    assert "income-candidates" not in page.text
+    with harness.services.factory.begin() as s:
+        row = s.get(m.Movement, ids["bonus"])
+        assert row is not None
+        row.extraordinary = None
+        row.amount = Decimal(5000)
+        row.counterparty = "=HYPERLINK Fake Bonus"
+        s.flush()
+        extra = m.Movement(
+            account_id=row.account_id, type=row.type, trade_date=date(2025, 3, 10), seq=900,
+            amount=Decimal("3000"), currency="EUR", origin=m.MovementOrigin.MANUAL,
+            counterparty="Invented Employer", category_id=row.category_id,
+            category_source=m.CategorySource.MANUAL,
+        )  # fmt: skip
+        s.add(extra)
+    harness.services.data_changed()
+    notes = harness.services.reports.savings_notes(ADMIN, _series())
+    assert [c["id"] for c in notes["candidates"]] == [ids["open"]]
+    assert [(c["id"], c["value"]) for c in notes["income"]] == [(ids["bonus"], "5000.00")]
+    page = harness.call("admin", "GET", "/reports?tab=savings_rate", headers=HTML)
+    check_page(page)
+    assert 'id="income-candidates"' in page.text
+    assert f'name="ids[]" value="{ids["bonus"]}"' in page.text
+    reader = harness.call("viewer", "GET", "/reports?tab=savings_rate", headers=HTML)
+    assert "=HYPERLINK Fake Bonus" in reader.text
+    assert "/movements/extraordinary" not in reader.text

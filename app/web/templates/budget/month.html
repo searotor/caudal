@@ -81,6 +81,8 @@
   {% elif data.future %}<li>{{ _("It has not started yet.") }}</li>
   {% endif %}
   <li>{% if data.past %}{{ _("Income: %(amount)s") % {"amount": ui.whole(R.income, cur) | string} }}{% else %}{{ _("Expected income: %(amount)s") % {"amount": ui.whole(R.income, cur) | string} }}{% endif %}</li>
+  {% if data.extra_income %}<li>{{ _("Extraordinary income, apart from the budget: %(amount)s") % {"amount": ui.whole(data.extra_income, cur) | string} }}</li>{% endif %}
+  {% if data.monthly_guesses %}<li><a href="{{ base_path }}/budget/recurring#budget-monthly">{{ ngettext("%(n)s charge looks monthly, although its text changes. Is it?", "%(n)s charges look monthly, although their texts change. Are they?", data.monthly_guesses) % {"n": data.monthly_guesses} }}</a></li>{% endif %}
   {% if data.principal %}<li>{{ _("Loan principal, which is not an expense: %(amount)s") % {"amount": ui.whole(data.principal, cur) | string} }}</li>{% endif %}
   {% for a in data.accounts %}
   <li>{{ _("%(account)s: without data since %(date)s.") % {"account": a.name, "date": ui.fdate(a["until"]) | striptags} }}

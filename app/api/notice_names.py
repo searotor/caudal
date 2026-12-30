@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.calc.flags import Flag
 from app.core.calc.model import Holding
 from app.db import models as m
+from app.prices.state import failing_instruments, without_provider
 
 SHOWN = 3
 
@@ -51,15 +52,9 @@ def notice_names(
                 select(m.Price.instrument_id).where(m.Price.needs_review.is_(True)).distinct()
             )
         ),
-        "failing_sources": list(
-            session.scalars(
-                select(m.InstrumentPriceSource.instrument_id)
-                .where(
-                    m.InstrumentPriceSource.enabled.is_(True),
-                    m.InstrumentPriceSource.consecutive_failures > 0,
-                )
-                .distinct()
-            )
+        "failing_sources": list(failing_instruments(session)),
+        "provider_off": list(
+            without_provider(session, {h.instrument_id for h in held if h.instrument_id})
         ),
     }
     found = {

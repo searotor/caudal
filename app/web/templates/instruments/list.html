@@ -15,8 +15,8 @@
 {#- data: view (accounts | list), price (filter or none), price_counts, instruments (after the
     filter), groups [{account_id, name, rows [{instrument, units, price, price_date, value_base,
     cost_base, unrealized_base, flags}], total_base, totals}], totals (InvestmentTotals or none), sold, no_account, left_out, figures, fx_error, calc_error. -#}
-{% set PRICE_LABELS = {"none": _("No source"), "pending": _("Pending"), "failing": _("Failing"), "ok": _("Up to date"), "manual": _("Manual")} %}
-{% set PRICE_KINDS = {"none": "warning", "pending": "info", "failing": "error", "ok": "success", "manual": "neutral"} %}
+{% set PRICE_LABELS = {"none": _("No source"), "off": _("Provider disabled"), "pending": _("Pending"), "failing": _("Failing"), "late": _("Old price"), "ok": _("Up to date"), "manual": _("Manual")} %}
+{% set PRICE_KINDS = {"none": "warning", "off": "warning", "pending": "info", "failing": "error", "late": "warning", "ok": "success", "manual": "neutral"} %}
 {%- macro state(i) -%}{{ ui.badge(PRICE_LABELS[i.price_state], PRICE_KINDS[i.price_state]) }}{%- endmacro -%}
 {%- macro last_price(i) -%}{% if i.last_price_on %}{{ ui.fdate(i.last_price_on) }}{% else %}-{% endif %}{%- endmacro -%}
 {%- macro name_cell(i) -%}<th scope="row"><a href="{{ base_path }}/instruments/{{ i.id }}">{{ i.name }}</a>{% if i.archived %} {{ ui.badge(_("Archived")) }}{% endif %}{% if i.watch %} {{ ui.badge(_("Watched"), "info") }}{% endif %}</th>{%- endmacro -%}
@@ -42,7 +42,7 @@
 </nav>
 <p class="filter-chips" id="price-filter"><span class="muted">{{ _("Price source:") }}</span>
   <a href="{{ url(data.view, none) }}"{% if not data.price %} aria-current="true"{% endif %}>{{ _("All") }}</a>
-  {% for key in ["none", "failing", "pending", "ok", "manual"] %}
+  {% for key in ["none", "off", "failing", "late", "pending", "ok", "manual"] %}
   <a href="{{ url(data.view, key) }}"{% if data.price == key %} aria-current="true"{% endif %}>{{ PRICE_LABELS[key] }} ({{ data.price_counts[key] }})</a>
   {% endfor %}
 </p>

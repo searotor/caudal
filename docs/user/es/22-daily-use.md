@@ -125,7 +125,7 @@ importa tus extractos: si a una cuenta le faltan datos, lo dice al final. De pas
 
 **Carteras** agrupa los instrumentos por cuenta, con participaciones, precio, valor y total. Revisa:
 
-- El filtro por estado de la fuente de precios. **Sin fuente** y **Con fallos** son lo que hay que mirar.
+- El filtro por estado de la fuente de precios. **Sin fuente**, **Proveedor desactivado**, **Con fallos** y **Precio antiguo** son lo que hay que mirar.
 - **Precios por revisar**: un precio que se aleja más de un 25 % del anterior no se usa hasta que lo aceptas o descartas.
 - **Descargar todos los precios**, si acabas de importar un instrumento nuevo y no quieres esperar.
 

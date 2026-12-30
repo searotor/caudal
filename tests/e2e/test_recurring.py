@@ -41,3 +41,24 @@ def test_review_and_undo(admin: Any, server: Server, watch: Watch) -> None:
     with page.expect_navigation():
         row.get_by_role("button", name="Undo").click()
     assert row.locator("summary").is_visible()
+
+
+def test_a_bill_whose_text_changes(admin: Any, server: Server, watch: Watch) -> None:
+    """SPEC 16.3.15: one question, and after the yes one monthly bill."""
+    page = admin
+    codes = ("ABKQ", "TRMN", "PLOW", "XEDA")
+    for month, code in zip(range(9, 13), codes, strict=True):
+        _add(server, 1, f"2025-{month:02d}-06", "-61.20", f"Quillfeather insurances bill {code}")
+
+    page.goto("/budget/recurring")
+    card = page.locator("#budget-monthly")
+    _look(page, "monthly")
+    card.locator("summary").first.click()
+    assert card.get_by_text("PLOW").first.is_visible()
+    _look(page, "monthly-texts")
+    with page.expect_navigation():
+        card.get_by_role("button", name="Yes, it is monthly").click()
+    assert page.locator("#budget-monthly").count() == 0
+    row = page.locator("tr", has_text="Quillfeather insurances")
+    assert row.count() == 1
+    assert "61.20" in row.inner_text()

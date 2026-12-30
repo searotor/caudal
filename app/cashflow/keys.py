@@ -35,6 +35,10 @@ _GENERIC: Final = frozenset(
         "of", "for", "by", "with", "charge", "seguro", "poliza", "online", "web",
     }
 )  # fmt: skip
+_LABELS: Final = frozenset(
+    {"ref", "refer", "referencia", "reference", "mandato", "mandate", "concepto", "emisor",
+     "acreedor", "creditor", "titular", "sa", "sl", "sau", "slu", "no", "num", "numero", "number"}
+)  # fmt: skip
 _MAX_TEXT: Final = 500  # as `significant_words`
 
 
@@ -68,6 +72,14 @@ def text_words(counterparty: str | None, description: str | None) -> tuple[str, 
     description, without numbers and references. Empty when there are none."""
     return significant_words(without_receipt_number(counterparty)) or significant_words(
         without_receipt_number(description)
+    )
+
+
+def naming_words(counterparty: str | None, description: str | None) -> tuple[str, ...]:
+    """The words of `text_words` that say whose the charge is: neither «receipt» nor «mandate»,
+    which are in those of every company."""
+    return tuple(
+        w for w in text_words(counterparty, description) if w not in _GENERIC and w not in _LABELS
     )
 
 

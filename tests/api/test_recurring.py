@@ -295,3 +295,105 @@ def test_the_route_comes_before_the_one_of_a_month() -> None:
     load_all()
     gets = [r.path for r in ROUTES if r.method == "GET" and r.path.startswith("/budget")]
     assert gets[0] == URL
+
+
+# ------------------------------------------------- one bill with several texts (SPEC 16.3.15)
+
+CODES = ("ABKQ", "TRMN", "PLOW", "XEDA")
+
+
+def changing(h: Harness, codes: tuple[str, ...] = CODES, day: int = 6) -> list[int]:
+    insurance = h.services.factory
+    with insurance() as s:
+        category = s.scalar(
+            select(m.Category.id).where(m.Category.system_key == "expense.insurance")
+        )
+    return [
+        add(h, add_months(APRIL, k - len(codes)).replace(day=day), "-61.20",
+            f"Recibo Seguros Quimera {code}", category)
+        for k, code in enumerate(codes)
+    ]  # fmt: skip
+
+
+def monthly(h: Harness, status: int = 200, reply: str = "yes", who: str = "admin") -> None:
+    [question] = get_json(h, URL)["monthly"]
+    post(h, f"{URL}/monthly/{question['id']}", {"answer": reply}, who, status)
+
+
+def test_a_changing_text_is_asked_and_yes_is_learned(
+    h: Harness, book: dict[str, int], clock: list[date]
+) -> None:
+    changing(h)
+    [question] = get_json(h, URL)["monthly"]
+    assert (question["count"], question["name"]) == (4, "Recibo Seguros Quimera XEDA")
+    assert Decimal(question["amount"]) == Decimal("61.20")
+    assert get_json(h, URL)["possible"] == []  # none of them is asked as a yearly one
+    page = h.call("admin", "GET", URL)
+    check_page(page)
+    assert f"{URL}/monthly/{question['id']}" in page.text
+    assert "#budget-monthly" in h.call("admin", "GET", "/budget/2025-04").text
+    assert f"{URL}/monthly/" not in h.call("viewer", "GET", URL).text
+
+    monthly(h, 403, who="viewer")
+    monthly(h, 400, reply="perhaps")
+    post(h, f"{URL}/monthly/1", {"answer": "yes"}, status=404)
+    post(h, f"{URL}/monthly/{2**63}", {"answer": "yes"}, status=404)
+    monthly(h)
+    assert get_json(h, URL)["monthly"] == []
+    found = items(h)["Recibo Seguros Quimera XEDA"]
+    assert (found["periodicity"], found["group_kind"], found["possible"]) == (
+        "monthly", "group", False,
+    )  # fmt: skip
+
+    # the next one has yet another text: it goes with them, and the daily job keeps it there
+    add(h, date(2025, 4, 6), "-61.20", "Recibo Seguros Quimera WOZU")
+    assert items(h)["Recibo Seguros Quimera XEDA"]["last_on"] == "2025-04-06"
+    assert h.services.recurring.follow_bills() == 1
+    h.services.data_changed()
+    assert h.services.recurring.follow_bills() == 0
+    [group] = get_json(h, "/counterparties")["groups"]
+    assert len(group["texts"]) == 5
+    # and it can be taken out: it is not added again
+    out = next(t["key"] for t in group["texts"] if "WOZU" in t["label"])
+    post(h, f"/counterparties/{group['id']}/split", {"keys": [out]})
+    assert h.services.recurring.follow_bills() == 0
+    assert items(h)["Recibo Seguros Quimera XEDA"]["last_on"] == "2025-03-06"
+
+
+def test_no_is_not_asked_again(h: Harness, book: dict[str, int], clock: list[date]) -> None:
+    changing(h)
+    monthly(h, reply="no")
+    clock[0] = date(2025, 5, 10)
+    add(h, date(2025, 4, 6), "-61.20", "Recibo Seguros Quimera WOZU")
+    found = get_json(h, URL)
+    assert (found["monthly"], found["possible"]) == ([], [])
+    assert "Recibo Seguros Quimera WOZU" not in items(h)
+
+
+def test_only_an_admin_answers(h: Harness) -> None:
+    service = h.services.recurring
+    guest = Actor("user", "9", Role.GUEST)
+    with pytest.raises(PermissionError):
+        service.answer_monthly(guest, 1, True)
+    with pytest.raises(PermissionError):
+        service.monthly_questions(guest)
+    with pytest.raises(PermissionError):
+        service.follow_bills(Actor("user", "2", Role.VIEWER))
+
+
+def test_yes_keeps_what_was_said_of_one_of_the_texts(
+    h: Harness, book: dict[str, int], clock: list[date]
+) -> None:
+    """«I am going to cancel it» of the old text still warns when the bill is charged again."""
+    old = "Recibo Seguros Quimera"
+    for k in range(6, 3, -1):
+        add(h, add_months(APRIL, -k).replace(day=6), "-61.20", old, None)
+    clock[0] = date(2025, 1, 15)
+    h.services.data_changed()
+    answer(h, old, "cancel")
+    clock[0] = date(2025, 4, 10)
+    changing(h, CODES[:3])
+    monthly(h)
+    found = items(h)["Recibo Seguros Quimera PLOW"]
+    assert (found["group_kind"], found["answer"]) == ("group", "cancel")
+    assert len(get_json(h, URL)["charged"]) == 1
