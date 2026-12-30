@@ -130,6 +130,11 @@ class FxProvider(Protocol):
     async def fetch(self, currencies: frozenset[str], start: date, end: date) -> list[FxQuote]: ...
 
 
+# Why a button did not ask a provider: it is disabled, it waits after several failures in a row,
+# or the requests left today are kept for the daily job.
+NotAsked = Literal["disabled", "waiting", "kept"]
+
+
 @dataclass(frozen=True)
 class RefreshReport:
     started_at: datetime
@@ -142,3 +147,5 @@ class RefreshReport:
     disabled_by_auth: frozenset[str] = frozenset()
     skipped: str | None = None  # closed code when the whole run was skipped
     instruments: int = 0  # instruments with an open position or watch and a confirmed source
+    asked: int = 0  # requests for prices sent to the providers
+    not_asked: Mapping[str, NotAsked] = field(default_factory=dict)  # provider -> why

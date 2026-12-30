@@ -523,7 +523,7 @@ def day_gap(a: int, b: int) -> int:
     return min(gap, 31 - gap)
 
 
-def _usual_day(days: Sequence[int]) -> int:
+def usual_day(days: Sequence[int]) -> int:
     """The day that is nearest to all the others."""
     return min(sorted(set(days)), key=lambda d: sum(day_gap(d, x) for x in days))
 
@@ -553,6 +553,18 @@ def _consecutive(counts: Mapping[date, int], amounts: Mapping[date, Decimal]) ->
         if add_months(last, -k) not in amounts:
             return False
     return False
+
+
+def _by_month(
+    rows: Iterable[CountedRow], month: Mapping[int, date]
+) -> tuple[dict[date, int], dict[date, Decimal]]:
+    """(charges, amount) of each month; the amount, only where there are one or two."""
+    counts: dict[date, int] = defaultdict(int)
+    totals: dict[date, Decimal] = defaultdict(lambda: ZERO)
+    for r in rows:
+        counts[month[r.movement_id]] += 1
+        totals[month[r.movement_id]] += abs(r.amount)
+    return counts, {m: totals[m] for m, n in counts.items() if n <= RECUR_MAX_PER_MONTH}
 
 
 def _yearly_anchors(rows: Sequence[CountedRow]) -> tuple[date, ...]:
@@ -607,16 +619,19 @@ def detect_series(
         before = [r for r in mine if r.on < month_start(month)]
         if not before:
             continue
-        day = _usual_day([r.on.day for r in before])
+        day = usual_day([r.on.day for r in before])
         chosen = {
             r.movement_id: (months or {}).get(r.movement_id) or month_of(r.on, day) for r in mine
         }
-        counts: dict[date, int] = defaultdict(int)
-        totals: dict[date, Decimal] = defaultdict(lambda: ZERO)
-        for r in before:
-            counts[chosen[r.movement_id]] += 1
-            totals[chosen[r.movement_id]] += abs(r.amount)
-        amounts = {m: totals[m] for m, n in counts.items() if n <= RECUR_MAX_PER_MONTH}
+        counts, amounts = _by_month(before, chosen)
+        if not _consecutive(counts, amounts):
+            # paid on days so different that one is nearer to the date of another month
+            own = {
+                r.movement_id: (months or {}).get(r.movement_id) or month_start(r.on) for r in mine
+            }
+            found_counts, found_amounts = _by_month(before, own)
+            if max(found_counts.values()) == 1 and _consecutive(found_counts, found_amounts):
+                chosen, counts, amounts = own, found_counts, found_amounts
         last = max(counts)
         single = [
             r
@@ -649,7 +664,7 @@ def detect_series(
             near = {on for on in {r.on for r in mine} if _near_anchor(on, anchors)}
             mine = [r for r in mine if r.on in near]
         elif (
-            len(before) == 1
+            len(mine) == 1  # not even again in the current month
             and direction == "expense"
             and before[0].category_id in yearly_categories
             and before[0].value >= POSSIBLE_MIN

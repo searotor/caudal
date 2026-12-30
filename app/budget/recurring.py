@@ -7,6 +7,8 @@ Roles (SPEC 9.1): ``viewer`` and ``admin`` read, only ``admin`` answers.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -19,14 +21,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.budget.estimates import BudgetEstimates, group_text
 from app.cashflow.categories import Categories
 from app.cashflow.counted import counted_condition, load_counted
-from app.cashflow.counterparties import effective_groups
+from app.cashflow.counterparties import CounterpartiesService, effective_groups, plain_name
 from app.cashflow.errors import CashflowDomainError
 from app.cashflow.keys import cp_key, text_key
+from app.core.calc.alike import MonthlyGuess
 from app.core.calc.numeric import calc_context
 from app.core.calc.recurring import RecurringSeries
 from app.core.roles import require_admin, require_viewer
 from app.core.suggest import significant_words
-from app.core.types import Actor
+from app.core.types import SYSTEM_ACTOR, Actor
 from app.db import models as m
 from app.db.audit import AuditAction, acting_as, write_audit
 from app.db.clock import local_today_factory
@@ -35,6 +38,8 @@ from app.i18n import translations
 from app.reports.export import ExportFormat, ReportTable, export_table, money_cell
 
 E_NOT_FOUND: Final = "E_RECURRING_NOT_FOUND"
+TEXTS_SHOWN: Final = 4  # of each question
+QUESTIONS_SHOWN: Final = 30  # those of the largest amounts; the rest, once these are answered
 Reply = Literal["keep", "cancel", "not_recurring"]
 GroupKindName = Literal["group", "text"]
 Ident = tuple[str, str, str]  # group kind, key and currency
@@ -105,7 +110,9 @@ class RecurringService:
         *,
         secret: bytes,
         today: Callable[[], date] | None = None,
+        counterparties: CounterpartiesService | None = None,
     ) -> None:
+        self._counterparties = counterparties or CounterpartiesService(factory, secret=secret)
         self._factory = factory
         self._estimates = estimates
         self._categories = categories
@@ -281,6 +288,121 @@ class RecurringService:
                 actor=actor,
             )
         return export_table("recurring", ReportTable(header, body), fmt, locale=locale)
+
+    # ---------------------------------------------- one bill with several texts (16.3.15)
+
+    def _guess_id(self, guess: MonthlyGuess) -> int:
+        """A stable number for a question that is not stored: never a text in an address."""
+        text = " ".join(["monthly", guess.direction, guess.currency, *guess.keys])
+        return int.from_bytes(hmac.new(self._secret, text.encode(), hashlib.sha256).digest()[:6])
+
+    def monthly_questions(self, actor: Actor) -> tuple[list[dict[str, Any]], int]:
+        """Charges of the same amount every month with a text that changes: one bill or not? The
+        first questions, and how many more there are."""
+        every = self._estimates.estimate(actor).monthly_guesses
+        found = every[:QUESTIONS_SHOWN]
+        if not found:
+            return [], 0
+        with self._factory() as session:
+            rows = {
+                ident: (on, party if significant_words(party) else concept)
+                for ident, on, party, concept in session.execute(
+                    select(
+                        m.Movement.id, balance_date(), m.Movement.counterparty,
+                        m.Movement.description,
+                    ).where(m.Movement.id.in_({i for g in found for i in g.movements}))
+                )
+            }  # fmt: skip
+        out = []
+        for guess in found:
+            dated = [rows[i] for i in guess.movements if i in rows]
+            if not dated:
+                continue
+            texts = list(dict.fromkeys(text or "" for _, text in reversed(dated)))
+            out.append(
+                {
+                    "id": self._guess_id(guess),
+                    "direction": guess.direction,
+                    "amount": guess.amount,
+                    "currency": guess.currency,
+                    "name": plain_name(texts[0]),
+                    "count": len(dated),
+                    "since": dated[0][0],
+                    "until": dated[-1][0],
+                    "texts": texts[:TEXTS_SHOWN],
+                    "more": max(0, len(texts) - TEXTS_SHOWN),
+                }
+            )
+        return out, len(every) - len(found)
+
+    def answer_monthly(self, actor: Actor, question_id: int, same: bool) -> None:
+        """Yes: the texts are one counterparty from now on, and what comes later like them goes
+        with them. No: they are told apart, and nothing like them is asked again."""
+        require_admin(actor)
+        found = self._estimates.estimate(actor).monthly_guesses
+        guess = next((g for g in found if self._guess_id(g) == question_id), None)
+        if guess is None:
+            raise CashflowDomainError(E_NOT_FOUND)
+        if not same:
+            self._counterparties.tell_apart(actor, guess.keys)
+            return
+        with self._factory() as session:
+            groups = effective_groups(session)
+            joined = next((groups[k] for k in guess.keys if k in groups), None)
+            if joined is not None:
+                name = session.get_one(m.CounterpartyGroup, joined).name
+            else:
+                last = session.get_one(m.Movement, guess.movements[-1])
+                party = last.counterparty
+                name = plain_name((party if significant_words(party) else last.description) or "")
+        group = self._counterparties.merge(actor, guess.keys, name or "?")
+        self._keep_answer(actor, guess, groups, group)
+
+    def _keep_answer(
+        self, actor: Actor, guess: MonthlyGuess, before: Mapping[str, int], group: int
+    ) -> None:
+        """What was said of one of the texts, or of the group they were in, is said of the bill:
+        «I am going to cancel it» still warns if it is charged again. The last one counts."""
+        if guess.direction != "expense":
+            return
+        with acting_as(actor), self._factory.begin() as session:
+            created = {
+                ident: cp_key(self._secret, group_text(ident, at), field="text")
+                for ident, at in session.execute(
+                    select(m.CounterpartyGroup.id, m.CounterpartyGroup.created_at).where(
+                        m.CounterpartyGroup.id.in_(
+                            {group, *(before[k] for k in guess.keys if k in before)}
+                        )
+                    )
+                )
+            }
+            said = answers(session)
+            idents = [("text", k) for k in guess.keys]
+            idents += [("group", created[before[k]]) for k in guess.keys if k in before]
+            found = [
+                said[(kind, key, guess.currency)]
+                for kind, key in idents
+                if (kind, key, guess.currency) in said
+            ]
+            found = [x for x in found if x.answer != m.RecurringReply.NOT_RECURRING]
+            if not found or ("group", created[group], guess.currency) in said:
+                return
+            last = max(found, key=lambda x: (x.answered_on, x.id))
+            session.add(
+                m.RecurringAnswer(
+                    direction=m.PlannedDirection.EXPENSE,
+                    group_kind=m.RecurringGroupKind.GROUP,
+                    group_key=created[group],
+                    currency=guess.currency,
+                    answer=last.answer,
+                    amount=last.amount,
+                    answered_on=last.answered_on,
+                )
+            )
+
+    def follow_bills(self, actor: Actor = SYSTEM_ACTOR) -> int:
+        """Keep the new texts of the bills the user joined. For the daily job; how many."""
+        return self._counterparties.follow(actor, self._estimates.followed(actor))
 
     # ------------------------------------------------------------------ writes
 

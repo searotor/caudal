@@ -48,6 +48,27 @@
   {% for f in ["csv", "xlsx", "ods"] %}<a class="btn btn-secondary btn-sm" href="{{ base_path }}/budget/recurring/export?format={{ f }}" download>{{ f | upper }}</a>{% endfor %}
 {% endcall %}
 
+{% if data.monthly %}
+{% call ui.card(_("Possible: is it the same monthly bill?"), id="budget-monthly") %}
+<p class="muted">{{ _("The exact same amount every month, with a text that changes a little. If you say yes, the texts are joined and Caudal recognises the next ones by itself. If you say no, it does not ask again. You can change it in Counterparties.") }} <a href="{{ base_path }}/counterparties">{{ _("Counterparties") }}</a></p>
+<ul class="list-plain">
+  {% for q in data.monthly %}
+  <li class="budget-question">
+    <p>{{ (_("%(name)s: %(amount)s, %(count)s times between %(since)s and %(until)s.") | e) % {"name": q.name | free_text, "amount": ui.money(q.amount, q.currency), "count": q.count, "since": ui.fdate(q.since), "until": ui.fdate(q.until)} }} {{ _("Is it the same monthly bill?") if q.direction == "expense" else _("Is it the same monthly income?") }}</p>
+    <details><summary>{{ _("See the texts") }}</summary><ul>
+      {% for text in q.texts %}<li>{{ text | free_text }}</li>{% endfor %}
+      {% if q.more %}<li class="muted">{{ _("%(n)s more not shown.") % {"n": q.more} }}</li>{% endif %}
+    </ul></details>
+    {% if is_admin %}<div class="row row-actions">
+      {{ ui.action_button("/budget/recurring/monthly/" ~ q.id, _("Yes, it is monthly"), "primary", body={"answer": "yes"}) }}
+      {{ ui.action_button("/budget/recurring/monthly/" ~ q.id, _("No"), body={"answer": "no"}) }}
+    </div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if data.monthly_more %}<p class="muted">{{ _("%(n)s more not shown.") % {"n": data.monthly_more} }}</p>{% endif %}
+{% endcall %}
+{% endif %}
 {{ bp.questions(data.possible, data.base_currency, cmap) }}
 
 {% for x in data.charged %}

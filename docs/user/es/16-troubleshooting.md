@@ -97,6 +97,8 @@ Comprueba, en orden:
 4. Si el proveedor dice `E_PROVIDER_BUDGET` o `E_PROVIDER_QUOTA`, has agotado el cupo de peticiones: espera al día
    siguiente.
 5. Si dice `E_PROVIDER_AUTH`, la clave de API ha sido rechazada: vuelve a introducirla.
+6. Si la fuente contesta y el precio es antiguo, es posible que el fondo aún no lo haya publicado. En **Carteras** dice
+   **Precio antiguo**. Si se queda así, añade una segunda fuente en la ficha del instrumento.
 
 ### Un precio aparece en «Precios por revisar»
 

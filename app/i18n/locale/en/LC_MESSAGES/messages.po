@@ -152,6 +152,12 @@ msgid "%(n)s catalog entries were skipped because they are not valid."
 msgstr "%(n)s catalog entries were skipped because they are not valid."
 
 #, python-format
+msgid "%(n)s charge looks monthly, although its text changes. Is it?"
+msgid_plural "%(n)s charges look monthly, although their texts change. Are they?"
+msgstr[0] "%(n)s charge looks monthly, although its text changes. Is it?"
+msgstr[1] "%(n)s charges look monthly, although their texts change. Are they?"
+
+#, python-format
 msgid "%(n)s day"
 msgid_plural "%(n)s days"
 msgstr[0] "%(n)s day"
@@ -228,6 +234,12 @@ msgid "%(n)s instrument does not match"
 msgid_plural "%(n)s instruments do not match"
 msgstr[0] "%(n)s instrument does not match"
 msgstr[1] "%(n)s instruments do not match"
+
+#, python-format
+msgid "%(n)s instrument is not updated because its price provider is disabled."
+msgid_plural "%(n)s instruments are not updated because their price provider is disabled."
+msgstr[0] "%(n)s instrument is not updated because its price provider is disabled."
+msgstr[1] "%(n)s instruments are not updated because their price provider is disabled."
 
 #, python-format
 msgid "%(n)s leg with several candidates."
@@ -572,6 +584,10 @@ msgstr "%(name)s was recently sold at a loss: adding to it now may stop that los
 #, python-format
 msgid "%(name)s, slider"
 msgstr "%(name)s, slider"
+
+#, python-format
+msgid "%(name)s: %(amount)s, %(count)s times between %(since)s and %(until)s."
+msgstr "%(name)s: %(amount)s, %(count)s times between %(since)s and %(until)s."
 
 #, python-format
 msgid "%(name)s: from %(before)s to %(after)s since %(date)s, %(year)s more a year."
@@ -3728,6 +3744,13 @@ msgid "Each one answers a question. None of them changes anything."
 msgstr "Each one answers a question. None of them changes anything."
 
 msgid ""
+"Each one is over 150 and over what its category usually brings in a month. Once marked, it is "
+"left out of the income that the budget expects."
+msgstr ""
+"Each one is over 150 and over what its category usually brings in a month. Once marked, it is "
+"left out of the income that the budget expects."
+
+msgid ""
 "Each one is over 150 and over what its category usually spends in a month. Nothing is set apart "
 "until you say so."
 msgstr ""
@@ -4044,6 +4067,10 @@ msgstr "Export what is filtered:"
 
 msgid "Extraordinary"
 msgstr "Extraordinary"
+
+#, python-format
+msgid "Extraordinary income, apart from the budget: %(amount)s"
+msgstr "Extraordinary income, apart from the budget: %(amount)s"
 
 msgid "F8 goes to the next problem and Shift+F8 to the previous one. Tab leaves the grid."
 msgstr "F8 goes to the next problem and Shift+F8 to the previous one. Tab leaves the grid."
@@ -5254,6 +5281,12 @@ msgstr "Investments"
 
 msgid "Is it a deposit?"
 msgstr "Is it a deposit?"
+
+msgid "Is it the same monthly bill?"
+msgstr "Is it the same monthly bill?"
+
+msgid "Is it the same monthly income?"
+msgstr "Is it the same monthly income?"
 
 msgid "Issues found while reading the file"
 msgstr "Issues found while reading the file"
@@ -6529,12 +6562,8 @@ msgstr "No movement of that kind is near this date. Import the statement or add 
 msgid "No name"
 msgstr "No name"
 
-msgid ""
-"No new prices: the providers were already asked today about these instruments, or they have "
-"nothing newer."
-msgstr ""
-"No new prices: the providers were already asked today about these instruments, or they have "
-"nothing newer."
+msgid "No new prices: the providers answered, but they have nothing newer."
+msgstr "No new prices: the providers answered, but they have nothing newer."
 
 msgid "No open position."
 msgstr "No open position."
@@ -6547,6 +6576,9 @@ msgstr "No position is large enough for that amount on its own."
 
 msgid "No possible transfers are left undecided around the dates of this import."
 msgstr "No possible transfers are left undecided around the dates of this import."
+
+msgid "No price was downloaded: no provider could be asked."
+msgstr "No price was downloaded: no provider could be asked."
 
 msgid "No price: valued at the last operation"
 msgstr "No price: valued at the last operation"
@@ -6611,6 +6643,15 @@ msgstr "Normal month: %(amount)s"
 msgid "Not answered"
 msgstr "Not answered"
 
+msgid "Not asked again today, to leave requests for the daily download:"
+msgstr "Not asked again today, to leave requests for the daily download:"
+
+msgid "Not asked because the provider is disabled. Enable it in System > Price providers:"
+msgstr "Not asked because the provider is disabled. Enable it in System > Price providers:"
+
+msgid "Not asked yet for some instruments because it failed several times in a row:"
+msgstr "Not asked yet for some instruments because it failed several times in a row:"
+
 msgid "Not available"
 msgstr "Not available"
 
@@ -6662,6 +6703,12 @@ msgstr "Not monthly"
 
 msgid "Not needed"
 msgstr "Not needed"
+
+msgid "Not needed: it is debt, not income"
+msgstr "Not needed: it is debt, not income"
+
+msgid "Not needed: its interest and fees count on their own"
+msgstr "Not needed: its interest and fees count on their own"
 
 msgid "Not now"
 msgstr "Not now"
@@ -7439,6 +7486,9 @@ msgstr "Possible duplicates"
 msgid "Possible extraordinary expenses"
 msgstr "Possible extraordinary expenses"
 
+msgid "Possible extraordinary income"
+msgstr "Possible extraordinary income"
+
 msgid "Possible movements"
 msgstr "Possible movements"
 
@@ -7457,6 +7507,9 @@ msgstr "Possible yearly"
 
 msgid "Possible: does it come back every year?"
 msgstr "Possible: does it come back every year?"
+
+msgid "Possible: is it the same monthly bill?"
+msgstr "Possible: is it the same monthly bill?"
 
 msgid "Pre-fills the country of new institutions. You can still change it in each one."
 msgstr "Pre-fills the country of new institutions. You can still change it in each one."
@@ -7677,6 +7730,9 @@ msgstr "Proposed transfers"
 
 msgid "Provider"
 msgstr "Provider"
+
+msgid "Provider disabled"
+msgstr "Provider disabled"
 
 msgid "Provisional"
 msgstr "Provisional"
@@ -8467,6 +8523,9 @@ msgstr "See the planned item"
 
 msgid "See the portfolios"
 msgstr "See the portfolios"
+
+msgid "See the texts"
+msgstr "See the texts"
 
 msgid "See them in the list"
 msgstr "See them in the list"
@@ -9681,6 +9740,15 @@ msgstr "The estimated scenario needs at least three full months of movements."
 
 msgid "The event clashes with the term, another event or a full repayment."
 msgstr "The event clashes with the term, another event or a full repayment."
+
+msgid ""
+"The exact same amount every month, with a text that changes a little. If you say yes, the texts "
+"are joined and Caudal recognises the next ones by itself. If you say no, it does not ask again. "
+"You can change it in Counterparties."
+msgstr ""
+"The exact same amount every month, with a text that changes a little. If you say yes, the texts "
+"are joined and Caudal recognises the next ones by itself. If you say no, it does not ask again. "
+"You can change it in Counterparties."
 
 msgid "The expected return is not valid."
 msgstr "The expected return is not valid."
@@ -12506,6 +12574,9 @@ msgstr "Yes, I will use both"
 msgid "Yes, every year"
 msgstr "Yes, every year"
 
+msgid "Yes, it is monthly"
+msgstr "Yes, it is monthly"
+
 msgid "Yes, net"
 msgstr "Yes, net"
 
@@ -13585,6 +13656,15 @@ msgstr ""
 
 #~ msgid "Net interest, after the withholding the bank already took."
 #~ msgstr "Net interest, after the withholding the bank already took."
+
+#~ msgid ""
+#~ "No new prices: the providers were already asked "
+#~ "today about these instruments, or they have nothing"
+#~ " newer."
+#~ msgstr ""
+#~ "No new prices: the providers were already asked "
+#~ "today about these instruments, or they have nothing"
+#~ " newer."
 
 #~ msgid "None yet"
 #~ msgstr "None yet"

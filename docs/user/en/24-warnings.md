@@ -2,7 +2,7 @@
 
 Caudal warns you when a piece of data is missing, does not match or needs a look. This chapter gathers the warnings
 of the interface, with their exact text, and explains where each one appears, what it means and what you can do. It
-describes version `1.1.1`. "N" and "…" stand for a number, a name or a date.
+describes version `1.1.2`. "N" and "…" stand for a number, a name or a date.
 
 A warning does not change your data: Caudal shows it and you decide. There are three kinds:
 
@@ -43,6 +43,7 @@ Each warning links to the screen where it is solved. If it is about particular i
 | "N prices are waiting for review." | Summary, **Warnings** box | A new price is more than 25 % away from the previous one. It is not used until you decide. | **Action needed.** Compare it with the source and accept or discard it in **Prices to review**. See [Prices to review](07-prices.md#prices-to-review). |
 | "N imports are waiting in preview." | Summary, **Warnings** box | You uploaded a file and neither confirmed nor discarded it. None of its movements has been saved. | **Action needed.** Open it in **Data tools > Import**, in the history, and confirm or discard it. |
 | "N price sources are failing." | Summary, **Warnings** box | The last download attempt of that source failed. The last good price is still used. | **Check.** Wait a day. If it goes on, look at the code on the instrument page and see [A price is not updated](16-troubleshooting.md#a-price-is-not-updated). |
+| "N instruments are not updated because their price provider is disabled." | Summary, **Warnings** box | They have a source, but its provider is off. | **Action needed.** Enable it in **System > Price providers**, or set another source. |
 | "N reconciliations have differences pending." | Summary, **Warnings** box | The last check of an account against the bank does not match. | **Action needed.** Open it in **Data tools > Reconciliation** and follow [Resolving a difference](06-reconciliation.md#resolving-a-difference). |
 | "A rate review is coming soon." | Summary, list and page of the loan | The rate review of a loan is closer than the days you set for the reminder. | **For information.** When the lender tells you the rate, record it in the **Rate reviews** tab. |
 | "A rate review has passed without its index value; the previous rate is kept." | Summary, list and page of the loan | The review date has passed and you have not recorded the index or the new rate. Payments and debt use the previous one. | **Action needed.** Record the review. See [Rate reviews](20-loans.md#rate-reviews). |
@@ -90,10 +91,15 @@ This is the to-do list. Each line links to the page where it is solved.
 | "No price: valued at the last operation" | Instrument page | There is no price, so the one of your last purchase or sale is used. | **Action needed.** Link a provider or type a price. |
 | "Old exchange rate" | Instrument page | The exchange rate is more than 7 days old. | **Check.** Enable the European Central Bank in **System > Price providers**, or wait for the next download. See [Prices](07-prices.md). |
 | "Failing"<br>"No source" | Portfolios, **Price source** column | "Failing": every source of the instrument fails. "No source": it has none. | **Check.** Use the filters at the top to list them together. An instrument without a source takes prices by hand or from a CSV file. |
+| "Provider disabled"<br>"Old price" | Portfolios, **Price source** column | "Provider disabled": nobody downloads its prices. "Old price": the source answers, but with no recent prices. | **Check.** Enable the provider. If the price is old, wait a few days or add a second source. |
 | "Pending confirmation" | Instrument page, **Price sources** | A proposed source is not used until an administrator confirms it. | **Action needed.** Check that it is the same product and currency, and confirm it. |
 | "N prices jump more than 25 percent and wait for your review on the page of their instrument." | After downloading prices | Those prices are stored apart and not used. | **Action needed.** Review them on the page of each instrument. |
 | "Some providers failed:"<br>"The daily request limit was reached for:" | After downloading prices | The provider did not answer properly, or you reached the daily limit of requests. | **For information.** Try again tomorrow. The limit is in **Price providers**. |
-| "No new prices: the providers were already asked today about these instruments, or they have nothing newer." | After downloading prices | You already have the latest they offer. | **For information.** Nothing. |
+| "No new prices: the providers answered, but they have nothing newer." | After downloading prices | You already have the latest they offer. | **For information.** Nothing. |
+| "No price was downloaded: no provider could be asked." | After downloading prices | Below it says why for each provider. | **Check.** See the next three rows. |
+| "Not asked because the provider is disabled. Enable it in System > Price providers: …" | After downloading prices | The provider is off, or Caudal turned it off because it rejected the key. | **Action needed.** Enable it; if it rejected the key, enter it again. |
+| "Not asked yet for some instruments because it failed several times in a row: …" | After downloading prices | Caudal waits a few days before trying again. | **Check.** Look at the failure on the instrument page. |
+| "Not asked again today, to leave requests for the daily download: …" | After downloading prices | Few requests of your plan are left. | **For information.** The daily download will ask. |
 | "Nothing to download: an instrument is downloaded only with a confirmed, enabled price source and an open position or a place in the watch list." | After downloading prices | No instrument meets the conditions to be downloaded. | **Check.** Confirm a source, or watch the instrument. |
 | "The price download is off. Turn it on in the settings." | After downloading prices | The download is off in Settings. | **Action needed.** Turn it on if you want automatic prices. |
 | "Unofficial interface"<br>"No key" | **Price providers** | The provider has no official interface and may stop working, or needs a key you have not entered. | **For information.** Enter the key if you are going to use it. |

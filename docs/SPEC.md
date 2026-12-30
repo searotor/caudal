@@ -4793,8 +4793,8 @@ vía de los ficheros de posiciones y los perfiles de precios.
   bienes y los préstamos (distintas de EUR). El histórico se rellena desde la fecha más antigua
   entre el primer movimiento, la adquisición de un bien y la firma de un préstamo, **10 días antes**
   (para tener un dato ≤ d en festivos y fines de semana, 4.2) y nunca antes del 1999-01-04 (primer
-  dato del BCE); todo dentro del mismo presupuesto del proveedor `ecb`. Como máximo **una petición por instrumento,
-  proveedor y día** (más los reintentos) y sin superar el presupuesto diario del proveedor
+  dato del BCE); todo dentro del mismo presupuesto del proveedor `ecb`. La tarea hace como máximo **una petición por instrumento,
+  proveedor y día** (más los reintentos; lo que haya pedido un botón no cuenta, 1.1.2) y sin superar el presupuesto diario del proveedor
   (PRE-D2); si no alcanza, van primero los instrumentos con el **último precio más antiguo** (los
   que nunca tuvieron precio, antes) y, a igualdad, los de más valor, sin revelarlo al proveedor:
   con un plan pequeño (p. ej. 20 peticiones al día) todos acaban teniendo su turno y, como cada
@@ -4807,8 +4807,13 @@ vía de los ficheros de posiciones y los perfiles de precios.
   Ajustes > Proveedores de precios) consulta todos los instrumentos; «Descargar los precios de este
   instrumento» (`{"instrument_id": n}`, en la ficha del instrumento; 404 si no existe) consulta solo
   ese, sin los tipos de cambio (los traen el botón de todos y la tarea diaria). Cada botón, como mucho una vez cada 5 minutos (`E_REFRESH_TOO_SOON`,
-  429): un límite para el de todos y otro por instrumento. Las reglas por proveedor (una petición
-  por instrumento y día, presupuesto diario) se aplican igual. El `RefreshReport` añade
+  429): un límite para el de todos y otro por instrumento. Desde la 1.1.2 un botón vuelve a
+  preguntar lo ya preguntado hoy, porque el precio puede haberse publicado después; en ese caso deja sin gastar las
+  peticiones que la tarea diaria necesita todavía, también la del BCE, si la tarea de hoy no ha corrido ya (tras un
+  reinicio lo dice su hora). La primera petición del día de un instrumento no tiene reserva: con un plan pequeño, un
+  «Descargar todos» por la mañana puede gastar lo de la tarea. Varios fallos de una fuente en un día cuentan como uno. El presupuesto diario del proveedor y la espera tras varios fallos se
+  aplican igual. `RefreshReport.asked` cuenta las peticiones y `not_asked` dice, por proveedor, por qué no se le preguntó:
+  `disabled`, `waiting` (espera tras fallos) o `kept` (reservado para la tarea). El `RefreshReport` añade
   `instruments` (instrumentos consultables: precio automático, fuente confirmada y activa, posición
   abierta o seguimiento) para que la interfaz explique una descarga vacía.
 - «Descargar todo el histórico» (`{"history": true}`, sin `instrument_id`: 400 si van juntos; en
@@ -4821,6 +4826,14 @@ vía de los ficheros de posiciones y los perfiles de precios.
   aplica la regla de una petición por instrumento y día (gasta una más si la tarea ya corrió hoy),
   pero sí el presupuesto diario y el límite de 5 minutos del botón de todos. Pensada para hacerla
   mientras el plan del proveedor permita un histórico largo.
+- **Huecos para el respaldo** (1.1.2): si la principal responde, son huecos los días hábiles hasta el anterior a hoy que no ha
+  dado. Antes no lo era ninguno posterior a su última cotización, y una principal atrasada dejaba el instrumento sin precios.
+  Cuando la principal los da, su precio sustituye al del respaldo. Los días posteriores al último precio de cualquier
+  fuente se vuelven a pedir al respaldo cada día, porque también puede ir atrasado; de los anteriores, lo que no tenía es un
+  festivo y no se pide más.
+- **Estado en Carteras** (`app/prices/state.py`): `none`, `off` (el proveedor de todas sus fuentes confirmadas está
+  desactivado), `pending`, `failing`, `late` (responde, pero el último precio pasa de `stale_price_days`), `ok` y `manual`. El
+  Resumen avisa de los instrumentos con posición en `off`.
 - Sin red o con todos los proveedores desactivados, la aplicación funciona igual con precios
   manuales y avisos de precio antiguo.
 
@@ -8271,6 +8284,9 @@ Los servicios entregan para cada categoría: `id`, `name`, `full_name`, `parent_
 - Se marcan a mano, uno o varios: `POST /movements/extraordinary` con `ids` y `value` (`yes`, `no`, vacío).
 - **Posibles extraordinarios:** un gasto que supera él solo 150 € y lo que su categoría principal suele gastar en un mes. «Suele gastar» es la mediana de los totales mensuales de esa principal en los 12 meses completos anteriores al mes de ese movimiento; con menos de 3 meses no se sugiere nada. Tampoco se sugiere lo que se repite: si en 3 de los meses que hay hasta 6 antes o después su misma categoría tiene otro gasto con un importe parecido (hasta un 10 % de diferencia), es un gasto habitual, aunque haya subido de precio. Caudal lo propone y no marca nada solo.
 - Interruptor «Sin extraordinarios» (`xo=1`) en Ingresos y gastos y en los informes de reparto, categoría, comparación, tasa de ahorro y fijos y variables. Con él puesto se ve siempre cuánto se ha apartado, con enlace.
+- **Posibles ingresos extraordinarios** (1.1.2): la misma regla con los ingresos, en la pestaña Tasa de ahorro. Además, no se
+  sugiere lo que paga quien ya pagó en otros 3 de los 6 meses de antes o después (`text_key`), ni lo que tiene uno parecido a 5, 6,
+  7, 11, 12 o 13 meses: es una paga extra.
 - Los saldos, el patrimonio y las listas no cambian nunca. Un ingreso también se puede marcar a mano.
 
 **Gráfica de la tasa de ahorro:** el eje va de −100 % a 100 %. Una barra que se sale se corta en el borde y lleva escrito su valor real. Una frase dice qué mes pesa más en la media, y otra, que solo salen meses completos. La tabla y la exportación muestran siempre el valor real.
@@ -8414,6 +8430,10 @@ Se amplía `app/core/calc/recurring.py`. La detección actual, que propone parti
 - Un recibo ya cobrado no se espera otra vez, aunque su importe cambie. Tampoco una partida cuyo cargo ya ha llegado sin enlazar, si Previsión lo propondría (5.8.4). Una paga que no llega deja de sumarse 10 días después de su fecha, y se avisa.
 - **Cuota sin vincular.** Un cargo en la cuenta del préstamo, a 10 días o menos de una cuota sin vincular y a menos de un 1 % de su importe, cuenta como si estuviera vinculado: intereses como gasto y capital aparte. Vale también para las cuotas antiguas del historial, para los cargos enlazados a la partida que repite el préstamo y para una amortización cobrada en varios cargos (capital, intereses y comisión, o dos de ellos juntos), siempre que esté el del capital. Un préstamo fuera de la previsión no tiene cuotas aquí: sus intereses son un cargo repetido más. Si el usuario elige otro mes para una cuota, su capital va con ella. La pantalla lo dice y enlaza con los vínculos.
 - **Aviso de que se gasta demasiado:** solo si el cierre pasa del presupuesto en más de un 5 % (`WARNING_OVER`). Las observaciones de 16.3.7 siguen con sus propios umbrales.
+- **Ingreso extraordinario** (1.1.2): el que está marcado y no enlazado a una partida no paga nada de lo que se espera, y no entra
+  en lo ingresado, el cierre ni el presupuesto del mes. Va aparte (`extra_income`). En los meses siguientes ya no contaba.
+- **Ingreso de importe variable** (1.1.2): se espera la mediana de sus 6 últimos meses, no el último, que puede llevar una paga
+  extra.
 - **Por qué una curva y no un reparto por igual:** con compras al azar dan casi lo mismo (error del día 10: 9,9 % las dos), pero si la mitad se hace en los 10 primeros días el reparto por igual falla un 28 % y la curva, un 10 %. Se repite con `python -m tests.budget.closing`.
 - **Cobro adelantado o atrasado:** un pagador o recibo conocido a 10 días o menos de su fecha cuenta en su mes. Fuera de eso, el usuario elige el mes en el movimiento (`budget_month`, que siempre manda). Solo afecta al presupuesto: Ingresos y gastos e Informes siguen por fecha valor.
 
@@ -8444,7 +8464,7 @@ Rutas: `GET /budget`, `GET /budget/{month}`, `GET /budget/{month}/category/{id}`
 
 Todo lo que se repite, clasificado o no, por coste anual, con último importe, periodicidad, cambio de precio y próxima fecha. «Revisar» ofrece tres respuestas: **La mantengo** (callada hasta que cambie el precio), **Voy a cancelarla** (avisa si se cobra otra vez) y **No es recurrente** (desaparece y deja de contar como recibo). Todas se pueden deshacer.
 
-Rutas: `GET /budget/recurring`, `GET /budget/recurring/export` (V); `POST /budget/recurring/answer`, `/budget/recurring/answer/undo` (A). Solo gastos.
+Rutas: `GET /budget/recurring`, `GET /budget/recurring/export` (V); `POST /budget/recurring/answer`, `/budget/recurring/answer/undo`, `/budget/recurring/monthly/{id}` (A; 16.3.15). Solo gastos.
 
 #### 16.3.7 Observaciones sobre el gasto
 
@@ -9089,6 +9109,32 @@ Rutas: `GET /budget`, `/budget/{month}`, `/budget/{month}/category/{id}`, `/budg
 | 3.aq | Lo que se espera nunca baja de lo que tiene fecha, con cualquier importe |
 | 3.ao | Un gasto en una partida de un mes cuenta una vez, y los informes no cambian |
 | 3.ap | El panel mide lo mismo con cualquier posición del control, y ningún texto se corta de 360 a 1.920 px |
+
+#### 16.3.15 El mismo recibo con un texto que cambia (1.1.2)
+
+Módulo puro `app/core/calc/alike.py`. La regla es general: no conoce palabras de ninguna empresa ni de ningún banco.
+
+| Paso | Regla |
+| --- | --- |
+| Textos parecidos | Comparten al menos la mitad de sus palabras. Una palabra cortada (4 letras o más) es la misma |
+| **Pregunta** | Mismo sentido, divisa e **importe exacto**, un cargo al mes, 3 meses completos seguidos y a 10 días o menos de su día habitual. El último, de hace 2 meses como mucho. Todos los textos tienen al menos una palabra en común |
+| Dos iguales en un mes | Son dos recibos. Cada cargo va al recibo que tiene ese mes libre y el día más cercano. Con más de dos nuevos no se pregunta: es una tienda. Si los dos comparten textos («enero», «febrero»), es una sola pregunta y un grupo con dos cargos al mes |
+| «Sí, es mensual» | Une los textos en un grupo de contrapartes y conserva lo contestado antes («Voy a cancelarla»). El siguiente cargo con otro texto entra solo si tiene **todas** las palabras comunes del grupo, su importe difiere un 10 % como mucho (el mismo, si solo hay una palabra común), al grupo le falta un cargo ese mes y el anterior es de hace 2 meses como mucho. Lo mismo ha de cumplirse en todos los cargos de ese texto; los anteriores a lo que se unió («junio» de hace un año) pueden tener otro importe. Primero, el del día más cercano. La tarea diaria lo guarda en el grupo |
+| «No» | Los textos quedan descartados entre sí, como en Contrapartes, y no se vuelven a proponer |
+| Posible anual | No se pregunta si es anual lo que tiene otro igual, con texto parecido, a uno o dos meses, ni el siguiente cargo, un 10 % distinto como mucho, de un recibo mensual ya unido o por el que se está preguntando |
+
+**Lo que se aprende** son las respuestas del usuario; no hay pesos ni umbrales que cambien solos, y todo se ve y se deshace en
+Contrapartes. Un texto que el usuario saca de un grupo no vuelve a entrar.
+
+**Límites.** 200 textos con el mismo importe, 60 por recibo y 100.000 parejas de textos por cálculo (`TEXT_PAIR_BUDGET`), empezando
+por los importes con menos textos; más allá no se dice nada. La pantalla enseña 30 preguntas. Un recibo que cambia de importe
+cada mes no se pregunta: sería adivinar.
+
+| Nº | Criterio |
+| --- | --- |
+| 3.ar | Tres meses del mismo importe con textos parecidos dan una pregunta y ninguna de «posible anual» |
+| 3.as | Tras el «sí», el cargo siguiente con otro texto está en la serie sin preguntar; tras el «no», no se pregunta más |
+| 3.at | Un cargo no entra nunca solo en un recibo que ya tiene el de ese mes, ni en el de otra empresa |
 
 #### Criterios
 

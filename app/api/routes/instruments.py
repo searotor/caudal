@@ -53,6 +53,7 @@ from app.db.models import Pricing
 from app.i18n import translations
 from app.imports.cells import valid_isin
 from app.prices import settings as price_settings
+from app.prices.state import PRICE_STATES, is_late, price_state
 from app.reports.export import ReportTable, calc_cell, export_table
 
 _CCY = r"^[A-Z]{3}$"
@@ -114,32 +115,9 @@ def _unit_price(row: m.Movement) -> Decimal | None:
     return None
 
 
-PRICE_STATES = ("none", "pending", "failing", "ok", "manual")
-
-
 class InstrumentsQuery(Model):
     view: Literal["accounts", "list"] = "accounts"
-    price: Literal["none", "pending", "failing", "ok", "manual"] | None = None
-
-
-def price_state(pricing: Pricing, sources: list[m.InstrumentPriceSource]) -> str:
-    """Where the prices of an instrument come from, for the Portfolio list (0.1.0.dev10).
-
-    ``manual``: prices are entered or imported by hand. ``none``: automatic, but no enabled
-    source. ``ok``: an enabled and confirmed source answered at its last request. ``failing``:
-    every enabled and confirmed source failed at its last request. ``pending``: anything else
-    (a source not confirmed yet, or never asked)."""
-    if pricing == Pricing.MANUAL:
-        return "manual"
-    enabled = [s for s in sources if s.enabled]
-    if not enabled:
-        return "none"
-    usable = [s for s in enabled if s.confirmed_at is not None]
-    if any(s.consecutive_failures == 0 and s.last_ok_on is not None for s in usable):
-        return "ok"
-    if usable and all(s.consecutive_failures > 0 for s in usable):
-        return "failing"
-    return "pending"
+    price: Literal["none", "off", "pending", "failing", "late", "ok", "manual"] | None = None
 
 
 def _portfolio_groups(
@@ -226,12 +204,23 @@ async def instruments_list(request: Request) -> Response:
             names: dict[int, str] = {
                 i: n for i, n in session.execute(select(m.Account.id, m.Account.name))
             }
+            providers = price_settings.enabled_providers(session)
+            stale_days = price_settings.stale_price_days(session)
+            today = services.today()
+            units = services.prices.open_units(session, today)
         views: dict[int, dict[str, Any]] = {}
         counts = dict.fromkeys(PRICE_STATES, 0)
         for r in rows:
             view = _instrument_view(r)
-            view["price_state"] = price_state(r.pricing, sources.get(r.id, []))
-            view["last_price_on"] = last_price.get(r.id)
+            newest = last_price.get(r.id)
+            wanted = r.watch or units.get(r.id, Decimal(0)) != 0  # one sold is not asked any more
+            view["price_state"] = price_state(
+                r.pricing,
+                sources.get(r.id, []),
+                providers=providers,
+                late=wanted and is_late(newest, today, stale_days),
+            )
+            view["last_price_on"] = newest
             counts[view["price_state"]] += 1
             views[r.id] = view
         shown = {

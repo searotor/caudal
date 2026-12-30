@@ -162,6 +162,18 @@ Caudal no cancela nada: eso lo haces tú con la empresa. Los botones **CSV**, **
 **¿Se repite cada año?** Si un mes tuvo mucho más gasto o ingreso de lo habitual, contesta **Sí, cada año** o **No**. Lo
 visto un solo año no se cuenta hasta que digas que se repite. Puedes pulsar **Deshacer**.
 
+**¿Es el mismo recibo mensual?** Si el mismo importe exacto se repite tres meses seguidos o más, en días parecidos y con un
+texto que cambia un poco, Caudal pregunta. **Ver los textos** enseña los cargos.
+
+- **Sí, es mensual**: une esos textos y reconoce solo los siguientes, aunque el texto vuelva a cambiar o el importe suba un
+  poco (hasta un 10 %), si el texto repite al menos dos palabras,
+  como el nombre completo de la empresa. Con una sola, el importe tiene que ser el mismo.
+- **No**: no vuelve a preguntar.
+
+Dos cargos iguales en el mismo mes son dos recibos distintos: Caudal no los junta. La unión se cambia en **Informes >
+Contrapartes > Gestionar contrapartes**. Ejemplo inventado: 61,20 EUR el día 6 de enero, febrero y marzo, con «Seguros
+Quimera ABKQ», «Seguros Quimera TRMN» y «Seguros Quimera PLOW».
+
 ![Gastos recurrentes](img/budget/03-recurrentes.png)
 
 ## Anticipos a justificar

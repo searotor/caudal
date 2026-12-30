@@ -137,7 +137,7 @@ Home Assistant llama ahora «aplicaciones» a lo que antes eran complementos o *
 
 ```sh
 mkdir caudal && cd caudal
-curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.1.1/docker/compose.example.yaml
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.1.2/docker/compose.example.yaml
 docker compose up -d
 docker compose logs caudal
 ```

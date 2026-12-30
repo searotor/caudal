@@ -465,6 +465,8 @@ class ForecastService(PlannedAgainstReal):
         ref, counted = self._recurring_rows(session, today)
         if counted.truncated:
             return [], counted, True
+        # what the user set apart as extraordinary does not come back (1.1.2)
+        counted = replace(counted, rows=[r for r in counted.rows if not r.extraordinary])
         items = self._items(session)
         linked = applied_links(session)
         paid = load_splits(session).by_movement

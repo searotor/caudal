@@ -135,7 +135,7 @@
         <span class="field field-check"><input type="checkbox" id="pick-{{ r.id }}" name="picks[]" value="{{ pick }}" form="suggest-form"><label for="pick-{{ r.id }}">{{ _("Mark") }}<span class="sr-only"> {{ _("movement %(id)s") % {"id": r.id} }}</span></label></span>
         {{ ui.action_button("/movements/suggestions/accept", _("Accept"), "secondary", none, "reload", {"picks[]": pick}) }}
         {% endif %}
-      </div>{% endif %}{% else %}-{% endif %}</td>
+      </div>{% endif %}{% elif loan %}<span class="muted">{{ _("Not needed: it is debt, not income") if loan.get("kind") == "disbursement" else _("Not needed: its interest and fees count on their own") }}</span>{% else %}-{% endif %}</td>
     <td class="num cell-side">{{ ui.money(r.amount, r.currency, signed=true) }}{% if r.units is not none %}<span class="units-line">{{ ui.num(r.units, 0, 6) }} {{ _("units") }}</span>{% endif %}</td>
     {% if counted_column %}<td class="num" data-label="{{ _('Amount that counts') }}">{{ ui.money(r.get("counted_amount", r.amount), r.currency, signed=true) }}</td>{% endif %}
     <td>

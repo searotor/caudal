@@ -96,6 +96,8 @@ Check, in this order:
 4. If the provider says `E_PROVIDER_BUDGET` or `E_PROVIDER_QUOTA`, you have used up the request allowance: wait
    until the next day.
 5. If it says `E_PROVIDER_AUTH`, the API key was rejected: enter it again.
+6. If the source answers and the price is old, the fund may not have published it yet. **Portfolios** says **Old price**. If
+   it stays so, add a second source on the instrument's screen.
 
 ### A price shows under "Prices to review"
 

@@ -162,6 +162,18 @@ Caudal cancels nothing: you do that with the company. The buttons **CSV**, **XLS
 **Does it come back every year?** If a month had much more spending or income than usual, answer **Yes, every year** or
 **No**. What was seen in one year only is not counted until you say that it comes back. You can select **Undo**.
 
+**Is it the same monthly bill?** If the exact same amount comes back three months in a row or more, on similar days and with
+a text that changes a little, Caudal asks. **See the texts** shows the charges.
+
+- **Yes, it is monthly**: joins those texts and recognises the next ones by itself, even if the text changes again or the
+  amount goes up a little (up to 10%), if the text repeats at least two words, such
+  as the full name of the company. With only one, the amount has to be the same.
+- **No**: it does not ask again.
+
+Two equal charges in the same month are two different bills: Caudal does not join them. You can change the join in **Reports >
+Counterparties > Manage counterparties**. Invented example: 61.20 EUR on the 6th of January, February and March, with «Seguros
+Quimera ABKQ», «Seguros Quimera TRMN» and «Seguros Quimera PLOW».
+
 ![Recurring expenses](img/budget/03-recurrentes.png)
 
 ## Advances to justify

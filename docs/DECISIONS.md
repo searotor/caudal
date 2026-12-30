@@ -711,7 +711,7 @@ objetivo del producto.
 | Divisa al confirmar una fuente | Solo se confirma un símbolo devuelto por `resolve_source` para ese instrumento y proveedor en la última hora (`E_SOURCE_NOT_RESOLVED`) y con la divisa del instrumento (`E_SOURCE_CURRENCY`). Un candidato sin divisa solo vale si el proveedor comprueba la divisa de cada cotización (`checks_currency`: Yahoo sí; EODHD no, porque su endpoint de cierres no la repite) | Sin esto, una serie en USD podía guardarse como EUR (revisión independiente H1; PRE-T4) |
 | Revisión > 25 % | Cada precio nuevo se compara con el último precio aceptado anterior (o, sin él, con el último precio de un fichero de posiciones); los siguientes del mismo salto también quedan en `needs_review` hasta aceptarlos. La primera descarga de una fuente nueva se compara además con el precio aceptado de otra fuente más cercano (antes o después); si se desvía, todo su histórico queda en revisión. `accept_review(..., through=)` acepta de una vez un tramo de días | Un cambio de nivel manipulado no puede colarse tras un único día marcado, ni una fuente nueva cuyo histórico empieza antes de cualquier precio conocido (revisión de seguridad M4) |
 | Fecha de los cierres de Yahoo | La marca de tiempo se pasa a fecha con el `gmtoffset` del mercado | Evita desplazar un día los cierres europeos |
-| Respaldo | Solo con fuentes de prioridad > 1 añadidas por un administrador; solo rellena fechas que faltan (`fill_only`). Si la principal respondió, los días posteriores a su última cotización no son huecos todavía (el valor liquidativo llega al día siguiente); si falló, sí. Un día que el respaldo ya no tenía al consultarlo (un festivo) no se le vuelve a pedir | Criterio 1c, D-19 y PRE-D2: evita consultar el respaldo casi a diario (revisión independiente M4) |
+| Respaldo | Solo con fuentes de prioridad > 1 añadidas por un administrador; solo rellena fechas que faltan (`fill_only`). Si la principal respondió, los días posteriores a su última cotización no son huecos todavía (el valor liquidativo llega al día siguiente); si falló, sí (cambiado en la 1.1.2). Un día que el respaldo ya no tenía al consultarlo (un festivo) no se le vuelve a pedir | Criterio 1c, D-19 y PRE-D2: evita consultar el respaldo casi a diario (revisión independiente M4) |
 | Cuota del proveedor | Una respuesta 402 o 429 es `E_PROVIDER_QUOTA`: no se envía nada más a ese proveedor hasta el día siguiente. El presupuesto diario es el del código o uno menor que fija el administrador (`provider_daily_budget`, para planes gratuitos con la clave compartida con otro programa). `resolve` reserva todas las peticiones que puede enviar (Yahoo, 4) y los reintentos se cargan al presupuesto | Criterio 1d con planes pequeños (EODHD gratuito: 20 llamadas al día) |
 | Proveedor solo a mano | Clave `providers_manual_only`: la tarea diaria no consulta esos proveedores; solo el botón «Actualizar ahora» (una vez cada 5 minutos, sin solaparse con la tarea) | Petición del mantenedor (2026-12-20) para usar Yahoo con muchas menos peticiones; no cambia lo que dicen sus condiciones |
 | Recarga de histórico | Cambiar el símbolo de una fuente borra los precios de ese proveedor para el instrumento: el símbolo nuevo es una fuente nueva, se descarga desde el primer movimiento y pasa la comprobación de fuente nueva. Columna `instrument_price_source.reload_from`: la fija la reversión de un CSV de precios (desde la primera fecha borrada, y permite una petición ese mismo día); se vacía tras una descarga correcta. Crear y confirmar una fuente va en una sola transacción | Revertir un CSV ya no deja huecos permanentes; un símbolo erróneo no cambia la valoración sin revisión (revisión independiente M5 y L7; segunda revisión de seguridad N1 y N3) |
@@ -1102,7 +1102,8 @@ antes de la fase 1.
 - El límite de 5 minutos entre pulsaciones se lleva por separado para «todos» y para cada
   instrumento, para poder descargar varios fondos seguidos tras confirmar sus fuentes. No abre la
   puerta a más peticiones: la regla de una petición por instrumento, proveedor y día y el
-  presupuesto diario se siguen aplicando a cada pulsación (PRE-D2). Descartado: un único límite
+  presupuesto diario se siguen aplicando a cada pulsación (PRE-D2; la primera, solo a la tarea
+  desde la 1.1.2). Descartado: un único límite
   común, que obligaba a esperar 5 minutos entre fondo y fondo.
 - El informe incluye `instruments` (cuántos eran consultables) para que la interfaz distinga
   «nada que descargar» de «sin precios nuevos» sin revelar nada al proveedor.
@@ -1717,3 +1718,23 @@ antes de la fase 1.
 - **No se adivina la empresa** si el texto empieza por el número del recibo: juntar dos empresas distintas es peor que preguntar
   de más.
 - **Una partida de un mes no cambia los informes.** Sacar un gasto de su categoría vale solo para el presupuesto.
+
+## 2026-12-30 — 1.1.2: precios que no se actualizaban, recibos parecidos e ingresos extraordinarios
+
+- **Un botón vuelve a preguntar.** La regla de una petición al día por instrumento y proveedor es ahora de la tarea diaria.
+  Pulsar por la mañana anulaba la descarga de la noche y dejaba sin efecto las demás pulsaciones. El presupuesto del proveedor
+  sigue siendo el tope, y al repetir se guardan las peticiones que la tarea necesita. La primera pulsación del día no guarda
+  nada: con un plan pequeño, guardar dejaría el botón sin efecto. Lo que ha pedido la tarea se recuerda en memoria: tras un
+  reinicio, como mucho, una petición más por instrumento. Si ya ha corrido lo dice entonces su hora, con 30 minutos de margen.
+- **Una fuente principal atrasada no impide el respaldo.** Cambia lo decidido en la fase 2: ahora solo se espera al último día
+  hábil, que es lo que tarda un fondo en publicar.
+- **«Al día» mira la fecha del precio**, y un proveedor desactivado se dice. Que la última petición no fallara no bastaba.
+- **Recibos con texto cambiante: preguntar, no adivinar.** El mantenedor pide que Caudal aprenda de cada usuario y no se ajuste a
+  un banco. La señal es el importe exacto repetido; las palabras solo descartan. Se descartó un modelo que ajuste sus pesos con las
+  respuestas: con pocas respuestas por usuario no se puede comprobar ni explicar.
+- **Preguntar pide menos que unir.** La mitad de las palabras basta para una pregunta. Para unir sin preguntar hacen falta todas las
+  comunes del grupo, porque un error ahí se guarda solo.
+- **Dos cargos iguales en un mes son dos recibos** (criterio del mantenedor).
+- **Los ingresos extraordinarios salen del mes en curso**, también del cierre. Se dicen aparte para que el mes cuadre con el banco.
+- **Un ingreso variable espera la mediana de 6 meses.** El último podía llevar la paga extra y repetirse todo el año.
+- **Lo vinculado a un préstamo no está «sin categorizar»** en ninguna pantalla: una sola condición (`uncategorized_condition`).

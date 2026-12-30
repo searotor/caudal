@@ -8,15 +8,18 @@ provider works offline.
 ## How prices are updated
 
 - A **daily task** downloads prices at the time you set in **Settings** (time of the daily price update),
-  within a random window. Each instrument is requested **at most once a day** from each provider.
+  within a random window. Each run requests each instrument **at most once** from each provider.
 - Only instruments with automatic pricing, a confirmed source and an **open position** or marked as
 **watched** are queried.
 - **Download all prices** (in **Portfolios** and in **System > Price providers**) starts the download of
   every instrument by hand. **Download the prices of this instrument** (on each instrument's screen) downloads
   only that one. Each button can be pressed at most once every 5 minutes, and each instrument's button counts
-  on its own, so you can download several funds one after another. The rule of one request a day per
-  instrument and provider still holds: if it was already asked today, the button spends no new request. When
-  it ends, Caudal sums up how many prices it downloaded and which providers failed.
+  on its own, so you can download several funds one after another. The button asks again
+  even if today's prices were already asked for, in case they came out later, and it does not cancel the daily
+  download. When it asks again, it keeps the requests the daily download needs; with a small plan, the first press of the
+  day may spend them. When it ends, Caudal sums up how
+  many prices it downloaded and, if it did not ask a provider, why: it is disabled, it failed several times in a row, or
+  few requests are left.
 - **With a small plan** (for example, 20 requests a day), set that limit on the provider. Caudal asks first for
   the instruments whose last price is oldest, so every one gets its turn, and each request brings every missing
   day since the last price: with 40 funds, each one is updated every two days without losing any daily value.
@@ -83,16 +86,21 @@ On an instrument's screen, prices tab:
 3. If you change the identifier, the confirmation is lost and you must confirm again.
 
 Each source has a priority. With several sources, Caudal uses number 1 and only turns to the others for
-the dates the main one does not provide.
+the dates the main one does not provide. If the main one answers with late prices, Caudal asks the next one for the missing
+days, except the last one, because the value of a fund is often published a day or more later. When the main one gives those
+days, its price replaces the other.
 
 ## Seeing the price source in Portfolios
 
 **Portfolios** shows the state of each instrument's price source and the date of its last price:
 
 - **No source**: automatic price, but no enabled source. Link it to a provider.
+- **Provider disabled**: it has a source, but its provider is off. Enable it in **System > Price providers**.
 - **Pending**: the source is not confirmed yet or has not answered yet.
 - **Failing**: every confirmed source failed at its last request.
-- **Up to date**: a confirmed source answered at its last request.
+- **Old price**: the source answers, but its last price is older than the days set in Settings. On holidays and at the end
+  of the year it is common for a fund to take longer to publish.
+- **Up to date**: a confirmed source answered at its last request and its price is recent.
 - **Manual**: prices are entered or imported by hand.
 
 The buttons above the list filter by state; for example, **No source** shows only the instruments

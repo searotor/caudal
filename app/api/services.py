@@ -401,6 +401,7 @@ def build_services(
         indices=services.indices,
         expire_copies=lambda: tidy_copies(),  # defined below
         save_months=services.budget.save_finished_months,
+        follow_bills=services.recurring.follow_bills,
     )
 
     def tidy_copies() -> None:

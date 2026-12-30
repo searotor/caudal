@@ -63,6 +63,16 @@ def new_loan(h: Harness, account: int | None, **changes: Any) -> str:
     return f"/loans/{post(h, '/loans', terms(account, **changes), status=201)['id']}"
 
 
+def uncategorized(h: Harness) -> int:
+    """What the list, the pending ones and the notices of the Summary say is without category."""
+    listed = get_json(h, "/movements?uncategorized=true")["total"]
+    assert (
+        listed == get_json(h, "/movements")["pending"] == get_json(h, "/movements/review")["total"]
+    )
+    assert listed == get_json(h, "/")["attention"]["uncategorized"]
+    return int(listed)
+
+
 def disburse(h: Harness, loan: str, on: date, amount: str, status: int = 201) -> Any:
     body = {"kind": "disbursement", "on_date": str(on), "amount": amount}
     return post(h, f"{loan}/events", body, status=status)
@@ -149,6 +159,10 @@ def test_the_example_of_the_disbursements(h: Harness, account: int) -> None:
     row = next(x for x in get_json(h, "/movements")["items"] if x["id"] == first)
     assert row["loan_link"]["kind"] == "disbursement"
     assert (row["counted_amount"], row["categorizable"]) == ("0.0000", False)
+    assert uncategorized(h) == 1  # only the payroll has a category to choose
+    page = h.call("admin", "GET", "/movements", headers={"Accept": "text/html"})
+    check_page(page)
+    assert page.text.count("Sin categorizar</span>") == 1
 
     undo(h, loan, 0)
     undo(h, loan, seq)
@@ -512,7 +526,9 @@ def test_a_cancellation_in_three_charges(h: Harness, account: int) -> None:
     assert parts == [
         ("6732.79", "0.00", "0.00"), ("0.00", "33.66", "0.00"), ("0.00", "0.00", "60.00"),
     ]  # fmt: skip
+    assert uncategorized(h) == 3
     choose(h, loan, seq, *ids)
+    assert uncategorized(h) == 0
     assert month(h, "2025-03")[1] == Decimal("93.66")
     rows = {x["id"]: x["loan_link"] for x in get_json(h, "/movements")["items"]}
     assert {rows[i]["kind"] for i in ids} == {"cancellation"}

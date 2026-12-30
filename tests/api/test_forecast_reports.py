@@ -228,6 +228,17 @@ def test_proposals_accept_dismiss_and_restore(harness: Harness, world: dict[str,
 # ----------------------------------------------------------------------------- links
 
 
+def test_extraordinary_movements_are_not_proposed(harness: Harness, world: dict[str, int]) -> None:
+    """1.1.2. What the user set apart does not come back every month."""
+    with harness.services.factory.begin() as s:
+        for row in s.scalars(select(m.Movement).where(m.Movement.counterparty == SENTINEL)):
+            row.extraordinary = "yes"
+    harness.services.data_changed()
+    names = {p["name"] for p in get(harness, "/forecast/proposals").json()["proposals"]}
+    assert "Landlord" in names
+    assert SENTINEL not in names
+
+
 def test_links_apply_undo_restore_dismiss(harness: Harness, world: dict[str, int]) -> None:
     item = post(harness, "/forecast/items", _item()).json()["id"]
     with harness.services.factory.begin() as s:

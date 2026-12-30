@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.2
+
+- Corregido: precios que no se actualizaban aunque forzaras la descarga. La segunda fuente cubre los días que la primera no da, y
+  el botón vuelve a preguntar aunque ya se preguntara hoy.
+- Carteras dice «Proveedor desactivado» o «Precio antiguo», y la descarga explica por qué no ha preguntado a un proveedor.
+- Gastos recurrentes pregunta si es mensual un cargo del mismo importe exacto cuyo texto cambia un poco. Si dices que sí,
+  reconoce solo los siguientes.
+- Los ingresos extraordinarios ya no cuentan en el presupuesto, y Caudal también los sugiere.
+- Corregido: movimientos vinculados a préstamos que salían como «Sin categorizar».
+- Actualiza sin desinstalar, porque desinstalar borra tus datos. Haz antes una copia.
+
+*In English*
+
+- Fixed: prices that did not come up to date even when you forced the download. The second source covers the days the first one
+  does not give, and the button asks again even if today's prices were already asked for.
+- Portfolios says «Provider disabled» or «Old price», and the download explains why a provider was not asked.
+- Recurring expenses asks whether a charge of the exact same amount whose text changes a little is monthly. If you say yes, it
+  recognises the next ones by itself.
+- Extraordinary income no longer counts in the budget, and Caudal suggests it too.
+- Fixed: movements linked to loans that were shown as «Uncategorized».
+- Update without uninstalling, because uninstalling deletes your data. Make a backup first.
+
 ## 1.1.1
 
 - Presupuesto del mes nuevo: primero, cuánto ahorrarás; un vaso por categoría, que se derrama si te pasas; y los gastos fijos

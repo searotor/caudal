@@ -135,7 +135,7 @@ Home Assistant now calls "apps" what used to be add-ons.
 
 ```sh
 mkdir caudal && cd caudal
-curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.1.1/docker/compose.example.yaml
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/searotor/caudal/v1.1.2/docker/compose.example.yaml
 docker compose up -d
 docker compose logs caudal
 ```

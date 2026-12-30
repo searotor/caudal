@@ -127,7 +127,7 @@ justify** (see [Budget](25-budget.md)).
 
 **Portfolios** groups the instruments by account, with units, price, value and total. Review:
 
-- The filter by price-source status. **No source** and **Failing** are what to look at.
+- The filter by price-source status. **No source**, **Provider disabled**, **Failing** and **Old price** are what to look at.
 - **Prices to review**: a price that moves more than 25 % from the previous one is not used until you accept or
   dismiss it.
 - **Download all prices**, if you have just imported a new instrument and do not want to wait.

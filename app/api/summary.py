@@ -47,6 +47,7 @@ from app.db.repository import (
 )
 from app.db.value_cache import DailyValueCache
 from app.prices import settings as cfg
+from app.prices.state import failing_instruments, without_provider
 from app.wealth.attention import AttentionService
 from app.wealth.forecast import forecast_loans, liquidity_with_loans
 from app.wealth.networth import NetWorthService
@@ -265,14 +266,7 @@ class SummaryService:
                 .select_from(m.ImportBatch)
                 .where(m.ImportBatch.status == m.BatchStatus.PREVIEW)
             )
-            failing_sources = session.scalar(
-                select(func.count())
-                .select_from(m.InstrumentPriceSource)
-                .where(
-                    m.InstrumentPriceSource.enabled.is_(True),
-                    m.InstrumentPriceSource.consecutive_failures > 0,
-                )
-            )
+            failing_sources = len(failing_instruments(session))
             last_month = add_months(month_start(today), -1)
             uncategorized = session.scalar(
                 select(func.count())
@@ -338,6 +332,8 @@ class SummaryService:
         with self._factory() as session:
             about = notice_names(session, household_holdings, wealth["about"])
             advances_reopened = reopened(session)
+            held_ids = {h.instrument_id for h in household_holdings if h.instrument_id is not None}
+            provider_off = len(without_provider(session, held_ids))
         reconciliations = (
             self._pending_reconciliations() if self._pending_reconciliations is not None else 0
         )
@@ -382,7 +378,8 @@ class SummaryService:
                 "unpaired_transfers": bool(flags & Flag.UNPAIRED_TRANSFER),
                 "prices_in_review": review or 0,
                 "imports_in_preview": previews or 0,
-                "failing_sources": failing_sources or 0,
+                "failing_sources": failing_sources,
+                **({"provider_off": provider_off} if provider_off else {}),
                 "pending_reconciliations": reconciliations,
                 "uncategorized_last_month": uncategorized or 0,
                 **wealth["warnings"],

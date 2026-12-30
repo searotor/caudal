@@ -910,8 +910,15 @@ def categorizable_condition() -> ColumnElement[bool]:
 
 def uncategorized_condition() -> ColumnElement[bool]:
     """A categorizable movement without category (SPEC 5.10). The closing entry of a deposit
-    counts as interest whatever its category, so it has nothing to categorize."""
+    counts as interest whatever its category, and what is linked to a loan (payments, early
+    repayments and disbursements) as debt, interest and fees: they have nothing to categorize."""
     closes = select(m.Deposit.close_movement_id).where(m.Deposit.close_movement_id.is_not(None))
+    of_loans = select(m.LoanPaymentLink.movement_id).where(
+        m.LoanPaymentLink.status == m.LoanLinkStatus.APPLIED
+    )
     return (
-        m.Movement.category_id.is_(None) & categorizable_condition() & m.Movement.id.not_in(closes)
+        m.Movement.category_id.is_(None)
+        & categorizable_condition()
+        & m.Movement.id.not_in(closes)
+        & m.Movement.id.not_in(of_loans)
     )

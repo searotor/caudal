@@ -19,7 +19,7 @@ from app.auth.modes import (
 )
 
 DEFAULT_ALLOWED_HOSTS: Final = ("localhost", "127.0.0.1")
-VERSION: Final = "1.1.1"
+VERSION: Final = "1.1.2"
 # AGPL-3.0 section 13: where the source is offered. Whoever runs a modified version over a
 # network changes this address to their own (docs/RELEASE.md).
 SOURCE_URL: Final = "https://github.com/searotor/caudal"

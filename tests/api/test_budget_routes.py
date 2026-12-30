@@ -19,6 +19,7 @@ from app.core.calc.cashflow import add_months
 from app.core.types import SYSTEM_ACTOR
 from app.db import models as m
 from tests.api.conftest import Harness, build_harness, ha_headers
+from tests.web.pagecheck import check_page
 
 JSON = {"accept": "application/json"}
 TODAY = date(2025, 6, 15)
@@ -722,3 +723,32 @@ def test_an_item_says_what_it_replaces(h: Harness) -> None:
         assert expense(h)[3] == september
     page = h.call("admin", "GET", "/forecast/items", headers={"accept": "text/html"}).text
     assert 'name="replaces"' in page and "Demo Landlord" in page
+
+
+def test_extraordinary_income_is_apart_from_the_budget(h: Harness) -> None:
+    """1.1.2. 5000 of the usual payer in June and in May: marked, June still expects 2000, and
+    so do the months to come, those of the year after included."""
+    accept(h)
+    with h.services.factory.begin() as session:
+        pay = session.scalars(
+            select(m.Category.id).where(m.Category.system_key == "income.salary")
+        ).one()
+        for seq, on in ((900, date(2025, 6, 2)), (901, date(2025, 5, 5))):
+            session.add(
+                m.Movement(
+                    account_id=1, type=m.MovementType.CONTRIBUTION, trade_date=on, seq=seq,
+                    amount=D(5000), currency="EUR", origin=m.MovementOrigin.MANUAL,
+                    category_id=pay, category_source="manual", counterparty="Demo Employer",
+                    extraordinary="yes",
+                )
+            )  # fmt: skip
+    h.services.data_changed()
+    for path in ("2025-06", "2025-07", "2026-01"):
+        data = get(h, f"/budget/{path}")
+        assert D(data["result"]["income"]) == 2000, path
+    data = get(h, "/budget/2025-06")
+    assert D(data["extra_income"]) == 5000
+    page = h.call("admin", "GET", "/budget/2025-06")
+    check_page(page)
+    assert "Ingresos extraordinarios, aparte del presupuesto" in page.text
+    assert "aparte del presupuesto" not in h.call("admin", "GET", "/budget/2025-07").text
