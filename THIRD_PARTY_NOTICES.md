@@ -24,7 +24,7 @@ This product includes software developed by David Giffin <david@giffin.org>.
 | [annotated-doc](https://pypi.org/project/annotated-doc/) | 0.0.7 | MIT |
 | [annotated-types](https://pypi.org/project/annotated-types/) | 0.8.0 | MIT |
 | [anyio](https://pypi.org/project/anyio/) | 4.16.0 | MIT |
-| [apscheduler](https://pypi.org/project/apscheduler/) | 3.11.3 | MIT |
+| [apscheduler](https://pypi.org/project/apscheduler/) | 3.11.4 | MIT |
 | [argon2-cffi](https://pypi.org/project/argon2-cffi/) | 25.1.0 | MIT |
 | [argon2-cffi-bindings](https://pypi.org/project/argon2-cffi-bindings/) | 26.2.0 | MIT |
 | [babel](https://pypi.org/project/babel/) | 2.19.0 | BSD-3-Clause |
@@ -33,7 +33,7 @@ This product includes software developed by David Giffin <david@giffin.org>.
 | [click](https://pypi.org/project/click/) | 8.5.1 | BSD-3-Clause |
 | [cryptography](https://pypi.org/project/cryptography/) | 51.0.1 | Apache-2.0 OR BSD-3-Clause (used under BSD-3-Clause) |
 | [defusedxml](https://pypi.org/project/defusedxml/) | 0.7.1 | PSF-2.0 |
-| [fastapi](https://pypi.org/project/fastapi/) | 0.168.3 | MIT |
+| [fastapi](https://pypi.org/project/fastapi/) | 0.168.5 | MIT |
 | [h11](https://pypi.org/project/h11/) | 0.16.0 | MIT |
 | [httpcore](https://pypi.org/project/httpcore/) | 1.0.9 | BSD-3-Clause |
 | [httpx](https://pypi.org/project/httpx/) | 0.29.0 | BSD-3-Clause |
