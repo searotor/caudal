@@ -1120,7 +1120,7 @@ class _ProfileLoader(yaml.SafeLoader):
         self._depth = 0
         self._scalars = 0
 
-    def compose_node(self, parent: yaml.Node | None, index: Any) -> yaml.Node | None:
+    def compose_node(self, parent: yaml.Node | None, index: Any) -> yaml.Node:
         event = self.peek_event()  # type: ignore[no-untyped-call]
         if isinstance(event, yaml.AliasEvent):
             raise _LoaderReject("alias")

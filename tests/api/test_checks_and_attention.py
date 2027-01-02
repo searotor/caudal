@@ -23,7 +23,10 @@ from tests.api.test_loan_previews import JSON, get, post
 
 @pytest.fixture
 def h(tmp_path: Path) -> Iterator[Harness]:
-    harness = build_harness(tmp_path / "data", Mode.STANDALONE)
+    # a fixed day: what the Summary looks at depends on the day of the month
+    harness = build_harness(
+        tmp_path / "data", Mode.STANDALONE, app_options={"today": lambda: date(2026, 1, 20)}
+    )
     yield harness
     harness.services.engine.dispose()
 
